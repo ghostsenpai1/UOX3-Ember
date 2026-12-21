@@ -197,7 +197,7 @@ void CMapRegion::SaveToDisk( std::ostream& writeDestination )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns the Item DataList for iteration
 //o------------------------------------------------------------------------------------------------o
-GenericList<CItem *> * CMapRegion::GetItemList( void )
+RegionObjectList<CItem *> * CMapRegion::GetItemList( void )
 {
 	return &itemData;
 }
@@ -207,7 +207,7 @@ GenericList<CItem *> * CMapRegion::GetItemList( void )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns the Character DataList for iteration
 //o------------------------------------------------------------------------------------------------o
-GenericList<CChar *> * CMapRegion::GetCharList( void )
+RegionObjectList<CChar *> * CMapRegion::GetCharList( void )
 {
 	return &charData;
 }
@@ -323,7 +323,7 @@ MapResource_st& CMapWorld::GetResource( SI16 x, SI16 y )
 
 	size_t resIndex = (( static_cast<size_t>( gridX ) * static_cast<size_t>( resourceY )) + static_cast<size_t>( gridY ));
 
-	if( gridX >= resourceX || gridY >= resourceY || resIndex > mapResources.size() )
+	if( gridX >= resourceX || gridY >= resourceY || resIndex >= mapResources.size() )
 	{
 		resIndex = 0;
 	}
@@ -687,6 +687,11 @@ SI16 CMapHandler::GetGridY( SI16 y )
 //o------------------------------------------------------------------------------------------------o
 CMapRegion *CMapHandler::GetMapRegion( SI16 xOffset, SI16 yOffset, UI08 worldNumber )
 {
+	if( worldNumber >= mapWorlds.size() || mapWorlds[worldNumber] == nullptr )
+	{
+		return &overFlow;
+	}
+
 	CMapRegion * mRegion = mapWorlds[worldNumber]->GetMapRegion( xOffset, yOffset );
 	if( mRegion == nullptr )
 	{
@@ -716,7 +721,7 @@ CMapRegion *CMapHandler::GetMapRegion( CBaseObject *mObj )
 CMapWorld *	CMapHandler::GetMapWorld( UI08 worldNum )
 {
 	CMapWorld *mWorld = nullptr;
-	if( worldNum > mapWorlds.size() )
+	if( worldNum < mapWorlds.size() )
 	{
 		mWorld = mapWorlds[worldNum];
 	}
@@ -744,7 +749,7 @@ MapResource_st * CMapHandler::GetResource( SI16 x, SI16 y, UI08 worldNum )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Creates a list of nearby MapRegions based on the object provided
 //o------------------------------------------------------------------------------------------------o
-auto CMapHandler::PopulateList( CBaseObject *mObj ) -> std::vector<CMapRegion *>
+auto CMapHandler::PopulateList( CBaseObject *mObj ) -> NearbyRegionList
 {
 	return PopulateList( mObj->GetX(), mObj->GetY(), mObj->WorldNumber() );
 }
@@ -754,20 +759,16 @@ auto CMapHandler::PopulateList( CBaseObject *mObj ) -> std::vector<CMapRegion *>
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Creates a list of nearby MapRegions based on the coordinates provided
 //o------------------------------------------------------------------------------------------------o
-auto CMapHandler::PopulateList( SI16 x, SI16 y, UI08 worldNumber ) -> std::vector<CMapRegion *>
+auto CMapHandler::PopulateList( SI16 x, SI16 y, UI08 worldNumber ) -> NearbyRegionList
 {
-	std::vector<CMapRegion *> nearbyRegions;
-	const SI16 xOffset	= MapRegion->GetGridX( x );
-	const SI16 yOffset	= MapRegion->GetGridY( y );
+	NearbyRegionList nearbyRegions;
+	const SI16 xOffset	= GetGridX( x );
+	const SI16 yOffset	= GetGridY( y );
 	for( SI08 counter1 = -1; counter1 <= 1; ++counter1 )
 	{
 		for( SI08 counter2 = -1; counter2 <= 1; ++counter2 )
 		{
-			CMapRegion *MapArea	= GetMapRegion( xOffset + counter1, yOffset + counter2, worldNumber );
-			if( MapArea == nullptr )
-				continue;
-
-			nearbyRegions.push_back( MapArea );
+			nearbyRegions.AddUnique( GetMapRegion( xOffset + counter1, yOffset + counter2, worldNumber ));
 		}
 	}
 	return nearbyRegions;

@@ -641,7 +641,7 @@ auto FindNearbyItems( CBaseObject *mObj, distLocs distance ) -> std::vector<CIte
 			continue;
 
 		auto regItems = CellResponse->GetItemList();
-		for( CItem *Item = regItems->First(); !regItems->Finished(); Item = regItems->Next() )
+		for( CItem *Item : regItems->collection() )
 		{
 			if( !ValidateObject( Item ) || Item->GetInstanceId() != mObj->GetInstanceId() )
 				continue;

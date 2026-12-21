@@ -12,6 +12,7 @@
 #define __Region_h
 
 #include "mapstuff.h"
+#include "SpatialContainers.h"
 
 const SI16 MapColSize = 32;
 const SI16 MapRowSize = 128;
@@ -37,14 +38,14 @@ struct MapResource_st
 class CMapRegion
 {
 private:
-	GenericList<CItem *>	itemData;
-	GenericList<CChar *>	charData;
+	RegionObjectList<CItem *>	itemData;
+	RegionObjectList<CChar *>	charData;
 	RegionSerialList 		regionSerialData;
 	bool hasRegionChanged = false;
 
 public:
-	GenericList<CItem *> *	GetItemList( void );
-	GenericList<CChar *> *	GetCharList( void );
+	RegionObjectList<CItem *> *	GetItemList( void );
+	RegionObjectList<CChar *> *	GetCharList( void );
 	RegionSerialList*		GetRegionSerialList();
 	bool					HasRegionChanged( void );
 	void					HasRegionChanged( bool newVal );
@@ -115,8 +116,8 @@ public:
 	SI16		GetGridX( SI16 x );
 	SI16		GetGridY( SI16 y );
 
-	auto	PopulateList( SI16 x, SI16 y, UI08 worldNumber ) -> std::vector<CMapRegion *>;
-	auto	PopulateList( CBaseObject *mObj ) -> std::vector<CMapRegion *>;
+	auto	PopulateList( SI16 x, SI16 y, UI08 worldNumber ) -> NearbyRegionList;
+	auto	PopulateList( CBaseObject *mObj ) -> NearbyRegionList;
 
 	CMapWorld *	GetMapWorld( UI08 worldNum );
 
