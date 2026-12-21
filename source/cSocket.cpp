@@ -13,6 +13,8 @@
 #include "StringUtility.hpp"
 #include "typedefs.h"
 
+#include <limits>
+
 #if PLATFORM != WINDOWS
 #include <sys/ioctl.h>
 #endif
@@ -29,6 +31,31 @@ const bool LOGDEFAULT = true;
 #else
 const bool LOGDEFAULT = false;
 #endif
+
+namespace
+{
+constexpr size_t MAX_PENDING_OUTPUT = 1024 * 1024;
+
+bool IsWouldBlockError( SI32 errorCode )
+{
+#if PLATFORM != WINDOWS
+	return errorCode == EWOULDBLOCK || errorCode == EAGAIN;
+#else
+	return errorCode == WSAEWOULDBLOCK;
+#endif
+}
+
+bool IsInterruptedError( SI32 errorCode )
+{
+#if PLATFORM != WINDOWS
+	return errorCode == EINTR;
+#else
+	return errorCode == WSAEINTR;
+#endif
+}
+}
+
+SI32 GrabLastError( void );
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	DumpStream()
@@ -774,6 +801,7 @@ void CSocket::InternalReset( void )
 	ackIter = postAcked.end();
 	largeBuffer.resize( 0 );
 	largePackBuffer.resize( 0 );
+	pendingOutput.Clear();
 	NegotiateTimeout( -1 );
 
 	// Initialize speedhack anti-cheat properties
@@ -823,8 +851,60 @@ void CSocket::CurrentSpellType( UI08 newValue )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Sends all buffered data in regular buffer immediately
 //o------------------------------------------------------------------------------------------------o
+void CSocket::QueueOutput( const UI08 *data, size_t length )
+{
+	if( length == 0 )
+	{
+		return;
+	}
+	if( length > MAX_PENDING_OUTPUT || pendingOutput.Size() > MAX_PENDING_OUTPUT - length )
+	{
+		throw socket_error( "Socket output queue exceeded its 1 MiB safety limit" );
+	}
+	pendingOutput.Append( data, length );
+}
+
+bool CSocket::DrainOutput( void )
+{
+	while( !pendingOutput.Empty() )
+	{
+		const auto sendLength = static_cast<int>( std::min(
+			pendingOutput.Size(),
+			static_cast<size_t>( std::numeric_limits<int>::max() )));
+		const auto sendResult = static_cast<SI32>( send(
+			static_cast<UOXSOCKET>( cliSocket ),
+			reinterpret_cast<const char *>( pendingOutput.Data() ),
+			sendLength,
+			0 ));
+
+		if( sendResult > 0 )
+		{
+			pendingOutput.Consume( static_cast<size_t>( sendResult ));
+			bytesSent += static_cast<UI32>( sendResult );
+			continue;
+		}
+		if( sendResult == 0 )
+		{
+			throw socket_error( "Socket closed while sending queued packet data" );
+		}
+
+		const SI32 lastError = GrabLastError();
+		if( IsWouldBlockError( lastError ))
+		{
+			return false;
+		}
+		if( IsInterruptedError( lastError ))
+		{
+			continue;
+		}
+		throw socket_error( static_cast<UI32>( lastError ));
+	}
+	return true;
+}
+
 bool CSocket::FlushBuffer( bool doLog )
 {
+	const bool hadData = outlength > 0 || !pendingOutput.Empty();
 	if( outlength > 0 )
 	{
 		if( cryptclient )
@@ -832,23 +912,11 @@ bool CSocket::FlushBuffer( bool doLog )
 			UI32 len;
 			UI08 xoutbuffer[MAXBUFFER*2];
 			len = Pack( outbuffer, xoutbuffer, outlength );
-			[[maybe_unused]] auto sendResult = send( static_cast<UOXSOCKET>( cliSocket ), ( char * )xoutbuffer, len, 0 );
-#if defined( UOX_DEBUG_MODE )
-			if( sendResult != len )
-			{
-				std::cerr << "DANGER DANGER WILL ROBINSON, socket send was less then requested at 747" << std::endl;
-			}
-#endif
+			QueueOutput( xoutbuffer, len );
 		}
 		else
 		{
-			[[maybe_unused]] auto sendResult = send( static_cast<UOXSOCKET>( cliSocket ), ( char * )&outbuffer[0], outlength, 0 );
-#if defined( UOX_DEBUG_MODE )
-			if( sendResult != outlength )
-			{
-				std::cerr << "DANGER DANGER WILL ROBINSON, socket send was less then requested at 757" << std::endl;
-			}
-#endif
+			QueueOutput( outbuffer, static_cast<size_t>( outlength ));
 		}
 		if(( cwmWorldState->ServerData()->ServerNetworkLog() || Logging() ) && doLog )
 		{
@@ -874,13 +942,11 @@ bool CSocket::FlushBuffer( bool doLog )
 			{
 				Console.Error( oldstrutil::format( "Failed to open socket log %s", logFile.c_str() ));
 			}
-			bytesSent += outlength;
 		}
 		outlength = 0;
-		return true;
 	}
-	else
-		return false;
+	DrainOutput();
+	return hadData;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -890,29 +956,18 @@ bool CSocket::FlushBuffer( bool doLog )
 //o------------------------------------------------------------------------------------------------o
 bool CSocket::FlushLargeBuffer( bool doLog )
 {
+	const bool hadData = outlength > 0 || !pendingOutput.Empty();
 	if( outlength > 0 )
 	{
 		if( cryptclient )
 		{
 			largePackBuffer.resize( static_cast<size_t>( outlength ) * static_cast<size_t>( 2 ));
 			SI32 len = Pack( &largeBuffer[0], &largePackBuffer[0], outlength );
-			[[maybe_unused]] auto sendResult = send( static_cast<UOXSOCKET>( cliSocket ), ( char * )&largePackBuffer[0], len, 0 );
-#if defined( UOX_DEBUG_MODE )
-			if( sendResult != len )
-			{
-				std::cerr << "DANGER DANGER WILL ROBINSON, socket send was less then requested at 811" << std::endl;
-			}
-#endif
+			QueueOutput( largePackBuffer.data(), static_cast<size_t>( len ));
 		}
 		else
 		{
-			[[maybe_unused]] auto sendResult = send( static_cast<UOXSOCKET>( cliSocket ), ( char * )&largeBuffer[0], outlength, 0 );
-#if defined( UOX_DEBUG_MODE )
-			if( sendResult != outlength )
-			{
-				std::cerr << "DANGER DANGER WILL ROBINSON, socket send was less then requested at 821" << std::endl;
-			}
-#endif
+			QueueOutput( largeBuffer.data(), static_cast<size_t>( outlength ));
 		}
 		if(( cwmWorldState->ServerData()->ServerNetworkLog() || Logging() ) && doLog )
 		{
@@ -938,13 +993,11 @@ bool CSocket::FlushLargeBuffer( bool doLog )
 			{
 				Console.Error( oldstrutil::format( "Failed to open socket log %s", logFile.c_str() ));
 			}
-			bytesSent += outlength;
 		}
 		outlength = 0;
-		return true;
 	}
-	else
-		return false;
+	DrainOutput();
+	return hadData;
 }
 
 // Huffman Code Table - used with Huffman algorithm for compressing outgoing network packets
@@ -1055,7 +1108,19 @@ UI32 CSocket::Pack( void *pvIn, void *pvOut, SI32 len )
 //o------------------------------------------------------------------------------------------------o
 void CSocket::Send( const void *point, SI32 length )
 {
-	if( outlength + length > MAXBUFFER )
+	if( length == 0 )
+	{
+		return;
+	}
+	if( point == nullptr || length < 0 )
+	{
+		throw socket_error( "Cannot buffer an invalid packet" );
+	}
+	if( outlength < 0 || outlength > MAXBUFFER )
+	{
+		throw socket_error( "Socket output buffer length is invalid" );
+	}
+	if( length > MAXBUFFER - outlength )
 	{
 		FlushBuffer();
 	}
@@ -1098,9 +1163,10 @@ SI32 GrabLastError( void )
 void CSocket::FlushIncoming( void )
 {
 	SI32 count = 0;
+	char discardedByte = 0;
 	do
 	{
-		count = static_cast<int>( recv( static_cast<UOXSOCKET>( cliSocket ), ( char * )&buffer[static_cast<int>( inlength )], 1, 0 ));
+		count = static_cast<int>( recv( static_cast<UOXSOCKET>( cliSocket ), &discardedByte, 1, 0 ));
 	} while( count > 0 );
 }
 
@@ -1150,7 +1216,47 @@ void CSocket::ReceiveLogging( CPInputBuffer *toLog )
 //o------------------------------------------------------------------------------------------------o
 SI32 CSocket::Receive( SI32 x, bool doLog )
 {
+	if( x <= 0 || inlength < 0 )
+	{
+		throw socket_error( "Socket receive length is invalid" );
+	}
+
+	size_t minimumLength = 1;
+	if( inlength >= 3 )
+	{
+		switch( buffer[0] )
+		{
+			case 0x03: // ASCII speech: fixed fields plus a null terminator
+				minimumLength = 9;
+				break;
+			case 0xAD: // Unicode speech: fixed fields plus a UTF-16 null terminator
+				minimumLength = 14;
+				break;
+			default:
+				break;
+		}
+	}
+
+	const auto lengthValidation = PacketIO::ValidatePacketLength(
+		static_cast<size_t>( x ),
+		minimumLength,
+		MAXBUFFER,
+		static_cast<size_t>( inlength ));
+	if( !lengthValidation )
+	{
+		throw socket_error( PacketIO::LengthErrorMessage( lengthValidation.error ));
+	}
+	if( x == inlength )
+	{
+		if( doLog )
+		{
+			ReceiveLogging( nullptr );
+		}
+		return 0;
+	}
+
 	SI32 count			= 0;
+	SI32 totalReceived	= 0;
 	UI08 recvAttempts	= 0;
 	TIMERVAL curTime		= GetClock();
 	TIMERVAL nexTime		= curTime;
@@ -1160,16 +1266,23 @@ SI32 CSocket::Receive( SI32 x, bool doLog )
 		if( count > 0 )
 		{
 			inlength += count;
+			totalReceived += count;
 		}
-		else if( count == -1 )
+		else if( count == 0 )
 		{
-			SI32 lastError = GrabLastError();
-#if PLATFORM != WINDOWS
-			if( lastError != EWOULDBLOCK )
-#else
-				if( lastError != WSAEWOULDBLOCK )
-#endif
-					throw socket_error( lastError );
+			throw socket_error( "Socket closed while receiving packet data" );
+		}
+		else
+		{
+			const SI32 lastError = GrabLastError();
+			if( IsInterruptedError( lastError ))
+			{
+				continue;
+			}
+			if( !IsWouldBlockError( lastError ))
+			{
+				throw socket_error( static_cast<UI32>( lastError ));
+			}
 			std::this_thread::sleep_for( std::chrono::milliseconds( 20 ));
 		}
 		++recvAttempts;
@@ -1178,10 +1291,11 @@ SI32 CSocket::Receive( SI32 x, bool doLog )
 		if( recvAttempts == cwmWorldState->ServerData()->ServerNetRetryCount() || (nexTime - curTime) > static_cast<UI32>( cwmWorldState->ServerData()->ServerNetRcvTimeout() * 1000 ))
 		{ // looks like we're not going to get it!
 			// April 3, 2004 - If we have some data, then we need to return it. Some of the network logic is looking at count size. this way we can also validate on the calling side so we ask for 4 bytes, but only 3 were sent back, adn let the calling routing handle it, if we call for 4 and get get NOTHING then throw... Just my thoughts -
-			if( count <= 0 )
+			if( totalReceived <= 0 )
 			{
 				throw socket_error( "Socket receive error" );
 			}
+			break;
 		}
 	}
 	while( x != MAXBUFFER && x != inlength );
@@ -1189,8 +1303,8 @@ SI32 CSocket::Receive( SI32 x, bool doLog )
 	{
 		ReceiveLogging( nullptr );
 	}
-	bytesReceived += count;
-	return count;
+	bytesReceived += static_cast<UI32>( totalReceived );
+	return totalReceived;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1638,27 +1752,14 @@ void CSocket::Send( CPUOXBuffer *toSend )
 	if( cryptclient )
 	{
 		len = toSend->Pack();
-		[[maybe_unused]] auto sendResult = send( static_cast<UOXSOCKET>( cliSocket ), ( char * )toSend->PackedPointer(), len, 0 );
-#if defined( UOX_DEBUG_MODE )
-		if( sendResult != len )
-		{
-			std::cerr << "DANGER DANGER WILL ROBINSON, socket send was less then requested at 1553" << std::endl;
-		}
-#endif
+		QueueOutput( toSend->PackedPointer(), len );
 	}
 	else
 	{
 		len = static_cast<UI32>( toSend->GetPacketStream().GetSize() );
-		[[maybe_unused]] auto sendResult = send( static_cast<UOXSOCKET>( cliSocket ), ( char * )toSend->GetPacketStream().GetBuffer(), len, 0 );
-#if defined( UOX_DEBUG_MODE )
-		if( sendResult != len )
-		{
-			std::cerr << "DANGER DANGER WILL ROBINSON, socket send was less then requested at 1564" << std::endl;
-		}
-#endif
+		QueueOutput( toSend->GetPacketStream().GetBuffer(), len );
 	}
-
-	bytesSent += len;
+	DrainOutput();
 
 	if( cwmWorldState->ServerData()->ServerNetworkLog() || Logging() )
 	{

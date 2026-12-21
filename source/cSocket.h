@@ -1,6 +1,7 @@
 #ifndef __CSOCKET_H__
 #define __CSOCKET_H__
 #include "IP4Address.hpp"
+#include "PacketIO.h"
 enum ClientTypes
 {
 	CV_DEFAULT = 0,
@@ -96,6 +97,7 @@ private:
 	// compatability
 	std::vector<UI08>	largeBuffer;
 	std::vector<UI08>	largePackBuffer;
+	PacketIO::ByteQueue	pendingOutput;
 
 	std::string		xtext;
 	std::string		xtext2;
@@ -155,6 +157,8 @@ private:
 	std::vector<SERIAL>::iterator		ackIter;
 
 	UI32			Pack( void *pvIn, void *pvOut, SI32 len );
+	void			QueueOutput( const UI08 *data, size_t length );
+	bool			DrainOutput( void );
 
 	// Timer Vals moved here from CChar due to their inherently temporary nature and to reduce wasted memory
 	TIMERVAL		pcTimers[tPC_COUNT];

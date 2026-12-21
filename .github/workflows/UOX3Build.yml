@@ -4,9 +4,10 @@ on:
   workflow_dispatch:
   push:
 
-    # For pushes, only trigger against the main branch
+    # For pushes, run against the release and active development branches
     branches:
       - main
+      - ember
 
     paths-ignore:
       - '**.js'
@@ -55,15 +56,18 @@ jobs:
       if: runner.os != 'Windows'
       # Configure CMake in a 'build' subdirectory. `CMAKE_BUILD_TYPE` is only required if you are using a single-configuration generator such as make.
       # See https://cmake.org/cmake/help/latest/variable/CMAKE_BUILD_TYPE.html?highlight=cmake_build_type
-      run: cmake make/cmake -B ${{ github.workspace }}/build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+      run: cmake make/cmake -B ${{ github.workspace }}/build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DBUILD_TESTING=ON
 
     - name: Configure CMake (Windows ClangCL)
       if: runner.os == 'Windows'
-      run: cmake make/cmake -B ${{ github.workspace }}/build -T ClangCL
+      run: cmake make/cmake -B ${{ github.workspace }}/build -T ClangCL -DBUILD_TESTING=ON
 
     - name: Build
       # Build your program with the given configuration
       run: cmake --build ${{ github.workspace }}/build --config ${{ env.BUILD_TYPE }}
+
+    - name: Test packet I/O
+      run: ctest --test-dir ${{ github.workspace }}/build -C ${{ env.BUILD_TYPE }} --output-on-failure
 
   build-freebsd:
     name: Build (freebsd-latest)
@@ -77,7 +81,28 @@ jobs:
           prepare: |
             pkg install -y cmake curl gmake
           run: |
-            cmake make/cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
+            cmake make/cmake -B build -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DBUILD_TESTING=ON
             cmake --build build --config ${{ env.BUILD_TYPE }}
+            ctest --test-dir build -C ${{ env.BUILD_TYPE }} --output-on-failure
+
+  sanitize-and-fuzz:
+    name: Sanitize and fuzz packet framing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Clang sanitizers
+        run: >-
+          cmake make/cmake -B build-sanitize
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_COMPILER=clang++
+          -DBUILD_TESTING=ON
+          -DUOX3_ENABLE_SANITIZERS=ON
+          -DUOX3_BUILD_FUZZERS=ON
+      - name: Build sanitized targets
+        run: cmake --build build-sanitize --config Debug
+      - name: Run packet I/O regression tests
+        run: ctest --test-dir build-sanitize -C Debug --output-on-failure
+      - name: Fuzz packet lengths
+        run: ./build-sanitize/packet_length_fuzzer -runs=10000
 
 

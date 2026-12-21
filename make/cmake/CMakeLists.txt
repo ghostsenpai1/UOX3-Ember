@@ -7,6 +7,10 @@ endif()
 project(UOX3Ember VERSION 0.1 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 
+include(CTest)
+option(UOX3_ENABLE_SANITIZERS "Build UOX3 Ember with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(UOX3_BUILD_FUZZERS "Build packet parser fuzz targets (Clang only)" OFF)
+
 if(WIN32 AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 	set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 endif()
@@ -262,6 +266,8 @@ add_executable(uox3
    ../../source/CPacketReceive.h
    ../../source/CPacketSend.cpp
    ../../source/CPacketSend.h
+   ../../source/PacketIO.cpp
+   ../../source/PacketIO.h
    ../../source/network.cpp
    ../../source/network.h
    ../../source/IP4Address.cpp
@@ -383,6 +389,41 @@ target_link_libraries(uox3 PRIVATE
    $<$<PLATFORM_ID:FreeBSD>:pthread>
    $<$<AND:$<CXX_COMPILER_ID:GNU>,$<VERSION_LESS:$<CXX_COMPILER_VERSION>,9.0>>:stdc++fs>
 )
+
+if(UOX3_ENABLE_SANITIZERS)
+	if(WIN32 OR NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+		message(FATAL_ERROR "UOX3_ENABLE_SANITIZERS requires Clang or GCC on a Unix-like platform")
+	endif()
+	target_compile_options(uox3 PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+	target_link_options(uox3 PRIVATE -fsanitize=address,undefined)
+endif()
+
+if(BUILD_TESTING)
+	add_executable(packet_io_tests
+		../../tests/PacketIOTests.cpp
+		../../source/PacketIO.cpp
+	)
+	target_include_directories(packet_io_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
+	add_test(NAME packet_io_tests COMMAND packet_io_tests)
+
+	if(UOX3_ENABLE_SANITIZERS)
+		target_compile_options(packet_io_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+		target_link_options(packet_io_tests PRIVATE -fsanitize=address,undefined)
+	endif()
+endif()
+
+if(UOX3_BUILD_FUZZERS)
+	if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang" OR WIN32)
+		message(FATAL_ERROR "UOX3_BUILD_FUZZERS requires Clang on a Unix-like platform")
+	endif()
+	add_executable(packet_length_fuzzer
+		../../tests/PacketLengthFuzzer.cpp
+		../../source/PacketIO.cpp
+	)
+	target_include_directories(packet_length_fuzzer PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
+	target_compile_options(packet_length_fuzzer PRIVATE -fsanitize=fuzzer,address,undefined -fno-omit-frame-pointer)
+	target_link_options(packet_length_fuzzer PRIVATE -fsanitize=fuzzer,address,undefined)
+endif()
 
 if (NOT SYSTEM_ZLIB)
 target_link_libraries(uox3 PRIVATE
