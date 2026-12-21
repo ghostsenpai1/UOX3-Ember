@@ -73,11 +73,11 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "FileDescription", "UOX3"
+            VALUE "FileDescription", "UOX3 Ember"
             VALUE "FileVersion", "0.99.7f"
             VALUE "InternalName", "UOX3.exe"
             VALUE "OriginalFilename", "UOX3.exe"
-            VALUE "ProductName", "Ultima Offline eXperiment 3"
+            VALUE "ProductName", "UOX3 Ember"
             VALUE "ProductVersion", "0.99.7f"
         END
     END

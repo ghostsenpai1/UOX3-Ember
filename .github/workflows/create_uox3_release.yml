@@ -1,4 +1,4 @@
-name: Create UOX3 Release
+name: Create UOX3 Ember Release
 
 on:
   push:
@@ -181,7 +181,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build and Package UOX3 on FreeBSD
+      - name: Build and Package UOX3 Ember on FreeBSD
         uses: vmactions/freebsd-vm@v1
         with:
           usesh: true

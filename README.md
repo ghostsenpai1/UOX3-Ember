@@ -1,21 +1,21 @@
-# UOX3
+# UOX3 Ember
 [![License: GPL v2](https://img.shields.io/badge/License-GPL%20v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html) [![Coverity Scan Build Status](https://scan.coverity.com/projects/23322/badge.svg)](https://scan.coverity.com/projects/ultima-offline-experiment-3)
 
-**master** ![Windows Build](https://github.com/UOX3DevTeam/UOX3/actions/workflows/UOX3Build.yml/badge.svg?branch=master&job=build+(windows-latest)) ![Linux Build](https://github.com/UOX3DevTeam/UOX3/actions/workflows/UOX3Build.yml/badge.svg?branch=master&job=build+(ubuntu-latest)) ![macOS Build](https://github.com/UOX3DevTeam/UOX3/actions/workflows/UOX3Build.yml/badge.svg?branch=master&job=build+(macos-latest))
+![UOX3 Ember Build](https://github.com/ghostsenpai1/UOX3-Ember/actions/workflows/UOX3Build.yml/badge.svg?branch=main)
 
-**develop** ![Windows Build](https://github.com/UOX3DevTeam/UOX3/actions/workflows/UOX3Build.yml/badge.svg?branch=develop&job=build+(windows-latest)) ![Linux Build](https://github.com/UOX3DevTeam/UOX3/actions/workflows/UOX3Build.yml/badge.svg?branch=develop&job=build+(ubuntu-latest)) ![macOS Build](https://github.com/UOX3DevTeam/UOX3/actions/workflows/UOX3Build.yml/badge.svg?branch=develop&job=build+(macos-latest))
+**UOX3 Ember** is a customized distribution of the [UOX3](https://github.com/UOX3DevTeam/UOX3) server emulator. Its `main` branch is based on UOX3's upstream `develop` branch and carries Ember-specific branding and changes.
 
-**Ultima Offline eXperiment 3** - the original open source Ultima Online server emulator, allowing people to run their own, custom UO shards since 1997. Comes with cross-platform 64-bit support for **Windows**, **Linux**, **macOS**, and **FreeBSD**. Grab the latest version from the [Releases](https://github.com/UOX3DevTeam/UOX3/releases) page, while news, more details on releases, forums, additional documentation and more can be found at https://www.uox3.org
+UOX3 is the original open source Ultima Online server emulator, allowing people to run their own custom UO shards since 1997. It supports **Windows**, **Linux**, **macOS**, and **FreeBSD**. Ember releases are available from this repository's [Releases](https://github.com/ghostsenpai1/UOX3-Ember/releases) page; upstream documentation and community resources remain available at https://www.uox3.org.
 
 Supported UO Client versions: **~4.0.0p** to at least **~7.0.116.x** (with encryption removed by [ClassicUO](https://www.classicuo.eu), [Razor](https://github.com/msturgill/razor/releases) or similar tools). For additional details on UO client compatibility, check https://www.uox3.org/forums/viewtopic.php?f=1&t=2289
 
-UOX3 includes **SpiderMonkey 115.13** for its JavaScript scripting engine, **zlib 1.3.2** for data compression and **utf8cpp** for UTF-8 and UTF-16 string conversions.
+UOX3 Ember includes **SpiderMonkey 115.13** for its JavaScript scripting engine, **zlib 1.3.2** for data compression and **utf8cpp** for UTF-8 and UTF-16 string conversions.
 
 Join the [UOX3 Discord](https://discord.gg/uBAXxhF) for support and/or a quick chat!
 
 ---
 
-# How to compile UOX3...
+# How to compile UOX3 Ember
 ## Step 1: Set up a Build Environment
 *First, set up a proper build environment with the various tools needed to clone and compile UOX3.*
 <details>
@@ -40,27 +40,28 @@ Join the [UOX3 Discord](https://discord.gg/uBAXxhF) for support and/or a quick c
 
 ---
 
-## Step 2: Clone the UOX3 Git Repository
-*Next up, clone the UOX3 git repository, which also includes headers and precompiled libraries for SpiderMonkey and a minimal set of files required to compile zlib.*
+## Step 2: Clone the UOX3 Ember Git Repository
+*Next up, clone the UOX3 Ember repository, which also includes headers and precompiled libraries for SpiderMonkey and a minimal set of files required to compile zlib.*
 <details>
   <summary>Using <strong>GitHub Desktop</strong> (Windows/macOS)</summary>
 
   > 1. Run GitHub Desktop and click **File->Clone Repository** from the menu.
-  > 2. Enter **https://github.com/UOX3DevTeam/UOX3.git** in the URL tab, and provide a local path for storing the cloned repo on your drive.
-  > 3. Hit the **Clone** button to clone the stable master branch of UOX3 to the specified local path
+  > 2. Enter **https://github.com/ghostsenpai1/UOX3-Ember.git** in the URL tab, and provide a local path for storing the cloned repo on your drive.
+  > 3. Hit the **Clone** button to clone UOX3 Ember's `main` branch to the specified local path.
 </details>
 
 <details>
   <summary>Using <strong>Command Line git</strong></summary>
 
-  > 1. Run `git clone https://github.com/UOX3DevTeam/UOX3.git` in Terminal to clone the stable master branch of UOX3 into a subdirectory of the current directory you're in.
+  > 1. Run `git clone https://github.com/ghostsenpai1/UOX3-Ember.git` in Terminal to clone UOX3 Ember into a subdirectory of the current directory you're in.
 </details>
 
 <details>
   <summary>(Optional) Checking out Other Branches</summary>
 
-  > If you'd rather grab another branch of the git repository, like the **develop** branch where most updates get pushed first before being merged into the master branch, you can use the following command *after* completing the previous step, and *after* navigating into the directory created for the UOX3 repository:
-    `git checkout develop`
+  > UOX3 Ember tracks the official UOX3 **develop** branch through an `upstream` remote. To inspect it directly, add the upstream repository and fetch its development branch:
+    `git remote add upstream https://github.com/UOX3DevTeam/UOX3.git`
+    `git fetch upstream develop`
 
   > GitHub Desktop users can change the active branch via the *Current Branch* dropdown menu in GitHub Desktop.
 
@@ -68,8 +69,8 @@ Join the [UOX3 Discord](https://discord.gg/uBAXxhF) for support and/or a quick c
 
 ---
 
-## Step 3: Compile UOX3
-*Finally, compile UOX3 using the build environment you set up in Step 1.*
+## Step 3: Compile UOX3 Ember
+*Finally, compile UOX3 Ember using the build environment you set up in Step 1.*
 <details>
   <summary><strong>Visual Studio 2022</strong> or <strong>MSBuild</strong> (Windows), <strong>automake.sh</strong> (Linux/FreeBSD), <strong>XCode</strong> (macOS)</summary>
 

@@ -18,7 +18,7 @@ using namespace std::string_literals;
 
 CGuildCollection *GuildSys;
 
-#define DEFAULTCHARTER "UOX3 Guildstone"
+#define DEFAULTCHARTER "UOX3 Ember Guildstone"
 #define DEFAULTWEBPAGE "http://www.uox3.org/"
 
 CGuild::CGuild() : name( "" ), gType( GT_STANDARD ), charter( "" ), webpage( "" ), stone( INVALIDSERIAL ), master( INVALIDSERIAL )

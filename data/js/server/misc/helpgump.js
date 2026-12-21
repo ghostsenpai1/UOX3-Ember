@@ -171,7 +171,7 @@ function DisplayHelpMenu( pUser )
 	helpGump.AddHTMLGump( 110, 90, 250, 145, false, false, "<BASEFONT color=#ffffff>" + serverStatus + "</BASEFONT>" );
 	// Server Version
 	var serverVersionString = GetServerVersionString();
-	helpGump.AddHTMLGump( 110, 130, 250, 145, false, false, "<BASEFONT color=#ffffff>" + "UOX3 Version:" + "</BASEFONT>" );
+	helpGump.AddHTMLGump( 110, 130, 250, 145, false, false, "<BASEFONT color=#ffffff>" + "UOX3 Ember Version:" + "</BASEFONT>" );
 	helpGump.AddHTMLGump( 250, 130, 200, 145, false, false, "<BASEFONT color=#abcdef>" + serverVersionString + "</BASEFONT>" );
 
 	// Uptime

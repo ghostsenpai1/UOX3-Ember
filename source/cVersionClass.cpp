@@ -16,10 +16,10 @@ const std::string REALBUILD			= "1";
 const std::string SVER				= "2.0";
 const std::string CVER				= "2.0";
 const std::string IVER				= "2.0";
-const std::string PRODUCT			= "Ultima Offline eXperiment 3";
-const std::string NAME				= "UOX3";
-const std::string EMAIL				= "https://www.uox3.org/";
-const std::string PROGRAMMERS		= "Countless! See UOX3 Hall of Fame in documentation!";
+const std::string PRODUCT			= "UOX3 Ember";
+const std::string NAME				= "UOX3 Ember";
+const std::string EMAIL				= "https://github.com/ghostsenpai1/UOX3-Ember";
+const std::string PROGRAMMERS		= "UOX3 Development Team and UOX3 Ember contributors";
 
 //////////////////////////////////////////////////////////////////////
 // Construction/Destruction

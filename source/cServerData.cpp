@@ -660,7 +660,7 @@ auto CServerData::ResetDefaults() -> void
 	ServerPort( 2593 );
 	ExternalIP( "127.0.0.1" );
 	serverList[0].SetPort( 2593 );
-	ServerName( "My UOX3 Shard" );
+	ServerName( "UOX3 Ember" );
 	SecretShardKey( "None" );
 
 	// Set default gcMaxBytes limit in MB per JS runtime
@@ -1154,7 +1154,7 @@ auto CServerData::ServerName( const std::string &setname ) -> void
 	serverList[0].SetName( setname );
 	if( setname.empty() )
 	{
-		serverList[0].SetName( "My UOX3 Shard" );
+		serverList[0].SetName( "UOX3 Ember" );
 	}
 }
 

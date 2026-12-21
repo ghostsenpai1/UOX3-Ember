@@ -238,7 +238,7 @@ void cHTMLTemplate::Process( void )
 	Pos	= ParsedContent.find( "%servername" );
 	while( Pos != std::string::npos )
 	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, serverName ) : ParsedContent.replace( Pos, 11, "Unnamed UOX3 Server" );
+		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, serverName ) : ParsedContent.replace( Pos, 11, "Unnamed UOX3 Ember Server" );
 		Pos = ParsedContent.find( "%servername" );
 	}
 

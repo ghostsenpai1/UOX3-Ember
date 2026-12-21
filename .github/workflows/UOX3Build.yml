@@ -1,13 +1,12 @@
-name: UOX3 Build
+name: UOX3 Ember Build
 
 on:
   workflow_dispatch:
   push:
 
-    # For pushes, only trigger against main branches
+    # For pushes, only trigger against the main branch
     branches:
-      - master
-      - develop
+      - main
 
     paths-ignore:
       - '**.js'
@@ -71,7 +70,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Build UOX3 on FreeBSD
+      - name: Build UOX3 Ember on FreeBSD
         uses: vmactions/freebsd-vm@v1
         with:
           usesh: true
