@@ -1663,6 +1663,7 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 			break;
 		}
 		case 15: // Reactive Armor Spell
+			dest->SetReactiveArmour( true );
 			if( source != nullptr )
 			{
 				toAdd->ExpireTime( BuildTimeValue( static_cast<R64>( source->GetSkill( MAGERY )) / 10.0 ));

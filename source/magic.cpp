@@ -251,14 +251,10 @@ bool splMagicArrow( [[maybe_unused]] CChar *caster, [[maybe_unused]] CChar *targ
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Applies effects of Night Sight spell
 //o------------------------------------------------------------------------------------------------o
-bool splNightSight( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
+bool splNightSight( [[maybe_unused]] CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
-	Effects->TempEffect( src, target, 2, 0, 0, 0 );
-	if( target->IsMurderer() )
-	{
-		MakeCriminal( caster );
-	}
-	return true;
+	// This spell is now handled in JS/MAGIC/level1targ.js
+	return false;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -266,11 +262,10 @@ bool splNightSight( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] S
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Applies effects of Reactive Armor spell
 //o------------------------------------------------------------------------------------------------o
-bool splReactiveArmor( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
+bool splReactiveArmor( [[maybe_unused]] CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
-	Effects->TempEffect( src, target, 15, caster->GetSkill( MAGERY ) / 100, 0, 0 );
-	target->SetReactiveArmour( true );
-	return true;
+	// This spell is now handled in JS/MAGIC/level1targ.js
+	return false;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -278,10 +273,10 @@ bool splReactiveArmor( CChar *caster, CChar *target, CChar *src, [[maybe_unused]
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Applies effects of Weaken spell
 //o------------------------------------------------------------------------------------------------o
-bool splWeaken( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
+bool splWeaken( [[maybe_unused]] CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
-	Effects->TempEffect( src, target, 5, caster->GetSkill( MAGERY ) / 100, 0, 0 );
-	return true;
+	// This spell is now handled in JS/MAGIC/level1targ.js
+	return false;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -291,6 +286,8 @@ bool splWeaken( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 
 //o------------------------------------------------------------------------------------------------o
 bool splAgility( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	Effects->TempEffect( src, target, 6, caster->GetSkill( MAGERY ) / 100, 0, 0 );
 	if( target->IsMurderer() )
 	{
@@ -306,6 +303,8 @@ bool splAgility( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08
 //o------------------------------------------------------------------------------------------------o
 bool splCunning( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	Effects->TempEffect( src, target, 7, caster->GetSkill( MAGERY ) / 100, 0, 0 );
 	if( target->IsMurderer() )
 	{
@@ -321,6 +320,8 @@ bool splCunning( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08
 //o------------------------------------------------------------------------------------------------o
 bool splCure( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	target->SetPoisoned( 0 );
 	target->SetPoisonedBy( INVALIDSERIAL );
 	target->SetTimer( tCHAR_POISONWEAROFF, cwmWorldState->GetUICurrentTime() );
@@ -338,6 +339,8 @@ bool splCure( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe
 //o------------------------------------------------------------------------------------------------o
 bool splHarm( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	bool spellResisted = Magic->CheckResist( caster, target, Magic->spells[curSpell].Circle() );
 
@@ -355,6 +358,8 @@ bool splHarm( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splMagicTrap( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( target->IsContType() && target->GetId() != 0x0E75 )
 	{
 		target->SetTempVar( CITV_MOREZ, CalcSerial( 1, caster->GetSkill( MAGERY ) / 200, caster->GetSkill( MAGERY ) / 100, 0 ));
@@ -383,6 +388,8 @@ bool splMagicTrap( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]]
 //o------------------------------------------------------------------------------------------------o
 bool splMagicUntrap( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( target->IsContType() )
 	{
 		if( target->GetTempVar( CITV_MOREZ, 1 ) == 1 )
@@ -426,6 +433,8 @@ bool splMagicUntrap( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused
 //o------------------------------------------------------------------------------------------------o
 bool splProtection( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	Effects->TempEffect( src, target, 21, caster->GetSkill( MAGERY ) / 10, 0, 0 );
 	if( target->IsMurderer() )
 	{
@@ -441,6 +450,8 @@ bool splProtection( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] S
 //o------------------------------------------------------------------------------------------------o
 bool splStrength( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	Effects->TempEffect( src, target, 8, caster->GetSkill( MAGERY ) / 100, 0, 0 );
 	if( target->IsMurderer() )
 	{
@@ -456,6 +467,8 @@ bool splStrength( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI0
 //o------------------------------------------------------------------------------------------------o
 bool splBless( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI32 j = caster->GetSkill( MAGERY ) / 100;
 	Effects->TempEffect( src, target, 11, j, j, j);
 	if( target->IsMurderer() )
@@ -472,6 +485,8 @@ bool splBless( CChar *caster, CChar *target, CChar *src, [[maybe_unused]] SI08 c
 //o------------------------------------------------------------------------------------------------o
 bool splFireball( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	bool spellResisted = Magic->CheckResist( caster, target, Magic->spells[curSpell].Circle() );
 
@@ -489,6 +504,8 @@ bool splFireball( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splMagicLock( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	ItemTypes type = target->GetType();
 	if(( type == IT_CONTAINER || type == IT_DOOR || type == IT_SPAWNCONT ) && ( target->GetId( 1 ) != 0x0E || target->GetId( 2 ) != 0x75 ))
 	{
@@ -610,6 +627,8 @@ UI08 CalculateMagicPoisonStrength( CChar *caster, CChar *target, UI16 skillVal, 
 //o------------------------------------------------------------------------------------------------o
 bool splPoison( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	// Calculate poison strength of spell based on caster's skills, range to target and whether target resists
 	UI08 poisonStrength = CalculateMagicPoisonStrength( caster, target, 0, true, 3 );
 
@@ -639,6 +658,8 @@ bool splPoison( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[may
 //o------------------------------------------------------------------------------------------------o
 bool splTelekinesis( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( target->IsContType() )
 	{
 		if( target->GetTempVar( CITV_MOREZ, 1 ) == 1 )
@@ -677,6 +698,8 @@ bool splTelekinesis( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused
 //o------------------------------------------------------------------------------------------------o
 bool splTeleport( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	CMultiObj *m = FindMulti( x, y, z, caster->WorldNumber(), caster->GetInstanceId() );
 	if( ValidateObject( m ) && m->GetOwnerObj() != caster && !caster->IsNpc() )
 	{
@@ -726,6 +749,8 @@ bool splTeleport( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[maybe_
 //o------------------------------------------------------------------------------------------------o
 bool splUnlock( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( target->IsDivineLocked() )
 	{
 		sock->SysMessage( 673 ); // This item has been protected with divine magic.  You cannot unlock this item.
@@ -873,6 +898,8 @@ bool splUnlock( CSocket *sock, CChar *caster, CItem *target, [[maybe_unused]] SI
 //o------------------------------------------------------------------------------------------------o
 bool splWallOfStone( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDir, SI16 x, SI16 y, SI08 z, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	return FieldSpell( caster, 0x0080, x, y, z, fieldDir, curSpell );
 }
 
@@ -895,6 +922,8 @@ void ArchCureStub( [[maybe_unused]] CChar *caster, CChar *target, [[maybe_unused
 //o------------------------------------------------------------------------------------------------o
 bool splArchCure( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	AreaAffectSpell( sock, caster, &ArchCureStub, curSpell );
 	return true;
 }
@@ -918,6 +947,8 @@ void ArchProtectionStub( CChar *caster, CChar *target, [[maybe_unused]] SI08 cur
 //o------------------------------------------------------------------------------------------------o
 bool splArchProtection( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	AreaAffectSpell( sock, caster, &ArchProtectionStub, curSpell );
 	return true;
 }
@@ -929,6 +960,8 @@ bool splArchProtection( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *ta
 //o------------------------------------------------------------------------------------------------o
 bool splCurse( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI32 j = caster->GetSkill( MAGERY ) / 100;
 	Effects->TempEffect( caster, target, 12, j, j, j);
 	return true;
@@ -941,6 +974,8 @@ bool splCurse( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[mayb
 //o------------------------------------------------------------------------------------------------o
 bool splFireField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDir, SI16 x, SI16 y, SI08 z, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( fieldDir == 0 )
 	{
 		return FieldSpell( caster, 0x398C, x, y, z, fieldDir, curSpell );
@@ -958,6 +993,8 @@ bool splFireField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDir,
 //o------------------------------------------------------------------------------------------------o
 bool splGreaterHeal( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI32 srcHealth		= target->GetHP();
 	SI32 baseHealing	= Magic->spells[curSpell].BaseDmg();
 	SI32 j				= caster->GetSkill( MAGERY ) / 30 + HalfRandomNum( baseHealing );
@@ -978,6 +1015,8 @@ bool splGreaterHeal( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, 
 //o------------------------------------------------------------------------------------------------o
 bool splLightning( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	bool spellResisted = Magic->CheckResist( caster, target, Magic->spells[curSpell].Circle() );
 
@@ -995,6 +1034,8 @@ bool splLightning( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splManaDrain( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( !Magic->CheckResist( caster, target, 4 ))
 	{
 		target->SetMana( target->GetMana() - caster->GetSkill( MAGERY )/35 );
@@ -1013,6 +1054,8 @@ bool splManaDrain( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[
 //o------------------------------------------------------------------------------------------------o
 auto splRecall( CSocket *sock, CChar *caster, CItem *i, [[maybe_unused]] SI08 curSpell ) -> bool
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	// No recall if too heavy, GMs excempt
 	if( Weight->IsOverloaded( caster ) && !cwmWorldState->ServerData()->TravelSpellsWhileOverweight() && ( !caster->IsCounselor() && !caster->IsGM() ))
 	{
@@ -1204,6 +1247,8 @@ auto splRecall( CSocket *sock, CChar *caster, CItem *i, [[maybe_unused]] SI08 cu
 //o------------------------------------------------------------------------------------------------o
 auto splBladeSpirits( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[maybe_unused]] SI08 curSpell ) -> bool
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	Magic->SummonMonster( sock, caster, 6, x, y, z );
 	return true;
 }
@@ -1215,6 +1260,8 @@ auto splBladeSpirits( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[ma
 //o------------------------------------------------------------------------------------------------o
 bool splDispelField( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	CItem *i = CalcItemObjFromSer( sock->GetDWord( 7 ));
 	if( ValidateObject( i ))
 	{
@@ -1252,6 +1299,8 @@ void SetRandomName( CBaseObject *s, const std::string& namelist );
 //o------------------------------------------------------------------------------------------------o
 bool splIncognito( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->IsIncognito() )
 	{
 		sock->SysMessage( 1636 ); // You cannot go incognito while already incognito
@@ -1367,6 +1416,8 @@ bool splIncognito( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell 
 //o------------------------------------------------------------------------------------------------o
 bool splMagicReflection( [[maybe_unused]] CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	caster->SetTempReflected( true );
 	return true;
 }
@@ -1378,6 +1429,8 @@ bool splMagicReflection( [[maybe_unused]] CSocket *sock, CChar *caster, [[maybe_
 //o------------------------------------------------------------------------------------------------o
 bool splMindBlast( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	SI16 baseDamage = 0;
 
@@ -1419,6 +1472,8 @@ bool splMindBlast( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splParalyze( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( !Magic->CheckResist( caster, target, 7 ))
 	{
 		Effects->TempEffect( caster, target, 1, 0, 0, 0 );
@@ -1433,6 +1488,8 @@ bool splParalyze( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[m
 //o------------------------------------------------------------------------------------------------o
 bool splPoisonField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDir, SI16 x, SI16 y, SI08 z, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( fieldDir == 0 )
 	{
 		return FieldSpell( caster, 0x3915, x, y, z, fieldDir, curSpell );
@@ -1450,6 +1507,8 @@ bool splPoisonField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDi
 //o------------------------------------------------------------------------------------------------o
 bool splSummonCreature( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 380 )
 	{
 		return false;
@@ -1468,6 +1527,8 @@ bool splSummonCreature( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[
 //o------------------------------------------------------------------------------------------------o
 bool splDispel( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( target->IsDispellable() && !target->IsGM() )
 	{
 		//Effects->PlayStaticAnimation( target, 0x372A, 0x09, 0x06 );		// why the specifics here?
@@ -1534,6 +1595,8 @@ bool splDispel( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[may
 //o------------------------------------------------------------------------------------------------o
 bool splEnergyBolt( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	bool spellResisted = Magic->CheckResist( caster, target, Magic->spells[curSpell].Circle() );
 
@@ -1551,6 +1614,8 @@ bool splEnergyBolt( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splExplosion( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	bool spellResisted = Magic->CheckResist( caster, target, Magic->spells[curSpell].Circle() );
 
@@ -1568,6 +1633,8 @@ bool splExplosion( CChar *caster, CChar *target, CChar *src, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splInvisibility( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	target->SetVisible( VT_INVISIBLE );
 	target->SetTimer( tCHAR_INVIS, cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_INVISIBILITY ));
 	if( target->IsMurderer() )
@@ -1594,6 +1661,8 @@ bool splInvisibility( CChar *caster, CChar *target, [[maybe_unused]] CChar *src,
 //o------------------------------------------------------------------------------------------------o
 bool splMark( CSocket *sock, CChar *caster, CItem *i, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( i->IsLockedDown() )
 	{
 		sock->SysMessage( 774 ); // That is locked down and you cannot use it.
@@ -1736,6 +1805,8 @@ void MassCurseStub( CChar *caster, CChar *target, [[maybe_unused]] SI08 curSpell
 //o------------------------------------------------------------------------------------------------o
 bool splMassCurse( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	AreaAffectSpell( sock, caster, &MassCurseStub, curSpell );
 	return true;
 }
@@ -1747,6 +1818,8 @@ bool splMassCurse( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target,
 //o------------------------------------------------------------------------------------------------o
 bool splParalyzeField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDir, SI16 x, SI16 y, SI08 z, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( fieldDir == 0 )
 	{
 		return FieldSpell( caster, 0x3967, x, y, z, fieldDir, curSpell );
@@ -1764,6 +1837,8 @@ bool splParalyzeField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 field
 //o------------------------------------------------------------------------------------------------o
 auto splReveal( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[maybe_unused]] SI08 curSpell ) -> bool
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( LineOfSight( sock, caster, x, y, z, WALLS_CHIMNEYS + DOORS + FLOORS_FLAT_ROOFING, false ) || caster->IsGM() )
 	{
 		UI16 j = caster->GetSkill( MAGERY );
@@ -1888,6 +1963,8 @@ void ChainLightningStub( CChar *caster, CChar *target, SI08 curSpell, SI08 targC
 //o------------------------------------------------------------------------------------------------o
 bool splChainLightning( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	AreaAffectSpell( sock, caster, &ChainLightningStub, curSpell );
 	return true;
 }
@@ -1899,6 +1976,8 @@ bool splChainLightning( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *ta
 //o------------------------------------------------------------------------------------------------o
 bool splEnergyField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDir, SI16 x, SI16 y, SI08 z, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( fieldDir == 0 )
 	{
 		return FieldSpell( caster, 0x3946, x, y, z, fieldDir, curSpell );
@@ -1916,6 +1995,8 @@ bool splEnergyField( [[maybe_unused]] CSocket *sock, CChar *caster, UI08 fieldDi
 //o------------------------------------------------------------------------------------------------o
 bool splFlameStrike( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	SI16 spellDamage = 0;
 	bool spellResisted = Magic->CheckResist( caster, target, Magic->spells[curSpell].Circle() );
 
@@ -1933,6 +2014,8 @@ bool splFlameStrike( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, 
 //o------------------------------------------------------------------------------------------------o
 bool splGateTravel( CSocket *sock, CChar *caster, CItem *i, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	// No recall if too heavy, GM's excempt
 	if( Weight->IsOverloaded( caster ) && !cwmWorldState->ServerData()->TravelSpellsWhileOverweight() && ( !caster->IsCounselor() && !caster->IsGM() ))
 	{
@@ -2016,6 +2099,8 @@ bool splGateTravel( CSocket *sock, CChar *caster, CItem *i, [[maybe_unused]] SI0
 //o------------------------------------------------------------------------------------------------o
 bool splManaVampire( CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( !Magic->CheckResist( caster, target, 7 ))
 	{
 		if( target->GetMana() < 40 )
@@ -2104,6 +2189,8 @@ void MassDispelStub( CChar *caster, CChar *target, [[maybe_unused]] SI08 curSpel
 //o------------------------------------------------------------------------------------------------o
 bool splMassDispel( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	AreaAffectSpell( sock, caster, &MassDispelStub, curSpell );
 	return true;
 }
@@ -2231,6 +2318,8 @@ auto AreaAffectSpell( CSocket *sock, CChar *caster, void (*trgFunc)( MAGIC_AREA_
 //o------------------------------------------------------------------------------------------------o
 bool splMeteorSwarm( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *target, [[maybe_unused]] CChar *src, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	AreaAffectSpell( sock, caster, &MeteorSwarmStub, curSpell );
 	return true;
 }
@@ -2242,6 +2331,8 @@ bool splMeteorSwarm( CSocket *sock, CChar *caster, [[maybe_unused]] CChar *targe
 //o------------------------------------------------------------------------------------------------o
 bool splPolymorph( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->IsPolymorphed() )
 	{
 		sock->SysMessage( 1637 ); // You cannot polymorph while already in another form
@@ -2384,6 +2475,8 @@ void EarthquakeStub( CChar *caster, CChar *target, SI08 curSpell, [[maybe_unused
 //o------------------------------------------------------------------------------------------------o
 bool splEarthquake( CSocket *sock, CChar *caster, SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( sock != nullptr )
 	{
 		sock->SetWord( 11, caster->GetX() );
@@ -2401,6 +2494,8 @@ bool splEarthquake( CSocket *sock, CChar *caster, SI08 curSpell )
 //o------------------------------------------------------------------------------------------------o
 bool splEnergyVortex( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 800 )
 		return false;
 
@@ -2415,6 +2510,8 @@ bool splEnergyVortex( CSocket *sock, CChar *caster, SI16 x, SI16 y, SI08 z, [[ma
 //o------------------------------------------------------------------------------------------------o
 bool splResurrection( [[maybe_unused]] CChar *caster, CChar *target, [[maybe_unused]] CChar *src, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( target->IsDead() )
 	{
 		NpcResurrectTarget( target );
@@ -2430,6 +2527,8 @@ bool splResurrection( [[maybe_unused]] CChar *caster, CChar *target, [[maybe_unu
 //o------------------------------------------------------------------------------------------------o
 bool splSummonAir( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 800 )
 		return false;
 
@@ -2444,6 +2543,8 @@ bool splSummonAir( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell 
 //o------------------------------------------------------------------------------------------------o
 bool splSummonDaemon( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 800 )
 		return false;
 
@@ -2458,6 +2559,8 @@ bool splSummonDaemon( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpe
 //o------------------------------------------------------------------------------------------------o
 bool splSummonEarth( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 800 )
 		return false;
 
@@ -2472,6 +2575,8 @@ bool splSummonEarth( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpel
 //o------------------------------------------------------------------------------------------------o
 bool splSummonFire( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 800 )
 		return false;
 
@@ -2486,6 +2591,8 @@ bool splSummonFire( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell
 //o------------------------------------------------------------------------------------------------o
 bool splSummonWater( CSocket *sock, CChar *caster, [[maybe_unused]] SI08 curSpell )
 {
+	// Classic Magery spell execution is owned by JS/MAGIC/level1targ.js.
+	return false;
 	if( caster->GetSkill( MAGERY ) <= 800 )
 		return false;
 

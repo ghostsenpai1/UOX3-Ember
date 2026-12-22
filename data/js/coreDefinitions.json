@@ -3753,6 +3753,13 @@
           "type": "number"
         },
         {
+          "name": "weightMax",
+          "cppName": "CCP_WEIGHTMAX",
+          "cppType": "JSPROP_ENUMPERMRO",
+          "readOnly": true,
+          "type": "number"
+        },
+        {
           "name": "maxmana",
           "cppName": "CCP_MAXMANA",
           "cppType": "JSPROP_ENUMANDPERM",

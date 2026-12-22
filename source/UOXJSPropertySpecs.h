@@ -521,6 +521,7 @@ DECL_GET_SET( CCharacter, trainer )
 DECL_GET_SET( CCharacter, vulnerable )
 DECL_GET_SET( CCharacter, wandertype )
 DECL_GET_SET( CCharacter, weight )
+DECL_GET_SET( CCharacter, weightMax )
 DECL_GET_SET( CCharacter, willhunger )
 DECL_GET_SET( CCharacter, willthirst )
 DECL_GET_SET( CCharacter, worldnumber )
@@ -1260,6 +1261,7 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, hireling,              JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, trainer,               JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, weight,                JSPROP_ENUMANDPERM ),
+  UX_PSG( CCharacter, weightMax, JSPROP_ENUMPERMRO ),
   UX_PSGS( CCharacter, squelch,               JSPROP_ENUMANDPERM ),
   UX_PSG( CCharacter, isJailed, JSPROP_ENUMPERMRO ),
   UX_PSGS( CCharacter, magicReflect,          JSPROP_ENUMANDPERM ),
