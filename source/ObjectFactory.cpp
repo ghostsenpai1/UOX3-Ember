@@ -279,6 +279,10 @@ auto ObjectFactory::RegisterObject( CBaseObject *object, UI32 serial ) -> bool
 			default:
 				break;
 		}
+		if( rValue )
+		{
+			entities.Register( object, serial, object->GetObjType() );
+		}
 	}
 	return rValue;
 }
@@ -294,7 +298,11 @@ auto ObjectFactory::UnregisterObject( CBaseObject *object ) -> bool
 	if( object )
 	{
 		auto collection = CollectionForType( object->GetObjType() );
-		rValue = RemoveObject( object->GetSerial(), collection );
+		if( collection != nullptr )
+		{
+			rValue = RemoveObject( object->GetSerial(), collection );
+		}
+		entities.Unregister( object );
 	}
 	return rValue;
 }
@@ -334,11 +342,11 @@ auto ObjectFactory::IterateOver( ObjectType type, UI32 &b, void *extra, std::fun
 auto ObjectFactory::DestroyObject( CBaseObject *object ) -> bool
 {
 	auto rValue = false;
-	if( object )
+	if( object != nullptr && entities.IsTracked( object ))
 	{
 		UnregisterObject( object );
+		entities.Forget( object );
 		delete object;
-		object = nullptr;
 		rValue = true;
 	}
 	return rValue;
@@ -389,6 +397,7 @@ auto ObjectFactory::CreateBlankObject( ObjectType type ) ->CBaseObject *
 		default:
 			break;
 	}
+	entities.Track( object );
 	return object;
 }
 
@@ -409,6 +418,38 @@ auto ObjectFactory::FindObject( UI32 serial ) -> CBaseObject *
 		object = FindCharacter( serial );
 	}
 	return object;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function - ObjectFactory entity handles and lifetime validation
+//o------------------------------------------------------------------------------------------------o
+auto ObjectFactory::GetHandle( const CBaseObject *object ) const -> EntityHandle
+{
+	return entities.HandleFor( object );
+}
+
+auto ObjectFactory::ResolveHandle( const EntityHandle& handle, bool includeDeleted ) -> CBaseObject *
+{
+	CBaseObject *object = entities.Resolve( handle );
+	if( object != nullptr && !includeDeleted && object->IsDeleted() )
+	{
+		return nullptr;
+	}
+	return object;
+}
+
+auto ObjectFactory::IsLiveObject( const CBaseObject *object, bool includeDeleted ) const -> bool
+{
+	if( !entities.IsTracked( object ))
+	{
+		return false;
+	}
+	return includeDeleted || !object->IsDeleted();
+}
+
+bool ValidateObject( const CBaseObject *toValidate )
+{
+	return ObjectFactory::GetSingleton().IsLiveObject( toValidate );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -462,43 +503,27 @@ auto ObjectFactory::SizeOfObjects( ObjectType type ) const -> size_t
 //o------------------------------------------------------------------------------------------------o
 auto ObjectFactory::ValidObject( CBaseObject *object, ObjectType type ) -> bool
 {
-	auto findObject = []( CBaseObject* object, factory_collection &collect )
+	if( !IsLiveObject( object ))
 	{
-		auto iter = std::find_if( collect.begin(), collect.end(), [object] ( std::pair<UI32, CBaseObject *> entry )
-		{
-			return entry.second = object;
-		});
-		if( iter != collect.end() )
-		{
-			return true;
-		}
 		return false;
-		
-	};
-	auto rValue = false;
-	if( type == ObjectType::OT_CHAR )
-	{
-		rValue = findObject( object, chars );
 	}
-	else if(( type == ObjectType::OT_BOAT ) || ( type == ObjectType::OT_MULTI ))
+
+	const EntityHandle handle = GetHandle( object );
+	if( !handle )
 	{
-		rValue = findObject( object, multis );
+		return false;
 	}
-	else if(( type == ObjectType::OT_ITEM ) || ( type == ObjectType::OT_SPAWNER ))
+	if( type == OT_CBO )
 	{
-		rValue = findObject( object, items );
+		return true;
 	}
-	else
+	if( type == OT_MULTI || type == OT_BOAT )
 	{
-		rValue = findObject( object, chars );
-		if( !rValue )
-		{
-			rValue = findObject( object, items );
-			if( !rValue )
-			{
-				rValue = findObject( object, multis );
-			}
-		}
+		return handle.type == OT_MULTI || handle.type == OT_BOAT;
 	}
-	return rValue;
+	if( type == OT_ITEM || type == OT_SPAWNER )
+	{
+		return handle.type == OT_ITEM || handle.type == OT_SPAWNER;
+	}
+	return handle.type == type;
 }

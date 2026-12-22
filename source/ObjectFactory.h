@@ -1,6 +1,7 @@
 #ifndef ObjectFactory_hpp
 #define ObjectFactory_hpp
 #include "uox3.h"
+#include "EntityHandle.h"
 
 #include <unordered_map>
 #include <functional>
@@ -16,6 +17,7 @@ class ObjectFactory
 	factory_collection chars;
 	factory_collection multis;
 	factory_collection items;
+	EntityRegistry<CBaseObject> entities;
 	
 	//o--------------------------------------------------------------------------------------------o
 	// SerialGen_st
@@ -84,6 +86,9 @@ public:
 	
 	auto FindObject( UI32 toFind ) -> CBaseObject *;
 	auto ValidObject( CBaseObject *object, ObjectType type = ObjectType::OT_CBO ) -> bool;
+	auto GetHandle( const CBaseObject *object ) const -> EntityHandle;
+	auto ResolveHandle( const EntityHandle& handle, bool includeDeleted = false ) -> CBaseObject *;
+	auto IsLiveObject( const CBaseObject *object, bool includeDeleted = false ) const -> bool;
 
 	//o--------------------------------------------------------------------------------------------o
 	// Probably should be a size_t return, but uo can only handle a uint32_t

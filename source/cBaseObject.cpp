@@ -2995,11 +2995,7 @@ void CBaseObject::Cleanup( void )
 		}
 	}
 
-	auto toFind = cwmWorldState->refreshQueue.find( this );
-	if( toFind != cwmWorldState->refreshQueue.end() )
-	{
-		cwmWorldState->refreshQueue.erase( toFind );
-	}
+	RemoveFromRefreshQueue();
 
 	if( ValidateObject( multis ))
 	{
@@ -3035,7 +3031,11 @@ void CBaseObject::Dirty( [[maybe_unused]] UpdateTypes updateType )
 	}
 	else if( IsPostLoaded() )
 	{
-		++( cwmWorldState->refreshQueue[this] );
+		const EntityHandle handle = ObjectFactory::GetSingleton().GetHandle( this );
+		if( handle )
+		{
+			++( cwmWorldState->refreshQueue[handle] );
+		}
 	}
 }
 
@@ -3046,7 +3046,8 @@ void CBaseObject::Dirty( [[maybe_unused]] UpdateTypes updateType )
 //o------------------------------------------------------------------------------------------------o
 void CBaseObject::RemoveFromRefreshQueue()
 {
-	auto toFind = cwmWorldState->refreshQueue.find( this );
+	const EntityHandle handle = ObjectFactory::GetSingleton().GetHandle( this );
+	auto toFind = cwmWorldState->refreshQueue.find( handle );
 	if( toFind != cwmWorldState->refreshQueue.end() )
 	{
 		cwmWorldState->refreshQueue.erase( toFind );

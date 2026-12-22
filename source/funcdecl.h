@@ -239,27 +239,7 @@ void		Shutdown( SI32 retCode );
 void		HandleDeath( CChar *mChar, CChar *attacker );
 void		NpcResurrectTarget( CChar *s );
 
-inline bool ValidateObject( const CBaseObject *toValidate )
-{
-	bool rValue = true;
-	try
-	{
-		if( toValidate == nullptr )
-		{
-			rValue = false;
-		}
-		else if( toValidate->IsDeleted() )
-		{
-			rValue = false;
-		}
-	}
-	catch( ... )
-	{
-		rValue = false;
-		Console.Error( oldstrutil::format( "Invalid Object found: 0x%X", (UI64)toValidate ));
-	}
-	return rValue;
-}
+bool ValidateObject( const CBaseObject *toValidate );
 
 template<class T>
 inline T RandomNum( T nLowNum, T nHighNum )

@@ -110,6 +110,9 @@
     <ClCompile Include="..\..\source\cSocket.cpp">
       <Filter>Source Files\Base Objects</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\source\PacketIO.cpp">
+      <Filter>Source Files\Network</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\source\cSpawnRegion.cpp">
       <Filter>Source Files\Base Objects</Filter>
     </ClCompile>
@@ -360,6 +363,9 @@
     <ClInclude Include="..\..\source\cSocket.h">
       <Filter>Header Files\Base Objects</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\PacketIO.h">
+      <Filter>Header Files\Network</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\source\cSpawnRegion.h">
       <Filter>Header Files\Base Objects</Filter>
     </ClInclude>
@@ -369,11 +375,17 @@
     <ClInclude Include="..\..\source\funcdecl.h">
       <Filter>Header Files\Base Objects</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\EntityHandle.h">
+      <Filter>Header Files\Base Objects</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\source\ObjectFactory.h">
       <Filter>Header Files\Base Objects</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\PageVector.h">
       <Filter>Header Files\Base Objects</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\SpatialContainers.h">
+      <Filter>Header Files\Utility</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\uoxstruct.h">
       <Filter>Header Files\Base Objects</Filter>

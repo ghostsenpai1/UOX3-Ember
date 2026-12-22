@@ -118,6 +118,7 @@
     <ClCompile Include="..\..\source\cItem.cpp" />
     <ClCompile Include="..\..\source\cMultiObj.cpp" />
     <ClCompile Include="..\..\source\cSocket.cpp" />
+    <ClCompile Include="..\..\source\PacketIO.cpp" />
     <ClCompile Include="..\..\source\cSpawnRegion.cpp" />
     <ClCompile Include="..\..\source\cThreadQueue.cpp" />
     <ClCompile Include="..\..\source\ObjectFactory.cpp" />
@@ -208,11 +209,14 @@
     <ClInclude Include="..\..\source\cItem.h" />
     <ClInclude Include="..\..\source\cMultiObj.h" />
     <ClInclude Include="..\..\source\cSocket.h" />
+    <ClInclude Include="..\..\source\PacketIO.h" />
     <ClInclude Include="..\..\source\cSpawnRegion.h" />
     <ClInclude Include="..\..\source\cThreadQueue.h" />
     <ClInclude Include="..\..\source\funcdecl.h" />
+    <ClInclude Include="..\..\source\EntityHandle.h" />
     <ClInclude Include="..\..\source\ObjectFactory.h" />
     <ClInclude Include="..\..\source\PageVector.h" />
+    <ClInclude Include="..\..\source\SpatialContainers.h" />
     <ClInclude Include="..\..\source\uoxstruct.h" />
     <!-- Subsystem group -->
     <ClInclude Include="..\..\source\books.h" />

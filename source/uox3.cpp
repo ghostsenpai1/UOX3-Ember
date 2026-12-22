@@ -1121,17 +1121,18 @@ auto CollectGarbage() -> void
 {
 	Console << "Performing Garbage Collection...";
 	auto objectsDeleted = UI32( 0 );
-	std::for_each( cwmWorldState->deletionQueue.begin(), cwmWorldState->deletionQueue.end(), [&objectsDeleted]( std::pair<CBaseObject*, UI32> entry )
+	std::for_each( cwmWorldState->deletionQueue.begin(), cwmWorldState->deletionQueue.end(), [&objectsDeleted]( const std::pair<const EntityHandle, UI32>& entry )
 	{
-		if( entry.first )
+		CBaseObject *object = ObjectFactory::GetSingleton().ResolveHandle( entry.first, true );
+		if( object != nullptr )
 		{
-			if( entry.first->IsFree() && entry.first->IsDeleted() )
+			if( object->IsFree() && object->IsDeleted() )
 			{
 				Console.Warning( "Invalid object found in Deletion Queue" );
 			}
 			else
 			{
-				ObjectFactory::GetSingleton().DestroyObject( entry.first );
+				ObjectFactory::GetSingleton().DestroyObject( object );
 				++objectsDeleted;
 			}
 		}
@@ -3163,13 +3164,14 @@ auto CWorldMain::CheckAutoTimers() -> void
 	SpeechSys->Poll();
 
 	// Implement RefreshItem() / StatWindow() queue here
-	std::for_each( cwmWorldState->refreshQueue.begin(), cwmWorldState->refreshQueue.end(), []( std::pair<CBaseObject*, UI32> entry )
+	std::for_each( cwmWorldState->refreshQueue.begin(), cwmWorldState->refreshQueue.end(), []( const std::pair<const EntityHandle, UI32>& entry )
 	{
-		if( ValidateObject( entry.first ))
+		CBaseObject *object = ObjectFactory::GetSingleton().ResolveHandle( entry.first );
+		if( object != nullptr )
 		{
-			if( entry.first->CanBeObjType( OT_CHAR ))
+			if( object->CanBeObjType( OT_CHAR ))
 			{
-				auto uChar = static_cast<CChar *>( entry.first );
+				auto uChar = static_cast<CChar *>( object );
                 
 				// Let's ensure we only do one stat window update for self per cycle,
 				bool triggerStatWindowUpdate = false;
@@ -3177,17 +3179,17 @@ auto CWorldMain::CheckAutoTimers() -> void
 				if( uChar->GetUpdate( UT_HITPOINTS ))
 				{
 					triggerStatWindowUpdate = true;
-					UpdateStats( entry.first, 0, false );
+					UpdateStats( object, 0, false );
 				}
 				if( uChar->GetUpdate( UT_STAMINA ))
 				{
 					triggerStatWindowUpdate = true;
-					UpdateStats( entry.first, 1, false );
+					UpdateStats( object, 1, false );
 				}
 				if( uChar->GetUpdate( UT_MANA ))
 				{
 					triggerStatWindowUpdate = true;
-					UpdateStats( entry.first, 2, false );
+					UpdateStats( object, 2, false );
 				}
 				
 				if( uChar->GetUpdate( UT_LOCATION ))
@@ -3220,7 +3222,7 @@ auto CWorldMain::CheckAutoTimers() -> void
 			}
 			else
 			{
-				entry.first->Update();
+				object->Update();
 			}
 		}
 	});

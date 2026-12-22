@@ -148,6 +148,7 @@ add_executable(uox3
 	../../source/cSocket.h
 	../../source/cSpawnRegion.cpp
 	../../source/cSpawnRegion.h
+	../../source/EntityHandle.h
 	../../source/SpatialContainers.h
 	../../source/cThreadQueue.cpp
 	../../source/cThreadQueue.h
@@ -413,11 +414,19 @@ if(BUILD_TESTING)
 	target_include_directories(spatial_container_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
 	add_test(NAME spatial_container_tests COMMAND spatial_container_tests)
 
+	add_executable(entity_handle_tests
+		../../tests/EntityHandleTests.cpp
+	)
+	target_include_directories(entity_handle_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
+	add_test(NAME entity_handle_tests COMMAND entity_handle_tests)
+
 	if(UOX3_ENABLE_SANITIZERS)
 		target_compile_options(packet_io_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(packet_io_tests PRIVATE -fsanitize=address,undefined)
 		target_compile_options(spatial_container_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(spatial_container_tests PRIVATE -fsanitize=address,undefined)
+		target_compile_options(entity_handle_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+		target_link_options(entity_handle_tests PRIVATE -fsanitize=address,undefined)
 	endif()
 endif()
 

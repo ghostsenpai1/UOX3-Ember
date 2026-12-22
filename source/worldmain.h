@@ -8,6 +8,7 @@
 #define __WORLDMAIN_H__
 
 #include "cServerData.h"
+#include "EntityHandle.h"
 #include "GenericList.h"
 #if PLATFORM == WINDOWS
 #include <winsock2.h>
@@ -221,8 +222,8 @@ public:
 	std::map<UI16, CTownRegion *>				townRegions;
 	GenericList<CTEffect *>				tempEffects;
 
-	std::map<CBaseObject *, UI32>	 	refreshQueue;
-	std::map<CBaseObject *, UI32> 		deletionQueue;
+	std::map<EntityHandle, UI32>	 	refreshQueue;
+	std::map<EntityHandle, UI32> 		deletionQueue;
 
 	void CheckTimers( void );
 	void DoWorldLight( void );

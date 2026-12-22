@@ -6254,9 +6254,10 @@ bool CChar::CanBeObjType( ObjectType toCompare ) const
 //o------------------------------------------------------------------------------------------------o
 void CChar::Delete( void )
 {
-	if( cwmWorldState->deletionQueue.count( this ) == 0 )
+	const EntityHandle handle = ObjectFactory::GetSingleton().GetHandle( this );
+	if( handle && cwmWorldState->deletionQueue.count( handle ) == 0 )
 	{
-		++( cwmWorldState->deletionQueue[this] );
+		++( cwmWorldState->deletionQueue[handle] );
 		Cleanup();
 		SetDeleted( true );
 		ShouldSave( false );
