@@ -118,6 +118,7 @@ endif()
 add_executable(uox3
 	../../source/AtomicFile.cpp
 	../../source/AtomicFile.h
+	../../source/SimulationScheduler.h
 	../../source/uox3.cpp
 	../../source/uox3.h
 	$<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:${PROJECT_SOURCE_DIR}/../../assets/uox3.rc>
@@ -433,6 +434,12 @@ if(BUILD_TESTING)
 	)
 	add_test(NAME atomic_file_tests COMMAND atomic_file_tests)
 
+	add_executable(simulation_scheduler_tests
+		../../tests/SimulationSchedulerTests.cpp
+	)
+	target_include_directories(simulation_scheduler_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
+	add_test(NAME simulation_scheduler_tests COMMAND simulation_scheduler_tests)
+
 	if(UOX3_ENABLE_SANITIZERS)
 		target_compile_options(packet_io_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(packet_io_tests PRIVATE -fsanitize=address,undefined)
@@ -442,6 +449,8 @@ if(BUILD_TESTING)
 		target_link_options(entity_handle_tests PRIVATE -fsanitize=address,undefined)
 		target_compile_options(atomic_file_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(atomic_file_tests PRIVATE -fsanitize=address,undefined)
+		target_compile_options(simulation_scheduler_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+		target_link_options(simulation_scheduler_tests PRIVATE -fsanitize=address,undefined)
 	endif()
 endif()
 

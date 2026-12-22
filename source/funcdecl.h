@@ -205,7 +205,7 @@ inline std::string TimeStamp( void )
 #endif
 inline void StartMilliTimer( UI32 &Seconds, UI32 &Milliseconds )
 {
-	auto timenow	= std::chrono::system_clock::now().time_since_epoch();
+	auto timenow	= std::chrono::steady_clock::now().time_since_epoch();
 	auto sec		= std::chrono::duration_cast<std::chrono::seconds>( timenow ).count();
 	auto milli		= std::chrono::duration_cast<std::chrono::milliseconds>( timenow ).count() - ( 1000 * sec );
 	Seconds			= static_cast<UI32>( sec );
@@ -213,7 +213,7 @@ inline void StartMilliTimer( UI32 &Seconds, UI32 &Milliseconds )
 }
 inline UI32 CheckMilliTimer( UI32 &Seconds, UI32 &Milliseconds )
 {
-	auto timenow	= std::chrono::system_clock::now().time_since_epoch();
+	auto timenow	= std::chrono::steady_clock::now().time_since_epoch();
 	auto sec		= std::chrono::duration_cast<std::chrono::seconds>( timenow ).count();
 	auto milli		= std::chrono::duration_cast<std::chrono::milliseconds>( timenow ).count() - ( 1000 * sec );
 	return static_cast<UI32>(( 1000 *( sec - Seconds )) + ( milli - Milliseconds ));

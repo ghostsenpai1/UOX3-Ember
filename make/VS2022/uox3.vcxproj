@@ -196,6 +196,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\source\AtomicFile.h" />
+    <ClInclude Include="..\..\source\SimulationScheduler.h" />
     <ClInclude Include="..\..\source\uox3.h" />
     <!-- Script group -->
     <ClInclude Include="..\..\source\cServerData.h" />

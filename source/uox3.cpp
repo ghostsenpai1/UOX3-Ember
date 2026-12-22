@@ -77,6 +77,7 @@
 #include "CJSEngine.h"
 #include "StringUtility.hpp"
 #include "EventTimer.hpp"
+#include "SimulationScheduler.h"
 #include <atomic>
 
 #if PLATFORM == WINDOWS
@@ -93,7 +94,7 @@
 //o------------------------------------------------------------------------------------------------o
 std::thread cons;
 std::thread netw;
-std::chrono::time_point<std::chrono::system_clock> current;
+const auto serverClockStart = std::chrono::steady_clock::now();
 std::mt19937 generator;
 std::random_device rd;  // Will be used to obtain a seed for the random number engine
 
@@ -193,7 +194,6 @@ auto main( SI32 argc, char *argv[] ) ->int
 {
 	UI32 tempSecs, tempMilli, tempTime;
 	UI32 loopSecs, loopMilli;
-	TIMERVAL uiNextCheckConn = 0;
 
 	// We are going to do some fundmental checks, that if fail, we will bail out before
 	// setting up
@@ -259,18 +259,24 @@ auto main( SI32 argc, char *argv[] ) ->int
 
 	// Setup initial values for apsDelay
 	std::chrono::milliseconds apsDelay = std::chrono::milliseconds( 0 );
-	std::chrono::time_point<std::chrono::system_clock> adaptivePerfTimer = std::chrono::system_clock::now() + apsDelay;
 
 	// Set the interval for APS evaluation and adjustment, and set initial timestamp for first evaluation
-	const std::chrono::milliseconds evaluationInterval = std::chrono::milliseconds( cwmWorldState->ServerData()->APSInterval() );
-	std::chrono::time_point<std::chrono::system_clock> nextEvaluationTime = std::chrono::system_clock::now() + evaluationInterval;
+	const auto configuredApsInterval = cwmWorldState->ServerData()->APSInterval();
+	const std::chrono::milliseconds evaluationInterval = std::chrono::milliseconds( configuredApsInterval == 0 ? 1 : configuredApsInterval );
+	SimulationScheduler simulationScheduler( std::chrono::milliseconds( 5 ), std::chrono::milliseconds( 90 ));
+	DeadlineTimer connectionCheckDeadline;
+	DeadlineTimer npcWorkDeadline;
+	DeadlineTimer apsEvaluationDeadline;
+	apsEvaluationDeadline.ScheduleAfter( std::chrono::steady_clock::now(), evaluationInterval );
 
 	bool isApsActive = false;
 
 	// Core server loop
 	while( cwmWorldState->GetKeepRun() )
 	{
-		std::this_thread::sleep_for( std::chrono::milliseconds( cwmWorldState->GetPlayersOnline() ? 5 : 90 ));
+		simulationScheduler.WaitForNextTick( cwmWorldState->GetPlayersOnline() != 0 );
+		const auto tickTime = std::chrono::steady_clock::now();
+		cwmWorldState->SetUICurrentTime( GetClock() );
 		if( cwmWorldState->ServerProfile()->LoopTimeCount() >= 1000 )
 		{
 			cwmWorldState->ServerProfile()->LoopTimeCount( 0 );
@@ -289,11 +295,11 @@ auto main( SI32 argc, char *argv[] ) ->int
 		StartMilliTimer( tempSecs, tempMilli );
 		EVENT_TIMER_RESET( stopwatch );
 		
-		if( uiNextCheckConn <= cwmWorldState->GetUICurrentTime() )
+		if( connectionCheckDeadline.IsDue( tickTime ))
 		{
 			// Cut lag on CheckConn by not doing it EVERY loop.
 			Network->CheckConnections();
-			uiNextCheckConn = BuildTimeValue( 1.0 );
+			connectionCheckDeadline.ScheduleAfter( tickTime, std::chrono::seconds( 1 ));
 		}
 		Network->CheckMessages();
 		EVENT_TIMER_NOW( stopwatch, Complete net checkmessages, EVENT_TIMER_KEEP );
@@ -310,7 +316,6 @@ auto main( SI32 argc, char *argv[] ) ->int
 		StartMilliTimer( tempSecs, tempMilli );
 		
 		cwmWorldState->CheckTimers();
-		cwmWorldState->SetUICurrentTime( GetClock() );
 		tempTime = CheckMilliTimer( tempSecs, tempMilli );
 		cwmWorldState->ServerProfile()->IncTimerTime( tempTime );
 		cwmWorldState->ServerProfile()->IncTimerTimeCount();
@@ -327,16 +332,19 @@ auto main( SI32 argc, char *argv[] ) ->int
 			//auto stopauto = EventTimer();
 			EVENT_TIMER( stopauto, EVENT_TIMER_OFF );
 
-			std::chrono::time_point<std::chrono::system_clock> currentTime = std::chrono::system_clock::now();
-			if( apsPerfThreshold == static_cast<UI16>( 0 ) || apsDelay == std::chrono::milliseconds(0) || currentTime >= adaptivePerfTimer )
+			const auto autoTimerTime = std::chrono::steady_clock::now();
+			const bool runNpcWork = apsPerfThreshold == static_cast<UI16>( 0 ) ||
+				apsDelay == std::chrono::milliseconds( 0 ) || npcWorkDeadline.IsDue( autoTimerTime );
+			cwmWorldState->CheckAutoTimers( runNpcWork );
+			if( runNpcWork )
 			{
-				// Check autotimers if the APS feature is disabled, if there's no delay, or if timer has expired
-				cwmWorldState->CheckAutoTimers();
-
-				// Set timer for next update, if apsDelay is higher than 0
 				if( apsDelay > std::chrono::milliseconds( 0 ))
 				{
-					adaptivePerfTimer = std::chrono::system_clock::now() + apsDelay;
+					npcWorkDeadline.ScheduleAfter( autoTimerTime, apsDelay );
+				}
+				else
+				{
+					npcWorkDeadline.Clear();
 				}
 			}
 
@@ -359,11 +367,14 @@ auto main( SI32 argc, char *argv[] ) ->int
 		EVENT_TIMER_NOW( stopwatch, Delta for DoMessageLoop, EVENT_TIMER_CLEAR );
 
 		// Check if it's time for evaluation and adjustment
-		std::chrono::time_point<std::chrono::system_clock> currentTime = std::chrono::system_clock::now();
-		if( apsPerfThreshold > static_cast<UI16>( 0 ) && currentTime >= nextEvaluationTime )
+		const auto evaluationTime = std::chrono::steady_clock::now();
+		if( apsPerfThreshold > static_cast<UI16>( 0 ) && apsEvaluationDeadline.IsDue( evaluationTime ))
 		{
-			// Get simulation cycles count
-			auto simCycles = ( 1000.0 * ( 1.0 / static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->LoopTime() ) / static_cast<R32>( cwmWorldState->ServerProfile()->LoopTimeCount() ))));
+			// Get simulation cycles count. Sub-millisecond samples represent a healthy fast loop.
+			const auto measuredLoopTime = cwmWorldState->ServerProfile()->LoopTime();
+			const auto measuredLoopCount = cwmWorldState->ServerProfile()->LoopTimeCount();
+			const int simCycles = measuredLoopTime == 0 || measuredLoopCount == 0 ? 1000 :
+				static_cast<int>(( 1000.0 * measuredLoopCount ) / measuredLoopTime );
 
 			// Store last X simCycle samples
 			simCycleSamples.push_back( simCycles );
@@ -420,8 +431,16 @@ auto main( SI32 argc, char *argv[] ) ->int
 			// Adjust the interval based on the timer value
 			std::chrono::milliseconds adjustedInterval = AdjustInterval( evaluationInterval, apsDelay );
 
-			// Update the next evaluation time
-			nextEvaluationTime = currentTime + adjustedInterval;
+			// Update the next evaluation and NPC-work deadlines without relying on wall-clock time.
+			apsEvaluationDeadline.ScheduleAfter( evaluationTime, adjustedInterval );
+			if( apsDelay > std::chrono::milliseconds( 0 ))
+			{
+				npcWorkDeadline.ScheduleAfter( evaluationTime, apsDelay );
+			}
+			else
+			{
+				npcWorkDeadline.Clear();
+			}
 		}
 	}
 
@@ -2646,7 +2665,7 @@ auto CheckItem( CMapRegion *toCheck, bool checkItems, TIMERVAL nextDecayItems, T
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Check automatic and timer controlled functions
 //o------------------------------------------------------------------------------------------------o
-auto CWorldMain::CheckAutoTimers() -> void
+auto CWorldMain::CheckAutoTimers( bool runNpcWork ) -> void
 {
 	static TIMERVAL nextCheckSpawnRegions	= 0;
 	static TIMERVAL nextCheckTownRegions	= 0;
@@ -2656,6 +2675,8 @@ auto CWorldMain::CheckAutoTimers() -> void
 	static TIMERVAL nextSetNPCFlagTime		= 0;
 	static TIMERVAL accountFlush			= 0;
 	static UI08 lastTimeUpdateMinute		= 255;
+	static bool pendingNpcWeather			= false;
+	static bool pendingNpcFieldEffects		= false;
 	bool doWeather						= false;
 	bool doTimeUpdate					= false;
 	bool doPetOfflineCheck				= false;
@@ -2974,9 +2995,10 @@ auto CWorldMain::CheckAutoTimers() -> void
 		Weather->DoStuff();	// updates the weather types
 		SetTimer( tWORLD_LIGHTTIME, serverData->BuildSystemTimeValue( tSERVER_WEATHER ));
 		doWeather = true;
+		pendingNpcWeather = true;
 	}
 
-	if( GetTimer( tWORLD_PETOFFLINECHECK ) <= GetUICurrentTime() )
+	if( runNpcWork && GetTimer( tWORLD_PETOFFLINECHECK ) <= GetUICurrentTime() )
 	{
 		SetTimer( tWORLD_PETOFFLINECHECK, serverData->BuildSystemTimeValue( tSERVER_PETOFFLINECHECK ));
 		doPetOfflineCheck = true;
@@ -2986,6 +3008,7 @@ auto CWorldMain::CheckAutoTimers() -> void
 	if( GetTimer( tWORLD_NEXTFIELDEFFECT ) <= GetUICurrentTime() )
 	{
 		checkFieldEffects = true;
+		pendingNpcFieldEffects = true;
 		SetTimer( tWORLD_NEXTFIELDEFFECT, BuildTimeValue( 0.5 ));
 	}
 	std::set<CMapRegion *> regionList;
@@ -3045,7 +3068,7 @@ auto CWorldMain::CheckAutoTimers() -> void
 
 	// Reduce some lag checking these timers constantly in the loop
 	bool setNPCFlags = false, checkItems = false, checkAI = false, doRestock = false;
-	if( nextSetNPCFlagTime <= GetUICurrentTime() )
+	if( runNpcWork && nextSetNPCFlagTime <= GetUICurrentTime() )
 	{
 		nextSetNPCFlagTime = serverData->BuildSystemTimeValue( tSERVER_NPCFLAGUPDATETIMER );	// Slow down lag "needed" for setting flags, they are set often enough;-)
 		setNPCFlags = true;
@@ -3057,18 +3080,20 @@ auto CWorldMain::CheckAutoTimers() -> void
 		nextDecayItemsInHouses = serverData->BuildSystemTimeValue( tSERVER_DECAYINHOUSE );
 		checkItems = true;
 	}
-	if( GetTimer( tWORLD_NEXTNPCAI ) <= GetUICurrentTime() )
+	if( runNpcWork && GetTimer( tWORLD_NEXTNPCAI ) <= GetUICurrentTime() )
 	{
 		SetTimer( tWORLD_NEXTNPCAI, BuildTimeValue( serverData->CheckNpcAISpeed() ));
 		checkAI = true;
 	}
-	if( GetTimer( tWORLD_SHOPRESTOCK ) <= GetUICurrentTime() )
+	if( runNpcWork && GetTimer( tWORLD_SHOPRESTOCK ) <= GetUICurrentTime() )
 	{
 		SetTimer( tWORLD_SHOPRESTOCK, serverData->BuildSystemTimeValue( tSERVER_SHOPSPAWN ));
 		doRestock = true;
 	}
 
 	bool allowAwakeNPCs = cwmWorldState->ServerData()->AllowAwakeNPCs();
+	const bool updateNpcWeather = runNpcWork && pendingNpcWeather;
+	const bool checkNpcFieldEffects = runNpcWork && pendingNpcFieldEffects;
 	for( auto &toCheck : regionList )
 	{
 		auto regChars = toCheck->GetCharList();
@@ -3079,10 +3104,14 @@ auto CWorldMain::CheckAutoTimers() -> void
 			{
 				if( charCheck->IsNpc() )
 				{
+					if( !runNpcWork )
+					{
+						continue;
+					}
 					if( !charCheck->IsAwake() || !allowAwakeNPCs )
 					{
 						// Only perform these checks on NPCs that are not permanently awake
-						if( !GenericCheck( nullptr, ( *charCheck ), checkFieldEffects, doWeather, false ))
+						if( !GenericCheck( nullptr, ( *charCheck ), checkNpcFieldEffects, updateNpcWeather, false ))
 						{
 							if( setNPCFlags )
 							{
@@ -3131,7 +3160,7 @@ auto CWorldMain::CheckAutoTimers() -> void
 	}
 
 	// Check NPCs marked as always active, regardless of whether their region is "awake"
-	if( allowAwakeNPCs )
+	if( runNpcWork && allowAwakeNPCs )
 	{
 		auto alwaysAwakeChars = Npcs->GetAlwaysAwakeNPCs();
 		std::vector<CChar*> toRemove;
@@ -3139,7 +3168,7 @@ auto CWorldMain::CheckAutoTimers() -> void
 		{
 			if( ValidateObject( charCheck ) && !charCheck->IsFree() && charCheck->IsNpc() )
 			{
-				if( !GenericCheck( nullptr, ( *charCheck ), checkFieldEffects, doWeather, false ))
+				if( !GenericCheck( nullptr, ( *charCheck ), checkNpcFieldEffects, updateNpcWeather, false ))
 				{
 					if( setNPCFlags )
 					{
@@ -3158,6 +3187,11 @@ auto CWorldMain::CheckAutoTimers() -> void
 			alwaysAwakeChars->Remove( character );
 		});
 		toRemove.clear();
+	}
+	if( runNpcWork )
+	{
+		pendingNpcWeather = false;
+		pendingNpcFieldEffects = false;
 	}
 
 	Effects->CheckTempeffects();
@@ -3663,8 +3697,8 @@ auto AdvanceObj( CChar *applyTo, UI16 advObj, bool multiUse ) -> void
 //o------------------------------------------------------------------------------------------------o
 auto GetClock() -> TIMERVAL
 {
-	auto now = std::chrono::system_clock::now();
-	return static_cast<TIMERVAL>( std::chrono::duration_cast<std::chrono::milliseconds>( now - current ).count() );
+	const auto now = std::chrono::steady_clock::now();
+	return static_cast<TIMERVAL>( std::chrono::duration_cast<std::chrono::milliseconds>( now - serverClockStart ).count() );
 }
 
 //o------------------------------------------------------------------------------------------------o

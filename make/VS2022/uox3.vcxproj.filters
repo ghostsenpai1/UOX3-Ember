@@ -325,6 +325,9 @@
     <ClInclude Include="..\..\source\AtomicFile.h">
       <Filter>Header Files\Utility</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\source\SimulationScheduler.h">
+      <Filter>Header Files\Utility</Filter>
+    </ClInclude>
     <ClInclude Include="..\..\source\cPasswordHasher.h">
       <Filter>Header Files\Subsystem</Filter>
     </ClInclude>

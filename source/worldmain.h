@@ -211,7 +211,7 @@ public:
 	void		ClassesInitialized( bool newVal );
 	bool		ClassesInitialized( void ) const;
 
-	void		CheckAutoTimers( void );
+	void		CheckAutoTimers( bool runNpcWork );
 
 	// Structs
 	std::map<UI16, CCreatures>			creatures;
