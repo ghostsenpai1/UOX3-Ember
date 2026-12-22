@@ -436,7 +436,7 @@ auto main( SI32 argc, char *argv[] ) ->int
 #if PLATFORM == WINDOWS
 	SetConsoleCtrlHandler( exit_handler, true );
 #endif
-	if( cwmWorldState->GetWorldSaveProgress() != SS_SAVING )
+	if( cwmWorldState->GetWorldSaveProgress() != SS_JUSTSAVED )
 	{
 		isWorldSaving = true;
 		do
@@ -2917,7 +2917,7 @@ auto CWorldMain::CheckAutoTimers() -> void
 		time( &newTime );
 		SetNewTime( static_cast<UI32>( newTime ));
 
-		if( difftime( GetNewTime(), GetOldTime() ) >= saveinterval )
+		if( difftime( GetNewTime(), GetOldTime() ) >= saveinterval && GetWorldSaveProgress() != SS_SAVING )
 		{
 			// Added Dec 20, 1999
 			// After an automatic world save occurs, lets check to see if

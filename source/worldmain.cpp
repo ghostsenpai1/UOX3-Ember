@@ -30,6 +30,8 @@
 #include "ObjectFactory.h"
 #include "osunique.hpp"
 
+#include <sstream>
+
 CWorldMain *cwmWorldState = nullptr;
 
 //o------------------------------------------------------------------------------------------------o
@@ -378,6 +380,7 @@ void CWorldMain::SetReloadingScripts( bool newVal )
 //o------------------------------------------------------------------------------------------------o
 void CWorldMain::CheckTimers( void )
 {
+	PollWorldSave( false );
 	if( GetEndTime() )
 	{
 		if( GetEndTime() <= GetUICurrentTime() )
@@ -488,6 +491,11 @@ void SysBroadcast( const std::string& txt );
 void CWorldMain::SaveNewWorld( bool x )
 {
 	static UI32 save_counter = 0;
+	if( GetWorldSaveProgress() == SS_SAVING )
+	{
+		PollWorldSave( true );
+		return;
+	}
 
 	std::for_each( cwmWorldState->spawnRegions.begin(), cwmWorldState->spawnRegions.end(), []( std::pair<UI16, CSpawnRegion*> entry )
 	{
@@ -497,26 +505,27 @@ void CWorldMain::SaveNewWorld( bool x )
 		}
 	});
 
-	if( GetWorldSaveProgress() != SS_SAVING )
+	SetWorldSaveProgress( SS_SAVING );
+	Console.PrintSectionBegin();
+	pendingSaveAnnouncement = ServerData()->ServerAnnounceSavesStatus();
+	if( pendingSaveAnnouncement )
 	{
-		SetWorldSaveProgress( SS_SAVING );
-		Console.PrintSectionBegin();
-		if( ServerData()->ServerAnnounceSavesStatus() )
-		{
-			SysBroadcast( Dictionary->GetEntry( 1615 )); // World data saving, you may experience some lag for the next several minutes.
-			SpeechSys->Poll();
-		}
-		Network->ClearBuffers();
+		SysBroadcast( Dictionary->GetEntry( 1615 )); // World data saving, you may experience some lag for the next several minutes.
+		SpeechSys->Poll();
+	}
+	Network->ClearBuffers();
 
-		if( x )
-		{
-			Console << "Starting manual world data save...." << myendl;
-		}
-		else
-		{
-			Console << "Starting automatic world data save...." << myendl;
-		}
+	if( x )
+	{
+		Console << "Starting manual world data save...." << myendl;
+	}
+	else
+	{
+		Console << "Starting automatic world data save...." << myendl;
+	}
 
+	try
+	{
 		if( ServerData()->ServerBackupStatus() && ServerData()->Directory( CSDDP_BACKUP ).length() > 1 )
 		{
 			++save_counter;
@@ -526,41 +535,162 @@ void CWorldMain::SaveNewWorld( bool x )
 				FileArchive();
 			}
 		}
+
 		Console << "Saving Misc. data... ";
 		ServerData()->SaveIni();
 		Console.Log( "Server data save", "server.log" );
-		RegionSave();
+		std::vector<AtomicFile::PendingWrite> pendingWrites;
+		pendingWrites.push_back( RegionSave() );
 		Console.PrintDone();
-		MapRegion->Save();
-		GuildSys->Save();
-		JailSys->WriteData();
-		Effects->SaveEffects();
-		ServerData()->SaveTime();
-		SaveStatistics();
 
-		if( ServerData()->ServerAnnounceSavesStatus() )
+		MapSaveSnapshot mapSnapshot = MapRegion->CreateSaveSnapshot();
+		pendingWrites.reserve( pendingWrites.size() + mapSnapshot.files.size() + 5 );
+		for( auto& file : mapSnapshot.files )
+		{
+			pendingWrites.push_back( std::move( file ));
+		}
+		pendingSaveRegions = std::move( mapSnapshot.dirtyRegions );
+		pendingObsoleteSaveFiles = std::move( mapSnapshot.obsoleteFiles );
+
+		const std::filesystem::path sharedPath( ServerData()->Directory( CSDDP_SHARED ));
+		std::ostringstream guildData;
+		GuildSys->Save( guildData );
+		pendingWrites.push_back({ sharedPath / "guilds.wsc", guildData.str() });
+
+		std::ostringstream jailData;
+		JailSys->WriteData( jailData );
+		pendingWrites.push_back({ sharedPath / "jails.wsc", jailData.str() });
+
+		std::ostringstream effectData;
+		Effects->SaveEffects( effectData );
+		pendingWrites.push_back({ sharedPath / "effects.wsc", effectData.str() });
+
+		std::ostringstream timeData;
+		ServerData()->SaveTime( timeData );
+		pendingWrites.push_back({ sharedPath / "time.wsc", timeData.str() });
+		pendingWrites.push_back( SaveStatistics() );
+
+		// If accounts are to be loaded then they should be loaded all the time if using the web interface.
+		Accounts->Save();
+		Console << "New accounts processed: " << Accounts->ImportAccounts() << myendl;
+
+		// Clear dirty flags only after every snapshot is ready. Any later changes happen on the
+		// simulation thread and will mark their regions dirty again while this batch is written.
+		for( CMapRegion *region : pendingSaveRegions )
+		{
+			if( region != nullptr )
+			{
+				region->HasRegionChanged( false );
+			}
+		}
+		worldSaveFuture = AtomicFile::CommitBatchAsync( std::move( pendingWrites ));
+	}
+	catch( const std::exception& exception )
+	{
+		AtomicFile::BatchResult failed;
+		failed.success = false;
+		failed.errors.push_back( std::string( "Unable to prepare or start world save: " ) + exception.what() );
+		FinishWorldSave( std::move( failed ));
+	}
+	catch( ... )
+	{
+		AtomicFile::BatchResult failed;
+		failed.success = false;
+		failed.errors.push_back( "Unable to prepare or start world save: unknown error" );
+		FinishWorldSave( std::move( failed ));
+	}
+
+	CollectGarbage();
+	uiCurrentTime = GetClock();
+	PollWorldSave( false );
+}
+
+void CWorldMain::PollWorldSave( bool waitForCompletion )
+{
+	if( GetWorldSaveProgress() != SS_SAVING || !worldSaveFuture.valid() )
+	{
+		return;
+	}
+
+	if( !waitForCompletion && worldSaveFuture.wait_for( std::chrono::seconds( 0 )) != std::future_status::ready )
+	{
+		return;
+	}
+	if( waitForCompletion )
+	{
+		worldSaveFuture.wait();
+	}
+	try
+	{
+		FinishWorldSave( worldSaveFuture.get() );
+	}
+	catch( const std::exception& exception )
+	{
+		AtomicFile::BatchResult failed;
+		failed.success = false;
+		failed.errors.push_back( std::string( "World-save worker failed: " ) + exception.what() );
+		FinishWorldSave( std::move( failed ));
+	}
+}
+
+void CWorldMain::FinishWorldSave( AtomicFile::BatchResult result )
+{
+	if( result.success )
+	{
+		for( const auto& obsolete : pendingObsoleteSaveFiles )
+		{
+			std::error_code error;
+			std::filesystem::remove( obsolete, error );
+			if( error )
+			{
+				Console.Warning( oldstrutil::format( "Unable to remove obsolete save file %s: %s",
+					obsolete.string().c_str(), error.message().c_str() ));
+			}
+		}
+		if( pendingSaveAnnouncement )
 		{
 			SysBroadcast( "World Save Complete." );
 		}
-
-		//	If accounts are to be loaded then they should be loaded
-		//	all the time if using the web interface
-		Accounts->Save();
-		// Make sure to import the new accounts so they have access too.
-		Console << "New accounts processed: " << Accounts->ImportAccounts() << myendl;
-		SetWorldSaveProgress( SS_JUSTSAVED );
-
-		char saveTimestamp[100];
-		time_t tempTimestamp = std::chrono::system_clock::to_time_t( std::chrono::system_clock::now() );
-		struct tm curtime;
-		lcltime( tempTimestamp, curtime );
-		strftime( saveTimestamp, 50, "%F at %T", &curtime );
-
-		Console << "World save complete on " << saveTimestamp << myendl;
-		Console.PrintSectionBegin();
 	}
-	CollectGarbage();
-	uiCurrentTime = GetClock();
+	else
+	{
+		for( CMapRegion *region : pendingSaveRegions )
+		{
+			if( region != nullptr )
+			{
+				region->HasRegionChanged( true );
+			}
+		}
+		for( const auto& error : result.errors )
+		{
+			Console.Error( error );
+		}
+		if( pendingSaveAnnouncement )
+		{
+			SysBroadcast( "World Save Failed; the previous save remains available." );
+		}
+	}
+
+	pendingSaveRegions.clear();
+	pendingObsoleteSaveFiles.clear();
+	pendingSaveAnnouncement = false;
+	SetWorldSaveProgress( result.success ? SS_JUSTSAVED : SS_NOTSAVING );
+
+	char saveTimestamp[100];
+	time_t tempTimestamp = std::chrono::system_clock::to_time_t( std::chrono::system_clock::now() );
+	struct tm curtime;
+	lcltime( tempTimestamp, curtime );
+	strftime( saveTimestamp, 50, "%F at %T", &curtime );
+
+	if( result.success )
+	{
+		Console << "World save committed atomically (" << result.filesCommitted << " files) on " << saveTimestamp << myendl;
+	}
+	else
+	{
+		Console << "World save failed on " << saveTimestamp << myendl;
+	}
+	Console.PrintSectionBegin();
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -568,15 +698,10 @@ void CWorldMain::SaveNewWorld( bool x )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Loops through all town regions and saves them to disk
 //o------------------------------------------------------------------------------------------------o
-void CWorldMain::RegionSave()
+auto CWorldMain::RegionSave() -> AtomicFile::PendingWrite
 {
-	std::string regionsFile	= cwmWorldState->ServerData()->Directory( CSDDP_SHARED ) + "regions.wsc";
-	std::ofstream regionsDestination( regionsFile.c_str() );
-	if( !regionsDestination )
-	{
-		Console.Error( oldstrutil::format( "Failed to open %s for writing", regionsFile.c_str() ));
-		return;
-	}
+	const std::filesystem::path regionsFile = std::filesystem::path( cwmWorldState->ServerData()->Directory( CSDDP_SHARED )) / "regions.wsc";
+	std::ostringstream regionsDestination;
 	std::for_each( cwmWorldState->townRegions.begin(), cwmWorldState->townRegions.end(), [&regionsDestination]( const std::pair<UI16, CTownRegion*> &town )
 	{
 		if( town.second )
@@ -584,7 +709,7 @@ void CWorldMain::RegionSave()
 			town.second->Save( regionsDestination );
 		}
 	});
-	regionsDestination.close();
+	return { regionsFile, regionsDestination.str() };
 }
 
 //==================================================================================================
@@ -606,22 +731,17 @@ auto CWorldMain::ServerProfile() -> CServerProfile *
 //|	Purpose		-	Saves out some useful statistics so that some tools
 //|						such as WorldBuilder can do some memory reserve shortcuts
 //o------------------------------------------------------------------------------------------------o
-void CWorldMain::SaveStatistics( void )
+auto CWorldMain::SaveStatistics() -> AtomicFile::PendingWrite
 {
-	std::string		statsFile = cwmWorldState->ServerData()->Directory( CSDDP_SHARED ) + "statistics.wsc";
-	std::ofstream	statsDestination( statsFile.c_str() );
-	if( !statsDestination )
-	{
-		Console.Error( oldstrutil::format( "Failed to open %s for writing", statsFile.c_str() ));
-		return;
-	}
+	const std::filesystem::path statsFile = std::filesystem::path( cwmWorldState->ServerData()->Directory( CSDDP_SHARED )) / "statistics.wsc";
+	std::ostringstream statsDestination;
 	statsDestination << "[STATISTICS]" << '\n' << "{" << '\n';
 	statsDestination << "PLAYERCOUNT=" << ObjectFactory::GetSingleton().CountOfObjects( OT_CHAR ) << '\n';
 	statsDestination << "ITEMCOUNT=" << ObjectFactory::GetSingleton().CountOfObjects( OT_ITEM ) << '\n';
 	statsDestination << "MULTICOUNT=" << ObjectFactory::GetSingleton().CountOfObjects( OT_MULTI ) << '\n';
 	statsDestination << "}" << '\n' << '\n';
 
-	statsDestination.close();
+	return { statsFile, statsDestination.str() };
 }
 
 //o------------------------------------------------------------------------------------------------o

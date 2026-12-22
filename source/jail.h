@@ -2,6 +2,8 @@
 #ifndef __JAIL_H__
 #define __JAIL_H__
 
+#include <iosfwd>
+
 struct JailOccupant_st
 {
 	SERIAL pSerial;
@@ -59,7 +61,7 @@ public:
 	~CJailSystem() = default;
 	void	ReadSetup( void );
 	void	ReadData( void );
-	void	WriteData( void );
+	void	WriteData( std::ostream& output );
 	void	PeriodicCheck( void );
 	bool	JailPlayer( CChar *toJail, SI32 numSecsToJail );
 	void	ReleasePlayer( CChar *toRelase );

@@ -1008,15 +1008,13 @@ GUILDID CGuildCollection::FindGuildId( const CGuild* targetGuild )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Saves guild to worldfile
 //o------------------------------------------------------------------------------------------------o
-void CGuildCollection::Save( void )
+void CGuildCollection::Save( std::ostream& output )
 {
 	Console << "Saving guild data.... ";
-	std::string filename = cwmWorldState->ServerData()->Directory( CSDDP_SHARED ) + "guilds.wsc";
-	std::ofstream toSave( filename.c_str() );
 	GUILDLIST::const_iterator pMove = gList.begin();
 	while( pMove != gList.end() )
 	{
-		( pMove->second )->Save( toSave, pMove->first );
+		( pMove->second )->Save( output, pMove->first );
 		++pMove;
 	}
 	Console.PrintDone();

@@ -12,6 +12,7 @@
 #define __Region_h
 
 #include "mapstuff.h"
+#include "AtomicFile.h"
 #include "SpatialContainers.h"
 
 const SI16 MapColSize = 32;
@@ -60,6 +61,13 @@ public:
 	void					SaveToDisk( std::ostream& writeDestination );
 };
 
+struct MapSaveSnapshot
+{
+	std::vector<AtomicFile::PendingWrite> files;
+	std::vector<CMapRegion *> dirtyRegions;
+	std::vector<std::filesystem::path> obsoleteFiles;
+};
+
 class CMapWorld
 {
 private:
@@ -80,7 +88,7 @@ public:
 	MapResource_st&	GetResource( SI16 x, SI16 y );
 
 	void			LoadResources( UI08 worldNum );
-	void			SaveResources( UI08 worldNUm );
+	void			SaveResources( std::ostream& output ) const;
 };
 
 class CMapHandler
@@ -98,7 +106,7 @@ public:
 	~CMapHandler();
 	auto Startup() -> void;
 
-	void		Save( void );
+	auto		CreateSaveSnapshot() -> MapSaveSnapshot;
 	void		Load( void );
 
 	bool		AddItem( CItem *nItem );

@@ -8227,25 +8227,15 @@ auto CServerData::APSDelayMaxCap( UI16 newVal ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Outputs server time information to time.wsc in the /shared/ directory
 //o------------------------------------------------------------------------------------------------o
-auto CServerData::SaveTime() -> void
+auto CServerData::SaveTime( std::ostream& output ) -> void
 {
-	std::string		timeFile = cwmWorldState->ServerData()->Directory( CSDDP_SHARED ) + "time.wsc";
-	std::ofstream	timeDestination( timeFile.c_str() );
-	if( !timeDestination )
-	{
-		Console.Error( oldstrutil::format( "Failed to open %s for writing", timeFile.c_str() ));
-		return;
-	}
-
-	timeDestination << "[TIME]" << '\n' << "{" << '\n';
-	timeDestination << "CURRENTLIGHT=" << static_cast<UI16>( WorldLightCurrentLevel() ) << '\n';
-	timeDestination << "DAY=" << ServerTimeDay() << '\n';
-	timeDestination << "HOUR=" << static_cast<UI16>( ServerTimeHours() ) << '\n';
-	timeDestination << "MINUTE=" << static_cast<UI16>( ServerTimeMinutes() ) << '\n';
-	timeDestination << "MOON=" << ServerMoon( 0 ) << "," << ServerMoon( 1 ) << '\n';
-	timeDestination << "}" << '\n' << '\n';
-
-	timeDestination.close();
+	output << "[TIME]" << '\n' << "{" << '\n';
+	output << "CURRENTLIGHT=" << static_cast<UI16>( WorldLightCurrentLevel() ) << '\n';
+	output << "DAY=" << ServerTimeDay() << '\n';
+	output << "HOUR=" << static_cast<UI16>( ServerTimeHours() ) << '\n';
+	output << "MINUTE=" << static_cast<UI16>( ServerTimeMinutes() ) << '\n';
+	output << "MOON=" << ServerMoon( 0 ) << "," << ServerMoon( 1 ) << '\n';
+	output << "}" << '\n' << '\n';
 }
 
 auto ReadWorldTagData( std::istream &inStream, std::string &tag, std::string &data ) -> void;

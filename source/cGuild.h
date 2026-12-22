@@ -1,6 +1,8 @@
 #ifndef __CGUILD__
 #define __CGUILD__
 
+#include <iosfwd>
+
 class CPIGumpInput;
 
 enum GuildType
@@ -143,7 +145,7 @@ public:
 	GUILDID			FindGuildId( const CGuild * );
 	CGuild *		Guild( GUILDID num ) const;
 	CGuild *		operator[]( GUILDID num );
-	void			Save();
+	void			Save( std::ostream& output );
 	void			Load();
 	GUILDRELATION	Compare( GUILDID srcGuild, GUILDID trgGuild ) const;
 	GUILDRELATION	Compare( CChar *src, CChar *trg ) const;

@@ -1,6 +1,8 @@
 #ifndef __CEFFECTS_H__
 #define __CEFFECTS_H__
 
+#include <iosfwd>
+
 class cEffects
 {
 private:
@@ -9,7 +11,7 @@ public:
 	void	TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI16 more2, UI16 more3, CItem *targItemPtr = nullptr, UI16 assocScript = 0xFFFF );
 	void	TempEffect( CChar *source, CItem *dest, UI08 num, UI16 more1, UI16 more2, UI16 more3, UI16 assocScript = 0xFFFF );
 	void	CheckTempeffects( void );
-	void	SaveEffects( void );
+	void	SaveEffects( std::ostream& output );
 	void	LoadEffects( void );
 
 	// Visual Effects

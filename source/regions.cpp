@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <sstream>
 #include <vector>
 
 #include "uox3.h"
@@ -337,30 +338,18 @@ MapResource_st& CMapWorld::GetResource( SI16 x, SI16 y )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Saves the Resource data to disk
 //o------------------------------------------------------------------------------------------------o
-void CMapWorld::SaveResources( UI08 worldNum )
+void CMapWorld::SaveResources( std::ostream& output ) const
 {
-    auto resourceFile = std::filesystem::path( cwmWorldState->ServerData()->Directory( CSDDP_SHARED ) + "resource["s + std::to_string( worldNum ) + "].bin"s );
-    auto output = std::ofstream( resourceFile.string(), std::ios::binary );
-    auto buffer = std::vector<SI16>( 3, 0 );
-    
-    if( output.is_open() )
+	auto buffer = std::vector<SI16>( 3, 0 );
+	for( const auto& resource : mapResources )
 	{
-        for( auto iter = mapResources.begin(); iter != mapResources.end(); iter++ )
-		{
-            buffer[0] = iter->oreAmt;
-            std::reverse( reinterpret_cast<char*>( buffer.data()), reinterpret_cast<char*>( buffer.data()) + 2 );  // Make it big endian
-            buffer[1] = iter->logAmt;
-            std::reverse( reinterpret_cast<char*>( buffer.data()) + 2, reinterpret_cast<char*>( buffer.data()) + 4 );
-            buffer[2] = iter->fishAmt;
-            std::reverse( reinterpret_cast<char*>( buffer.data()) + 4, reinterpret_cast<char*>( buffer.data()) + 6 );
-            // Now write it
-            output.write( reinterpret_cast<char*>( buffer.data()), buffer.size() * 2 );
-        }
-    }
-	else
-	{
-        // Can't save resources
-		Console.Error( "Failed to open resource.bin for writing" );
+		buffer[0] = resource.oreAmt;
+		std::reverse( reinterpret_cast<char*>( buffer.data()), reinterpret_cast<char*>( buffer.data()) + 2 );
+		buffer[1] = resource.logAmt;
+		std::reverse( reinterpret_cast<char*>( buffer.data()) + 2, reinterpret_cast<char*>( buffer.data()) + 4 );
+		buffer[2] = resource.fishAmt;
+		std::reverse( reinterpret_cast<char*>( buffer.data()) + 4, reinterpret_cast<char*>( buffer.data()) + 6 );
+		output.write( reinterpret_cast<char*>( buffer.data()), static_cast<std::streamsize>( buffer.size() * 2 ));
 	}
 }
 
@@ -775,148 +764,100 @@ auto CMapHandler::PopulateList( SI16 x, SI16 y, UI08 worldNumber ) -> NearbyRegi
 }
 
 //o------------------------------------------------------------------------------------------------o
-//|	Function	-	CMapHandler::Save()
+//|	Function	-	CMapHandler::CreateSaveSnapshot()
 //|	Date		-	23 July, 2000
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Saves out data from MapRegions to worldfiles
 //o------------------------------------------------------------------------------------------------o
-constexpr size_t BUFFERSIZE = 1024 * 1024 ;
-static auto streamBuffer = std::vector<char>(BUFFERSIZE,0) ;
-
-void CMapHandler::Save( void )
+auto CMapHandler::CreateSaveSnapshot() -> MapSaveSnapshot
 {
-	const SI16 AreaX				= UpperX / 8;	// we're storing 8x8 grid arrays together
-	const SI16 AreaY				= UpperY / 8;
-	std::ofstream writeDestination, houseDestination;
-	SI32 onePercent = 0;
-	UI08 i = 0;
-	for( i = 0; i < Map->MapCount(); ++i )
-	{
-		auto [mapWidth, mapHeight] = Map->SizeOfMap( i );
-		onePercent += static_cast<SI32>(( mapWidth / MapColSize ) * ( mapHeight / MapRowSize ));
-	}
-	onePercent /= 100.0f;
+	const SI16 areaX = UpperX / 8;
+	const SI16 areaY = UpperY / 8;
 	const char blockDiscriminator[] = "\n\n---REGION---\n\n";
-	UI32 count						= 0;
-	const TIMERVAL s_t						= GetClock();
+	const TIMERVAL startedAt = GetClock();
+	MapSaveSnapshot snapshot;
 
-	Console << "Saving Character and Item Map Region data...   ";
-	Console.TurnYellow();
-	Console << "0%";
+	Console << "Snapshotting Character and Item Map Region data... ";
+	const std::string basePath = cwmWorldState->ServerData()->Directory( CSDDP_SHARED );
+	snapshot.obsoleteFiles.push_back( std::filesystem::path( basePath ) / "house.wsc" );
 
-	std::string basePath = cwmWorldState->ServerData()->Directory( CSDDP_SHARED );
-
-	// Legacy - deletes house.wsc on next world save, since house data is now saved in the regional
-	// wsc files along with other objects, so we don't want this file loaded again on next startup
-	std::filesystem::path houseFilePath = basePath + "house.wsc";
-	std::filesystem::remove( houseFilePath );
-
-	std::string filename = "";
-	for( SI16 counter1 = 0; counter1 < AreaX; ++counter1 )	// move left->right
+	for( SI16 areaColumn = 0; areaColumn < areaX; ++areaColumn )
 	{
-		const SI32 baseX = counter1 * 8;
-		for( SI16 counter2 = 0; counter2 < AreaY; ++counter2 )	// move up->down
+		const SI32 baseX = areaColumn * 8;
+		for( SI16 areaRow = 0; areaRow < areaY; ++areaRow )
 		{
-			const SI32 baseY = counter2 * 8;								// calculate x grid offset
-			filename = basePath + oldstrutil::number( counter1 ) + std::string( "." ) + oldstrutil::number( counter2 ) + std::string( ".wsc" );	// let's name our file
-
+			const SI32 baseY = areaRow * 8;
 			bool changesDetected = false;
-			for( UI08 xCnt = 0; !changesDetected && xCnt < 8; ++xCnt )					// walk through each part of the 8x8 grid, left->right
+			for( UI08 xOffset = 0; !changesDetected && xOffset < 8; ++xOffset )
 			{
-				for( UI08 yCnt = 0; !changesDetected && yCnt < 8; ++yCnt )				// walk the row
+				for( UI08 yOffset = 0; !changesDetected && yOffset < 8; ++yOffset )
 				{
-					for( WORLDLIST_ITERATOR mIter = mapWorlds.begin(); mIter != mapWorlds.end(); ++mIter )
+					for( CMapWorld *world : mapWorlds )
 					{
-						CMapRegion * mRegion = ( *mIter )->GetMapRegion(( baseX + xCnt ), ( baseY + yCnt ));
-						if( mRegion != nullptr )
+						CMapRegion *region = world->GetMapRegion( baseX + xOffset, baseY + yOffset );
+						if( region != nullptr && region->HasRegionChanged() )
 						{
-							// Only save objects mapRegions marked as "changed" by objects updated in said regions
-							if( mRegion->HasRegionChanged() )
-							{
-								changesDetected = true;
-								break;
-							}
+							changesDetected = true;
+							break;
 						}
 					}
 				}
 			}
-			
+
 			if( !changesDetected )
-				continue;
-
-			writeDestination.open( filename.c_str(), std::ios::binary );
-
-			if( !writeDestination )
 			{
-				Console.Error( oldstrutil::format( "Failed to open %s for writing", filename.c_str() ));
 				continue;
 			}
 
-			writeDestination.rdbuf()->pubsetbuf( streamBuffer.data(), BUFFERSIZE );
-
-			for( UI08 xCnt = 0; xCnt < 8; ++xCnt )					// walk through each part of the 8x8 grid, left->right
+			std::ostringstream output( std::ios::out | std::ios::binary );
+			std::vector<CMapRegion *> capturedRegions;
+			for( UI08 xOffset = 0; xOffset < 8; ++xOffset )
 			{
-				for( UI08 yCnt = 0; yCnt < 8; ++yCnt )				// walk the row
+				for( UI08 yOffset = 0; yOffset < 8; ++yOffset )
 				{
-					for( WORLDLIST_ITERATOR mIter = mapWorlds.begin(); mIter != mapWorlds.end(); ++mIter )
+					for( CMapWorld *world : mapWorlds )
 					{
-						++count;
-						if( count%onePercent == 0 )
+						CMapRegion *region = world->GetMapRegion( baseX + xOffset, baseY + yOffset );
+						if( region != nullptr )
 						{
-							if( count/onePercent <= 10 )
+							if( region->HasRegionChanged() )
 							{
-								Console << "\b\b" << std::to_string( count / onePercent ) << "%";
+								capturedRegions.push_back( region );
 							}
-							else if( count/onePercent <= 100 )
-							{
-								Console << "\b\b\b" << std::to_string( count / onePercent ) << "%";
-							}
+							region->SaveToDisk( output );
 						}
-
-						CMapRegion * mRegion = ( *mIter )->GetMapRegion(( baseX + xCnt ), ( baseY + yCnt ));
-						if( mRegion != nullptr )
-						{
-							mRegion->SaveToDisk( writeDestination );
-
-							// Remove "changed" flag from region, to avoid it saving again needlessly on next save
-							mRegion->HasRegionChanged( false );
-						}
-
-						writeDestination << blockDiscriminator;
+						output << blockDiscriminator;
 					}
 				}
 			}
-			writeDestination.close();
+
+			const auto filename = std::filesystem::path( basePath ) /
+				( oldstrutil::number( areaColumn ) + "." + oldstrutil::number( areaRow ) + ".wsc" );
+			snapshot.files.push_back({ filename, output.str() });
+			for( CMapRegion *region : capturedRegions )
+			{
+				snapshot.dirtyRegions.push_back( region );
+			}
 		}
 	}
-	Console << "\b\b\b\b" << static_cast<UI32>( 100 ) << "%";
 
-	filename = basePath + "overflow.wsc";
-	writeDestination.open( filename.c_str() );
+	std::ostringstream overflowOutput( std::ios::out | std::ios::binary );
+	overFlow.SaveToDisk( overflowOutput );
+	snapshot.files.push_back({ std::filesystem::path( basePath ) / "overflow.wsc", overflowOutput.str() });
 
-	if( writeDestination.is_open() )
+	for( size_t worldIndex = 0; worldIndex < mapWorlds.size(); ++worldIndex )
 	{
-		overFlow.SaveToDisk( writeDestination );
-		writeDestination.close();
+		std::ostringstream resourceOutput( std::ios::out | std::ios::binary );
+		mapWorlds[worldIndex]->SaveResources( resourceOutput );
+		const auto resourceFile = std::filesystem::path( basePath ) /
+			( "resource[" + std::to_string( worldIndex ) + "].bin" );
+		snapshot.files.push_back({ resourceFile, resourceOutput.str() });
 	}
-	else
-	{
-		Console.Error( oldstrutil::format( "Failed to open %s for writing", filename.c_str() ));
-		return;
-	}
-
-	Console << "\b\b\b\b";
 	Console.PrintDone();
-
-	const TIMERVAL e_t = GetClock();
-	Console.Print( oldstrutil::format( "World saved in %.02fsec\n", ( static_cast<R32>( e_t - s_t )) / 1000.0f ));
-
-	i = 0;
-	for( WORLDLIST_ITERATOR wIter = mapWorlds.begin(); wIter != mapWorlds.end(); ++wIter )
-	{
-		( *wIter )->SaveResources( i );
-		++i;
-	}
+	const TIMERVAL finishedAt = GetClock();
+	Console.Print( oldstrutil::format( "World snapshot captured in %.02fsec\n",
+		( static_cast<R32>( finishedAt - startedAt )) / 1000.0f ));
+	return snapshot;
 }
 
 bool PostLoadFunctor( CBaseObject *a, [[maybe_unused]] UI32 &b, [[maybe_unused]] void *extraData )

@@ -8,6 +8,7 @@
 #define __WORLDMAIN_H__
 
 #include "cServerData.h"
+#include "AtomicFile.h"
 #include "EntityHandle.h"
 #include "GenericList.h"
 #if PLATFORM == WINDOWS
@@ -26,6 +27,8 @@ enum CWM_TID
 	tWORLD_PETOFFLINECHECK,
 	tWORLD_COUNT
 };
+
+class CMapRegion;
 
 class CServerProfile
 {
@@ -113,6 +116,10 @@ private:
 	TIMERVAL		oldTime, newTime;
 	bool		autoSaved;
 	SaveStatus	worldSaveProgress;
+	std::future<AtomicFile::BatchResult> worldSaveFuture;
+	std::vector<CMapRegion *> pendingSaveRegions;
+	std::vector<std::filesystem::path> pendingObsoleteSaveFiles;
+	bool pendingSaveAnnouncement = false;
 
 	// IP Update
 	TIMERVAL		oldIPtime, newIPtime;
@@ -234,8 +241,10 @@ public:
 	auto SetServerData(CServerData &server_data) -> void;
 	auto ServerProfile()->CServerProfile *;
 private:
-	void			RegionSave( void );
-	void			SaveStatistics( void );
+	auto			RegionSave() -> AtomicFile::PendingWrite;
+	auto			SaveStatistics() -> AtomicFile::PendingWrite;
+	void			PollWorldSave( bool waitForCompletion );
+	void			FinishWorldSave( AtomicFile::BatchResult result );
 
 	CServerData  *sData;
 	CServerProfile sProfile;

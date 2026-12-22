@@ -1898,32 +1898,22 @@ void cEffects::TempEffect( CChar *source, CItem *dest, UI08 num, UI16 more1, UI1
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Saves out the TempEffects to effects.wsc
 //o------------------------------------------------------------------------------------------------o
-void cEffects::SaveEffects( void )
+void cEffects::SaveEffects( std::ostream& output )
 {
-	std::ofstream effectDestination;
 	const char blockDiscriminator[] = "\n\n---EFFECT---\n\n";
 	TIMERVAL s_t = GetClock();
 
 	Console << "Saving Effects...   ";
 	Console.TurnYellow();
 
-	std::string filename = cwmWorldState->ServerData()->Directory( CSDDP_SHARED ) + "effects.wsc";
-	effectDestination.open( filename.c_str() );
-	if( !effectDestination )
-	{
-		Console.Error( oldstrutil::format( "Failed to open %s for writing", filename.c_str() ));
-		return;
-	}
-
 	for( const auto &currEffect : cwmWorldState->tempEffects.collection() )
 	{
 		if( currEffect )
 		{
-			currEffect->Save( effectDestination );
-			effectDestination << blockDiscriminator;
+			currEffect->Save( output );
+			output << blockDiscriminator;
 		}
 	}
-	effectDestination.close();
 
 	Console << "\b\b\b\b";
 	Console.PrintDone();

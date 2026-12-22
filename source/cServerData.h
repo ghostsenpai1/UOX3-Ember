@@ -5,6 +5,7 @@
 #include <string>
 #include <cstdint>
 #include <array>
+#include <iosfwd>
 
 #include "StringUtility.hpp"
 #include "IP4Address.hpp"
@@ -1453,7 +1454,7 @@ public:
 	auto		ServerTimeMinutes( UI08 nValue ) -> void;
 	auto		ServerTimeSeconds( UI08 nValue ) -> void;
 
-	auto		SaveTime() -> void;
+	auto		SaveTime( std::ostream& output ) -> void;
 	auto		LoadTime() -> void;
 	auto		LoadTimeTags( std::istream &input ) -> void;
 

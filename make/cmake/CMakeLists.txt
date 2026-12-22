@@ -116,6 +116,8 @@ endif()
 #
 
 add_executable(uox3
+	../../source/AtomicFile.cpp
+	../../source/AtomicFile.h
 	../../source/uox3.cpp
 	../../source/uox3.h
 	$<$<STREQUAL:${CMAKE_SYSTEM_NAME},Windows>:${PROJECT_SOURCE_DIR}/../../assets/uox3.rc>
@@ -420,6 +422,17 @@ if(BUILD_TESTING)
 	target_include_directories(entity_handle_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
 	add_test(NAME entity_handle_tests COMMAND entity_handle_tests)
 
+	add_executable(atomic_file_tests
+		../../tests/AtomicFileTests.cpp
+		../../source/AtomicFile.cpp
+	)
+	target_include_directories(atomic_file_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
+	target_link_libraries(atomic_file_tests PRIVATE
+		$<$<PLATFORM_ID:Linux>:pthread>
+		$<$<PLATFORM_ID:FreeBSD>:pthread>
+	)
+	add_test(NAME atomic_file_tests COMMAND atomic_file_tests)
+
 	if(UOX3_ENABLE_SANITIZERS)
 		target_compile_options(packet_io_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(packet_io_tests PRIVATE -fsanitize=address,undefined)
@@ -427,6 +440,8 @@ if(BUILD_TESTING)
 		target_link_options(spatial_container_tests PRIVATE -fsanitize=address,undefined)
 		target_compile_options(entity_handle_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(entity_handle_tests PRIVATE -fsanitize=address,undefined)
+		target_compile_options(atomic_file_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+		target_link_options(atomic_file_tests PRIVATE -fsanitize=address,undefined)
 	endif()
 endif()
 

@@ -102,6 +102,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\source\AtomicFile.cpp" />
     <ClCompile Include="..\..\source\uox3.cpp" />
     <!-- Script group -->
     <ClCompile Include="..\..\source\cServerData.cpp" />
@@ -194,6 +195,7 @@
     <ClCompile Include="..\..\source\UOPData.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\source\AtomicFile.h" />
     <ClInclude Include="..\..\source\uox3.h" />
     <!-- Script group -->
     <ClInclude Include="..\..\source\cServerData.h" />
