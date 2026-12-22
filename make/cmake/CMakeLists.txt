@@ -253,6 +253,7 @@ add_executable(uox3
    ../../source/CJSEngine.h
    ../../source/CJSMapping.cpp
    ../../source/CJSMapping.h
+   ../../source/DirectScriptRegistry.h
    ../../source/cScript.cpp
    ../../source/cScript.h
    ../../source/SEFunctions.cpp
@@ -423,6 +424,12 @@ if(BUILD_TESTING)
 	target_include_directories(entity_handle_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
 	add_test(NAME entity_handle_tests COMMAND entity_handle_tests)
 
+	add_executable(direct_script_registry_tests
+		../../tests/DirectScriptRegistryTests.cpp
+	)
+	target_include_directories(direct_script_registry_tests PRIVATE ${PROJECT_SOURCE_DIR}/../../source)
+	add_test(NAME direct_script_registry_tests COMMAND direct_script_registry_tests)
+
 	add_executable(atomic_file_tests
 		../../tests/AtomicFileTests.cpp
 		../../source/AtomicFile.cpp
@@ -447,6 +454,8 @@ if(BUILD_TESTING)
 		target_link_options(spatial_container_tests PRIVATE -fsanitize=address,undefined)
 		target_compile_options(entity_handle_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(entity_handle_tests PRIVATE -fsanitize=address,undefined)
+		target_compile_options(direct_script_registry_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+		target_link_options(direct_script_registry_tests PRIVATE -fsanitize=address,undefined)
 		target_compile_options(atomic_file_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
 		target_link_options(atomic_file_tests PRIVATE -fsanitize=address,undefined)
 		target_compile_options(simulation_scheduler_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)

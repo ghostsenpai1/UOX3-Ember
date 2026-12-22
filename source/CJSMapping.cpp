@@ -80,6 +80,8 @@ void CJSMapping::ResetDefaults( void )
 void CJSMapping::Cleanup( void )
 {
 	customGumpScriptMap.clear();
+	scriptRegistry.Clear();
+	scriptSectionRegistry.fill( nullptr );
 
 	for( size_t i = SCPT_NORMAL; i < SCPT_COUNT; ++i )
 	{
@@ -141,13 +143,17 @@ void CJSMapping::Reload( UI16 scriptId )
 	if( scriptId != 0xFFFF )
 	{
 		Console.Print( oldstrutil::format( "CMD: Attempting Reload of JavaScript (ScriptId %u)\n", scriptId ));
-		for( size_t i = SCPT_NORMAL; i < SCPT_COUNT; ++i )
+		CJSMappingSection *section = scriptSectionRegistry[scriptId];
+		if( section != nullptr )
 		{
-			if( mapSection[i]->IsInMap( scriptId ))
+			scriptRegistry.Remove( scriptId );
+			cScript *reloadedScript = section->Reload( scriptId );
+			RebuildScriptRegistry();
+			if( reloadedScript != nullptr )
 			{
-				mapSection[i]->Reload( scriptId );
-				return;
+				reloadedScript->OnScriptLoad();
 			}
+			return;
 		}
 		Console.Warning( oldstrutil::format( "Unable to locate specified JavaScript in the map (ScriptId %u)", scriptId ));
 	}
@@ -186,9 +192,12 @@ void CJSMapping::Reload( UI16 scriptId )
 void CJSMapping::Reload( SCRIPTTYPE sectionId )
 {
 	Console.Print( oldstrutil::format( "CMD: Attempting Reload of JavaScript (SectionId %u)\n", static_cast<SI32>( sectionId )));
-	if( mapSection[sectionId] != nullptr )
+	if( sectionId >= SCPT_NORMAL && sectionId < SCPT_COUNT && mapSection[sectionId] != nullptr )
 	{
-		delete mapSection[sectionId];
+		CJSMappingSection *oldSection = mapSection[sectionId];
+		mapSection[sectionId] = nullptr;
+		RebuildScriptRegistry();
+		delete oldSection;
 		mapSection[sectionId] =  new CJSMappingSection( sectionId );
 
 		Parse( sectionId );
@@ -210,6 +219,7 @@ void CJSMapping::Parse( SCRIPTTYPE toParse )
 	if( !FileExists( scpFileName ))
 	{
 		Console.Error( oldstrutil::format( "Failed to open %s", scpFileName.c_str() ));
+		RebuildScriptRegistry();
 		return;
 	}
 
@@ -235,6 +245,54 @@ void CJSMapping::Parse( SCRIPTTYPE toParse )
 		}
 
 		delete fileAssocData;
+	}
+
+	RebuildScriptRegistry();
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function    - CJSMapping::RebuildScriptRegistry()
+//o------------------------------------------------------------------------------------------------o
+//| Purpose     - Rebuilds the constant-time script-id lookup table after loading or reloading
+//o------------------------------------------------------------------------------------------------o
+void CJSMapping::RebuildScriptRegistry( void )
+{
+	scriptRegistry.BeginRebuild();
+	scriptSectionRegistry.fill( nullptr );
+
+	for( size_t i = SCPT_NORMAL; i < SCPT_COUNT; ++i )
+	{
+		CJSMappingSection *section = mapSection[i];
+		if( section == nullptr )
+		{
+			continue;
+		}
+
+		for( const auto &[scriptId, script] : section->collection() )
+		{
+			if( scriptSectionRegistry[scriptId] == nullptr )
+			{
+				scriptSectionRegistry[scriptId] = section;
+			}
+			scriptRegistry.Register( scriptId, script );
+		}
+	}
+
+	scriptRegistry.FinishRebuild();
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function    - CJSMapping::RegisterLoadedScript()
+//o------------------------------------------------------------------------------------------------o
+//| Purpose     - Publishes scripts as they load so later constructors can resolve earlier scripts
+//o------------------------------------------------------------------------------------------------o
+void CJSMapping::RegisterLoadedScript( CJSMappingSection *section, UI16 scriptId, cScript *script )
+{
+	CJSMappingSection *registeredSection = scriptSectionRegistry[scriptId];
+	if( registeredSection == nullptr || section->Type() <= registeredSection->Type() )
+	{
+		scriptSectionRegistry[scriptId] = section;
+		scriptRegistry.Assign( scriptId, script );
 	}
 }
 
@@ -305,19 +363,7 @@ cScript * CJSMapping::GetScript( JSObject *toFind )
 //o------------------------------------------------------------------------------------------------o
 cScript * CJSMapping::GetScript( UI16 toFind )
 {
-	cScript *retVal		= nullptr;
-	cScript *toCheck	= nullptr;
-
-	for( size_t i = SCPT_NORMAL; i < SCPT_COUNT; ++i )
-	{
-		toCheck = mapSection[i]->GetScript( toFind );
-		if( toCheck != nullptr )
-		{
-			retVal = toCheck;
-			break;
-		}
-	}
-	return retVal;
+	return scriptRegistry.Get( toFind );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -412,6 +458,7 @@ auto CJSMappingSection::Parse( Script *fileAssocData ) -> void
 					if( toAdd )
 					{
 						scriptIdMap[scriptId]			= toAdd;
+						JSMapping->RegisterLoadedScript( this, scriptId, toAdd );
 						++i;
 					}
 				}
@@ -442,13 +489,13 @@ auto CJSMappingSection::Parse( Script *fileAssocData ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Reloads the specified JS file (by its scriptId)
 //o------------------------------------------------------------------------------------------------o
-auto CJSMappingSection::Reload( UI16 toLoad ) -> void
+auto CJSMappingSection::Reload( UI16 toLoad ) -> cScript *
 {
 	auto scpFileName = cwmWorldState->ServerData()->Directory( CSDDP_SCRIPTS ) + "jse_fileassociations.scp"s;
 	if( !FileExists( scpFileName ))
 	{
 		Console.Error( oldstrutil::format( "Failed to open %s", scpFileName.c_str() ));
-		return;
+		return nullptr;
 	}
 
 	auto fileAssocData = std::make_unique<Script>( scpFileName, NUM_DEFS, false );
@@ -482,13 +529,13 @@ auto CJSMappingSection::Reload( UI16 toLoad ) -> void
 					{
 						try
 						{
-							std::map<UI16, cScript *>::const_iterator iFind = scriptIdMap.find( toLoad );
+							auto iFind = scriptIdMap.find( toLoad );
 							if( iFind != scriptIdMap.end() )
 							{
-								if( scriptIdMap[toLoad] )
+								if( iFind->second != nullptr )
 								{
-									delete scriptIdMap[toLoad];
-									scriptIdMap[toLoad] = nullptr;
+									delete iFind->second;
+									iFind->second = nullptr;
 								}
 							}
 							auto toAdd = new cScript( fullPath, runTime, scriptId );
@@ -496,7 +543,7 @@ auto CJSMappingSection::Reload( UI16 toLoad ) -> void
 							{
 								scriptIdMap[scriptId]			= toAdd;
 								Console.Print( oldstrutil::format( "Reload of JavaScript (ScriptId %u) Successful\n", toLoad ));
-								toAdd->OnScriptLoad();
+								return toAdd;
 							}
 						}
 						catch( std::runtime_error &e )
@@ -504,7 +551,7 @@ auto CJSMappingSection::Reload( UI16 toLoad ) -> void
 							Console.Error( e.what() );
 						}
 					}
-					return;
+					return nullptr;
 				}
 			}
 			Console.Warning( oldstrutil::format( "Unable to locate the specified JavaScript in the file (ScriptId %u)", toLoad ));
@@ -514,6 +561,8 @@ auto CJSMappingSection::Reload( UI16 toLoad ) -> void
 			Console.Warning( oldstrutil::format( "No JS file mappings found in section %s", ScriptNames[scriptType].c_str() ));
 		}
 	}
+
+	return nullptr;
 }
 
 //o------------------------------------------------------------------------------------------------o

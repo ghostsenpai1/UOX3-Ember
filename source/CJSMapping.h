@@ -3,7 +3,9 @@
 
 #include <js/TypeDecls.h>
 #include "js/Object.h"
+#include "DirectScriptRegistry.h"
 
+#include <array>
 #include <stack> 
 
 enum SCRIPTTYPE
@@ -33,9 +35,10 @@ public:
 
 	auto collection() const -> const std::map<UI16, cScript*>& { return scriptIdMap; }
 	auto collection()  -> std::map<UI16, cScript*>& { return scriptIdMap; }
+	SCRIPTTYPE Type( void ) const noexcept { return scriptType; }
 	
 
-	void		Reload( UI16 toLoad );
+	cScript *	Reload( UI16 toLoad );
 	void		Parse( Script *fileAssocData );
 
 	bool		IsInMap( UI16 scriptId );
@@ -52,13 +55,19 @@ public:
 class CJSMapping
 {
 private:
+	friend class CJSMappingSection;
+
 	CJSMappingSection *				mapSection[SCPT_COUNT]{};
+	DirectScriptRegistry<cScript>		scriptRegistry;
+	std::array<CJSMappingSection *, DirectScriptRegistry<cScript>::SlotCount> scriptSectionRegistry{};
 
 	CEnvoke *						envokeById = nullptr;
 	CEnvoke *						envokeByType = nullptr;
 
 	void				Cleanup( void );
 	void				Parse( SCRIPTTYPE toParse = SCPT_COUNT );
+	void				RebuildScriptRegistry( void );
+	void				RegisterLoadedScript( CJSMappingSection *section, UI16 scriptId, cScript *script );
 
 	std::stack< cScript * > activeScript;
 	std::map<UI32, UI16> customGumpScriptMap;
@@ -78,6 +87,7 @@ public:
 
 	cScript *			GetScript( UI16 toFind );
 	cScript *			GetScript( JSObject *toFind );
+	UI64				ScriptGeneration( void ) const { return scriptRegistry.Generation(); }
 
 	bool				RegisterGump( UI32 gumpId, UI16 scriptId );
 	bool				GetGumpScript( UI32 gumpId, UI16 &scriptId ) const;

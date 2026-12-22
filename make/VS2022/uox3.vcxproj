@@ -265,6 +265,7 @@
     <!-- JS Engine group -->
     <ClInclude Include="..\..\source\CJSEngine.h" />
     <ClInclude Include="..\..\source\CJSMapping.h" />
+    <ClInclude Include="..\..\source\DirectScriptRegistry.h" />
     <ClInclude Include="..\..\source\cScript.h" />
     <ClInclude Include="..\..\source\SEFunctions.h" />
     <ClInclude Include="..\..\source\UOXJSClasses.h" />
