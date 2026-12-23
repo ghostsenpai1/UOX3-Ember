@@ -1336,7 +1336,7 @@ function DispatchLocationSpell( spellNum, mSpell, caster, target, x, y, z )
 	{
 		if( caster.skills.magery > 380 )
 		{
-			var randomSummon = SpawnNPC( "10000", caster.x, caster.y, caster.z, caster.worldnumber, caster.instanceID, true );
+			var randomSummon = SpawnNPC( "10000", x, y, z, caster.worldnumber, caster.instanceID, true );
 			FinishSummon( caster, randomSummon, true, true, Spells[40], null );
 		}
 	}
@@ -1439,7 +1439,8 @@ function CreateMagicField( caster, mSpell, baseId, x, y, z )
 		fieldItem.SetLocation( fieldX, fieldY, z, caster.worldnumber, caster.instanceID );
 		fieldItem.isDispellable = true;
 		fieldItem.decayable = true;
-		fieldItem.decaytime = GetCurrentClock() + Math.floor( caster.skills.magery / 15 ) * 1000;
+		// decaytime accepts seconds-from-now and converts it to an absolute timer internally.
+		fieldItem.decaytime = caster.skills.magery / 15;
 		fieldItem.morex = mSpell.name == "Poison Field"
 			? Math.floor(( caster.skills.magery + caster.skills.poisoning ) / 2 ) : caster.skills.magery;
 		fieldItem.morey = caster.serial;
