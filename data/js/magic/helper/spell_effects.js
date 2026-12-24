@@ -1,6 +1,27 @@
 /// <reference path="../../definitions.d.ts" />
 // @ts-check
 // Shared spell effect helpers (script 6005) used by magery.js and individual spell scripts.
+// WeatherType element constants from source/enums.h
+const ELEMENT_COLD = 4;
+const ELEMENT_HEAT = 5;
+const ELEMENT_LIGHTNING = 6;
+const ELEMENT_POISON = 7;
+
+// Pending delayed spell impacts keyed by timer ID (stores serials, not live handles).
+var gPendingImpacts = {};
+var gNextImpactTimerId = 1000;
+const IMPACT_TIMER_MIN = 1000;
+const IMPACT_TIMER_MAX = 60000;
+
+function AllocateImpactTimerId()
+{
+	var id = gNextImpactTimerId++;
+	if( gNextImpactTimerId > IMPACT_TIMER_MAX )
+	{
+		gNextImpactTimerId = IMPACT_TIMER_MIN;
+	}
+	return id;
+}
 
 function FlagBeneficialCrime( caster, target )
 {
@@ -16,9 +37,68 @@ function GetFinalSpellDamage( caster, target, mSpell )
 	return TriggerEvent( 6001, "CalcFinalSpellDamage", caster, target, mSpell.baseDmg, resisted );
 }
 
-function ApplyDelayedSpellDamage( caster, sourceChar, target, mSpell, effectId )
+function ScheduleSpellImpact( sourceChar, target, spellNum, damage, element, boltEffect, doubleNonHumanNpc )
 {
-	DoTempEffect( 0, sourceChar, target, effectId, GetFinalSpellDamage( caster, target, mSpell ), 0, 0 );
+	if( !ValidateObject( sourceChar ) || !ValidateObject( target ))
+		return;
+
+	var mSpell = Spells[spellNum];
+	var delayMs = Math.max( 0, Math.round(( mSpell.damageDelay || 0 ) * 1000 ));
+	if( delayMs <= 0 )
+	{
+		ExecuteSpellImpact( sourceChar, target, spellNum, damage, element, boltEffect, !!doubleNonHumanNpc );
+		return;
+	}
+
+	var timerId = AllocateImpactTimerId();
+	gPendingImpacts[timerId] = {
+		sourceSerial: sourceChar.serial,
+		targetSerial: target.serial,
+		spellNum: spellNum,
+		damage: damage,
+		element: element,
+		boltEffect: !!boltEffect,
+		doubleNonHumanNpc: !!doubleNonHumanNpc
+	};
+	target.StartTimer( delayMs, timerId, true );
+}
+
+function ScheduleSpellDamage( caster, sourceChar, target, mSpell, element, boltEffect )
+{
+	var damage = GetFinalSpellDamage( caster, target, mSpell );
+	ScheduleSpellImpact( sourceChar, target, mSpell.id, damage, element, boltEffect );
+}
+
+function ExecuteSpellImpact( src, target, spellNum, damage, element, boltEffect, doubleNonHumanNpc )
+{
+	if( !ValidateObject( src ) || !ValidateObject( target ))
+		return;
+
+	var mSpell = Spells[spellNum];
+	if( boltEffect )
+	{
+		target.BoltEffect();
+	}
+	src.SoundEffect( mSpell.soundEffect, true );
+	if( spellNum != 55 || target != src )
+	{
+		src.SpellMoveEffect( target, mSpell );
+	}
+	target.SpellStaticEffect( mSpell );
+	MagicDamage( target, damage, src, target.socket, element, doubleNonHumanNpc );
+}
+
+/** @type { ( timerObj: BaseObject, timerId: number ) => void } */
+function onTimer( timerObj, timerId )
+{
+	var impact = gPendingImpacts[timerId];
+	if( !impact )
+		return;
+	delete gPendingImpacts[timerId];
+
+	var src = CalcCharFromSer( impact.sourceSerial );
+	var target = ValidateObject( timerObj ) ? timerObj : CalcCharFromSer( impact.targetSerial );
+	ExecuteSpellImpact( src, target, impact.spellNum, impact.damage, impact.element, impact.boltEffect, !!impact.doubleNonHumanNpc );
 }
 
 function CalculateHitLoc()
@@ -36,15 +116,15 @@ function CalculateHitLoc()
 	return 1;
 }
 
-function MagicDamage( p, amount, attacker, mSock, element )
+function MagicDamage( p, amount, attacker, mSock, element, doubleNonHumanNpc )
 {
-	if( !ValidateObject( p ) || !ValidateObject( attacker ))
+	if( !ValidateObject( p ))
 		return;
 
 	if( p.dead || p.health <= 0 )
 		return;
 
-	if( p.frozen && p.dexterity > 0 )
+	if( p.frozen && p.dexterity > 0 && !p.isCasting )
 	{
 		p.frozen = false;
 		p.Refresh();
@@ -54,7 +134,7 @@ function MagicDamage( p, amount, attacker, mSock, element )
 		}
 	}
 
-	if( p.vulnerable && p.region.canCastAggressive )
+	if( p.vulnerable && !p.region.isSafeZone && p.region.canCastAggressive )
 	{
 		var hitLoc = CalculateHitLoc();
 		var damage = ApplyDamageBonuses( element, attacker, p, 25, hitLoc, amount );
@@ -65,14 +145,144 @@ function MagicDamage( p, amount, attacker, mSock, element )
 			damage = 1;
 		}
 
-		// Double spell-damage against non-human NPCs
-		if( p.npc && !p.isHuman )
+		// Preserve double spell-damage against non-human NPCs for Magic Arrow.
+		if( doubleNonHumanNpc && p.npc && !p.isHuman )
 		{
 			damage *= 2;
 		}
 
-		DoTempEffect( 0, attacker, p, 28, damage, 0, 0 );
+		if( ValidateObject( attacker ))
+		{
+			p.Damage( damage, element, attacker, true );
+			p.ReactOnDamage( element, attacker );
+		}
+		else
+		{
+			p.Damage( damage, element );
+			p.ReactOnDamage( element );
+		}
 	}
+}
+
+function ApplyPoisonDamage( p, poisonLevel, caster )
+{
+	if( !ValidateObject( p ) || p.dead )
+		return;
+
+	if( p.frozen )
+	{
+		p.frozen = false;
+		p.Refresh();
+		var sock = p.socket;
+		if( sock != null )
+		{
+			sock.SysMessage( GetDictionaryEntry( 700, sock.language )); // You are no longer frozen.
+		}
+	}
+
+	if( p.vulnerable && !p.region.isSafeZone && p.region.canCastAggressive )
+	{
+		if( poisonLevel > 5 ) poisonLevel = 5;
+		else if( poisonLevel < 1 ) poisonLevel = 1;
+
+		p.SetPoisoned( poisonLevel, GetPoisonDuration( poisonLevel ) * 1000, ValidateObject( caster ) ? caster : null );
+	}
+}
+
+function CalculateFieldPoisonStrength( caster, target, skillVal, spellCircle )
+{
+	var poisonStrength = 1;
+	if( skillVal >= 1000 )
+	{
+		poisonStrength = ( spellCircle == 5 || RandomNumber( 1, 100 ) <= 5 ) ? 4 : 3;
+	}
+	else if( skillVal > 701 )
+	{
+		poisonStrength = 3;
+	}
+	else if( skillVal > 301 )
+	{
+		poisonStrength = 2;
+	}
+
+	if( TriggerEvent( 6000, "CheckResist", caster, target, 3 ) && poisonStrength > 1 )
+	{
+		--poisonStrength;
+	}
+	return poisonStrength;
+}
+
+// Called from CMagic::HandleFieldEffects() on movement and periodic field checks.
+function OnFieldEffect( mChar, fieldItem, id )
+{
+	if( !ValidateObject( mChar ) || !ValidateObject( fieldItem ))
+		return false;
+
+	var caster = CalcCharFromSer( fieldItem.morey );
+	var validCaster = ValidateObject( caster );
+
+	if( id >= 0x398C && id <= 0x399F ) // Fire Field
+	{
+		if( validCaster && mChar.GetTimer( Timer.FIREFIELDTICK ) < GetCurrentClock() )
+		{
+			mChar.SetTimer( Timer.FIREFIELDTICK, Math.round(( Spells[28].damageDelay || 0 ) * 1000 ));
+			var spellDamage = Spells[28].baseDmg;
+			if( TriggerEvent( 6000, "CheckResist", null, mChar, 4 ))
+			{
+				spellDamage = Math.floor( spellDamage / 2 );
+			}
+			MagicDamage( mChar, spellDamage, caster, mChar.socket, ELEMENT_HEAT, false );
+			mChar.SoundEffect( 520, true );
+		}
+		return true;
+	}
+	else if( id >= 0x3914 && id <= 0x3929 ) // Poison Field
+	{
+		if( validCaster && mChar.innocent && WillResultInCriminal( caster, mChar )
+			&& !caster.isGM && !caster.isCounselor )
+		{
+			caster.criminal = true;
+		}
+		if( mChar.GetTimer( Timer.POISONFIELDTICK ) < GetCurrentClock() )
+		{
+			mChar.SetTimer( Timer.POISONFIELDTICK, Math.round(( Spells[39].damageDelay || 0 ) * 1000 ));
+			var poisonStrength = CalculateFieldPoisonStrength( caster, mChar, fieldItem.morex, 5 );
+			ApplyPoisonDamage( mChar, poisonStrength, caster );
+			mChar.SoundEffect( 520, true );
+		}
+		return true;
+	}
+	else if( id >= 0x3967 && id <= 0x398A ) // Paralyze Field
+	{
+		if( validCaster && mChar.innocent && WillResultInCriminal( caster, mChar )
+			&& !caster.isGM && !caster.isCounselor )
+		{
+			caster.criminal = true;
+		}
+		if( mChar.GetTimer( Timer.PARAFIELDTICK ) < GetCurrentClock() )
+		{
+			mChar.SetTimer( Timer.PARAFIELDTICK, Math.round(( Spells[47].damageDelay || 0 ) * 1000 ));
+			if( !TriggerEvent( 6000, "CheckResist", null, mChar, 6 ))
+			{
+				DoTempEffect( 0, caster, mChar, 1, 0, 0, 0 );
+				mChar.SoundEffect( 520, true );
+			}
+		}
+		return true;
+	}
+	else if( id >= 0x3946 && id <= 0x3964 ) // Energy Field
+	{
+		if( validCaster && RandomNumber( 0, 2 ) == 1 )
+		{
+			var resisted = TriggerEvent( 6000, "CheckResist", null, mChar, 4 );
+			var energyDamage = Math.floor( fieldItem.morex / ( resisted ? 100 : 50 ));
+			MagicDamage( mChar, energyDamage, caster, mChar.socket, ELEMENT_LIGHTNING, false );
+			mChar.SoundEffect( 520, true );
+		}
+		return true;
+	}
+
+	return false;
 }
 
 function GetPoisonDuration( poisonLevel )
@@ -413,7 +623,9 @@ function ApplyAreaSpellTarget( source, target )
 		if( target.npc ) target.InitiateCombat( gAreaCaster );
 		var damage = GetFinalSpellDamage( gAreaCaster, target, gAreaSpell );
 		if( gAreaTargetCount > 1 ) damage = Math.floor(( damage * 2 ) / gAreaTargetCount );
-		DoTempEffect( 0, gAreaCaster, target, gAreaSpellNum == 49 ? 34 : 36, damage, 0, 0 );
+		var element = gAreaSpellNum == 49 ? ELEMENT_LIGHTNING : ELEMENT_HEAT;
+		var boltEffect = gAreaSpellNum == 49;
+		ScheduleSpellImpact( gAreaCaster, target, gAreaSpellNum, damage, element, boltEffect );
 	}
 	else if( gAreaSpellNum == 54 )
 	{

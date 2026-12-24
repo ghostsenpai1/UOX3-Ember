@@ -310,6 +310,7 @@ public:
 	SI08		OnWarModeToggle( CChar *mChar );
 	SI08		OnSpecialMove( CChar *mChar, UI08 abilityId );
 	SI08		OnFacetChange( CChar *mChar, const UI08 oldFacet, const UI08 newFacet );
+	SI08		OnFieldEffect( CChar *mChar, CItem *fieldItem, UI16 id );
 
 	bool		AreaObjFunc( const char *funcName, CBaseObject *srcObject, CBaseObject *tmpObject, CSocket *s );
 	bool		CallParticularEvent( const char *eventToCall, const JS::Value *params, SI32 numParams, JS::Value *eventRetVal );

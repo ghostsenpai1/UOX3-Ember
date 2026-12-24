@@ -3,6 +3,6 @@
 // Spell 42: Energy Bolt (script 642)
 function CastSpell( caster, sourceChar, target, mSpell, targX, targY, targZ )
 {
-	TriggerEvent( 6005, "ApplyDelayedSpellDamage", caster, sourceChar, target, mSpell, 33 );
+	TriggerEvent( 6005, "ScheduleSpellDamage", caster, sourceChar, target, mSpell, 6, false );
 }
 

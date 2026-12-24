@@ -3859,6 +3859,23 @@ auto CMagic::CheckFieldEffects( CChar& mChar ) -> void
 //o------------------------------------------------------------------------------------------------o
 bool CMagic::HandleFieldEffects( CChar *mChar, CItem *fieldItem, UI16 id )
 {
+	// Fast ID filter so movement doesn't invoke JS for non-field items.
+	const bool isMagicField = ( id >= 0x398C && id <= 0x399F ) // fire field
+		|| ( id >= 0x3914 && id <= 0x3929 ) // poison field
+		|| ( id >= 0x3967 && id <= 0x398A ) // paralysis field
+		|| ( id >= 0x3946 && id <= 0x3964 ); // energy field
+	if( !isMagicField )
+		return false;
+
+	if( cScript *fieldScript = JSMapping->GetScript( 6005 ); fieldScript != nullptr )
+	{
+		const SI08 jsResult = fieldScript->OnFieldEffect( mChar, fieldItem, id );
+		if( jsResult != -1 )
+		{
+			return jsResult == 1;
+		}
+	}
+
 	CChar *caster;
 	if( id >= 0x398C && id <= 0x399F ) //fire field
 	{

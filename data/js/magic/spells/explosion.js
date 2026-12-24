@@ -3,6 +3,6 @@
 // Spell 43: Explosion (script 643)
 function CastSpell( caster, sourceChar, target, mSpell, targX, targY, targZ )
 {
-	TriggerEvent( 6005, "ApplyDelayedSpellDamage", caster, sourceChar, target, mSpell, 27 );
+	TriggerEvent( 6005, "ScheduleSpellDamage", caster, sourceChar, target, mSpell, 5, false );
 }
 

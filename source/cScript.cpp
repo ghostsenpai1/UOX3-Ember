@@ -3525,6 +3525,35 @@ SI32 cScript::OnSpellTarget( CBaseObject *target, CChar *caster, SI32 spellNum )
 }
 
 //o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::OnFieldEffect()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Triggers JS field spell effect handling when a character enters/stands in a field
+//o------------------------------------------------------------------------------------------------o
+SI08 cScript::OnFieldEffect( CChar *mChar, CItem *fieldItem, UI16 id )
+{
+	if( !ValidateObject( mChar ) || !ValidateObject( fieldItem ))
+		return RV_NOFUNC;
+
+	JS::RootedObject rootedObj( targContext, targObject );
+	if( !IsOwnScriptFunction( targContext, rootedObj, "OnFieldEffect" ))
+		return RV_NOFUNC;
+
+	JS::RootedValueArray<3> params( targContext );
+	JS::RootedValue rval( targContext );
+	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, mChar, runTime ));
+	JS::RootedObject itemObj( targContext, JSEngine->AcquireObject( IUE_ITEM, fieldItem, runTime ));
+	params[0].set( JS::ObjectOrNullValue( charObj ));
+	params[1].set( JS::ObjectOrNullValue( itemObj ));
+	params[2].set( JS::Int32Value( id ));
+
+	bool retVal = InvokeEvent( "OnFieldEffect", 3, params.begin(), rval.address() );
+	if( !retVal )
+		return RV_NOFUNC;
+
+	return rval.isBoolean() ? ( rval.toBoolean() ? 1 : 0 ) : TryParseJSVal( rval );
+}
+
+//o------------------------------------------------------------------------------------------------o
 //|	Function	-	cScript::CallParticularEvent()
 //|	Date		-	20th December, 2001
 //o------------------------------------------------------------------------------------------------o
