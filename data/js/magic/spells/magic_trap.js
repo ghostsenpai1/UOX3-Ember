@@ -1,0 +1,23 @@
+/// <reference path="../../definitions.d.ts" />
+// @ts-check
+// Spell 13: Magic Trap (script 613)
+function CastSpell( caster, sourceChar, target, mSpell, targX, targY, targZ )
+{
+	if( !ValidateObject( target ) || !target.isItem )
+		return;
+
+	var sock = caster.socket;
+	if( target.isContType && target.id != 0x0e75 )
+	{
+		target.SetMoreVar( "morez", 1, 1 );
+		target.SetMoreVar( "morez", 2, Math.floor( caster.skills.magery / 200 ));
+		target.SetMoreVar( "morez", 3, Math.floor( caster.skills.magery / 100 ));
+		caster.SoundEffect( mSpell.soundEffect, true );
+		target.StaticEffect( 0x376a, 0, 0x20 );
+	}
+	else if( sock != null )
+	{
+		sock.SysMessage( GetDictionaryEntry( 663, sock.language ));
+	}
+}
+
