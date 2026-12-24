@@ -108,7 +108,7 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 				}
 			}
 
-			DoTempEffect( 0, mAttacker, mDefender, 28, spellDamage, 0, resistDifficulty );
+			TriggerEvent( 6005, "ScheduleSpellImpact", mAttacker, mDefender, spellNumber, Math.floor( spellDamage ), 5, false, false );
 			break;
 		case 8: // Weakness
 			var effectStrength = 5;
@@ -119,7 +119,7 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 				resistDifficulty = mAttacker.skills.magery;
 			}
 			DoTempEffect( 0, mAttacker, mDefender, 5, effectStrength, effectDuration, resistDifficulty );
-			break;0
+			break;
 		case 12: // Wounding (Harm)
 			var resistDifficulty = 281; // Half-ways point between minimum and "max" skill required to cast spell
 
@@ -144,7 +144,7 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 				}
 			}
 
-			DoTempEffect( 0, mAttacker, mDefender, 29, spellDamage, 0, resistDifficulty );
+			TriggerEvent( 6005, "ScheduleSpellImpact", mAttacker, mDefender, spellNumber, Math.floor( spellDamage ), 4, false, false );
 			break;
 		case 18: // Demon's Breath (Fireball)
 			var resistDifficulty = 381; // Half-ways point between minimum and "max" skill required to cast spell
@@ -170,7 +170,7 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 				}
 			}
 
-			DoTempEffect( 0, mAttacker, mDefender, 30, spellDamage, 0, resistDifficulty );
+			TriggerEvent( 6005, "ScheduleSpellImpact", mAttacker, mDefender, spellNumber, Math.floor( spellDamage ), 5, false, false );
 			break;
 		case 27: // Evil (Curse)
 			var effectStrength = 5;
@@ -206,7 +206,7 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 				}
 			}
 
-			DoTempEffect( 0, mAttacker, mDefender, 31, spellDamage, 0, 0 );
+			TriggerEvent( 6005, "ScheduleSpellImpact", mAttacker, mDefender, spellNumber, Math.floor( spellDamage ), 6, true, false );
 			break;
 		case 31: // Mage's Bane (Mana Drain)
 			var resistDifficulty = 481; // Half-ways point between minimum and "max" skill required to cast spell
