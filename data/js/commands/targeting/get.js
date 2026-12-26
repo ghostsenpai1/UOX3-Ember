@@ -190,6 +190,7 @@ function onCallback0( socket, ourObj )
 	case "DEF":
 	case "ARMOUR":
 	case "ARMOR":
+	case "PHYSICALRESIST":
 	case "RESISTARMOR":
 		socket.SysMessage( ourObj.Resist( 1 ));
 		break;
@@ -199,15 +200,19 @@ function onCallback0( socket, ourObj )
 	case "RESISTWATER":
 		socket.SysMessage( ourObj.Resist( 3 ));
 		break;
+	case "COLDRESIST":
 	case "RESISTCOLD":
 		socket.SysMessage( ourObj.Resist( 4 ));
 		break;
+	case "FIRERESIST":
 	case "RESISTFIRE":
 		socket.SysMessage( ourObj.Resist( 5 ));
 		break;
+	case "ENERGYRESIST":
 	case "RESISTENERGY":
 		socket.SysMessage( ourObj.Resist( 6 ));
 		break;
+	case "POISONRESIST":
 	case "RESISTPOISON":
 		socket.SysMessage( ourObj.Resist( 7 ));
 		break;

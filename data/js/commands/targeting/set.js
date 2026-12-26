@@ -52,91 +52,96 @@ function onCallback0( socket, ourObj )
 	{
 	case "NAME":
 		ourObj.name = socket.xText.substring( 5 );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "STR":
 	case "STRENGTH":
 		ourObj.strength = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "DEX":
 	case "DEXTERITY":
 		ourObj.dexterity = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "INT":
 	case "INTELLIGENCE":
 		ourObj.intelligence = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "HITCHANCE":
 		ourObj.hitChance = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "DEFENSECHANCE":
 		ourObj.defenseChance = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "DAMAGEINCREASE":
 		ourObj.damageIncrease = nVal;
-		okMsg(socket);
+		okMsg( socket, ourObj );
 		break;
 	case "AOSSPELLDAMAGEINCREASE":
 		ourObj.aosSpellDamageIncrease = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "AOSLOWERREAGENTCOST":
 		ourObj.aosLowerReagentCost = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "AOSLOWERMANACOST":
 		ourObj.aosLowerManaCost = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "FAME":
 		ourObj.fame = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "DEF":
+	case "PHYSICALRESIST":
 	case "RESISTARMOR":
 		ourObj.Resist( 1, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "RESISTLIGHT":
 		ourObj.Resist( 2, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "RESISTWATER":
 		ourObj.Resist( 3, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
+	case "COLDRESIST":
 	case "RESISTCOLD":
 		ourObj.Resist( 4, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
+	case "FIRERESIST":
 	case "RESISTFIRE":
 		ourObj.Resist( 5, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
+	case "ENERGYRESIST":
 	case "RESISTENERGY":
 		ourObj.Resist( 6, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
+	case "POISONRESIST":
 	case "RESISTPOISON":
 		ourObj.Resist( 7, nVal );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "HEALTHREGENBONUS":
 		ourObj.healthRegenBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "STAMINAREGENBONUS":
 		ourObj.staminaRegenBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "MANAREGENBONUS":
 		ourObj.manaRegenBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "HP":
 	case "HEALTH":
@@ -146,33 +151,33 @@ function onCallback0( socket, ourObj )
 			// Refresh potential health bar for damageable objects
 			ourObj.UpdateStats( 0 );
 		}
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "KARMA":
 		ourObj.karma = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "KILLS":
 		ourObj.murdercount = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "HUE":
 	case "COLOR":
 	case "COLOUR":
 		ourObj.colour = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "MAXHP":
 		ourObj.maxhp = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "MANA":
 		ourObj.mana = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "ORIGIN":
 		ourObj.origin = socket.xText.substring( 7 );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "OWNER":
 		socket.tempObj = ourObj;
@@ -180,63 +185,63 @@ function onCallback0( socket, ourObj )
 		break;
 	case "PERMANENTMAGICREFLECT":
 		ourObj.permanentMagicReflect = ( nVal == 1 );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "POISON":
 		ourObj.poison = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "POISONEDBY":
 		ourObj.poisonedBy = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "X":
 		ourObj.x = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "Y":
 		ourObj.y = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "TEMPSTR":
 	case "TEMPSTRENGTH":
 		ourObj.tempstr = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "TEMPINT":
 	case "TEMPINTELLIGENCE":
 		ourObj.tempint = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "TEMPDEX":
 	case "TEMPDEXTERITY":
 		ourObj.tempdex = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "SWINGSPEEDINC":
 		ourObj.swingSpeedIncrease = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "WIPABLE":
 	case "WIPEABLE":
 		ourObj.wipable = ( nVal == 1 );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "RACE":
 		ourObj.race = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "INSTANCEID":
 		ourObj.instanceID = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "WORLDNUMBER":
 		ourObj.worldnumber = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "DAMAGEABLE":
 		ourObj.isDamageable = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "SCRIPTTRIGGER":
 		// Add a single script trigger to object; overwrites existing list of scripts
@@ -248,7 +253,7 @@ function onCallback0( socket, ourObj )
 		else
 		{
 			ourObj.scripttrigger = nVal;
-			okMsg( socket );
+			okMsg( socket, ourObj );
 		}
 		break;
 	case "SCRIPTTRIGGERS":
@@ -261,24 +266,24 @@ function onCallback0( socket, ourObj )
 		else
 		{
 			ourObj.AddScriptTrigger( nVal );
-			okMsg( socket );
+			okMsg( socket, ourObj );
 		}
 		break;
 	case "SECTIONID":
 		ourObj.sectionID = socket.xText.substring( 10 );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "LUCK":
 		ourObj.luck = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "SHOULDSAVE":
 		ourObj.shouldSave = ( nVal == 1 );
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	case "TITHING":
 		ourObj.tithing = nVal;
-		okMsg( socket );
+		okMsg( socket, ourObj );
 		break;
 	default:
 		if( ourObj.isChar )
@@ -295,6 +300,7 @@ function onCallback0( socket, ourObj )
 		}
 		break;
 	}
+
 }
 
 // Item-specific properties
@@ -307,53 +313,52 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 	{
 	case "ARTIFACTRARITY":
 		ourItem.artifactRarity = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DURABILITYHPBONUS":
 		ourItem.durabilityHpBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "ID":
 		ourItem.id = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "AMOUNT":
 		ourItem.amount = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MOVEABLE":
 	case "MOVABLE":
 		ourItem.movable = nVal;
-		ourItem.Refresh(); // Refresh so movable state updates for nearby clients!
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "BASERANGE":
 		ourItem.baseRange = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "BUYVALUE":
 		ourItem.buyvalue = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "SELLVALUE":
 		ourItem.sellvalue = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "RESTOCK":
 		ourItem.restock = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "EVENT":
 		ourItem.event = socket.xText.substring( 6 );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MAXITEMS":
 		ourItem.maxItems = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MAXRANGE":
 		ourItem.maxRange = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MORE":
 		if( splitString[4] )
@@ -364,7 +369,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.more = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MORE0":
 		if( splitString[4] )
@@ -375,7 +380,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.more0 = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MORE1":
 		if( splitString[4] )
@@ -386,7 +391,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.more1 = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MORE2":
 		if( splitString[4] )
@@ -397,7 +402,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.more2 = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MOREX":
 		if( splitString[4] )
@@ -408,7 +413,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.morex = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MOREY":
 		if( splitString[4] )
@@ -419,7 +424,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.morey = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MOREZ":
 		if( splitString[4] )
@@ -430,7 +435,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		{
 			ourItem.morez = nVal;
 		}
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MOREXYZ":
 		if( splitString[3] )
@@ -438,28 +443,28 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 			ourItem.morex = parseInt( splitString[1] );
 			ourItem.morey = parseInt( splitString[2] );
 			ourItem.morez = parseInt( splitString[3] );
-			okMsg( socket );
+			okMsg( socket, ourItem );
 		}
 		break;
 	case "NEWBIE":
 		ourItem.isNewbie = ( nVal == 1 );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "POISONCHARGES":
 		ourItem.poisonCharges = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DIVINELOCK":
 		ourItem.divinelock = ( nVal == 1 );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DIR":
 		ourItem.dir = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "NAME2":
 		ourItem.name2 = socket.xText.substring( 6 );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "TYPE":
 		if(( nVal >= 61 && nVal <= 65 ) || nVal == 69 || nVal == 125 )
@@ -468,7 +473,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 			if( ourItem.isSpawner )
 			{
 				ourItem.type = nVal;
-				okMsg( socket );
+				okMsg( socket, ourItem );
 			}
 			else
 			{
@@ -478,71 +483,70 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		else
 		{
 			ourItem.type = nVal;
-			okMsg( socket );
+			okMsg( socket, ourItem );
 		}
 		break;
 	case "Z":
 		ourItem.z = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DECAYABLE":
 		ourItem.decayable = ( nVal == 1 );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "VISIBLE":
 		ourItem.visible = nVal;
-		ourItem.Refresh();
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DESC":
 		ourItem.desc = socket.xText.substring( 5 );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DEF":
 		ourItem.Resist( 1, nVal );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "LOWERSTATREQ":
 		ourItem.lowerStatReq = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "HEALTHLEECH":
 		ourItem.healthLeech = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "HEALTHBONUS":
 		ourItem.healthBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MANALEECH":
 		ourItem.manaLeech = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MANABONUS":
 		ourItem.manaBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "STAMINALEECH":
 		ourItem.staminaLeech = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "STAMINABONUS":
 		ourItem.staminaBonus = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "KARMALOCK":
 		ourItem.karmaLock = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "ARMORCLASS":
 	case "ARMOURCLASS":
 	case "AC":
 		ourItem.ac( nVal );
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "LAYER":
 		ourItem.layer = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "DAMAGE":
 		var splitValues = socket.xText.split( " " );
@@ -556,51 +560,51 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 			ourItem.lodamage = parseInt( splitValues[1] );
 			ourItem.hidamage = parseInt( splitValues[1] );
 		}
-		ourItem.Refresh();
-		okMsg( socket );
+		okMsg( socket, ourItem );
+		break;
 	case "LODAMAGE":
 		ourItem.lodamage = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "HIDAMAGE":
 		ourItem.hidamage = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "WEIGHT":
 		ourItem.weight = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MAXWEIGHT":
 		socket.SysMessage( "Setting value of property: .weightMax" );
 	case "WEIGHTMAX":
 		ourItem.weightMax = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "SPEED":
 	case "SPD":
 		ourItem.speed = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "STACKABLE":
 	case "PILEABLE":
 		ourItem.pileable = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "RACE":
 		ourItem.race = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "MAXUSES":
 		ourItem.maxUses = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "USESLEFT":
 		ourItem.usesLeft = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	case "STEALABLE":
 		ourItem.stealable = nVal;
-		okMsg( socket );
+		okMsg( socket, ourItem );
 		break;
 	default:
 		if( ourItem.isSpawner )
@@ -642,15 +646,15 @@ function HandleSetSpawner( socket, ourSpawn, uKey, splitString )
 			ourSpawn.spawnsection = splitValues[1];
 			ourSpawn.sectionalist = false;
 		}
-		okMsg( socket );
+		okMsg( socket, ourSpawn );
 		break;
 	case "MININTERVAL":
 		ourSpawn.mininterval = nVal;
-		okMsg( socket );
+		okMsg( socket, ourSpawn );
 		break;
 	case "MAXINTERVAL":
 		ourSpawn.maxinterval = nVal;
-		okMsg( socket );
+		okMsg( socket, ourSpawn );
 		break;
 	default:
 		socket.SysMessage( GetDictionaryEntry( 8105, socket.language ) + " " + uKey ); // Invalid set command + uKey
@@ -1165,7 +1169,7 @@ function onCallback1( socket, ourObj )
 	if( !socket.GetWord( 1 ) && ourObj.isChar && toOwn )
 	{
 		toOwn.owner = ourObj;
-		okMsg( socket );
+		okMsg( socket, toOwn );
 	}
 	socket.tempObj = null;
 }
@@ -1193,8 +1197,14 @@ function onCallback2( socket, ourObj )
 	socket.tempint = 0;
 }
 
-function okMsg( socket )
+function okMsg( socket, target = null )
 {
+	// Resend the item and its tooltip after successful property changes.
+	if( target && ValidateObject( target ) && target.isItem )
+	{
+		target.Refresh();
+	}
+
 	// Sends verification to the player that the specified value was successfully set.
 	socket.SysMessage( GetDictionaryEntry( 1756, socket.language )); // Value successfully set.
 }

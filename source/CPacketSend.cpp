@@ -8723,6 +8723,17 @@ void CPToolTip::CopyData( SERIAL objSer, bool addAmount, bool playerVendor )
 	}
 
 	pStream.WriteLong( packetLen-4, 0x00000000 );
+
+	// Calculate a stable property-list revision from the actual serialized entries.
+	// A constant revision prevents clients from recognizing changed tooltip values.
+	UI32 hash = 2166136261u;
+	for( size_t i = 15; i < packetLen - 4; ++i )
+	{
+		hash = ( hash ^ pStream.GetByte( i )) * 16777619u;
+	}
+	// The full 0xD6 property list carries the unflagged revision.
+	hash &= 0x03FFFFFFu;
+	pStream.WriteLong( 11, hash != 0 ? hash : 1u );
 }
 
 CPToolTip::CPToolTip()

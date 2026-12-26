@@ -1073,13 +1073,17 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 	SI16 x, y;
 	SI08 z;
 
+#if defined( UOX_DEBUG_MODE )
 	// Start timing
 	auto tStart = std::chrono::high_resolution_clock::now();
+#endif
 
 	if( FindCharSpotToSpawn( x, y, z, waterCreature, amphiCreature ))
 	{
+#if defined( UOX_DEBUG_MODE )
 		// Mark end of location finding
 		auto tLoc = std::chrono::high_resolution_clock::now();
+#endif
 
 		CChar *CSpawn = nullptr;
 		CSpawn = Npcs->CreateBaseNPC( ourNPC, false );
@@ -1125,6 +1129,7 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 				}
 			}
 
+#if defined( UOX_DEBUG_MODE )
 			// Mark end of NPC creation
 			auto tEnd = std::chrono::high_resolution_clock::now();
 
@@ -1141,6 +1146,7 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 			{
 				Console.Print( oldstrutil::format("Avg Loc Time: %lld us | Avg Creation Time: %lld us\n", (totalLocTime / spawnCount), (totalSpawnTime / spawnCount )));
 			}
+#endif
 
 			return CSpawn;
 		}
