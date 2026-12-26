@@ -781,7 +781,7 @@ GETHS=plaguebeast_aos
 GETTOL=plaguebeast_aos
 }
 
-// Ember encounters using existing creature bodies and locally balanced stats.
+// Existing creature bodies and locally balanced stats; display names verified against RunUO v2.3 and UO historical references.
 [antlion]
 {
 GET=base_miscmonsters
@@ -831,7 +831,7 @@ TOPEACE=400 5
 [plaguebeastlord]
 {
 GET=plaguebeast_lbr
-NAME=a plague beast elder
+NAME=a plague beast lord
 GOLD=550 750
 STR=390 470
 DEX=90 115
@@ -847,7 +847,7 @@ DEF=34
 [doppleganger]
 {
 GET=base_miscmonsters
-NAME=a mirror fiend
+NAME=a doppleganger
 ID=0x0309
 ORIGIN=lbr
 FLAG=EVIL
@@ -869,7 +869,7 @@ TOPEACE=550 5
 [gianticeworm]
 {
 GET=iceserpent
-NAME=a frostburrow worm
+NAME=a giant ice worm
 ORIGIN=lbr
 STR=235 275
 DEX=65 90
@@ -886,7 +886,7 @@ DEF=24
 [vorpalbunny]
 {
 GET=rabbit
-NAME=a razorfoot hare
+NAME=a vorpal bunny
 ORIGIN=lbr
 STR=35 50
 DEX=160 200

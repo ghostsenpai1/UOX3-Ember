@@ -35,58 +35,70 @@ function onUseChecked( pUser, iBowl )
 /** @type { ( tSock: Socket, target: Character | Item | null ) => void } */
 function onCallback1( socket, myTarget )
 {
+	// Ignore an invalid socket or a cancelled target cursor.
 	if( !socket || socket.GetByte( 11 ) == 255 )
 		return;
 
+	// Retrieve the original empty bowl and clear the saved target context.
 	var mChar = socket.currentChar;
 	var iBowl = socket.tempObj;
 	socket.tempObj = null;
+	// You must still have the empty bowl in your backpack to use it.
 	if( !ValidateObject( mChar ) || !ValidateObject( iBowl ) || !iBowl.isItem || iBowl.sectionID.toLowerCase() != "emptyplantbowl" || GetPackOwner( iBowl, 0 ) != mChar )
 		return;
 
+	// An item target must be fertile dirt in the player's own pack; otherwise use a valid map dirt tile.
 	var fertile = false;
 	if( ValidateObject( myTarget ) && myTarget.isItem )
 	{
+		// Fertile Dirt (0x0F81). Pack ownership also prevents using dirt in another world or instance.
 		if( myTarget.id != 0x0f81 || GetPackOwner( myTarget, 0 ) != mChar )
 		{
-			socket.SysMessage( GetDictionaryEntry( 19136, socket.language ));
+			socket.SysMessage( GetDictionaryEntry( 19136, socket.language )); // You'll want to gather fresh dirt in order to raise a healthy plant!
 			return;
 		}
-		if( myTarget.amount < 40 )
+		if( myTarget.amount < 40 ) // Amount needed to fill one bowl with fertile dirt.
 		{
-			socket.SysMessage( GetDictionaryEntry( 19134, socket.language ));
+			socket.SysMessage( GetDictionaryEntry( 19134, socket.language )); // You need more dirt to fill a plant bowl!
 			return;
 		}
 		fertile = true;
 	}
+	// The tile ID is from a map tile, not a dynamic or static item.
 	else if( socket.GetByte( 1 ) && !socket.GetWord( 17 ))
 	{
+		// Check the map tile at the targeted coordinates in the player's world and require it to be within two tiles.
 		var x = socket.GetWord( 11 );
 		var y = socket.GetWord( 13 );
 		if( Math.abs( x - mChar.x ) > 2 || Math.abs( y - mChar.y ) > 2 || validMapDirtIDs.indexOf( GetTileIDAtMapCoord( x, y, mChar.worldnumber )) == -1 )
 		{
-			socket.SysMessage( GetDictionaryEntry( 19136, socket.language ));
+			socket.SysMessage( GetDictionaryEntry( 19136, socket.language )); // You'll want to gather fresh dirt in order to raise a healthy plant!
 			return;
 		}
 	}
 	else
 	{
-		socket.SysMessage( GetDictionaryEntry( 19136, socket.language ));
+		socket.SysMessage( GetDictionaryEntry( 19136, socket.language )); // You'll want to gather fresh dirt in order to raise a healthy plant!
 		return;
 	}
 
+	// Create the filled bowl first; do not consume the empty bowl or fertile dirt if creation fails.
 	var bowl = CreateDFNItem( socket, mChar, "plantbowlOfdirt", 1, "ITEM", true );
 	if( !ValidateObject( bowl ))
 		return;
+	// PlantInfo: plant type, plant name, hue, fertile dirt flag (0 = normal dirt, 1 = fertile dirt).
 	bowl.SetTag( "PlantInfo", "0,0,0," + ( fertile ? 1 : 0 ));
-	bowl.SetTag( "PlantStage", 14 );
+	bowl.SetTag( "PlantStage", 14 ); // Dirt (no seed has been planted).
+	// Initialize the four potion counters, four infection counters and soil moisture.
 	bowl.SetTag( "Potions", "0,0,0,0" );
 	bowl.SetTag( "Infections", "0,0,0,0" );
 	bowl.SetTag( "water", 0 );
+	// Consume one empty plant bowl.
 	if( iBowl.amount > 1 )
 		iBowl.amount--;
 	else
 		iBowl.Delete();
+	// Consume the required 40 fertile dirt only when the new bowl has been created.
 	if( fertile )
 	{
 		if( myTarget.amount == 40 )
@@ -94,5 +106,5 @@ function onCallback1( socket, myTarget )
 		else
 			myTarget.amount -= 40;
 	}
-	socket.SysMessage( GetDictionaryEntry( 19135, socket.language ));
+	socket.SysMessage( GetDictionaryEntry( 19135, socket.language )); // You fill the bowl with fresh dirt.
 }

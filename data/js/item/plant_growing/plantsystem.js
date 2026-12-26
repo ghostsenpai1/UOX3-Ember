@@ -3,6 +3,8 @@
 const scriptID = 19100;// this is the script id
 const PlantDelayTimer = 82800000;//82800000 Every 23 hours plant grows
 
+// Seed breed IDs correspond to the existing plant DFN sections; index 0 means no seed.
+// Breeds 1-17 are crossable, while breeds 18-42 are non-crossable in the current implementation.
 var PlantSeedDefinitions = [
 	null, "CampionFlowerSeed", "PoppiesSeed", "SnowdropSeed", "BulrusheSeed", "LilieSeed",
 	"PampasGrassSeed", "RusheSeed", "ElephantEarPlantrSeed", "FernSeed", "PonytailPalmSeed",
@@ -14,66 +16,82 @@ var PlantSeedDefinitions = [
 	"Cattails", "PoppyPatch", "SpiderTree", "WaterLily", "CypressStraight", "HedgeTall",
 	"HopsSouth", "SugarCanes"
 ];
+// Hues used by the existing rare seed mutation code.
 var PlantRareHues = [1117, 1153, 1166, 1158, 1173, 1161];
 
+// Resolve the plant type from the canonical seed section or its existing legacy custom tag.
 function GetSeedType( seed )
 {
 	var section = String( seed.sectionID ).toLowerCase();
+	// Preserve support for seeds saved with the older PoppieSeed and uncommon bonsai tags.
 	var legacy = { 2: "PoppieSeed", 20: "UncommonGreenBonsai", 21: "UncommonPinkBonsai" };
+	// Loop through the seed definitions to find the matching section or tag.
 	for( var n = 1; n < PlantSeedDefinitions.length; n++ )
 	{
 		if( section == PlantSeedDefinitions[n].toLowerCase() || seed.GetTag( legacy[n] || PlantSeedDefinitions[n] ) == 1 )
 			return n;
 	}
-	return 0;
+	return 0; // No valid plant type was found.
 }
 
+// Called by seed.js when a player targets a bowl of prepared dirt.
 function PlantSeed( pUser, seed, bowl )
 {
+	// That must be in your pack for you to use it; recheck the seed after the targeting cursor returns.
 	if( !ValidateObject( pUser ) || !ValidateObject( seed ) || !seed.isItem || !pUser.socket ||
 		GetPackOwner( seed, 0 ) != pUser || seed.id != 0x0dcf || seed.amount < 1 )
 		return false;
 	var socket = pUser.socket;
+	// The bowl must be in the player's backpack or locked down in a house they own.
 	if( !CanUsePlant( pUser, bowl ))
 	{
 		socket.SysMessage( "Choose a prepared bowl of dirt you own." );
 		return false;
 	}
+	// Check that the target is a full bowl of prepared soil, with no seed already planted or fully grown plant.
 	var info = String( bowl.GetTag( "PlantInfo" )).split( "," );
 	if( info.length != 4 || info[0] != 0 || bowl.GetTag( "PlantStage" ) != 14 || bowl.id != 0x1602 )
 	{
-		socket.SysMessage( "You must use a seed on an empty bowl of prepared soil." );
+		socket.SysMessage( "You must use a seed on an empty bowl of prepared soil." ); // You must use a seed on some prepared soil!
 		return false;
 	}
-	if( Number( bowl.GetTag( "water" )) < 2 )
+	if( Number( bowl.GetTag( "water" )) < 2 ) // Not enough water.
 	{
-		socket.SysMessage( GetDictionaryEntry( 19140, socket.language ));
+		socket.SysMessage( GetDictionaryEntry( 19140, socket.language )); // The dirt needs to be softened first.
 		return false;
 	}
+	// Find the existing seed's plant type before modifying the bowl.
 	var type = GetSeedType( seed );
-	if( !type ) return false;
+	if( !type ) return false; // Handle an unrecognized or invalid plant type.
 	var hue = seed.colour;
+	// PlantInfo: plant type, name, color/hue and fertile dirt flag.
 	bowl.SetTag( "PlantInfo", type + "," + String( seed.name ).replace( /,/g, " " ) + "," + hue + "," + ( info[3] == 1 ? 1 : 0 ));
-	bowl.SetTag( "PlantStage", 1 );
+	bowl.SetTag( "PlantStage", 1 ); // Seed.
+	// PlantCross: pollinated flag, offspring breed, crossable flag.
 	bowl.SetTag( "PlantCross", "0," + type + "," + ( type <= 17 ? 1 : 0 ));
-	bowl.SetTag( "Seed", "0," + ( type <= 17 ? 8 : 0 ) + "," + hue );
+	bowl.SetTag( "Seed", "0," + ( type <= 17 ? 8 : 0 ) + "," + hue ); // Available seeds, remaining seed yield, color/hue.
+	// Initialize resource yield counters (available, remaining), and clear pollination and mutation state.
 	bowl.SetTag( "PlantHarvest", "0,8" );
 	bowl.SetTag( "PlantResources", "0," + ( info[3] == 1 ? 8 : 0 ));
 	bowl.SetTag( "PlantRareSeeds", null );
 	bowl.SetTag( "PlantPollinationMode", null );
+	// Reset health, potions and infections to their starting values.
 	bowl.health = bowl.maxhp;
 	bowl.SetTag( "PlantHealth", 13 );
 	bowl.SetTag( "Potions", "0,0,0,0" );
 	bowl.SetTag( "Infections", "0,0,0,0" );
+	// Begin the 23-hour growth cycle; cancel any obsolete growth timer first.
 	bowl.KillJSTimer( 1, scriptID );
 	SchedulePlantGrowth( bowl, PlantDelayTimer );
+	// Consume one seed after the bowl is successfully initialized.
 	if( seed.amount > 1 ) seed.amount--;
 	else seed.Delete();
 	bowl.Refresh();
-	socket.SysMessage( GetDictionaryEntry( 19141, socket.language ));
+	socket.SysMessage( GetDictionaryEntry( 19141, socket.language )); // You plant the seed in the bowl of dirt.
 	return true;
 }
 
+// PlantRareSeeds stores pending mutations as comma-separated breed:hue pairs.
 function GetRareSeeds( plant )
 {
 	var entries = String( plant.GetTag( "PlantRareSeeds" ) || "" ).split( "," );
@@ -88,6 +106,7 @@ function GetRareSeeds( plant )
 	return result;
 }
 
+// Produce seeds only after pollination, while the plant still has seed yield remaining.
 function ProducePlantSeed( plant, seeds, crossed, fertile )
 {
 	if( crossed[2] != 1 || crossed[0] != 1 || Number( seeds[1] ) <= 0 || !PlantSeedDefinitions[Number( crossed[1] )])
@@ -114,23 +133,28 @@ function ProducePlantSeed( plant, seeds, crossed, fertile )
 	plant.SetTag( "Seed", seeds.join( "," ));
 }
 
+// Shared ownership and lockdown checks for every plant action.
 /** @type { ( user: Character, iUsing: Item ) => boolean } */
 function CanUsePlant( pUser, iUsed )
 {
 	if( !ValidateObject( pUser ) || !ValidateObject( iUsed ) || !iUsed.isItem || !iUsed.GetTag( "PlantInfo" ))
 		return false;
+	// Plants carried by the player can be accessed directly.
 	if( GetPackOwner( iUsed, 0 ) == pUser )
 		return true;
+	// Otherwise require a locked-down plant within reach of its authorized house owner.
 	var multi = iUsed.multi;
 	return iUsed.movable == 3 && pUser.InRange( iUsed, 2 ) && pUser.worldnumber == iUsed.worldnumber && pUser.instanceID == iUsed.instanceID && ValidateObject( multi ) && ( multi.IsOnOwnerList( pUser ) || ( ValidateObject( multi.owner ) && ( multi.owner == pUser || ( GetServerSetting( "COOWNHOUSESONSAMEACCOUNT" ) && multi.owner.accountNum == pUser.accountNum ))));
 }
 
+// Save the next growth timestamp so a missing timer can be restored when the plant is used.
 function SchedulePlantGrowth( plant, delay )
 {
 	plant.SetTag( "PlantNextGrowth", String( Date.now() + delay ));
 	plant.StartTimer( delay, 1, scriptID );
 }
 
+/** @type { ( user: Character, iUsing: Item ) => boolean } */
 function onUseChecked( pUser, iUsed )
 {
 	var socket = pUser.socket;
@@ -138,10 +162,11 @@ function onUseChecked( pUser, iUsed )
 		return false;
 	if( !CanUsePlant( pUser, iUsed ))
 	{
-		socket.SysMessage( GetDictionaryEntry( 19110, socket.language ));
+		socket.SysMessage( GetDictionaryEntry( 19110, socket.language )); // You must have the item in your backpack or locked down in order to use it.
 		return false;
 	}
 	var stage = parseInt( iUsed.GetTag( "PlantStage" ), 10 );
+	// Re-arm the growth timer for an active plant if it was not restored, e.g. after a server restart.
 	if( stage >= 1 && stage <= 9 && iUsed.GetJSTimer( 1, scriptID ) == 0 )
 	{
 		var due = Number( iUsed.GetTag( "PlantNextGrowth" ));
@@ -554,6 +579,7 @@ function GrowthCheck( myPlant )
 	}
 }
 
+// Apply stored plant-care potions before evaluating daily growth and damage.
 function ApplyPotions( myPlant )
 {
 	var potionInfo = myPlant.GetTag( "Potions" );
@@ -569,18 +595,21 @@ function ApplyPotions( myPlant )
 		potions[i] = Math.max( 0, parseInt( potions[i], 10 ) || 0 );
 		maladies[i] = Math.max( 0, parseInt( maladies[i], 10 ) || 0 );
 	}
+	// Poison potion removes infestation; cure potion removes fungus.
 	var used = Math.min( potions[0], maladies[0] );
 	potions[0] -= used;
 	maladies[0] -= used;
 	used = Math.min( potions[1], maladies[1] );
 	potions[1] -= used;
 	maladies[1] -= used;
+	// Greater heal potions are consumed by poison and disease before restoring health.
 	for( var i = 2; i <= 3; i++ )
 	{
 		used = Math.min( potions[2], maladies[i] );
 		potions[2] -= used;
 		maladies[i] -= used;
 	}
+	// Remaining healing potions restore health; otherwise a healthy plant with soft soil recovers naturally.
 	var heal = 0;
 	if( potions[2] > 0 )
 	{
@@ -600,7 +629,7 @@ function onTimer( myPlant, timerID )
 {
 	if( timerID != 1 || !ValidateObject( myPlant ) || !myPlant.isItem )
 		return;
-	var stage = parseInt( myPlant.GetTag( "PlantStage" ), 10 );
+	var stage = parseInt( myPlant.GetTag( "PlantStage" ), 10 ); // Starts at stage 1 (seed); stage 9 is mature.
 	if( stage < 1 || stage > 9 || isNaN( stage ))
 		return;
 	var seeds = myPlant.GetTag( "Seed" );
@@ -618,11 +647,13 @@ function onTimer( myPlant, timerID )
 		Die( myPlant );
 		return;
 	}
+	// Check that the plant is locked down or in a character's pack; otherwise defer growth until it is stored correctly.
 	if( myPlant.movable != 3 && !ValidateObject( GetPackOwner( myPlant, 0 )))
 	{
 		SchedulePlantGrowth( myPlant, PlantDelayTimer );
 		return;
 	}
+	// Apply any stored treatments before the daily plant damage check.
 	if( !ApplyPotions( myPlant ))
 	{
 		SchedulePlantGrowth( myPlant, PlantDelayTimer );
@@ -634,30 +665,37 @@ function onTimer( myPlant, timerID )
 		Die( myPlant );
 		return;
 	}
+	// Update the health category after applying damage.
 	HealthStatus( myPlant );
 	var health = myPlant.GetTag( "PlantHealth" );
-	if( health == 12 || health == 13 )
+	if( health == 12 || health == 13 ) // Healthy or vibrant; wilted or dying plants do not grow.
 	{
 		if( stage < 9 )
 		{
+			// Double growth in fertile dirt while the current stage is 5 or lower.
+			// Continue to the next stage if it does not have fertile dirt or is past stage 5.
 			stage = Math.min( 9, stage + ( info[3] == 1 && stage <= 5 ? 2 : 1 ));
 			myPlant.SetTag( "PlantStage", stage );
 			if( stage == 9 ) PlantBowl( myPlant );
 			else if( stage >= 2 ) myPlant.id = 0x1600;
 		}
+		// Mature plants produce seeds and resources when their soil is properly watered.
 		else if( Number( myPlant.GetTag( "water" )) == 2 )
 		{
+			// Automatically self-pollinate a mature, crossable plant if it has not been pollinated.
 			if( crossed[0] == 0 && crossed[2] == 1 )
 			{
 				crossed[0] = 1;
 				myPlant.SetTag( "PlantCross", crossed.join( "," ));
 				myPlant.SetTag( "PlantPollinationMode", "self" );
 			}
+			// Produce Seeds and update remaining resource yields.
 			ProducePlantSeed( myPlant, seeds, crossed, info[3] == 1 );
 			ProduceHarvest( myPlant, "PlantHarvest", GetSpeciesHarvest( myPlant ));
 			ProduceHarvest( myPlant, "PlantResources", GetPlantResources( myPlant ));
 		}
 	}
+	// Apply daily water loss and illness checks, refresh the plant, then schedule its next growth cycle.
 	GrowthCheck( myPlant );
 	myPlant.Refresh();
 	SchedulePlantGrowth( myPlant, PlantDelayTimer );
@@ -1558,6 +1596,8 @@ function onCallback1( pSock, myTarget )
 				return false;
 			if( !SeedColorsSet( myTarget, iUsed ) || !CrossPollinateTable( myTarget, iUsed, pSock )) return false;
 			myTarget.SetTag( "PlantPollinationMode", myTarget == iUsed ? "self" : "cross" );
+			// 19122: You pollinate the plant with its own pollen.
+			// 19123: You successfully cross-pollinate the plant.
 			pSock.SysMessage( GetDictionaryEntry( myTarget == iUsed ? 19122 : 19123, pSock.language ));
 			ReproductionGump( pUser, myTarget );
 		}
@@ -1944,6 +1984,7 @@ function SeedColorsSet(myTarget, iUsed)
 }
 
 
+// Harvest a mature seed, or recover the original seed when emptying a stage-1 bowl.
 function GatherSeeds( pUser, plant, recoverSeed )
 {
 	if( !CanUsePlant( pUser, plant )) return false;
@@ -1954,6 +1995,7 @@ function GatherSeeds( pUser, plant, recoverSeed )
 	var crossed = String( plant.GetTag( "PlantCross" )).split( "," );
 	var rare = GetRareSeeds( plant );
 	var type, hue;
+	// Recovering a newly planted seed uses the plant's original breed and hue, not the pollinated offspring.
 	if( recoverSeed )
 	{
 		if( stage != 1 || info.length != 4 ) return false;
@@ -1976,11 +2018,12 @@ function GatherSeeds( pUser, plant, recoverSeed )
 		}
 		else
 		{
-			socket.SysMessage( "This plant has no seeds ready to gather." );
+			socket.SysMessage( "This plant has no seeds ready to gather." ); // This plant has no seeds to gather!
 			return false;
 		}
 	}
 	if( !PlantSeedDefinitions[type] ) return false;
+	// Create the seed in the player's backpack before deducting it from the plant's available yield.
 	var item = CreateDFNItem( socket, pUser, PlantSeedDefinitions[type], 1, "ITEM", true, hue );
 	if( !ValidateObject( item )) return false;
 	// DFN color defaults must not override the inherited or mutated hue.
@@ -1998,7 +2041,7 @@ function GatherSeeds( pUser, plant, recoverSeed )
 		{
 			seeds[0] = Number( seeds[0] ) - 1;
 			plant.SetTag( "Seed", seeds.join( "," ));
-			socket.SysMessage( "You harvest a seed." );
+			socket.SysMessage( "You harvest a seed." ); // You gather seeds from the plant.
 		}
 	}
 	return true;
@@ -2039,6 +2082,7 @@ function EmptyBowlGump( pUser, iUsed )
 	EmptyBowlGump.Free();
 }
 
+// Recognize filled water pitchers; initialize legacy liquid tags and migrate the older UsesLeft tag.
 function IsWaterPitcher( item )
 {
 	if( !ValidateObject( item ) || ( item.id != 0x1f9e && item.id != 0x1f9d && item.id != 0x0ff8 && item.id != 0x0ff9 )) return false;
@@ -2062,6 +2106,7 @@ function IsWaterPitcher( item )
 	return item.usesLeft > 0;
 }
 
+// Search the player's pack and nested containers for a usable water pitcher.
 function FindWaterPitcher( container )
 {
 	if( !ValidateObject( container )) return null;
@@ -2082,6 +2127,7 @@ function addWater( pUser, iUsed )
 	WaterPlantFromPitcher( pUser, iUsed, FindWaterPitcher( pUser.pack ));
 }
 
+// Used by both the plant gump and direct pitcher targeting. Consume exactly one use of water.
 function WaterPlantFromPitcher( pUser, plant, pitcher )
 {
 	if( !ValidateObject( pUser ) || !pUser.socket ) return false;
@@ -2094,18 +2140,23 @@ function WaterPlantFromPitcher( pUser, plant, pitcher )
 	var stage = Number( plant.GetTag( "PlantStage" ));
 	if( stage != 14 && ( stage < 1 || stage > 9 )) return false;
 	var water = Math.max( 0, Number( plant.GetTag( "water" )) || 0 );
+	// Check if water level is max.
 	if( water >= 4 )
 	{
-		socket.SysMessage( GetDictionaryEntry( 19126, socket.language ));
+		socket.SysMessage( GetDictionaryEntry( 19126, socket.language )); // You can't add water to this plant.
 		return false;
 	}
+	// Check that the selected pitcher is valid, contains water, and belongs to the player.
 	if( !ValidateObject( pitcher ) || GetPackOwner( pitcher, 0 ) != pUser || !IsWaterPitcher( pitcher ))
 	{
 		socket.SysMessage( "You need a pitcher of water in your backpack." );
 		return false;
 	}
+	// Increase water level.
 	plant.SetTag( "water", water + 1 );
+	// Reduce uses remaining in pitcher by 1.
 	pitcher.usesLeft--;
+	// Pitcher is empty; update the liquid tags and switch the graphic to the empty pitcher.
 	if( pitcher.usesLeft <= 0 )
 	{
 		pitcher.SetTag( "ContentsName", "nothing" );
@@ -2116,7 +2167,8 @@ function WaterPlantFromPitcher( pUser, plant, pitcher )
 	}
 	pitcher.Refresh();
 	plant.Refresh();
-	socket.SysMessage( GetDictionaryEntry( 19127, socket.language ));
+	// Inform user.
+	socket.SysMessage( GetDictionaryEntry( 19127, socket.language )); // You soften the dirt with water.
 	if( water + 1 > 2 ) socket.SysMessage( "The soil is now too wet for optimal growth." );
 	pUser.SoundEffect( 0x4e, 1 );
 	return true;
