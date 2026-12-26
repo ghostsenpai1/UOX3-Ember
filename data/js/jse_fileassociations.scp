@@ -494,6 +494,11 @@
 7608=item/character_statue_rewards.js
 7609=item/vet_reward_statuettes.js
 7610=item/vet_reward_decorations.js
+7611=item/vet_reward_resources.js
+7612=item/vet_reward_cannon.js
+7613=item/vet_reward_ankh.js
+7614=item/vet_weapon_engraving.js
+7615=item/equip_effects/vet_weapon_inscription.js
 
 //-------------------------------------------
 // Misc Player Scripts [8000-8499]

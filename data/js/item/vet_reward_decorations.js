@@ -3,6 +3,19 @@
 
 // Place the existing single-piece decoration graphics already configured in DFN.
 // Wall decorations require the corresponding north/west wall; floor pieces do not.
+function onUseUnChecked( pUser, deed )
+{
+	// Resurrection must be handled before the engine rejects dead users.
+	if( !ValidateObject( deed ) || !deed.GetTag( "VetDecorationPlaced" ))
+		return true;
+	var parent = Number( deed.GetTag( "VetDecorationParent" ) || 0 );
+	if( parent )
+		deed = CalcItemFromSer( parent );
+	if( ValidateObject( deed ) && deed.GetTag( "vetDecorationAnkh" ))
+		return TriggerEvent( 7613, "UseVetAnkh", pUser, deed );
+	return true;
+}
+
 function onUseChecked( pUser, deed )
 {
 	var socket = pUser.socket;
@@ -10,6 +23,15 @@ function onUseChecked( pUser, deed )
 		return false;
 	if( deed.GetTag( "VetDecorationPlaced" ))
 	{
+		var parent = Number( deed.GetTag( "VetDecorationParent" ) || 0 );
+		if( parent )
+			deed = CalcItemFromSer( parent );
+		if( !ValidateObject( deed ))
+			return false;
+		if( deed.GetTag( "vetResourceKind" ))
+			return TriggerEvent( 7611, "CollectVetResource", pUser, deed );
+		if( deed.GetTag( "vetDecorationCannon" ))
+			return TriggerEvent( 7612, "UseVetCannon", pUser, deed );
 		// A decorative flame is visual only; never attach the dungeon trap's damage script.
 		if( deed.GetTag( "vetDecorationFlame" ) && deed.isLockedDown && deed.InRange( pUser, 2 ))
 		{
@@ -40,6 +62,8 @@ function onUseChecked( pUser, deed )
 		var y = 45 + Math.floor( i / 3 ) * 85;
 		gump.AddPicture( x + 20, y, parseInt( options[i], 16 ));
 		gump.AddButton( x, y + 52, 4005, 4007, 1, 0, i + 1 );
+		if( deed.GetTag( "vetResourceKind" ) == "cart" )
+			gump.AddText( x + 30, y + 53, 1152, i < 2 ? "Ingots" : "Gems" );
 	}
 	gump.Send( socket );
 	gump.Free();
@@ -109,35 +133,30 @@ function onCallback0( socket, target )
 		return;
 	}
 	var twoPiece = !!deed.GetTag( "vetDecorationTwoPiece" );
-	if( house.lockdowns + ( twoPiece ? 2 : 1 ) > house.maxLockdowns )
+	var pieces = [];
+	var layouts = String( deed.GetTag( "vetDecorationLayouts" ) || "" ).split( "|" );
+	if( layouts[choice] )
+	{
+		var layout = layouts[choice].split( ";" );
+		for( var i = 0; i < layout.length; i++ )
+		{
+			var part = layout[i].split( ":" );
+			if( part.length != 3 || !parseInt( part[0], 16 ) || isNaN( Number( part[1] )) || isNaN( Number( part[2] )))
+				return;
+			pieces.push( [parseInt( part[0], 16 ), Number( part[1] ), Number( part[2] )] );
+		}
+	}
+	else if( twoPiece )
+		pieces.push( [choice == 0 ? art + 1 : art - 1, choice == 1 ? -1 : 0, choice == 0 ? -1 : 0] );
+	if( house.lockdowns + 1 + pieces.length > house.maxLockdowns )
 	{
 		socket.SysMessage( GetDictionaryEntry( 1895, socket.language )); // This house cannot have any additional lockdowns!
 		return;
 	}
-	// For two-piece floor decorations, both tiles must belong to this house.
-	var childX = x - ( choice == 1 ? 1 : 0 );
-	var childY = y - ( choice == 0 ? 1 : 0 );
-	var child = null;
-	if( twoPiece )
-	{
-		if( FindMulti( childX, childY, z, pUser.worldnumber, pUser.instanceID ) != house )
+	// Every component must belong to the same house before anything is created.
+	for( var i = 0; i < pieces.length; i++ )
+		if( FindMulti( x + pieces[i][1], y + pieces[i][2], z, pUser.worldnumber, pUser.instanceID ) != house )
 			return;
-		child = CreateBlankItem( socket, pUser, 1, deed.name, choice == 0 ? art + 1 : art - 1, deed.color, "ITEM", false );
-		if( !ValidateObject( child ))
-			return;
-		child.SetLocation( childX, childY, z, pUser.worldnumber, pUser.instanceID );
-		child.SetTag( "VetDecorationParent", deed.serial );
-		child.SetTag( "VetDecorationPlaced", 1 );
-		child.SetTag( "addon", 1 );
-		child.AddScriptTrigger( 7610 );
-		house.LockDownItem( child );
-		if( !child.isLockedDown )
-		{
-			child.Delete();
-			return;
-		}
-		deed.SetTag( "VetDecorationChild", child.serial );
-	}
 	if( deed.GetTag( "vetDecorationWall" ))
 	{
 		var north = CheckDynamicFlag( x, y - 1, z, pUser.worldnumber, pUser.instanceID, 4 );
@@ -145,6 +164,41 @@ function onCallback0( socket, target )
 		if( !( choice % 2 == 0 ? north : west ))
 		{
 			socket.SysMessage( GetDictionaryEntry( 5501, socket.language )); // The decoration must be placed next to a wall.
+			return;
+		}
+		// A wide banner needs a supporting wall at every component, not merely
+		// at its anchor tile.
+		for( var i = 0; i < pieces.length; i++ )
+		{
+			var wallX = x + pieces[i][1] - ( choice % 2 == 0 ? 0 : 1 );
+			var wallY = y + pieces[i][2] - ( choice % 2 == 0 ? 1 : 0 );
+			if( !CheckDynamicFlag( wallX, wallY, z, pUser.worldnumber, pUser.instanceID, 4 ))
+			{
+				socket.SysMessage( GetDictionaryEntry( 5501, socket.language )); // The decoration must be placed next to a wall.
+				return;
+			}
+		}
+	}
+	var children = [];
+	for( var i = 0; i < pieces.length; i++ )
+	{
+		var child = CreateBlankItem( socket, pUser, 1, deed.name, pieces[i][0], deed.color, "ITEM", false );
+		if( !ValidateObject( child ))
+		{
+			DeleteVetDecorationChildren( house, children );
+			return;
+		}
+		child.SetLocation( x + pieces[i][1], y + pieces[i][2], z, pUser.worldnumber, pUser.instanceID );
+		child.SetTag( "VetDecorationParent", deed.serial );
+		child.SetTag( "VetDecorationPlaced", 1 );
+		child.SetTag( "addon", 1 );
+		child.AddScriptTrigger( 7610 );
+		children.push( child );
+		if( AreaItemFunction( "VetDecorationDoorNearby", child, 1, socket ) == 0 )
+			house.LockDownItem( child );
+		if( !child.isLockedDown )
+		{
+			DeleteVetDecorationChildren( house, children );
 			return;
 		}
 	}
@@ -155,26 +209,45 @@ function onCallback0( socket, target )
 	deed.container = null;
 	deed.SetLocation( x, y, z, pUser.worldnumber, pUser.instanceID );
 	// Avoid obstructing a door; this also protects the second tile of a multi-piece decoration.
-	var blocked = AreaItemFunction( "VetDecorationDoorNearby", deed, 1, socket ) > 0 ||
-		( ValidateObject( child ) && AreaItemFunction( "VetDecorationDoorNearby", child, 1, socket ) > 0 );
+	var blocked = AreaItemFunction( "VetDecorationDoorNearby", deed, 1, socket ) > 0;
 	if( !blocked )
 		house.LockDownItem( deed );
 	else
 		socket.SysMessage( GetDictionaryEntry( 1890, socket.language )); // You cannot lock down blocking items adjacent to a door.
 	if( !deed.isLockedDown )
 	{
-		if( ValidateObject( child ))
-		{
-			house.ReleaseItem( child );
-			child.Delete();
-			deed.SetTag( "VetDecorationChild", null );
-		}
+		DeleteVetDecorationChildren( house, children );
 		deed.id = 0x14f0;
 		deed.SetTag( "VetDecorationPlaced", null );
 		deed.SetTag( "addon", null );
+		deed.movable = 1;
 		deed.container = pUser.pack;
 	}
+	else
+	{
+		var serials = [];
+		for( var i = 0; i < children.length; i++ )
+			serials.push( children[i].serial );
+		deed.SetTag( "VetDecorationChildren", serials.join( "," ));
+		deed.SetTag( "VetDecorationChoice", choice );
+		if( deed.GetTag( "vetResourceKind" ))
+			TriggerEvent( 7611, "StartVetResource", deed );
+	}
 	deed.Refresh();
+}
+
+// Roll back all newly created pieces if any component cannot be placed.
+function DeleteVetDecorationChildren( house, children )
+{
+	for( var i = 0; i < children.length; i++ )
+	{
+		if( ValidateObject( children[i] ))
+		{
+			if( children[i].isLockedDown )
+				house.ReleaseItem( children[i] );
+			children[i].Delete();
+		}
+	}
 }
 
 function VetDecorationDoorNearby( decoration, item )
@@ -201,6 +274,20 @@ function RedeedVetDecoration( pUser, decoration )
 		!ValidateObject( pUser.pack ) || pUser.pack.totalItemCount >= pUser.pack.maxItems )
 		return false;
 	var childSerial = Number( decoration.GetTag( "VetDecorationChild" ) || 0 );
+	var childSerials = String( decoration.GetTag( "VetDecorationChildren" ) || "" ).split( "," );
+	var children = [];
+	for( var i = 0; i < childSerials.length; i++ )
+	{
+		if( !Number( childSerials[i] ))
+			continue;
+		var linkedChild = CalcItemFromSer( Number( childSerials[i] ));
+		if( ValidateObject( linkedChild ) && Number( linkedChild.GetTag( "VetDecorationParent" )) == decoration.serial )
+			children.push( linkedChild );
+	}
+	DeleteVetDecorationChildren( house, children );
+	decoration.SetTag( "VetDecorationChildren", null );
+	if( decoration.GetTag( "vetResourceKind" ))
+		TriggerEvent( 7611, "StopVetResource", decoration );
 	if( childSerial )
 	{
 		var child = CalcItemFromSer( childSerial );

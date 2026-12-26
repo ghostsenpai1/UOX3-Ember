@@ -37,6 +37,18 @@ function onTooltip( vetRewardItem )
 
 		tooltipText += "Mount Hue: " + retouchColor;
 	}
+	if( vetRewardItem.GetTag( "vetDecorationCannon" ))
+	{
+		if( tooltipText != "" )
+			tooltipText += "\n";
+		tooltipText += "Remaining Charges: " + Number( vetRewardItem.GetTag( "VetCannonCharges" ) || 0 );
+	}
+	if( vetRewardItem.GetTag( "vetEngravingTool" ))
+	{
+		if( tooltipText != "" )
+			tooltipText += "\n";
+		tooltipText += "Uses Remaining: " + vetRewardItem.usesLeft;
+	}
 
 	if( tooltipText != "" )
 		vetRewardItem.SetTempTag( "tooltipSortOrder", 21 );

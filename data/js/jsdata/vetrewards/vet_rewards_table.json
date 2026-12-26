@@ -523,6 +523,13 @@
           "statuetteSound": 883,
           "section": "0x2590",
           "requiredEra": "ml"
+        },
+        {
+          "name": "Harrower statuette",
+          "level": 10,
+          "section": "vet_harrower_statuette",
+          "requiredEra": "ml",
+          "enabled": false
         }
       ]
     },
@@ -608,6 +615,20 @@
       "entries": [
         {
           "level": 2,
+          "name": "Minotaur statue deed",
+          "section": "vet_minotaur_statue_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 5,
+          "name": "Bloody pentagram deed",
+          "section": "vet_bloody_pentagram_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 2,
           "name": "Banner deed",
           "section": "vet_banner_deed",
           "requiredEra": "uor"
@@ -653,7 +674,7 @@
           "name": "Cannon deed",
           "section": "vet_cannon_deed",
           "requiredEra": "ml",
-          "enabled": false
+          "enabled": true
         },
         {
           "level": 7,
@@ -700,6 +721,13 @@
     {
       "name": "Miscellaneous",
       "entries": [
+        {
+          "level": 1,
+          "name": "Red soulstone",
+          "section": "vet_red_soulstone",
+          "requiredEra": "ml",
+          "enabled": false
+        },
         {
           "level": 1,
           "name": "Commodity deed box",

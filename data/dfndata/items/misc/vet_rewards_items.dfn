@@ -863,6 +863,10 @@ WEIGHT=10
 MOVABLE=1
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 7
+SCRIPT=7610// veteran decoration placement
+customstringtag=vetDecorationGraphics e8d,e96,e91,e8e
+customstringtag=vetDecorationLayouts e8c:0:1;e8b:0:2|e95:-1:0;e94:-2:0|e92:0:-1;e93:0:-2|e8f:1:0;e90:2:0
+custominttag=vetDecorationCannon 1
 }
 
 [vet_tree_stump_deed]
@@ -874,6 +878,9 @@ WEIGHT=10
 MOVABLE=1
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 7
+SCRIPT=7610// veteran decoration placement
+customstringtag=vetDecorationGraphics e56,e58,e57,e59
+customstringtag=vetResourceKind logs
 }
 
 [vet_wall_banner_deed]
@@ -885,6 +892,11 @@ WEIGHT=10
 MOVABLE=1
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 9
+SCRIPT=7610// veteran decoration placement
+// Use the existing wide banner pieces. Additional designs and shared dye support are pending.
+customstringtag=vetDecorationGraphics 1586,161f,1589,1622,158c,1625,1590,1628
+customstringtag=vetDecorationLayouts 1587:1:0;1588:2:0|161e:0:1;161d:0:2|158a:1:0;158b:2:0|1621:0:1;1620:0:2|158d:1:0;158e:2:0|1624:0:1;1623:0:2|1591:1:0;158f:2:0|1627:0:1;1626:0:2
+custominttag=vetDecorationWall 1
 }
 
 [vet_mining_cart_deed]
@@ -896,6 +908,10 @@ WEIGHT=10
 MOVABLE=1
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 10
+SCRIPT=7610// veteran decoration placement
+customstringtag=vetDecorationGraphics 1a83,1a88,1a83,1a88
+customstringtag=vetDecorationLayouts 1a82:0:1;1a86:0:-1|1a87:1:0;1a8b:-1:0|1a82:0:1;1a86:0:-1|1a87:1:0;1a8b:-1:0
+customstringtag=vetResourceKind cart
 }
 
 [vet_ankh_of_sacrifice_deed]
@@ -907,15 +923,21 @@ WEIGHT=10
 MOVABLE=1
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 10
+SCRIPT=7610// veteran decoration placement
+customstringtag=vetDecorationGraphics 1d98,1e5d
+customstringtag=vetDecorationLayouts 1d97:0:1|1e5c:1:0
+custominttag=vetDecorationAnkh 1
 }
 
 [vet_commodity_deed_box]
 {
-GET=base_item
+GET=0x09aa
 NAME=commodity deed box
-ID=0x0E7D
-WEIGHT=10
+ID=0x09aa
+COLOUR=0x47
+WEIGHT=400
 MOVABLE=1
+DECAY=0
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 1
 }
@@ -929,4 +951,7 @@ WEIGHT=10
 MOVABLE=1
 SCRIPT=5303//vet reward tooltips
 custominttag=vetRewardYear 8
+SCRIPT=7614// weapon engraving and inscriptions
+custominttag=vetEngravingTool 1
+USESLEFT=10
 }
