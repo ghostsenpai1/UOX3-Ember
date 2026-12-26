@@ -132,3 +132,26 @@ function onDefense( pAttacker, pDefender, hitStatus, hitLoc, damageReceived )
 
 	return true;
 }
+
+// Remember the eligible final attacker before the NPC is removed. Pet kills
+// belong to the controlling player. The ordinary death and loot code still runs.
+function onDeathBlow( pKilled, pKiller )
+{
+	if( ValidateObject( pKilled ))
+	{
+		pKilled.SetTempTag( "emberMutationHarvester", null );
+		if( ValidateObject( pKiller ) && pKiller.npc )
+			pKiller = pKiller.owner;
+		if( ValidateObject( pKiller ) && pKiller.isChar && !pKiller.npc )
+			pKilled.SetTempTag( "emberMutationHarvester", String( pKiller.serial ));
+	}
+	return true;
+}
+
+function onDeath( pDead, iCorpse )
+{
+	if( ValidateObject( pDead ) && ValidateObject( iCorpse ))
+		TriggerEvent( 7700, "PrepareRemains", pDead, iCorpse );
+	// Do not intercept magic-item or global death events.
+	return false;
+}

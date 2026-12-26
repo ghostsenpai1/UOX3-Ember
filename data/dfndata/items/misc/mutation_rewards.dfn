@@ -1,0 +1,17 @@
+// Ember's original surgical encounter reward; not a stackable reagent.
+[ember_mutation_resonator]
+{
+get=base_item
+name=a stabilized mutation resonator
+id=0x0F16
+color=0x0481
+weight=100
+value=0
+pileable=0
+amount=1
+decay=1
+sectionid=ember_mutation_resonator
+origin=ml
+}
+
+EOF

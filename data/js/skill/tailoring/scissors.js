@@ -84,6 +84,12 @@ function onCallback0( pSock, myTarget )
 		else
 		{
 			//Target is a Dynamic Item
+			// Ember mutation surgery has its own corpse, ownership and tool checks.
+			if( myTarget.corpse && myTarget.GetTag( "emberMutationOwner" ))
+			{
+				TriggerEvent( 7700, "OpenSurgery", pUser, myTarget, myScissors );
+				return;
+			}
 			if( !pUser.InRange( myTarget, 3 ))
 		 	{
 				pSock.SysMessage( GetDictionaryEntry( 461, pSock.language )); // You are too far away.

@@ -507,6 +507,11 @@
 7615=item/equip_effects/vet_weapon_inscription.js
 
 //-------------------------------------------
+// Ember Mutation System
+//-------------------------------------------
+7700=item/mutation_system/surgery_controller.js
+
+//-------------------------------------------
 // Misc Player Scripts [8000-8499]
 //-------------------------------------------
 8000=player/death/return_stolen_items.js
