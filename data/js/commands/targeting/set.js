@@ -81,6 +81,18 @@ function onCallback0( socket, ourObj )
 		ourObj.damageIncrease = nVal;
 		okMsg(socket);
 		break;
+	case "AOSSPELLDAMAGEINCREASE":
+		ourObj.aosSpellDamageIncrease = nVal;
+		okMsg( socket );
+		break;
+	case "AOSLOWERREAGENTCOST":
+		ourObj.aosLowerReagentCost = nVal;
+		okMsg( socket );
+		break;
+	case "AOSLOWERMANACOST":
+		ourObj.aosLowerManaCost = nVal;
+		okMsg( socket );
+		break;
 	case "FAME":
 		ourObj.fame = nVal;
 		okMsg( socket );

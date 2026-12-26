@@ -83,6 +83,9 @@ protected:
 	SI16				stamina;
 	SI16				swingSpeedIncrease;
 	SI16				damageIncrease;
+	SI16				aosSpellDamageIncrease = 0;
+	SI16				aosLowerReagentCost = 0;
+	SI16				aosLowerManaCost = 0;
 	SI16				healthLeech;
 	SI16				staminaLeech;
 	SI16				manaLeech;
@@ -126,6 +129,7 @@ protected:
 	UI08			origin;	// Stores expansion item originates from
 
 	void			CopyData( CBaseObject *target );
+	void			UpdateAosMagicAttribute();
 
 public:
 
@@ -258,6 +262,13 @@ public:
 	virtual void			SetDamageIncrease( SI16 newValue );
 
 	void					IncDamageIncrease( SI16 toInc = 1 );
+
+	virtual SI16			GetAosSpellDamageIncrease() const;
+	virtual void			SetAosSpellDamageIncrease( SI32 newValue );
+	virtual SI16			GetAosLowerReagentCost() const;
+	virtual void			SetAosLowerReagentCost( SI32 newValue );
+	virtual SI16			GetAosLowerManaCost() const;
+	virtual void			SetAosLowerManaCost( SI32 newValue );
 
 	virtual SI16			GetLuck( void ) const;
 	virtual void			SetLuck( SI16 newValue );

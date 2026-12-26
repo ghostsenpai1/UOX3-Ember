@@ -45,7 +45,8 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 	var spellDamage = mSpell.baseDmg;
 
 	// If target has magic reflection enabled, reflect all effects and damage back to caster!
-	if( mDefender.magicReflect )
+	var aos = TriggerEvent( 6005, "IsAosCombatEra" );
+	if( mDefender.magicReflect && !aos )
 	{
 		mDefender.magicReflect = false;
 		mDefender = mAttacker;
@@ -60,6 +61,17 @@ function onAttack( mAttacker, mDefender, hitStatus, hitLoc, damageDealt )
 
 	iWeapon.morez--; // Reduce spell charges on item by 1
 	iWeapon.Refresh();
+
+	// AoS charged weapons use elemental mitigation rather than the old resist roll.
+	if( aos && ( spellNumber == 5 || spellNumber == 12 || spellNumber == 18 || spellNumber == 30 ))
+	{
+		var damage = useAttackerMagerySkill
+			? TriggerEvent( 6005, "GetFinalSpellDamage", mAttacker, mDefender, mSpell )
+			: TriggerEvent( 6001, "RollAosSpellDamage", spellNumber, spellDamage );
+		var element = spellNumber == 12 ? 4 : ( spellNumber == 30 ? 6 : 5 );
+		TriggerEvent( 6005, "ScheduleSpellImpact", mAttacker, mDefender, spellNumber, damage, element, spellNumber == 30, false );
+		return;
+	}
 
 	// Apply effect to character based on the type of spell
 	switch( spellNumber )

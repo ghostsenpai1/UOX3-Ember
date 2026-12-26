@@ -32,7 +32,7 @@ public:
 	void DoStaticEffect( CChar *source, SI32 num );
 	void PlaySound( CChar *source, SI32 num );
 	void DelReagents( CChar *s, const CSpellInfo& spell );
-	void ConsumeSpellResources( CSocket *s, CChar *caster, SI08 curSpell );
+	void ConsumeSpellResources( CSocket *s, CChar *caster, SI08 curSpell, bool skipReagents );
 	bool CheckMagicSkill( CSocket *s, CChar *caster, SI08 curSpell );
 	void CastSpell( CSocket *s, CChar *caster );	// changed for NPC casting
 	bool CheckResist( CChar *attacker, CChar *defender, SI32 circle );

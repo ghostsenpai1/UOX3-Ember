@@ -756,11 +756,13 @@ function CastSpell( pSocket, pUser, spellNum, checkReagentReq )
 	}
 
 	// Does player have enough reagents to cast the spell?
-	if( checkReagentReq && !TriggerEvent( 6004, "CheckReagents", pUser, mSpell))
+	var consumeReagents = checkReagentReq && !TriggerEvent( 6004, "SkipSpellReagents", pUser );
+	if( consumeReagents && !TriggerEvent( 6004, "CheckReagents", pUser, mSpell))
 		return;
 
 	// Make sure player has enough of the required stats to cast the spell
-	if( mSpell.mana > pUser.mana )
+	var manaCost = TriggerEvent( 6004, "GetSpellManaCost", pUser, mSpell.mana );
+	if( manaCost > pUser.mana )
 	{
 		if( pSocket )
 		{
@@ -821,7 +823,7 @@ function CastSpell( pSocket, pUser, spellNum, checkReagentReq )
 	if( !pUser.CheckSkill( 25, lowSkill, highSkill ))
 	{
 		pUser.TextMessage( mSpell.mantra );
-		if( checkReagentReq )
+		if( consumeReagents )
 		{
 			TriggerEvent( 6004, "DeleteReagents", pUser, mSpell );
 		}
@@ -834,12 +836,12 @@ function CastSpell( pSocket, pUser, spellNum, checkReagentReq )
 	}
 
 	// Subtract mana/other stats
-	pUser.mana 		= pUser.mana - mSpell.mana;
+	pUser.mana 		= pUser.mana - manaCost;
 	pUser.health 	= pUser.health - mSpell.health;
 	pUser.stamina	= pUser.stamina - mSpell.stamina;
 
 	// Delete reagents if needed
-	if( checkReagentReq )
+	if( consumeReagents )
 	{
 		TriggerEvent( 6004, "DeleteReagents", pUser, mSpell );
 	}

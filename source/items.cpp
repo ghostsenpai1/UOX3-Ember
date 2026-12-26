@@ -159,6 +159,15 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_COLOURLIST:		applyTo->SetColour( AddRandomColor( cdata ));			break;
 			case DFNTAG_CORPSE:			applyTo->SetCorpse( ndata != 0 )		;				break;
 			case DFNTAG_COLD:			applyTo->SetWeatherDamage( COLD, ndata != 0 );			break;
+			case DFNTAG_AOSLOWERREAGENTCOST:
+				applyTo->SetAosLowerReagentCost( ndata );
+				break;
+			case DFNTAG_AOSLOWERMANACOST:
+				applyTo->SetAosLowerManaCost( ndata );
+				break;
+			case DFNTAG_AOSSPELLDAMAGEINCREASE:
+				applyTo->SetAosSpellDamageIncrease( ndata );
+				break;
 			case DFNTAG_AOSDAMAGEPHYSICAL:
 			case DFNTAG_AOSDAMAGEFIRE:
 			case DFNTAG_AOSDAMAGECOLD:

@@ -7,8 +7,17 @@
 #include <numeric>
 #include <sstream>
 
+class CChar;
+
 namespace AosResistance
 {
+	using AttributeGetter = SI16 ( CBaseObject::* )() const;
+	int EquipmentAttribute( CChar &character, AttributeGetter getter, int cap );
+
+	inline int SpellManaCost( CChar &caster, int mana )
+	{
+		return mana * ( 100 - EquipmentAttribute( caster, &CBaseObject::GetAosLowerManaCost, 40 )) / 100;
+	}
 	constexpr bool RulesEnabled( int coreEra, int armorEra )
 	{
 		return coreEra >= ER_AOS && armorEra >= ER_AOS;

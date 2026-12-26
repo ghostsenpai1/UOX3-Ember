@@ -1692,6 +1692,21 @@
           "type": "number"
         },
         {
+          "name": "aosSpellDamageIncrease",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosLowerReagentCost",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosLowerManaCost",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "defenseChance",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"

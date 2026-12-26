@@ -49,7 +49,19 @@ function FlagBeneficialCrime( caster, target )
 
 function GetFinalSpellDamage( caster, target, mSpell )
 {
-	var resisted = !IsAosCombatEra() && TriggerEvent( 6000, "CheckResist", caster, target, mSpell.circle );
+	if( IsAosCombatEra() )
+	{
+		var baseDamage = TriggerEvent( 6001, "RollAosSpellDamage", mSpell.id, mSpell.baseDmg );
+		var damage = TriggerEvent( 6001, "CalcAosSpellDamage", caster, baseDamage, !caster.npc && !target.npc );
+		if( mSpell.id == 12 ) // Harm loses damage with distance.
+		{
+			var range = Math.max( Math.abs( caster.x - target.x ), Math.abs( caster.y - target.y ));
+			if( range > 2 ) damage = Math.floor( damage / 4 );
+			else if( range > 1 ) damage = Math.floor( damage / 2 );
+		}
+		return damage;
+	}
+	var resisted = TriggerEvent( 6000, "CheckResist", caster, target, mSpell.circle );
 	return TriggerEvent( 6001, "CalcFinalSpellDamage", caster, target, mSpell.baseDmg, resisted );
 }
 
@@ -60,6 +72,11 @@ function ScheduleSpellImpact( sourceChar, target, spellNum, damage, element, bol
 
 	var mSpell = Spells[spellNum];
 	var delayMs = Math.max( 0, Math.round(( mSpell.damageDelay || 0 ) * 1000 ));
+	if( IsAosCombatEra() )
+	{
+		if( spellNum == 43 ) delayMs = 3000; // Explosion
+		else if( spellNum == 37 ) delayMs = 1000; // Mind Blast
+	}
 	if( delayMs <= 0 )
 	{
 		ExecuteSpellImpact( sourceChar, target, spellNum, damage, element, boltEffect, !!doubleNonHumanNpc );
@@ -158,7 +175,8 @@ function MagicDamage( p, amount, attacker, mSock, element, doubleNonHumanNpc )
 		if( aos )
 		{
 			// Direct spells use the appropriate resistance, not a weapon parry or the old spell-resist check.
-			damage = Math.round( amount * ( 100 - p.Defense( hitLoc, element, false, false, true )) / 100 );
+			var resistance = p.Defense( hitLoc, element, false, false, true );
+			damage = amount > 0 && resistance < 100 ? Math.max( 1, Math.floor( amount * ( 100 - resistance ) / 100 )) : 0;
 		}
 		else
 		{
@@ -250,10 +268,11 @@ function OnFieldEffect( mChar, fieldItem, id )
 
 	if( id >= 0x398C && id <= 0x399F ) // Fire Field
 	{
+		if( IsAosCombatEra() && validCaster && mChar == caster ) return true;
 		if( validCaster && mChar.GetTimer( Timer.FIREFIELDTICK ) < GetCurrentClock() )
 		{
 			mChar.SetTimer( Timer.FIREFIELDTICK, Math.round(( Spells[28].damageDelay || 0 ) * 1000 ));
-			var spellDamage = Spells[28].baseDmg;
+			var spellDamage = IsAosCombatEra() ? 2 : Spells[28].baseDmg;
 			if( !IsAosCombatEra() && TriggerEvent( 6000, "CheckResist", null, mChar, 4 ))
 			{
 				spellDamage = Math.floor( spellDamage / 2 );
@@ -299,6 +318,8 @@ function OnFieldEffect( mChar, fieldItem, id )
 	}
 	else if( id >= 0x3946 && id <= 0x3964 ) // Energy Field
 	{
+		// AoS Energy Field is a movement barrier, not a damaging field.
+		if( IsAosCombatEra() ) return true;
 		if( validCaster && RandomNumber( 0, 2 ) == 1 )
 		{
 			var resisted = !IsAosCombatEra() && TriggerEvent( 6000, "CheckResist", null, mChar, 4 );
@@ -506,6 +527,11 @@ function CreateMagicField( caster, mSpell, baseId, x, y, z )
 		fieldItem.decayable = true;
 		// decaytime accepts seconds-from-now and converts it to an absolute timer internally.
 		fieldItem.decaytime = caster.skills.magery / 15;
+		if( IsAosCombatEra() )
+		{
+			if( baseId == 0x398c ) fieldItem.decaytime = ( 15 + Math.floor( caster.skills.magery / 5 )) / 4;
+			else if( baseId == 0x3946 ) fieldItem.decaytime = ( 15 + Math.floor( caster.skills.magery / 5 )) / 7;
+		}
 		fieldItem.morex = mSpell.name == "Poison Field"
 			? Math.floor(( caster.skills.magery + caster.skills.poisoning ) / 2 ) : caster.skills.magery;
 		fieldItem.morey = caster.serial;
@@ -594,6 +620,8 @@ var gAreaCenterY = 0;
 var gAreaCenterZ = 0;
 var gAreaRange = 1;
 var gAreaTargetCount = 1;
+var gAreaAosDamage = 0;
+var gAreaHasPlayerTarget = false;
 
 function CastAreaSpell( spellNum, mSpell, caster, x, y, z )
 {
@@ -604,7 +632,18 @@ function CastAreaSpell( spellNum, mSpell, caster, x, y, z )
 	gAreaCenterY = y;
 	gAreaCenterZ = z;
 	gAreaRange = Math.max( Math.floor( caster.skills.magery / 130 ), 1 );
+	var aos = IsAosCombatEra();
+	var sharedDamage = aos && ( spellNum == 49 || spellNum == 55 );
+	if( sharedDamage ) gAreaRange = 2;
+	if( aos && spellNum == 57 ) gAreaRange = 1 + Math.floor( caster.skills.magery / 150 );
+	gAreaHasPlayerTarget = false;
 	gAreaTargetCount = AreaCharacterFunction( "CountAreaSpellTarget", caster, 18, caster.socket );
+	if( sharedDamage && gAreaTargetCount > 0 )
+	{
+		var baseDamage = TriggerEvent( 6001, "RollAosSpellDamage", spellNum, mSpell.baseDmg );
+		gAreaAosDamage = TriggerEvent( 6001, "CalcAosSpellDamage", caster, baseDamage, !caster.npc && gAreaHasPlayerTarget );
+		if( gAreaTargetCount > 2 ) gAreaAosDamage = Math.floor( gAreaAosDamage * 2 / gAreaTargetCount );
+	}
 	if( gAreaTargetCount < 1 )
 	{
 		gAreaTargetCount = 1;
@@ -618,13 +657,19 @@ function IsInsideAreaSpell( target )
 		&& ( target.npc || target.online )
 		&& Math.abs( target.x - gAreaCenterX ) <= gAreaRange
 		&& Math.abs( target.y - gAreaCenterY ) <= gAreaRange
-		&& target.z >= gAreaCenterZ && target.z <= gAreaCenterZ + 3
+		&& (( IsAosCombatEra() && ( gAreaSpellNum == 49 || gAreaSpellNum == 55 || gAreaSpellNum == 57 )) || ( target.z >= gAreaCenterZ && target.z <= gAreaCenterZ + 3 ))
 		&& ( target == gAreaCaster || gAreaCaster.isGM || gAreaCaster.CanSee( target ));
 }
 
 function CountAreaSpellTarget( source, target )
 {
-	return IsInsideAreaSpell( target );
+	if( !IsInsideAreaSpell( target )) return false;
+	if( IsAosCombatEra() && ( gAreaSpellNum == 49 || gAreaSpellNum == 55 ))
+	{
+		if( !CanAffectAreaTarget( target ) || target.region.isSafeZone || !target.region.canCastAggressive ) return false;
+		if( !target.npc ) gAreaHasPlayerTarget = true;
+	}
+	return true;
 }
 
 function ApplyAreaSpellTarget( source, target )
@@ -657,8 +702,17 @@ function ApplyAreaSpellTarget( source, target )
 	{
 		if( !CanAffectAreaTarget( target )) return false;
 		if( target.npc ) target.InitiateCombat( gAreaCaster );
-		var damage = GetFinalSpellDamage( gAreaCaster, target, gAreaSpell );
-		if( gAreaTargetCount > 1 ) damage = Math.floor(( damage * 2 ) / gAreaTargetCount );
+		var damage;
+		if( IsAosCombatEra() )
+		{
+			if( target.region.isSafeZone || !target.region.canCastAggressive ) return false;
+			damage = gAreaAosDamage;
+		}
+		else
+		{
+			damage = GetFinalSpellDamage( gAreaCaster, target, gAreaSpell );
+			if( gAreaTargetCount > 1 ) damage = Math.floor(( damage * 2 ) / gAreaTargetCount );
+		}
 		var element = gAreaSpellNum == 49 ? ELEMENT_LIGHTNING : ELEMENT_HEAT;
 		var boltEffect = gAreaSpellNum == 49;
 		ScheduleSpellImpact( gAreaCaster, target, gAreaSpellNum, damage, element, boltEffect );
@@ -675,13 +729,20 @@ function ApplyAreaSpellTarget( source, target )
 		{
 			gAreaCaster.criminal = true;
 		}
-		var quakeDamage = GetFinalSpellDamage( gAreaCaster, target, gAreaSpell );
-		quakeDamage += 7 - Math.min( Math.abs( target.x - gAreaCaster.x ), Math.abs( target.y - gAreaCaster.y ));
 		if( IsAosCombatEra() )
+		{
+			var quakeDamage = Math.floor( target.health / 2 );
+			if( target.npc ) quakeDamage = Math.max( 15, Math.min( quakeDamage, 100 ));
+			quakeDamage += RandomNumber( 0, 15 );
 			MagicDamage( target, quakeDamage, gAreaCaster, target.socket, ELEMENT_PHYSICAL, false );
+		}
 		else
+		{
+			var quakeDamage = GetFinalSpellDamage( gAreaCaster, target, gAreaSpell );
+			quakeDamage += 7 - Math.min( Math.abs( target.x - gAreaCaster.x ), Math.abs( target.y - gAreaCaster.y ));
 			target.Damage( Math.max( 1, quakeDamage ), 6, gAreaCaster, true );
-		target.stamina = Math.max( 0, target.stamina - RandomNumber( 5, 14 ));
+			target.stamina = Math.max( 0, target.stamina - RandomNumber( 5, 14 ));
+		}
 	}
 	return true;
 }

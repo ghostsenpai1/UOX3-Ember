@@ -1082,6 +1082,15 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 					}
 				}
 				break;
+			case DFNTAG_AOSLOWERREAGENTCOST:
+				applyTo->SetAosLowerReagentCost( ndata );
+				break;
+			case DFNTAG_AOSLOWERMANACOST:
+				applyTo->SetAosLowerManaCost( ndata );
+				break;
+			case DFNTAG_AOSSPELLDAMAGEINCREASE:
+				applyTo->SetAosSpellDamageIncrease( ndata );
+				break;
 			case DFNTAG_AOSDAMAGEPHYSICAL:
 			case DFNTAG_AOSDAMAGEFIRE:
 			case DFNTAG_AOSDAMAGECOLD:

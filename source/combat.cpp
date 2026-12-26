@@ -23,6 +23,23 @@
 
 CHandleCombat *Combat = nullptr;
 
+int AosResistance::EquipmentAttribute( CChar &character, AttributeGetter getter, int cap )
+{
+	const auto serverData = cwmWorldState->ServerData();
+	if( !RulesEnabled( serverData->ExpansionCoreShardEra(), serverData->ExpansionArmorCalculation() )) return 0;
+
+	int total = std::clamp<int>( ( character.*getter )(), 0, cap );
+	for( UI08 layer = IL_RIGHTHAND; layer <= IL_INNERLEGGINGS && total < cap; ++layer )
+	{
+		if( layer == IL_HAIR || layer == IL_FACIALHAIR || layer == IL_PACKITEM ) continue;
+		if( layer == IL_TALISMAN && serverData->ExpansionCoreShardEra() < ER_ML ) continue;
+		CItem *item = character.GetItemAtLayer( static_cast<ItemLayers>( layer ));
+		if( ValidateObject( item ))
+			total = std::min( cap, total + std::clamp<int>( ( item->*getter )(), 0, cap ));
+	}
+	return total;
+}
+
 #define SWINGAT static_cast<UI32>( 1.75 ) * 1000
 
 const UI08 BODYPERCENT = 0;
@@ -3538,7 +3555,7 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 	if( !ValidateObject( mChar ) || !ValidateObject( ourTarg ) || mChar == ourTarg )
 		return false;
 
-	if( mChar->GetMana() < Magic->spells[spellNum].Mana() )
+	if( mChar->GetMana() < AosResistance::SpellManaCost( *mChar, Magic->spells[spellNum].Mana() ))
 		return false;
 
 	switch( spellNum )

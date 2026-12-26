@@ -27,6 +27,7 @@
 #include "ObjectFactory.h"
 #include "weight.h"
 #include "Dictionary.h"
+#include <algorithm>
 #include <bitset>
 
 const UI32 BIT_FREE			=	0;
@@ -843,6 +844,10 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	outStream << "HitPoints=" + std::to_string( hitpoints ) + newLine;
 	outStream << "RegenBonusStats=" + std::to_string( GetHealthRegenBonus() ) + "," + std::to_string( GetStaminaRegenBonus() ) + "," + std::to_string( GetManaRegenBonus() ) + newLine;
 	outStream << "ExtPropCommon=" + std::to_string( temp_hitChance ) + "," + std::to_string( temp_defChance ) + "," + std::to_string( temp_swingSpeedInc ) + "," + std::to_string( temp_damInc ) + newLine;
+	// Native AoS magic attributes store the object's own value, not equipped totals.
+	if( aosSpellDamageIncrease != 0 ) outStream << "AosSpellDamageIncrease=" << aosSpellDamageIncrease << newLine;
+	if( aosLowerReagentCost != 0 ) outStream << "AosLowerReagentCost=" << aosLowerReagentCost << newLine;
+	if( aosLowerManaCost != 0 ) outStream << "AosLowerManaCost=" << aosLowerManaCost << newLine;
 	outStream << "Luck=" + std::to_string( temp_luck ) + newLine;
   outStream << "Tithing=" + std::to_string( temp_tithing ) + newLine;
 	outStream << "Race=" + std::to_string( race ) + newLine;
@@ -1833,6 +1838,56 @@ void CBaseObject::SetDamageIncrease( SI16 newValue )
 }
 
 //o------------------------------------------------------------------------------------------------o
+void CBaseObject::UpdateAosMagicAttribute()
+{
+	if( CanBeObjType( OT_ITEM ))
+	{
+		auto item = static_cast<CItem *>( this );
+		item->UpdateRegion();
+		if( IsPostLoaded() )
+		{
+			auto wearer = item->GetCont();
+			if( ValidateObject( wearer ) && wearer->CanBeObjType( OT_CHAR ))
+				static_cast<CChar *>( wearer )->Dirty( UT_STATWINDOW );
+		}
+	}
+	else if( CanBeObjType( OT_CHAR ))
+	{
+		auto character = static_cast<CChar *>( this );
+		character->UpdateRegion();
+		if( IsPostLoaded() ) character->Dirty( UT_STATWINDOW );
+	}
+}
+
+SI16 CBaseObject::GetAosSpellDamageIncrease() const
+{
+	return aosSpellDamageIncrease;
+}
+void CBaseObject::SetAosSpellDamageIncrease( SI32 newValue )
+{
+	aosSpellDamageIncrease = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 32767 ));
+	UpdateAosMagicAttribute();
+}
+SI16 CBaseObject::GetAosLowerReagentCost() const
+{
+	return aosLowerReagentCost;
+}
+void CBaseObject::SetAosLowerReagentCost( SI32 newValue )
+{
+	aosLowerReagentCost = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 100 ));
+	UpdateAosMagicAttribute();
+}
+SI16 CBaseObject::GetAosLowerManaCost() const
+{
+	return aosLowerManaCost;
+}
+void CBaseObject::SetAosLowerManaCost( SI32 newValue )
+{
+	aosLowerManaCost = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 40 ));
+	UpdateAosMagicAttribute();
+}
+
+//o------------------------------------------------------------------------------------------------o
 //|	Function	-	CBaseObject::GetStrength2()
 //|					CBaseObject::SetStrength2()
 //o------------------------------------------------------------------------------------------------o
@@ -2223,7 +2278,19 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 	switch(( UTag[0] ))
 	{
 		case 'A':
-			if( UTag == "ATT" )
+			if( UTag == "AOSSPELLDAMAGEINCREASE" )
+			{
+				SetAosSpellDamageIncrease( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSLOWERREAGENTCOST" )
+			{
+				SetAosLowerReagentCost( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSLOWERMANACOST" )
+			{
+				SetAosLowerManaCost( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "ATT" )
 			{
 				// For backwards compatibility with older UOX3 versions
 				loDamage = static_cast<SI16>( std::stoi( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 ));
@@ -3104,6 +3171,9 @@ void CBaseObject::CopyData( CBaseObject *target )
 	target->SetDefenseChance( GetDefenseChance() );
 	target->SetSwingSpeedIncrease( GetSwingSpeedIncrease() );
 	target->SetDamageIncrease( GetDamageIncrease() );
+	target->SetAosSpellDamageIncrease( GetAosSpellDamageIncrease() );
+	target->SetAosLowerReagentCost( GetAosLowerReagentCost() );
+	target->SetAosLowerManaCost( GetAosLowerManaCost() );
 	target->SetLuck( GetLuck() );
 	target->SetKarma( karma );
 	target->SetFame( fame );

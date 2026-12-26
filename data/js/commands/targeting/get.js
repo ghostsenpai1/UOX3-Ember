@@ -60,6 +60,15 @@ function onCallback0( socket, ourObj )
 	case "DAMAGEINCREASE":
 		socket.SysMessage( ourObj.damageIncrease );
 		break;
+	case "AOSSPELLDAMAGEINCREASE":
+		socket.SysMessage( ourObj.aosSpellDamageIncrease );
+		break;
+	case "AOSLOWERREAGENTCOST":
+		socket.SysMessage( ourObj.aosLowerReagentCost );
+		break;
+	case "AOSLOWERMANACOST":
+		socket.SysMessage( ourObj.aosLowerManaCost );
+		break;
 	case "FAME":
 		socket.SysMessage( ourObj.fame );
 		break;

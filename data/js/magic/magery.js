@@ -206,7 +206,7 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 		// type == 2 - Wands
 		if( spellType != 2 )
 		{
-			if( mSpell.mana > mChar.mana )
+			if( TriggerEvent( 6004, "GetSpellManaCost", mChar, mSpell.mana ) > mChar.mana )
 			{
 				if( mSock != null )
 				{
@@ -444,10 +444,22 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 		}
 	}
 
+	// Recalculate at release, in case mana or equipment changed while casting.
+	var manaCost = TriggerEvent( 6004, "GetSpellManaCost", mChar, mSpell.mana );
+	var aos = TriggerEvent( SPELL_EFFECTS_HELPER, "IsAosCombatEra" );
+	if( aos && spellType != 2 && mChar.commandlevel < GetCommandLevelVal( "CNS" ) && manaCost > mChar.mana )
+	{
+		if( mSock != null ) mSock.SysMessage( GetDictionaryEntry( 696, mSock.language ));
+		ClearCastingState( mChar );
+		return;
+	}
+
+	// Roll once for this cast; a successful LRC roll skips both inventory check and consumption.
+	var skipReagents = spellType == 0 && !mChar.npc && TriggerEvent( 6004, "SkipSpellReagents", mChar );
 	// If player commandlevel is below GM-level, check for reagents
 	if( mSock != null && mChar.commandlevel < GetCommandLevelVal( "CNS" ))
 	{
-		if( spellType == 0 && !TriggerEvent( 6004, "CheckReagents", mChar, mSpell ))
+		if( spellType == 0 && !skipReagents && !TriggerEvent( 6004, "CheckReagents", mChar, mSpell ))
 		{
 			ClearCastingState( mChar );
 			return;
@@ -580,7 +592,7 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 	{
 		if( spellType == 0 )
 		{
-			TriggerEvent( 6004, "DeleteReagents", mChar, mSpell );
+			if( !skipReagents ) TriggerEvent( 6004, "DeleteReagents", mChar, mSpell );
 			mChar.SpellFail();
 			ClearCastingState( mChar );
 			return;
@@ -589,11 +601,11 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 
 	if( mChar.npc || spellType != 2 )
 	{
-		mChar.mana -= mSpell.mana;
+		mChar.mana -= manaCost;
 		mChar.health -= mSpell.health;
 		mChar.stamina -= mSpell.stamina;
 	}
-	if( !mChar.npc && spellType == 0 )
+	if( !mChar.npc && spellType == 0 && !skipReagents )
 	{
 		TriggerEvent( 6004, "DeleteReagents", mChar, mSpell );
 	}

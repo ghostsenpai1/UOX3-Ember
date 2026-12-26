@@ -2419,11 +2419,11 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 			HitChanceIncrease( toCopy.GetHitChance() );
 			SwingSpeedIncrease( toCopy.GetSwingSpeedIncrease() );
 			DamageChanceIncrease( toCopy.GetDamageIncrease() );
-			LowerReagentCost( 0 );
-			SpellDamageIncrease( 0 );
+			LowerReagentCost( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosLowerReagentCost, 100 )));
+			SpellDamageIncrease( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosSpellDamageIncrease, 65535 )));
 			FasterCastRecovery( 0 );
 			FasterCasting( 0 );
-			LowerManaCost( 0 );
+			LowerManaCost( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosLowerManaCost, 40 )));
 		}
 	}
 }
@@ -7984,20 +7984,48 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 	{
 		if( cItem.GetLayer() != IL_NONE )
 		{
+			if( AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ))
+			{
+				const SI32 lmc = cItem.GetAosLowerManaCost();
+				if( lmc > 0 )
+				{
+					tempEntry.stringNum = 1060433; // lower mana cost ~1_val~%
+					tempEntry.ourText = oldstrutil::number( lmc );
+					tempEntry.sortOrder = 116;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				const SI32 lrc = cItem.GetAosLowerReagentCost();
+				if( lrc > 0 )
+				{
+					tempEntry.stringNum = 1060434; // lower reagent cost ~1_val~%
+					tempEntry.ourText = oldstrutil::number( lrc );
+					tempEntry.sortOrder = 117;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				const SI32 sdi = cItem.GetAosSpellDamageIncrease();
+				if( sdi > 0 )
+				{
+					tempEntry.stringNum = 1060483; // spell damage increase ~1_val~%
+					tempEntry.ourText = oldstrutil::number( sdi );
+					tempEntry.sortOrder = 118;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+			}
 			const bool showAosDamage = cwmWorldState->ServerData()->ShowWeaponDamageTypes() &&
-				cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
-				cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS &&
-				AosResistance::HasDamageProfile( cItem );
+				AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ) &&
+				( cItem.GetHiDamage() > 0 || AosResistance::HasDamageProfile( cItem )) &&
+				( cItem.GetTag( "EmberQuiver" ).m_IntValue != 1 || cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML );
 			if( showAosDamage )
 			{
 				const auto profile = AosResistance::GetDamageProfile( cItem );
-				const char *labels[] = { "Physical", "Fire", "Cold", "Poison", "Energy" };
+				// Cliloc order matches the AoS damage profile: physical, fire, cold, poison, energy.
+				constexpr UI32 damageClilocs[] = { 1060403, 1060405, 1060404, 1060406, 1060407 };
 				for( size_t i = 0; i < profile.size(); ++i )
 				{
 					if( profile[i] <= 0 )
 						continue;
-					tempEntry.stringNum = 1042971; // Generic item-property text.
-					tempEntry.ourText = oldstrutil::format( "%s damage: %i%%", labels[i], profile[i] );
+					tempEntry.stringNum = damageClilocs[i];
+					tempEntry.ourText = oldstrutil::number( profile[i] );
 					tempEntry.sortOrder = 55 + static_cast<SI32>( i ) * 5;
 					FinalizeData( tempEntry, totalStringLen );
 				}
@@ -8029,15 +8057,15 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 					}
 					if( cItem.GetWeatherDamage( COLD ))
 					{
-						tempEntry.stringNum = 1060403; // cold damage ~1_val~%
+						tempEntry.stringNum = 1060404; // cold damage ~1_val~%
 						tempEntry.ourText = oldstrutil::number( 100 );
 						tempEntry.sortOrder = 70;
 						FinalizeData( tempEntry, totalStringLen );
 					}
 					if( cItem.GetWeatherDamage( HEAT ))
 					{
-						tempEntry.stringNum = 1042971; // ~1_NOTHING~
-						tempEntry.ourText = oldstrutil::format( "fire damage: 100%" );
+						tempEntry.stringNum = 1060405; // fire damage ~1_val~%
+						tempEntry.ourText = oldstrutil::number( 100 );
 						tempEntry.sortOrder = 75;
 						FinalizeData( tempEntry, totalStringLen );
 					}

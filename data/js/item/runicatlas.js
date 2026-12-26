@@ -612,10 +612,12 @@ function CastAtlasSpell( socket, pUser, spellNum, checkReagents )
 		return;
 	}
 
-	if( checkReagents && !TriggerEvent( 6004, "CheckReagents", pUser, mSpell ))
+	var consumeReagents = checkReagents && !TriggerEvent( 6004, "SkipSpellReagents", pUser );
+	if( consumeReagents && !TriggerEvent( 6004, "CheckReagents", pUser, mSpell ))
 		return;
 
-	if( mSpell.mana > pUser.mana )
+	var manaCost = TriggerEvent( 6004, "GetSpellManaCost", pUser, mSpell.mana );
+	if( manaCost > pUser.mana )
 	{
 		socket.SysMessage( GetDictionaryEntry( 696, socket.language )); // You have insufficient mana to cast that spell.
 		return;
@@ -653,7 +655,7 @@ function CastAtlasSpell( socket, pUser, spellNum, checkReagents )
 	{
 		pUser.TextMessage( mSpell.mantra );
 
-		if( checkReagents )
+		if( consumeReagents )
 			TriggerEvent( 6004, "DeleteReagents", pUser, mSpell );
 
 		pUser.SpellFail();
@@ -664,11 +666,11 @@ function CastAtlasSpell( socket, pUser, spellNum, checkReagents )
 		return;
 	}
 
-	pUser.mana -= mSpell.mana;
+	pUser.mana -= manaCost;
 	pUser.health -= mSpell.health;
 	pUser.stamina -= mSpell.stamina;
 
-	if( checkReagents )
+	if( consumeReagents )
 		TriggerEvent( 6004, "DeleteReagents", pUser, mSpell );
 
 	pUser.TextMessage( mSpell.mantra );

@@ -1244,7 +1244,7 @@ bool CMagic::CheckMana( CChar *s, SI32 num )
 	if( s->NoNeedMana() )
 		return true;
 
-	if( s->GetMana() >= spells[num].Mana() )
+	if( s->GetMana() >= AosResistance::SpellManaCost( *s, spells[num].Mana() ))
 	{
 		return true;
 	}
@@ -1588,8 +1588,9 @@ void CMagic::MagicDamage( CChar *p, SI16 amount, CChar *attacker, WeatherType el
 		SI16 damage;
 		if( AosMagicRules() && AosResistance::Enabled( cwmWorldState->ServerData()->ExpansionArmorCalculation(), element ))
 		{
-			damage = static_cast<SI16>( std::round( AosResistance::Reduce( amount, Combat->CalcDef( p, hitLoc, false, element, false, true ))));
-			if( damage <= 0 ) return;
+			const auto resist = Combat->CalcDef( p, hitLoc, false, element, false, true );
+			if( amount <= 0 || resist >= 100 ) return;
+			damage = static_cast<SI16>( std::max( 1, amount * ( 100 - resist ) / 100 ));
 		}
 		else
 		{
@@ -1704,8 +1705,9 @@ bool CMagic::HandleFieldEffects( CChar *mChar, CItem *fieldItem, UI16 id )
 				// Set a timer, so another field spell cannot "tick" for this character for a short while
 				mChar->SetTimer( tCHAR_FIREFIELDTICK, BuildTimeValue( static_cast<R64>( Magic->spells[28].DamageDelay() )));
 
-				// Fetch spell damage from Fire Field spell
-				auto spellDamage = Magic->spells[28].BaseDmg();
+				if( AosMagicRules() && mChar == caster ) return true;
+				// The normal JavaScript handler uses the same AoS fire field damage.
+				auto spellDamage = AosMagicRules() ? 2 : Magic->spells[28].BaseDmg();
 
 				// Apply magic damage
 				if( AosMagicRules() || !CheckResist( nullptr, mChar, 4 ))
@@ -1776,6 +1778,7 @@ bool CMagic::HandleFieldEffects( CChar *mChar, CItem *fieldItem, UI16 id )
 	}
 	else if( id >= 0x3946 && id <= 0x3964 ) //energy field
 	{
+		if( AosMagicRules() ) return true;
 		caster = CalcCharObjFromSer( fieldItem->GetTempVar( CITV_MOREY ));	// store caster in morey
 		if( ValidateObject( caster) )
 		{
@@ -2320,14 +2323,14 @@ UI08 CMagic::GetFieldDir( CChar *s, SI16 x, SI16 y )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Handles mana/health/stamina and reagent consumption for spellcasting
 //o------------------------------------------------------------------------------------------------o
-void CMagic::ConsumeSpellResources( CSocket *s, CChar *caster, SI08 curSpell )
+void CMagic::ConsumeSpellResources( CSocket *s, CChar *caster, SI08 curSpell, bool skipReagents )
 {
 	// Consume mana/health/stamina for the spellcast attempt, if 
 	// caster is an NPC or spelltype is spellbook or scrolls
 	bool validSocket = ( s != nullptr );
 	if( caster->IsNpc() || ( validSocket && ( s->CurrentSpellType() != 2 )))
 	{
-		SubtractMana( caster, spells[curSpell].Mana() );
+		SubtractMana( caster, AosResistance::SpellManaCost( *caster, spells[curSpell].Mana() ));
 		if( spells[curSpell].Health() > 0 )
 		{
 			SubtractHealth( caster, spells[curSpell].Health(), curSpell );
@@ -2336,7 +2339,7 @@ void CMagic::ConsumeSpellResources( CSocket *s, CChar *caster, SI08 curSpell )
 	}
 
 	// Consume reagents for the spellcast attempt
-	if( validSocket && s->CurrentSpellType() == 0 && !caster->IsNpc() )
+	if( validSocket && s->CurrentSpellType() == 0 && !caster->IsNpc() && !skipReagents )
 	{
 		DelReagents( caster, spells[curSpell] );
 	}
@@ -2478,9 +2481,22 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 		}
 	}
 
+	// Check mana at release and roll once for Lower Reagent Cost in the native fallback.
+	if( AosMagicRules() && ( !validSocket || s->CurrentSpellType() != 2 ) && !CheckMana( caster, curSpell ))
+	{
+		caster->StopSpell();
+		return;
+	}
+	bool skipReagents = false;
+	if( validSocket && s->CurrentSpellType() == 0 && !caster->IsNpc() )
+	{
+		const int lrc = AosResistance::EquipmentAttribute( *caster, &CBaseObject::GetAosLowerReagentCost, 100 );
+		skipReagents = lrc >= 100 || ( lrc > 0 && RandomNum( 1, 100 ) <= lrc );
+	}
+
 	//Check for enough reagents
 	// type == 0 -> SpellBook
-	if( validSocket && s->CurrentSpellType() == 0 && !CheckReagents( caster, spells[curSpell] ))
+	if( validSocket && s->CurrentSpellType() == 0 && !skipReagents && !CheckReagents( caster, spells[curSpell] ))
 	{
 		caster->StopSpell();
 		return;
@@ -2592,7 +2608,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 								}
 
 								// Let's do all these as the final step after everything else has been cleared
-								ConsumeSpellResources( s, caster, curSpell );
+								ConsumeSpellResources( s, caster, curSpell, skipReagents );
 								if( !CheckMagicSkill( s, caster, curSpell ))
 								{
 									return;
@@ -2821,7 +2837,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 					if( spellType != 0 )
 					{
 						// Let's do all these as the final step after everything else has been cleared
-						ConsumeSpellResources( s, caster, curSpell );
+						ConsumeSpellResources( s, caster, curSpell, skipReagents );
 						if( !CheckMagicSkill( s, caster, curSpell ))
 						{
 							return;
@@ -2966,7 +2982,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 			{
 				if( spells[curSpell].FieldSpell() )
 				{
-					ConsumeSpellResources( s, caster, curSpell );
+					ConsumeSpellResources( s, caster, curSpell, skipReagents );
 					if( !CheckMagicSkill( s, caster, curSpell ))
 					{
 						return;
@@ -2999,7 +3015,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 						case 64:// Summon water Elemental
 						case 65:// Summon Hero
 						case 58:// Energy Vortex
-							ConsumeSpellResources( s, caster, curSpell );
+							ConsumeSpellResources( s, caster, curSpell, skipReagents );
 							if( !CheckMagicSkill( s, caster, curSpell ))
 							{
 								return;
@@ -3053,7 +3069,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 					case 19:	// Magic Lock
 					case 23:	// Magic Unlock
 					case 21:	// Telekinesis
-						ConsumeSpellResources( s, caster, curSpell );
+						ConsumeSpellResources( s, caster, curSpell, skipReagents );
 						if( !CheckMagicSkill( s, caster, curSpell ))
 						{
 							return;
@@ -3079,7 +3095,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 	else if( spells[curSpell].RequireNoTarget() )
 	{
 		// non targetted spells
-		ConsumeSpellResources( s, caster, curSpell );
+		ConsumeSpellResources( s, caster, curSpell, skipReagents );
 		if( !CheckMagicSkill( s, caster, curSpell ))
 		{
 			return;
