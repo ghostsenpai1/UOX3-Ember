@@ -712,7 +712,13 @@ void cAccountClass::WriteAccountSection( CAccountBlock_st& actbTemp, std::fstrea
 	fsOut << "{" << std::endl;
 	fsOut << "NAME " << actbTemp.sUsername << std::endl;
 	fsOut << "PASS " << actbTemp.sPassword << std::endl;
-	fsOut << "FLAGS 0x" << std::hex << actbTemp.wFlags.to_ulong() << std::dec << std::endl;
+	auto persistedFlags = actbTemp.wFlags;
+	if( cwmWorldState != nullptr && cwmWorldState->ServerData()->GetServerRole() == ServerRole::Login )
+	{
+		// Central authentication connections are transient, not world sessions.
+		persistedFlags.reset( AB_FLAGS_ONLINE );
+	}
+	fsOut << "FLAGS 0x" << std::hex << persistedFlags.to_ulong() << std::dec << std::endl;
 	fsOut << "PATH " << oldstrutil::replaceSlash( actbTemp.sPath ) << std::endl;
 	fsOut << "TIMEBAN 0x" << std::hex << actbTemp.wTimeBan << std::dec << std::endl;
 	fsOut << "FIRSTLOGIN 0x" << std::hex << actbTemp.wFirstLogin << std::dec << std::endl;
@@ -1256,6 +1262,10 @@ UI16 cAccountClass::Load( void )
 			if( !r.empty() && r.length() != 0 )
 			{
 				actb.wFlags = static_cast<UI16>( std::stoul( r, nullptr, 0 ));
+				if( cwmWorldState != nullptr && cwmWorldState->ServerData()->GetServerRole() == ServerRole::Login )
+				{
+					actb.wFlags.reset( AB_FLAGS_ONLINE );
+				}
 				if( actb.wAccountIndex == 0 )
 				{
 					actb.wFlags.set( AB_FLAGS_GM, true );

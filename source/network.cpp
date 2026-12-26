@@ -8,6 +8,7 @@
 #include "cScript.h"
 #include "cEffects.h"
 #include "cThreadQueue.h"
+#include "cLoginHandoff.h"
 #include "CPacketSend.h"
 #include "scriptc.h"
 #include "ssection.h"
@@ -537,6 +538,13 @@ void CNetworkStuff::sockInit( void )
 void CNetworkStuff::SockClose( void )
 {
 	closesocket( a_socket );
+	if( cwmWorldState->ServerData()->GetServerRole() == ServerRole::Login )
+	{
+		while( !loggedInClients.empty() )
+		{
+			LoginDisconnect( static_cast<UOXSOCKET>( loggedInClients.size() - 1 ));
+		}
+	}
 	std::for_each( connClients.begin(), connClients.end(), []( CSocket *sock )
 	{
 		sock->CloseSocket();
@@ -1365,10 +1373,27 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 			messageLoop << oldstrutil::format( "Incoming connection from [%i.%i.%i.%i] (Socket %u)", mSock->ClientIP4(), mSock->ClientIP3(), mSock->ClientIP2(), mSock->ClientIP1(), s );
 #endif
 		}
+		if( count > 0 && mSock->GetDWord( 0 ) == cLoginHandoff::MAGIC )
+		{
+			auto *serverData = cwmWorldState->ServerData();
+			auto error = std::string{};
+			if(( serverData->GetServerRole() == ServerRole::Game || serverData->GetServerRole() == ServerRole::Combined ) &&
+				LoginHandoff.AcceptRegistration( mSock, serverData->LoginHandoffSecret(), serverData->ShardId(),
+					serverData->LoginHandoffTimeout(), error ))
+			{
+				Console.Print( "Accepted authenticated login handoff.\n" );
+			}
+			else
+			{
+				Console.Warning( oldstrutil::format( "Rejected login handoff: %s", error.c_str() ));
+			}
+			LoginDisconnect( s );
+			return;
+		}
 
 		auto packetId = mSock->Buffer()[0];
 
-		if( cwmWorldState->ServerData()->ServerOverloadPackets() )
+		if( cwmWorldState->ServerData()->GetServerRole() != ServerRole::Login && cwmWorldState->ServerData()->ServerOverloadPackets() )
 		{
 			// Allow overloading initial connection packets
 			std::map<UI16, UI16>::const_iterator pFind = packetOverloads.find( packetId );
@@ -1402,6 +1427,19 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 		if( mSock->Receive( 1, false ) > 0 )
 		{
 			UI08 packetId = buffer[0];
+			// LOGIN processes have no world or script objects. Do not dispatch game packets.
+			if( cwmWorldState->ServerData()->GetServerRole() == ServerRole::Login )
+			{
+				switch( packetId )
+				{
+					case 0x01: case 0x73: case 0x80: case 0x91: case 0xA0:
+					case 0xA4: case 0xBD: case 0xC0: case 0xD9: case 0xEF:
+						break;
+					default:
+						LoginDisconnect( s );
+						return;
+				}
+			}
 			if( mSock->FirstPacket() && packetId != 0x80 && packetId != 0x91 && packetId != 0xE4 && packetId != 0xF1 )
 			{
 				// April 5, 2004 - Hmmm there are two of these ?
@@ -1423,7 +1461,7 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 				return;
 			}
 			bool doSwitch = true;
-			if( cwmWorldState->ServerData()->ServerOverloadPackets() )
+			if( cwmWorldState->ServerData()->GetServerRole() != ServerRole::Login && cwmWorldState->ServerData()->ServerOverloadPackets() )
 			{
 				std::map<UI16, UI16>::const_iterator pFind = packetOverloads.find( packetId );
 				if( pFind != packetOverloads.end() )

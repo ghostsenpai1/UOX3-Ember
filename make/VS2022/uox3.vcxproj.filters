@@ -72,6 +72,9 @@
     <ClCompile Include="..\..\source\cPasswordHasher.cpp">
       <Filter>Source Files\Subsystem</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\source\cLoginHandoff.cpp">
+      <Filter>Source Files\Subsystem</Filter>
+    </ClCompile>
     <!-- Script group -->
     <ClCompile Include="..\..\source\cServerData.cpp">
       <Filter>Source Files\Script</Filter>
@@ -329,6 +332,9 @@
       <Filter>Header Files\Utility</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\cPasswordHasher.h">
+      <Filter>Header Files\Subsystem</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\source\cLoginHandoff.h">
       <Filter>Header Files\Subsystem</Filter>
     </ClInclude>
     <ClInclude Include="..\..\source\uox3.h">
