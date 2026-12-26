@@ -26,7 +26,7 @@ function SummonPixiesOn( pQueen, pTarget )
 	let isPet = pTarget.owner && ValidateObject( pTarget.owner );
 	let realTarget = isPet ? pTarget.owner : pTarget;
 
-	let count = RandomNumber( 4, 6 );
+	var count = Math.min( 10 - existingPixieCount, RandomNumber( 4, 6 ));
 	for (let i = 0; i < count; ++i)
 	{
 		let x = realTarget.x + RandomNumber( -1, 1 );
@@ -39,6 +39,7 @@ function SummonPixiesOn( pQueen, pTarget )
 		if( ValidateObject( pixie ))
 		{
 			pixie.SetTag( "SummonedBySilvani", pQueen.serial.toString() );
+			if( ValidateObject( realTarget ) && !realTarget.dead ) pixie.InitiateCombat( realTarget );
 		}
 	}
 }

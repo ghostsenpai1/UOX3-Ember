@@ -563,6 +563,24 @@ SELLITEM=0x0e34
 
 [SHOPLIST HerbalistShopping]
 {
+RSHOPITEM=emptyplantbowl
+RSHOPITEM=CampionFlowerSeed
+RSHOPITEM=PoppiesSeed
+RSHOPITEM=SnowdropSeed
+RSHOPITEM=BulrusheSeed
+RSHOPITEM=LilieSeed
+RSHOPITEM=PampasGrassSeed
+RSHOPITEM=RusheSeed
+RSHOPITEM=ElephantEarPlantrSeed
+RSHOPITEM=FernSeed
+RSHOPITEM=PonytailPalmSeed
+RSHOPITEM=SmallPalmSeed
+RSHOPITEM=CenturyPlantSeed
+RSHOPITEM=WaterPlantSeed
+RSHOPITEM=SnakePlantSeed
+RSHOPITEM=PricklyPearCactusSeed
+RSHOPITEM=BarrelCactusSeed
+RSHOPITEM=TribarrelCactusSeed
 RSHOPITEM=0x0f7a
 RSHOPITEM=0x0f7b
 RSHOPITEM=0x0f84

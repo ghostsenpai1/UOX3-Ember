@@ -4,12 +4,15 @@ const savageShamanScriptID = 3213; // scriptID of this script from jse_fileassoc
 
 // Chance of triggering Tribal Dance for Savage Shamans when hit in combat
 /** @type { ( attacker: Character, defender: Character, hitStatus: boolean, hitLoc: number, damageReceived: number ) => void } */
-function onDefense( pAttacker, savageShaman )
+function onDefense( pAttacker, savageShaman, hitStatus, hitLoc, damageReceived )
 {
+	if( !hitStatus || !ValidateObject( pAttacker ) || !ValidateObject( savageShaman ) || pAttacker.dead || savageShaman.dead )
+		return;
+
 	if( RandomNumber( 1, 5 ) == 5 ) // 20% chance on hit to start a savage dance, if they're not already casting
 	{
 		// Begin Savage Dance
-		if( !savageShaman.isCasting )
+		if( !savageShaman.isCasting && !savageShaman.GetJSTimer( 1, savageShamanScriptID ))
 		{
 			BeginSavageDance( savageShaman, pAttacker );
 		}
@@ -50,11 +53,11 @@ function BeginSavageDance( savageShaman, pAttacker )
 function SeekDancePartners( savageShaman, dancePartner )
 {
 	var myTarget = savageShaman.target;
-	if( !ValidateObject( myTarget ) || ( !myTarget.npc && ( myTarget.dead || !myTarget.online )))
+	if( !ValidateObject( myTarget ) || myTarget.dead || ( !myTarget.npc && !myTarget.online ))
 		return false;
 
 	// Only NPCs can be dance partners
-	if( ValidateObject( dancePartner ) && dancePartner.isChar && dancePartner.npc )
+	if( ValidateObject( dancePartner ) && dancePartner != savageShaman && dancePartner.isChar && dancePartner.npc && !dancePartner.dead )
 	{
 		// Only other shamans can be dance partners - other savages don't count
 		if( dancePartner.race && dancePartner.race.id == savageShaman.race.id && dancePartner.HasScriptTrigger( savageShamanScriptID ))
@@ -77,12 +80,15 @@ function SeekDancePartners( savageShaman, dancePartner )
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( savageShaman, timerID )
 {
-	if( !ValidateObject( savageShaman ))
+	if( !ValidateObject( savageShaman ) || savageShaman.dead )
 		return;
 
 	if( timerID == 1 )
 	{
-		// Look for other nearby characters to affect by the Savage Dance
+		// Look for other nearby characters to affect by the Savage Dance.
+		// Do not replace an existing spell or cast after the combat target is lost.
+		if( savageShaman.isCasting || !ValidateObject( savageShaman.target ) || savageShaman.target.dead )
+			return;
 		savageShaman.nearbyChars = [];
 		AreaCharacterFunction( "SavageDanceEffect", savageShaman, 8 );
 		if( typeof(savageShaman.nearbyChars) != "undefined" )
@@ -138,7 +144,7 @@ function onTimer( savageShaman, timerID )
 
 function SavageDanceEffect( savageShaman, nearbyChar )
 {
-	if( !ValidateObject( nearbyChar ) || ( !nearbyChar.npc && !nearbyChar.online ))
+	if( !ValidateObject( nearbyChar ) || nearbyChar == savageShaman || nearbyChar.dead || ( !nearbyChar.npc && !nearbyChar.online ) || !savageShaman.CanSee( nearbyChar ))
 		return;
 
 	// Add the character we found to a list of nearby characters stored on the shaman JS object
@@ -171,7 +177,7 @@ function MassGreaterHealEffect( savageShaman )
 
 	// Heal Shaman itself
 	savageShaman.SpellStaticEffect( mSpell );
-	savageShaman.health += 50;
+	if( savageShaman.poison == 0 ) savageShaman.health = Math.min( savageShaman.maxhp, savageShaman.health + 50 );
 
 	// Play SFX associated with spell
 	savageShaman.SoundEffect( mSpell.soundEffect, true );
@@ -181,7 +187,7 @@ function MassGreaterHealEffect( savageShaman )
 	{
 		var nearbyChar = savageShaman.nearbyChars[i];
 
-		if( !ValidateObject( nearbyChar ) || nearbyChar.dead )
+		if( !ValidateObject( nearbyChar ) || nearbyChar.dead || ( !nearbyChar.npc && !nearbyChar.online ) || nearbyChar.worldnumber != savageShaman.worldnumber || nearbyChar.instanceID != savageShaman.instanceID || !savageShaman.InRange( nearbyChar, 8 ) || !savageShaman.CanSee( nearbyChar ))
 			continue;
 
 		// Make other nearby Shamans assist in casting the spell
@@ -203,7 +209,7 @@ function MassGreaterHealEffect( savageShaman )
 
 			// Healing amount = 40% of shaman's magery skill + 1 to 10 (random)
 			var healAmount = (( savageShaman.skills.magery / 10 ) * 0.4 ) + RandomNumber( 1, 10 );
-			nearbyChar.health += healAmount;
+			nearbyChar.health = Math.min( nearbyChar.maxhp, nearbyChar.health + healAmount );
 		}
 	}
 }
@@ -240,7 +246,7 @@ function ChainLightningEffect( savageShaman )
 	{
 		var nearbyChar = savageShaman.nearbyChars[i];
 
-		if( !ValidateObject( nearbyChar ) || nearbyChar.dead )
+		if( !ValidateObject( nearbyChar ) || nearbyChar.dead || ( !nearbyChar.npc && !nearbyChar.online ) || nearbyChar.worldnumber != savageShaman.worldnumber || nearbyChar.instanceID != savageShaman.instanceID || !savageShaman.InRange( nearbyChar, 8 ) || !savageShaman.CanSee( nearbyChar ))
 			continue;
 
 		// Make other nearby Shamans assist in casting the spell
@@ -322,7 +328,7 @@ function MassPoisonEffect( savageShaman )
 	{
 		var nearbyChar = savageShaman.nearbyChars[i];
 
-		if( !ValidateObject( nearbyChar ) || nearbyChar.dead )
+		if( !ValidateObject( nearbyChar ) || nearbyChar.dead || ( !nearbyChar.npc && !nearbyChar.online ) || nearbyChar.worldnumber != savageShaman.worldnumber || nearbyChar.instanceID != savageShaman.instanceID || !savageShaman.InRange( nearbyChar, 8 ) || !savageShaman.CanSee( nearbyChar ))
 			continue;
 
 		// Make other nearby Shamans assist in casting the spell
@@ -362,14 +368,14 @@ function CalcMagicPosionStrength( savageShaman, nearbyChar )
 	var skillVal = 0;
 
 	// Check if caster is within 2 tiles from target
-	if( savageShaman.DistanceTo( nearbyChar ) > 2 )
+	if( savageShaman.DistanceTo( nearbyChar ) <= 2 )
 	{
 		// Calculate poison strength based on average of caster's Magery and Poisoning skills
 		skillVal = (( savageShaman.skills.magery + savageShaman.skills.poisoning ) / 2 );
 		if( skillVal >= 1000 ) // GM in both skills
 		{
 			// 5% chance of Deadly Poison
-			if( RandomNum( 1, 100 ) <= 5 )
+			if( RandomNumber( 1, 100 ) <= 5 )
 			{
 				poisonStrength = 4; // Deadly Poison
 			}

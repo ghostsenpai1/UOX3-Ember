@@ -8,7 +8,7 @@ function onCreateDFN( objMade, objType )
 /** @type { ( plagueBeast: Character, timerID: number ) => void } */
 function onTimer( plagueBeast, timerID )
 {
-	if( !ValidateObject( plagueBeast ))
+	if( !ValidateObject( plagueBeast ) || plagueBeast.dead )
 		return;
 
 	if( timerID == 1 )
@@ -85,12 +85,12 @@ function transformToBones( corpseItem )
 }
 
 /** @type { ( pAttacker: Character, pDefender: Character ) => boolean } */
-function onDefense( pAttacker, pDefender )
+function onDefense( pAttacker, pDefender, hitStatus, hitLoc, damageReceived )
 {
-	if( !ValidateObject( pAttacker ) || !ValidateObject( pDefender ))
+	if( !hitStatus || !ValidateObject( pAttacker ) || !ValidateObject( pDefender ) || pAttacker.dead || pDefender.dead )
 		return true;
 
-	if( pDefender.sectionID != "plaguebeast" )
+	if( pDefender.sectionID != "plaguebeast" && pDefender.sectionID != "plaguebeastlord" )
 		return true;
 
 	// 20% chance to spawn during defense
@@ -119,10 +119,10 @@ function onDefense( pAttacker, pDefender )
 	var NextUse = pDefender.GetTempTag( "poisonDelayed" );
 	var Delay = 30000;
 
-	if( (iTime - NextUse) >= Delay )
+	if( !NextUse || iTime < NextUse || ( iTime - NextUse ) >= Delay )
 	{
 		DoMovingEffect( pDefender, pAttacker, 0x36D4, 0x10, 0x00, false );
-		pAttacker.SetPoisoned( 4, 10000 );
+		pAttacker.SetPoisoned( 4, 10000, pDefender );
 		if( pAttacker.socket )
 		{
 			pAttacker.socket.SysMessage( pDefender.name + " spits a poisonous substance at you!" );

@@ -49,7 +49,7 @@ function onAICombatTarget( pChar, pTarget )
 function onDamage( pDefender, pAttacker, damageValue, damageType )
 {
 	if( !ValidateObject( pAttacker ))
-		return false;
+		return true;
 
 	// Check if the attacker is actually a pet/hireling/summoned creature
 	var pOwner = pAttacker.owner;

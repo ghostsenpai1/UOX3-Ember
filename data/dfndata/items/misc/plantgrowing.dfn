@@ -23,6 +23,7 @@ name=a bowl of dirt
 weight=10
 id=0x1602
 hp=100 100
+pileable=0
 decay=1
 script=19100
 }
@@ -34,7 +35,10 @@ id=0xDCF
 weight=10
 amount=1
 decay=1
-colourlist=10003
+colorlist=10003
+pileable=0
+restock=10
+value=10 5
 script=19102
 }
 
@@ -335,3 +339,4 @@ get=base_seed
 name=Sugar Canes Seed
 custominttag=SugarCanes 1
 }
+

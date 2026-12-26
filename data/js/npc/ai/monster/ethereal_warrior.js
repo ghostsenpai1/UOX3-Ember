@@ -23,17 +23,17 @@ function inRange( pCharacter, objInRange )
 
 	// Get the current server clock, and if it exists, the time for when the last search was started
 	// Compare the two, and the script will see if enough time has passed to initiate a new search
-	// This also ensures that the script stays working even if the server saves in the middle of a
-	// search, but crashes before the next save.
+	// Use a temporary timestamp because the server clock resets on restart.
+	// If the server restarts during a search, a new search can begin normally.
 	var iTime = GetCurrentClock();
-	var initSearchTime = parseInt( pCharacter.GetTempTag( "initSearchTime" ));
+	var initSearchTime = parseInt( pCharacter.GetTempTag( "initSearchTime" ), 10 ) || 0;
 
 	//If search has already been initiated, don't start a new search, unless an abnormal amount of time has passed
 	if(( initSearchTime != null && initSearchTime != 0 ) && ((( iTime - initSearchTime ) < ethWar_SearchTimer ) && !( initSearchTime > iTime )))
 		return;
-	else if((( iTime - initSearchTime ) > ethWar_SearchTimer ) || initSearchTime > iTime )
+	else if( !initSearchTime || ( iTime - initSearchTime ) >= ethWar_SearchTimer || initSearchTime > iTime )
 	{
-		pCharacter.SetTag( "initSearchTime", iTime );
+		pCharacter.SetTempTag( "initSearchTime", iTime );
 		pCharacter.StartTimer( ethWar_SearchInterval, 1, true );
 	}
 }
@@ -54,9 +54,9 @@ function onSpeech( strSaid, pTalking, npcHealer )
 
 function Resurrect( deadChar, npcHealer )
 {
-	if( !deadChar.criminal && !deadChar.murderer && deadChar.karma > 0 )
+	if( ValidateObject( deadChar ) && deadChar.dead && ValidateObject( npcHealer ) && !npcHealer.dead && deadChar.worldnumber == npcHealer.worldnumber && deadChar.instanceID == npcHealer.instanceID && npcHealer.InRange( deadChar, ethWar_SearchRange ) && !deadChar.criminal && !deadChar.murderer && deadChar.karma > 0 )
 	{
-		if( npcHealer.mana > ethWar_ManaCostRes )
+		if( npcHealer.mana >= ethWar_ManaCostRes )
 		{
 			if( !npcHealer.CanSee( deadChar )) // Do most expensive check last
 				return;
@@ -118,7 +118,7 @@ function SearchForWounded( srcChar, trgChar, pSock )
 /** @type { ( attacker: Character, defender: Character, hitStatus: boolean, hitLoc: number, damageDealt: number ) => void } */
 function onAttack( pAttacker, pDefender, hitStatus, hitLoc, damageDealt )
 {
-	if( !ValidateObject( pDefender ))
+	if( !hitStatus || !ValidateObject( pAttacker ) || !ValidateObject( pDefender ) || pAttacker.dead || pDefender.dead )
 		return;
 
 	if( RandomNumber( 1, 100 ) <= 25 ) // 25% chance to drain
@@ -129,15 +129,12 @@ function onAttack( pAttacker, pDefender, hitStatus, hitLoc, damageDealt )
 		switch( RandomNumber( 1, 3 )) // 33% chance to drain either health, stamina or mana
 		{
 			case 1: // Health
-				if( pDefender.health >= drainAmount )
-				{
-					pAttacker.health += drainAmount;
-				}
-				else
-				{
-					pAttacker.health += pDefender.health;
-				}
-				pDefender.Damage( drainAmount, 1 );
+				var oldHealth = pDefender.health;
+				pDefender.Damage( Math.min( drainAmount, oldHealth ), 1, pAttacker );
+				// Recover only the health actually drained, and never more than maximum health.
+				var drainedHealth = ValidateObject( pDefender ) ? Math.max( 0, oldHealth - pDefender.health ) : Math.min( drainAmount, oldHealth );
+				if( ValidateObject( pAttacker ) && !pAttacker.dead )
+					pAttacker.health = Math.min( pAttacker.maxhp, pAttacker.health + drainedHealth );
 
 				if( ValidateObject( pDefender ) && !pDefender.npc && pDefender.socket && pDefender.online )
 				{
@@ -145,30 +142,18 @@ function onAttack( pAttacker, pDefender, hitStatus, hitLoc, damageDealt )
 				}
 				break;
 			case 2: // Stamina
-				if( pDefender.stamina >= drainAmount )
-				{
-					pAttacker.stamina += drainAmount;
-				}
-				else
-				{
-					pAttacker.stamina += pDefender.stamina;
-				}
-				pDefender.stamina -= drainAmount;
+				var drainedStamina = Math.min( drainAmount, pDefender.stamina );
+				pAttacker.stamina = Math.min( pAttacker.maxstamina, pAttacker.stamina + drainedStamina );
+				pDefender.stamina -= drainedStamina;
 				if( !pDefender.npc && pDefender.socket && pDefender.online )
 				{
 					pAttacker.TextMessage( GetDictionaryEntry( 9070 ), false, 0, 5, pDefender.serial ); // You'll go nowhere, unless I deem it should be so.
 				}
 				break;
 			case 3: // Mana
-				if( pDefender.mana >= drainAmount )
-				{
-					pAttacker.mana += drainAmount;
-				}
-				else
-				{
-					pAttacker.mana += pDefender.mana;
-				}
-				pDefender.mana -= drainAmount;
+				var drainedMana = Math.min( drainAmount, pDefender.mana );
+				pAttacker.mana = Math.min( pAttacker.maxmana, pAttacker.mana + drainedMana );
+				pDefender.mana -= drainedMana;
 				if( !pDefender.npc && pDefender.socket && pDefender.online )
 				{
 					pAttacker.TextMessage( GetDictionaryEntry( 9071 ), false, 0, 5, pDefender.serial ); // Your power is mine to use as I will.

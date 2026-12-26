@@ -4,31 +4,31 @@
 const fireBreathDelay = 5;
 const fireBreathMaxRange = 12;
 const fireBreathManaCost = 30;
+const fireBreathScriptID = 3507; // Script ID from jse_fileassociations.scp
 
 /** @type { ( pSliver: Character ) => boolean } */
 function onAISliver( mNPC )
 {
-	var nextFireBallTime = parseInt( mNPC.GetTempTag( "nextFB" ));
-	if( mNPC.target != null && ( nextFireBallTime < GetCurrentClock() || nextFireBallTime > GetCurrentClock() + ( fireBreathDelay * 2000 )) && mNPC.InRange( mNPC.target, fireBreathMaxRange ))
+	if( !ValidateObject( mNPC ) || mNPC.dead || !mNPC.atWar || mNPC.isCasting || mNPC.GetTempTag( "fbTarget" ))
+		return;
+
+	var nextFireBallTime = parseInt( mNPC.GetTempTag( "nextFB" ), 10 ) || 0;
+	if( IsValidFireBreathTarget( mNPC, mNPC.target ) && ( nextFireBallTime <= GetCurrentClock() || nextFireBallTime > GetCurrentClock() + ( fireBreathDelay * 2000 )))
 	{
-		var chanceOfFireBreath = mNPC.GetTempTag( "fbChance" );
+		var chanceOfFireBreath = Number( mNPC.GetTempTag( "fbChance" )) || 0;
 		if( mNPC.mana >= fireBreathManaCost && RandomNumber( 1, 2000 ) <= chanceOfFireBreath )
 		{
-			// Cast Fire Breath, then reset chance to cast back to 0
+			// Cast Fire Breath, then reset the chance to its minimum.
 			chanceOfFireBreath = 1;
 			nextFireBallTime = (( RandomNumber( fireBreathDelay, fireBreathDelay * 2 ) * 1000 ) + GetCurrentClock() );
 			mNPC.SetTempTag( "fbChance", chanceOfFireBreath );
 			mNPC.SetTempTag( "nextFB", nextFireBallTime.toString() );
-			if( !mNPC.CanSee( mNPC.target ))
-			{
-				return;
-			}
 			CastFireBreath( mNPC );
 		}
 		else
 		{
 			// Every cycle Fire Breath is NOT cast, increase chance to cast it in next cycle
-			chanceOfFireBreath++;
+			chanceOfFireBreath = Math.min( 2000, chanceOfFireBreath + 1 );
 			mNPC.SetTempTag( "fbChance", chanceOfFireBreath );
 		}
 	}
@@ -37,11 +37,14 @@ function onAISliver( mNPC )
 function CastFireBreath( mNPC )
 {
 	var ourTarg = mNPC.target;
-	if( ValidateObject( ourTarg ) && ( ourTarg.npc || ( ourTarg.online && !ourTarg.dead )))
+	if( IsValidFireBreathTarget( mNPC, ourTarg ) && mNPC.mana >= fireBreathManaCost )
 	{
-		// Pause dragon for 1 second as they cast their Dragon Breath
+		// Pause dragon for 1.5 seconds as they cast their Dragon Breath
 		mNPC.SetTimer( Timer.MOVETIME, 1500 );
 
+		// Spend the existing configured mana cost and retain the original target during the wind-up.
+		mNPC.mana -= fireBreathManaCost;
+		mNPC.SetTempTag( "fbTarget", ourTarg.serial.toString() );
 		mNPC.frozen = true;
 		mNPC.isCasting = true;
 
@@ -52,14 +55,39 @@ function CastFireBreath( mNPC )
 		GetFireBreathInfo( mNPC );
 
 		// Give the NPC some time to stop before starting the casting anim
-		mNPC.StartTimer( 100, 0, SCRIPT.script_id );
+		mNPC.StartTimer( 100, 0, fireBreathScriptID );
 	}
+}
+
+function IsValidFireBreathTarget( caster, target )
+{
+	return ValidateObject( target ) && target != caster && !target.dead && target.vulnerable &&
+		( target.npc || target.online ) && target.worldnumber == caster.worldnumber &&
+		target.instanceID == caster.instanceID && !target.region.isSafeZone &&
+		caster.InRange( target, fireBreathMaxRange ) && caster.CanSee( target );
+}
+
+function EndFireBreath( mNPC )
+{
+	mNPC.SetTempTag( "fbTarget", null );
+	mNPC.frozen = false;
+	mNPC.isCasting = false;
 }
 
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( mNPC, timerID )
 {
-	if( timerID == 0 && ValidateObject( mNPC ))
+	if( !ValidateObject( mNPC ) || !mNPC.GetTempTag( "fbTarget" ))
+		return;
+
+	var target = CalcCharFromSer( parseInt( mNPC.GetTempTag( "fbTarget" ), 10 ));
+	if( mNPC.dead || !IsValidFireBreathTarget( mNPC, target ))
+	{
+		EndFireBreath( mNPC );
+		return;
+	}
+
+	if( timerID == 0 )
 	{
 		// Play spell-cast animation for NPC
 		var fireBreathActionID = mNPC.GetTag( "fbActID" );
@@ -68,34 +96,32 @@ function onTimer( mNPC, timerID )
 		var fireBreathSFX = mNPC.GetTag( "fbSFX" );
 		mNPC.DoAction( fireBreathActionID, null, fireBreathFrameCount, fireBreathFrameDelay ); // Dragon "stomp" animation is 15 frames long
 		mNPC.SoundEffect( fireBreathSFX, true );
-		mNPC.StartTimer( 1400, 1, SCRIPT.script_id );
+		mNPC.StartTimer( 1400, 1, fireBreathScriptID );
 	}
-	else if( timerID == 1 && ValidateObject( mNPC ))
+	else if( timerID == 1 )
 	{
 		// Fetch fire breath FX details from NPC
 		var fireBreathFX = mNPC.GetTag( "fbFX" );
 		var fireBreathFXColor = mNPC.GetTag( "fbFXHue" );
 
-		// Play effects
-		var target = mNPC.target;
-		if( ValidateObject( target ))
+		// Play effects on the original target, if it is still valid.
+		if( IsValidFireBreathTarget( mNPC, target ))
 		{
 			DoMovingEffect( mNPC.x, mNPC.y, mNPC.z + 5, target.x, target.y, target.z, fireBreathFX, 0x06, 0x00, true, fireBreathFXColor );
 
 			// Base damage of fireball on dragon's current health. modify it based on
 			var currentHealth = mNPC.health;
-			var fireBreathDamage = Math.round( RandomNumber( currentHealth * 0.05, currentHealth * 0.075 ));
+			var fireBreathDamage = RandomNumber( Math.round( currentHealth * 0.05 ), Math.round( currentHealth * 0.075 ));
 
 			// If NPC health is too low, Dragon Breath essentially does so little damage it's pointless. Let's throw in a minimum!
 			if( fireBreathDamage < mNPC.maxhp / 50 )
-				fireBreathDamage = Math.round( mNPC.maxhp );
+				fireBreathDamage = Math.max( 1, Math.round( mNPC.maxhp / 50 ));
 
 			// Apply damage
-			mNPC.target.Damage( fireBreathDamage, 5, mNPC );
+			target.Damage( fireBreathDamage, 5, mNPC );
 		}
 
-		mNPC.frozen = false;
-		mNPC.isCasting = false;
+		if( ValidateObject( mNPC )) EndFireBreath( mNPC );
 	}
 }
 

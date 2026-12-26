@@ -91,8 +91,9 @@
 
 [NPCLIST ilshenar_npclist_5]
 {
-80|scorpion
+65|scorpion
 20|earthele
+15|sandvortex
 }
 
 [NPCLIST ilshenar_npclist_6]
@@ -206,7 +207,7 @@ jukamage
 {
 40|jukamage
 40|jukawarrior
-20|juggernaut
+20|blackthornjuggernaut
 }
 
 [NPCLIST ilshenar_npclist_20]
@@ -227,7 +228,7 @@ jukamage
 {
 40|golem
 30|golemcontroller
-20|juggernaut
+20|blackthornjuggernaut
 10|betrayer
 }
 

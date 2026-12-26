@@ -8,11 +8,14 @@ const orcBrute_DispelSummonsDelay = 10;
 /** @type { ( target: BaseObject, caster: Character, spellNum: number ) => number } */
 function onSpellTarget( myTarget, pCaster, spellID )
 {
+	if( !ValidateObject( myTarget ) || !ValidateObject( pCaster ) || myTarget.dead || pCaster.dead )
+		return false;
+
 	var spell = Spells[spellID];
-	if( spell.aggressiveSpell )
+	if( spell && spell.aggressiveSpell )
 	{
 		// Check if an orc lord has been spawned already, and if it's still alive
-		var orcLordsThrown = myTarget.GetTempTag( "orcLordsThrown" );
+		var orcLordsThrown = Number( myTarget.GetTempTag( "orcLordsThrown" )) || 0;
 		var spawningOrcLord = myTarget.GetTempTag( "spawningOrcLord" );
 		if( orcLordsThrown < 10 && !spawningOrcLord )
 		{
@@ -32,29 +35,34 @@ function onTimer( timerObj, timerID )
 		return;
 
 	var targChar = CalcCharFromSer( parseInt( timerObj.GetTempTag( "orcLordTargSerial" )));
-	if( timerID == 0 )
+	var validTarget = !timerObj.dead && ValidateObject( targChar ) && !targChar.dead &&
+		timerObj.worldnumber == targChar.worldnumber && timerObj.instanceID == targChar.instanceID &&
+		timerObj.InRange( targChar, 10 ) && timerObj.CanSee( targChar );
+
+	if( timerID == 0 && validTarget )
 	{
-		if( ValidateObject( targChar ) && !targChar.dead && timerObj.InRange( targChar, 10 ))
+		DoMovingEffect( timerObj.x, timerObj.y, timerObj.z + 5, targChar.x, targChar.y, targChar.z + 1, 0x25b0, 0x06, 0x00, true );
+		timerObj.StartTimer( 500, 1, true );
+		return;
+	}
+	else if( timerID == 1 && validTarget )
+	{
+		var nSpawned = SpawnNPC( "orclord", targChar.x, targChar.y, targChar.z, targChar.worldnumber, targChar.instanceID );
+		if( ValidateObject( nSpawned ))
 		{
-			DoMovingEffect( timerObj.x, timerObj.y, timerObj.z + 5, targChar.x, targChar.y, targChar.z + 1, 0x25b0, 0x06, 0x00, true );
-			timerObj.StartTimer( 500, 1, true );
+			nSpawned.SetTempTag( "masterBruteSerial", ( timerObj.serial ).toString() );
+			nSpawned.AddScriptTrigger( 3209 );
+			var orcLordsThrown = Number( timerObj.GetTempTag( "orcLordsThrown" )) || 0;
+			timerObj.SetTempTag( "orcLordsThrown", orcLordsThrown + 1 );
+			nSpawned.InitiateCombat( targChar );
 		}
 	}
-	else if( timerID == 1 )
+
+	// Clear the pending throw even if its target died, moved away, or the spawn failed.
+	if( timerID == 0 || timerID == 1 )
 	{
-		if( ValidateObject( targChar ) && !targChar.dead && timerObj.InRange( targChar, 10 ))
-		{
-			var nSpawned = SpawnNPC( "orclord", targChar.x, targChar.y, targChar.z, targChar.worldnumber, targChar.instanceID );
-			if( ValidateObject( nSpawned ))
-			{
-				nSpawned.SetTempTag( "masterBruteSerial", ( timerObj.serial ).toString() );
-				nSpawned.AddScriptTrigger( 3209 );
-			}
-			var orcLordsThrown = timerObj.GetTempTag( "orcLordsThrown" );
-			timerObj.SetTempTag( "orcLordsThrown", orcLordsThrown + 1 );
-			timerObj.SetTempTag( "orcLordTargSerial", null );
-			timerObj.SetTempTag( "spawningOrcLord", null );
-		}
+		timerObj.SetTempTag( "orcLordTargSerial", null );
+		timerObj.SetTempTag( "spawningOrcLord", null );
 	}
 }
 
@@ -78,7 +86,7 @@ function onAISliver( mNPC )
 
 function LookForSummonedCreatures( mNPC, targChar )
 {
-	if( mNPC == targChar )
+	if( !ValidateObject( targChar ) || mNPC == targChar || targChar.dead || !mNPC.CanSee( targChar ))
 		return;
 
 	if( targChar.npc && targChar.isDispellable )

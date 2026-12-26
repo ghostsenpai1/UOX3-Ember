@@ -1050,14 +1050,16 @@ ghoul
 [NPCLIST black_solen]
 {
 50|black_solen_worker
-50|black_solen_warrior
+40|black_solen_warrior
+10|antlion
 }
 
 //red solen
 [NPCLIST red_solen]
 {
 50|red_solen_worker
-50|red_solen_warrior
+40|red_solen_warrior
+10|antlion
 }
 
 EOF

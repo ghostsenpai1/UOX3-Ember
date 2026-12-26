@@ -3,28 +3,155 @@
 const scriptID = 19100;// this is the script id
 const PlantDelayTimer = 82800000;//82800000 Every 23 hours plant grows
 
-/** @type { ( user: Character, iUsing: Item ) => boolean } */
-function onUseChecked( pUser, iUsed )
+var PlantSeedDefinitions = [
+	null, "CampionFlowerSeed", "PoppiesSeed", "SnowdropSeed", "BulrusheSeed", "LilieSeed",
+	"PampasGrassSeed", "RusheSeed", "ElephantEarPlantrSeed", "FernSeed", "PonytailPalmSeed",
+	"SmallPalmSeed", "CenturyPlantSeed", "WaterPlantSeed", "SnakePlantSeed", "PricklyPearCactusSeed",
+	"BarrelCactusSeed", "TribarrelCactusSeed", "CommonGreenBonsaiSeed", "CommonPinkBonsaiSeed",
+	"UncommonGreenBonsaiSeed", "UncommonPinkBonsaiSeed", "RareGreenBonsai", "RarePinkBonsai",
+	"ExceptionalBonsai", "ExoticBonsai", "Cactus", "FlaxFlowers", "FoxgloveFlowers",
+	"HopsEast", "OrfluerFlowers", "CypressTwisted", "HedgeShort", "JuniperBush", "SnowdropPatch",
+	"Cattails", "PoppyPatch", "SpiderTree", "WaterLily", "CypressStraight", "HedgeTall",
+	"HopsSouth", "SugarCanes"
+];
+var PlantRareHues = [1117, 1153, 1166, 1158, 1173, 1161];
+
+function GetSeedType( seed )
 {
-	var gumpID = scriptID + 0xffff;
-	var socket = pUser.socket;
-
-	socket.tempObj = iUsed;
-	iUsed.tempObj = socket;
-	socket.CloseGump( gumpID, 0 );
-
-	var itemPack = GetPackOwner( iUsed, 0 );
-	var iMulti = pUser.multi;
-	if (ValidateObject(iMulti) && (iMulti.IsOnOwnerList(pUser)
-		|| (GetServerSetting("COOWNHOUSESONSAMEACCOUNT") && iMulti.owner.accountNum == pUser.accountNum)) || ( itemPack || itemPack == pUser ) && !iUsed.movable != 3 )
+	var section = String( seed.sectionID ).toLowerCase();
+	var legacy = { 2: "PoppieSeed", 20: "UncommonGreenBonsai", 21: "UncommonPinkBonsai" };
+	for( var n = 1; n < PlantSeedDefinitions.length; n++ )
 	{
-		PlantBowlGump(pUser, iUsed);
+		if( section == PlantSeedDefinitions[n].toLowerCase() || seed.GetTag( legacy[n] || PlantSeedDefinitions[n] ) == 1 )
+			return n;
 	}
-	else
+	return 0;
+}
+
+function PlantSeed( pUser, seed, bowl )
+{
+	if( !ValidateObject( pUser ) || !ValidateObject( seed ) || !seed.isItem || !pUser.socket ||
+		GetPackOwner( seed, 0 ) != pUser || seed.id != 0x0dcf || seed.amount < 1 )
+		return false;
+	var socket = pUser.socket;
+	if( !CanUsePlant( pUser, bowl ))
 	{
-		socket.SysMessage(GetDictionaryEntry(19110, socket.language));// You must have the item in your backpack or locked down in order to use it.
+		socket.SysMessage( "Choose a prepared bowl of dirt you own." );
 		return false;
 	}
+	var info = String( bowl.GetTag( "PlantInfo" )).split( "," );
+	if( info.length != 4 || info[0] != 0 || bowl.GetTag( "PlantStage" ) != 14 || bowl.id != 0x1602 )
+	{
+		socket.SysMessage( "You must use a seed on an empty bowl of prepared soil." );
+		return false;
+	}
+	if( Number( bowl.GetTag( "water" )) < 2 )
+	{
+		socket.SysMessage( GetDictionaryEntry( 19140, socket.language ));
+		return false;
+	}
+	var type = GetSeedType( seed );
+	if( !type ) return false;
+	var hue = seed.colour;
+	bowl.SetTag( "PlantInfo", type + "," + String( seed.name ).replace( /,/g, " " ) + "," + hue + "," + ( info[3] == 1 ? 1 : 0 ));
+	bowl.SetTag( "PlantStage", 1 );
+	bowl.SetTag( "PlantCross", "0," + type + "," + ( type <= 17 ? 1 : 0 ));
+	bowl.SetTag( "Seed", "0," + ( type <= 17 ? 8 : 0 ) + "," + hue );
+	bowl.SetTag( "PlantHarvest", "0,8" );
+	bowl.SetTag( "PlantResources", "0," + ( info[3] == 1 ? 8 : 0 ));
+	bowl.SetTag( "PlantRareSeeds", null );
+	bowl.SetTag( "PlantPollinationMode", null );
+	bowl.health = bowl.maxhp;
+	bowl.SetTag( "PlantHealth", 13 );
+	bowl.SetTag( "Potions", "0,0,0,0" );
+	bowl.SetTag( "Infections", "0,0,0,0" );
+	bowl.KillJSTimer( 1, scriptID );
+	SchedulePlantGrowth( bowl, PlantDelayTimer );
+	if( seed.amount > 1 ) seed.amount--;
+	else seed.Delete();
+	bowl.Refresh();
+	socket.SysMessage( GetDictionaryEntry( 19141, socket.language ));
+	return true;
+}
+
+function GetRareSeeds( plant )
+{
+	var entries = String( plant.GetTag( "PlantRareSeeds" ) || "" ).split( "," );
+	var result = [];
+	for( var n = 0; n < entries.length && result.length < 8; n++ )
+	{
+		var pair = entries[n].split( ":" );
+		var type = Number( pair[0] ), hue = Number( pair[1] );
+		if( pair.length == 2 && PlantSeedDefinitions[type] && hue >= 0 && hue <= 0x3fff && hue == Math.floor( hue ))
+			result.push( type + ":" + hue );
+	}
+	return result;
+}
+
+function ProducePlantSeed( plant, seeds, crossed, fertile )
+{
+	if( crossed[2] != 1 || crossed[0] != 1 || Number( seeds[1] ) <= 0 || !PlantSeedDefinitions[Number( crossed[1] )])
+		return;
+	var rare = GetRareSeeds( plant );
+	// A mutation replaces one ordinary seed, rather than granting an extra yield.
+	var chance = plant.GetTag( "PlantPollinationMode" ) == "cross" ? 0.10 : 0.03;
+	if( fertile ) chance += 0.05;
+	if( Math.random() < chance && rare.length < 8 )
+	{
+		var roll = Math.random();
+		var type = Number( crossed[1] );
+		var hue = Number( seeds[2] ) || 0;
+		if( roll < 0.20 ) hue = PlantRareHues[Math.floor( Math.random() * PlantRareHues.length )];
+		else if( roll < 0.65 ) type = 26 + Math.floor( Math.random() * 17 );
+		else if( roll < 0.90 ) type = 18 + Math.floor( Math.random() * 4 );
+		else if( roll < 0.98 ) type = 22 + Math.floor( Math.random() * 2 );
+		else type = 24 + Math.floor( Math.random() * 2 );
+		rare.push( type + ":" + hue );
+		plant.SetTag( "PlantRareSeeds", rare.join( "," ));
+	}
+	else seeds[0] = Number( seeds[0] ) + 1;
+	seeds[1] = Number( seeds[1] ) - 1;
+	plant.SetTag( "Seed", seeds.join( "," ));
+}
+
+/** @type { ( user: Character, iUsing: Item ) => boolean } */
+function CanUsePlant( pUser, iUsed )
+{
+	if( !ValidateObject( pUser ) || !ValidateObject( iUsed ) || !iUsed.isItem || !iUsed.GetTag( "PlantInfo" ))
+		return false;
+	if( GetPackOwner( iUsed, 0 ) == pUser )
+		return true;
+	var multi = iUsed.multi;
+	return iUsed.movable == 3 && pUser.InRange( iUsed, 2 ) && pUser.worldnumber == iUsed.worldnumber && pUser.instanceID == iUsed.instanceID && ValidateObject( multi ) && ( multi.IsOnOwnerList( pUser ) || ( ValidateObject( multi.owner ) && ( multi.owner == pUser || ( GetServerSetting( "COOWNHOUSESONSAMEACCOUNT" ) && multi.owner.accountNum == pUser.accountNum ))));
+}
+
+function SchedulePlantGrowth( plant, delay )
+{
+	plant.SetTag( "PlantNextGrowth", String( Date.now() + delay ));
+	plant.StartTimer( delay, 1, scriptID );
+}
+
+function onUseChecked( pUser, iUsed )
+{
+	var socket = pUser.socket;
+	if( !socket )
+		return false;
+	if( !CanUsePlant( pUser, iUsed ))
+	{
+		socket.SysMessage( GetDictionaryEntry( 19110, socket.language ));
+		return false;
+	}
+	var stage = parseInt( iUsed.GetTag( "PlantStage" ), 10 );
+	if( stage >= 1 && stage <= 9 && iUsed.GetJSTimer( 1, scriptID ) == 0 )
+	{
+		var due = Number( iUsed.GetTag( "PlantNextGrowth" ));
+		var delay = due > 0 ? Math.max( 1, due - Date.now() ) : PlantDelayTimer;
+		SchedulePlantGrowth( iUsed, Math.min( PlantDelayTimer, delay ));
+	}
+	socket.tempObj = iUsed;
+	socket.CloseGump( scriptID + 0xffff, 0 );
+	PlantBowlGump( pUser, iUsed );
+	return false;
 }
 
 /** @type { ( thingCreated: BaseObject, thingType: 0 | 1 ) => void } */
@@ -65,7 +192,7 @@ function PlantBowlGump( pUser, iUsed )
 
 	var potionInfo = iUsed.GetTag( "Potions" );
 	var infection = iUsed.GetTag( "Infections" );
-	var waterLevel = iUsed.GetTag( "water" );
+	var waterLevel = parseInt( iUsed.GetTag( "water" ), 10 ) || 0;
 	var plantStage = iUsed.GetTag( "PlantStage" );
 
 	if( !potionInfo || !infection )
@@ -200,8 +327,7 @@ function AddWaterLevel( PlantGump, x, y, Level )
 
 function HealthStatus( myPlant )
 {
-	var status = myPlant.GetTag( "PlantStage" );
-	var maxhealth = myPlant.maxhp + status * 2 + 10;
+	var maxhealth = Math.max( 1, myPlant.maxhp );
 	var health = ( myPlant.health / maxhealth ) * 100;
 
 	var plantHealth = 0;
@@ -246,7 +372,7 @@ function PlantDamage( iUsed )
 			damage += level * RandomNumber( 3, 6 );
 	}
 
-	var waterLevel = iUsed.GetTag( "water" );
+	var waterLevel = parseInt( iUsed.GetTag( "water" ), 10 ) || 0;
 	if( waterLevel >= 3 || waterLevel <= 1 ) 
 	{
 		damage += Math.abs( 2 - waterLevel ) * RandomNumber( 3, 6 );
@@ -276,7 +402,7 @@ function AddGrowthIndicator( PlantGump, iUsed )
 	{
 		const gi = iUsed.GetTag( "PlantHealth" );
 		
-		if( iUsed.movable != 3 )
+		if( iUsed.movable != 3 && !ValidateObject( GetPackOwner( iUsed, 0 )))
 		{
 			PlantGump.AddText(239, 47, 0x21, "!" );
 		}
@@ -318,21 +444,26 @@ function Die( myPlant )
 		myPlant.id = 0x1602; // dirt ID
 		myPlant.colour = 0; // dirt color
 		myPlant.name = "a bowl of dirt"; // dirt name
-		myPlant.health = 100; // reset the plant's health
+		myPlant.health = myPlant.maxhp; // reset the plant's health
 		// Clear various tags related to plant state
-		myPlant.SetTag( "water", null );
+		myPlant.SetTag( "water", 0 );
+		myPlant.SetTag( "PlantNextGrowth", null );
 		myPlant.SetTag( "PlantInfo", 0 + "," + 0 + "," + 0 + "," + 0 );
 		myPlant.SetTag( "Potions", 0 + "," + 0 + "," + 0 + "," + 0 );
 		myPlant.SetTag( "Infections", 0 + "," + 0 + "," + 0 + "," + 0 );
 		myPlant.SetTag( "PlantCross", null );
 		myPlant.SetTag( "PlantHealth", null );
 		myPlant.SetTag( "Seed", null );
+		myPlant.SetTag( "PlantResources", null );
+		myPlant.SetTag( "PlantHarvest", null );
+		myPlant.SetTag( "PlantRareSeeds", null );
+		myPlant.SetTag( "PlantPollinationMode", null );
 		// Set the plant's stage to represent dirt
 		myPlant.SetTag("PlantStage", 14);//dirt
 		// Add a script trigger (presumably for further processing)
 		myPlant.AddScriptTrigger( scriptID );
 		// Kill any timers associated with the plant (presumably for growth or other processes)
-		myPlant.KillTimers();
+		myPlant.KillJSTimer( 1, scriptID );
 	}
 
 	return; // End the function
@@ -340,11 +471,12 @@ function Die( myPlant )
 
 function GrowthCheck( myPlant )
 {
-	var waterLevel = parseInt( myPlant.GetTag( "water" ));
+	var waterLevel = parseInt( myPlant.GetTag( "water" ), 10 ) || 0;
 	var infection = myPlant.GetTag( "Infections" );
 	var potionInfo = myPlant.GetTag( "Potions" );
 	var plantInfo = myPlant.GetTag( "PlantInfo" );
 
+	if( !plantInfo || !potionInfo || !infection ) return;
 	var infoLength = plantInfo.split( "," );
 	var potionLength = potionInfo.split( "," );
 	var infectionLength = infection.split( "," );
@@ -364,8 +496,8 @@ function GrowthCheck( myPlant )
 	var poisonLevel = parseInt( infectionLength[2] );
 	var diseaseLevel = parseInt( infectionLength[3] );
 
-	var plantType = infoLength[0];
-	var plantColor = infoLength[2];
+	var plantType = parseInt( infoLength[0], 10 );
+	var plantColor = parseInt( infoLength[2], 10 );
 
 	var infestationChance = 0.30 - greaterStrength * 0.075 + ( waterLevel - 2 ) * 0.10;
 
@@ -403,7 +535,7 @@ function GrowthCheck( myPlant )
 	{
 		greaterPoison--;
 		myPlant.SetTag( "Potions", greaterPoison + "," + greaterCure + "," + greaterHeal + "," + greaterStrength );
-		poisonLevel++;
+		poisonLevel = Math.min( 2, poisonLevel + 1 );
 		myPlant.SetTag( "Infections", infestationLevel + "," + fungusLevel + "," + poisonLevel + "," + diseaseLevel );
 	}
 
@@ -411,7 +543,7 @@ function GrowthCheck( myPlant )
 	{
 		greaterCure--;
 		myPlant.SetTag( "Potions", greaterPoison + "," + greaterCure + "," + greaterHeal + "," + greaterStrength );
-		diseaseLevel++;
+		diseaseLevel = Math.min( 2, diseaseLevel + 1 );
 		myPlant.SetTag( "Infections", infestationLevel + "," + fungusLevel + "," + poisonLevel + "," + diseaseLevel );
 	}
 
@@ -424,184 +556,111 @@ function GrowthCheck( myPlant )
 
 function ApplyPotions( myPlant )
 {
-	var waterLevel = parseInt( myPlant.GetTag( "water" ));
 	var potionInfo = myPlant.GetTag( "Potions" );
 	var infection = myPlant.GetTag( "Infections" );
-
-	var potionLength = potionInfo.split( "," );
-	var infectionLength = infection.split( "," );
-
-	if( potionLength.length !== 4 || infectionLength.length !== 4 )
-	{
+	if( !potionInfo || !infection )
 		return false;
+	var potions = potionInfo.split( "," );
+	var maladies = infection.split( "," );
+	if( potions.length != 4 || maladies.length != 4 )
+		return false;
+	for( var i = 0; i < 4; i++ )
+	{
+		potions[i] = Math.max( 0, parseInt( potions[i], 10 ) || 0 );
+		maladies[i] = Math.max( 0, parseInt( maladies[i], 10 ) || 0 );
 	}
-
-	var greaterPoison = parseInt( potionLength[0] );
-	var greaterCure = parseInt( potionLength[1] );
-	var greaterHeal = parseInt( potionLength[2] );
-	var greaterStrength = parseInt( potionLength[3] );
-
-	var infestationLevel = parseInt(infectionLength[0] );
-	var fungusLevel = parseInt( infectionLength[1] );
-	var poisonLevel = parseInt( infectionLength[2] );
-	var diseaseLevel = parseInt( infectionLength[3] );
-
-	var infestation = 0;
-	if( greaterPoison >= infestationLevel )
+	var used = Math.min( potions[0], maladies[0] );
+	potions[0] -= used;
+	maladies[0] -= used;
+	used = Math.min( potions[1], maladies[1] );
+	potions[1] -= used;
+	maladies[1] -= used;
+	for( var i = 2; i <= 3; i++ )
 	{
-		var poison = greaterPoison - infestationLevel;
-		myPlant.SetTag( "Potions", poison + "," + greaterCure + "," + greaterHeal + "," + greaterStrength );
+		used = Math.min( potions[2], maladies[i] );
+		potions[2] -= used;
+		maladies[i] -= used;
 	}
-	else
+	var heal = 0;
+	if( potions[2] > 0 )
 	{
-		myPlant.SetTag( "Potions", 0 + "," + greaterCure + "," + greaterHeal + "," + greaterStrength );
-		infestation = infestationLevel - greaterPoison;
+		heal = 7;
+		potions[2]--;
 	}
-
-	var fungus = 0;
-	if( greaterCure >= fungusLevel ) 
-	{
-		var cure = greaterCure - fungusLevel;
-		myPlant.SetTag( "Potions", greaterPoison + "," + cure + "," + greaterHeal + "," + greaterStrength );
-	} 
-	else
-	{
-		myPlant.SetTag( "Potions", greaterPoison + "," + 0 + "," + greaterHeal + "," + greaterStrength );
-		fungus = fungusLevel - greaterCure;	}
-
-	var poison = 0;
-	if( greaterHeal >= poisonLevel )
-	{
-		var heal = greaterHeal - poisonLevel;
-		myPlant.SetTag( "Potions", greaterPoison + "," + greaterCure + "," + heal + "," + greaterStrength );
-	}
-	else
-	{
-		myPlant.SetTag( "Potions", greaterPoison + "," + greaterCure + "," + 0 + "," + greaterStrength );
-		poison = poisonLevel - greaterHeal;
-	}
-
-	myPlant.SetTag( "Infections", infestation + "," + fungus + "," + poison + "," + diseaseLevel );
-
-	if( infestationLevel == 0 || fungusLevel == 0 || poisonLevel == 0 || diseaseLevel == 0 || waterLevel != 2 ) 
-	{
-		if( greaterHeal > 0 )
-		{
-			myPlant.health += greaterHeal * 7;
-		}
-		else
-		{
-			myPlant.health += 2;
-		}
-	}
-
-	if( greaterHeal > 0 ) 
-	{
-		greaterHeal--;
-		myPlant.SetTag( "Potions", greaterPoison + "," + greaterCure + "," + greaterHeal + "," + greaterStrength );
-	}
+	else if( maladies[0] + maladies[1] + maladies[2] + maladies[3] == 0 && myPlant.GetTag( "water" ) == 2 )
+		heal = 2;
+	myPlant.health = Math.min( myPlant.maxhp, myPlant.health + heal );
+	myPlant.SetTag( "Potions", potions.join( "," ));
+	myPlant.SetTag( "Infections", maladies.join( "," ));
+	return true;
 }
 
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( myPlant, timerID )
 {
-	if( !ValidateObject( myPlant ))
+	if( timerID != 1 || !ValidateObject( myPlant ) || !myPlant.isItem )
 		return;
-
-	var stage = myPlant.GetTag( "PlantStage" );//Starts at stage 1
-	var Seeds = myPlant.GetTag( "Seed" );
-	var CrossedPlants = myPlant.GetTag( "PlantCross" );
-	var plantInfo = myPlant.GetTag( "PlantInfo" );
-
-	if( !CrossedPlants || !Seeds || !plantInfo )
+	var stage = parseInt( myPlant.GetTag( "PlantStage" ), 10 );
+	if( stage < 1 || stage > 9 || isNaN( stage ))
+		return;
+	var seeds = myPlant.GetTag( "Seed" );
+	var crossed = myPlant.GetTag( "PlantCross" );
+	var info = myPlant.GetTag( "PlantInfo" );
+	if( !seeds || !crossed || !info )
+		return;
+	seeds = seeds.split( "," );
+	crossed = crossed.split( "," );
+	info = info.split( "," );
+	if( seeds.length != 3 || crossed.length != 3 || info.length != 4 )
+		return;
+	if( myPlant.health <= 0 )
 	{
-		return false;
-		}
-
-	var Crossed = CrossedPlants.split( "," );
-	var Seedlength = Seeds.split( "," );
-	var infoLength = plantInfo.split( "," );
-
-	if( Crossed.length != 3 || Seedlength.length != 3 || infoLength.length != 4 )
-	{
-		return false;
+		Die( myPlant );
+		return;
 	}
-
-	var Pollinated = parseInt( Crossed[0] );
-	var SeedBreed = parseInt( Crossed[1] );
-	var crossAble = parseInt( Crossed[2] );
-
-	var availableSeeds = parseInt( Seedlength[0] );
-	var remainingSeeds = parseInt( Seedlength[1] );
-	var hueSeeds = parseInt( Seedlength[2] );
-
-	var fertialeDirt = parseInt( infoLength[3] );
-
-	if( timerID == 1 )
+	if( myPlant.movable != 3 && !ValidateObject( GetPackOwner( myPlant, 0 )))
 	{
-		if( myPlant.health <= 0 ) 
+		SchedulePlantGrowth( myPlant, PlantDelayTimer );
+		return;
+	}
+	if( !ApplyPotions( myPlant ))
+	{
+		SchedulePlantGrowth( myPlant, PlantDelayTimer );
+		return;
+	}
+	PlantDamage( myPlant );
+	if( myPlant.health <= 0 )
+	{
+		Die( myPlant );
+		return;
+	}
+	HealthStatus( myPlant );
+	var health = myPlant.GetTag( "PlantHealth" );
+	if( health == 12 || health == 13 )
+	{
+		if( stage < 9 )
 		{
-			Die( myPlant );
-			return false;
+			stage = Math.min( 9, stage + ( info[3] == 1 && stage <= 5 ? 2 : 1 ));
+			myPlant.SetTag( "PlantStage", stage );
+			if( stage == 9 ) PlantBowl( myPlant );
+			else if( stage >= 2 ) myPlant.id = 0x1600;
 		}
-
-		if( myPlant.movable != 3 )
-		{ // Checks make sure the plant is lockdown if its not it loops timer until it no longer fails this check.
-			myPlant.StartTimer( PlantDelayTimer, 1, scriptID );
-			return false;
-		}
-		else 
+		else if( Number( myPlant.GetTag( "water" )) == 2 )
 		{
-			if( myPlant.GetTag( "PlantHealth" ) != 10 && myPlant.GetTag( "PlantHealth" ) != 11 )//wilted or dying
+			if( crossed[0] == 0 && crossed[2] == 1 )
 			{
-				if( fertialeDirt == 1 && stage <= 5 )
-				{
-					//double growth to stage 5
-					myPlant.SetTag( "PlantStage", stage + 2 );
-				}
-				else if( stage < 9 ) 
-				{
-					// Continue to the next stage if it does not have fertial dirt
-					myPlant.SetTag( "PlantStage", stage + 1 );
-				}
-				else 
-				{
-					//Produce Seeds 
-					if( remainingSeeds > 0 && Pollinated == 1 )
-					{
-						var rseeds = remainingSeeds - 1;
-						var aseeds = availableSeeds + 1;
-						myPlant.SetTag( "Seed", aseeds + "," + rseeds + "," + hueSeeds );
-					}					
-				}
-
-				if( stage >= 2 && stage <= 3 )
-				{
-					myPlant.id = 0x1600;
-				}
-				else if( stage == 9 )
-				{
-					PlantBowl( myPlant );
-				}
+				crossed[0] = 1;
+				myPlant.SetTag( "PlantCross", crossed.join( "," ));
+				myPlant.SetTag( "PlantPollinationMode", "self" );
 			}
-
-			if( stage >= 9 )
-			{
-				if( Pollinated == 0 )
-				{
-					myPlant.SetTag( "PlantCross", 1 + "," + SeedBreed + "," + crossAble );
-				}
-
-			}
-
-			ApplyPotions( myPlant ) 
-			HealthStatus( myPlant );
-			PlantDamage( myPlant );
-			GrowthCheck( myPlant );
-			myPlant.Refresh();
+			ProducePlantSeed( myPlant, seeds, crossed, info[3] == 1 );
+			ProduceHarvest( myPlant, "PlantHarvest", GetSpeciesHarvest( myPlant ));
+			ProduceHarvest( myPlant, "PlantResources", GetPlantResources( myPlant ));
 		}
 	}
-	myPlant.StartTimer( PlantDelayTimer, 1, scriptID );
+	GrowthCheck( myPlant );
+	myPlant.Refresh();
+	SchedulePlantGrowth( myPlant, PlantDelayTimer );
 }
 
 function DrawPlant( PlantGump, iUsed )
@@ -989,8 +1048,8 @@ function PlantBowl( iUsed )
 		return false;
 	}
 
-	var plantType = infoLength[0];
-	var plantColor = infoLength[2];
+	var plantType = parseInt( infoLength[0], 10 );
+	var plantColor = parseInt( infoLength[2], 10 );
 	var fertialeDirt = infoLength[3];
 
 	var CampionFlowers = 3203;
@@ -1210,9 +1269,10 @@ function PlantBowl( iUsed )
 			break;
 	}
 
+	if( !plantID ) return false;
 	iUsed.id = plantID;
 	iUsed.name = plantNewName;
-	iUsed.movable = 1;
+	// Keep the existing lockdown and container state.
 	iUsed.colour = plantColor;
 	iUsed.SetTag( "PlantInfo", plantType + "," + plantNewName + "," + plantColor + "," + fertialeDirt );
 	iUsed.Refresh();
@@ -1237,6 +1297,7 @@ function onGumpPress( socket, button, PlantGump )
 {
 	var pUser = socket.currentChar;
 	var iUsed = socket.tempObj;
+	if( button != 0 && !CanUsePlant( pUser, iUsed )) return;
 	var gumpID = scriptID + 0xffff;
 	switch( button )
 	{
@@ -1244,7 +1305,7 @@ function onGumpPress( socket, button, PlantGump )
 			socket.CloseGump( gumpID, 0 );
 			break;// abort and do nothing
 		case 1:// Reproduction menu
-			if( iUsed.GetTag( "PlantStage" ) >= 1 )
+			if( iUsed.GetTag( "PlantStage" ) >= 1 && iUsed.GetTag( "PlantStage" ) <= 9 )
 			{
 				ReproductionGump( pUser, iUsed );
 			}
@@ -1276,19 +1337,15 @@ function onGumpPress( socket, button, PlantGump )
 			break;
 		case 7:// poison potion
 			addPotion( pUser, iUsed, 7 );
-			onUseChecked( pUser, iUsed );
 			break;
 		case 8:// Cure potion
 			addPotion( pUser, iUsed, 8 );
-			onUseChecked( pUser, iUsed );
 			break;
 		case 9:// Heal potion
 			addPotion( pUser, iUsed, 9 );
-			onUseChecked( pUser, iUsed );
 			break;
 		case 10:// Strength potion
 			addPotion( pUser, iUsed, 10 );
-			onUseChecked( pUser, iUsed );
 			break;
 		case 11:// Help
 			onUseChecked( pUser, iUsed );
@@ -1306,17 +1363,21 @@ function onGumpPress( socket, button, PlantGump )
 			onUseChecked( pUser, iUsed );
 			break;
 		case 15:// Okay Empty Bowl
-			if( iUsed.GetTag( "PlantStage") == 1)
+			var emptyBowl = CreateDFNItem( pUser.socket, pUser, "emptyplantbowl", 1, "ITEM", true, 0 );
+			if( !ValidateObject( emptyBowl )) return;
+			if( iUsed.GetTag( "PlantStage" ) == 1 && !GatherSeeds( pUser, iUsed, true ))
 			{
-				GatherSeeds( pUser, iUsed );
+				emptyBowl.Delete();
+				return;
 			}
-			CreateDFNItem( pUser.socket, pUser, "emptyplantbowl", 1, "ITEM", true, 0 );
-			iUsed.Delete( );
+			iUsed.KillJSTimer( 1, scriptID );
+			iUsed.Delete();
 			break;
 		case 16:// Main Plant Gump
 			onUseChecked( pUser, iUsed );
 			break;
 		case 17:// Set to decorative
+			if( iUsed.GetTag( "PlantStage" ) != 9 ) return;
 			SetToDecorativeGump( pUser, iUsed );
 			break;
 		case 18:// Pollination
@@ -1330,13 +1391,18 @@ function onGumpPress( socket, button, PlantGump )
 			break;
 		case 21:// Gather pollen
 			PollinatePlant( pUser, iUsed );
-			onUseChecked( pUser, iUsed );
 			break;
 		case 22:// Gather Resources
-			onUseChecked( pUser, iUsed );
+			GatherResources( pUser, iUsed );
+			ReproductionGump( pUser, iUsed );
 			break;
 		case 23:// Gather seeds
-			GatherSeeds( pUser, iUsed );
+			if( iUsed.GetTag( "PlantStage" ) == 9 ) GatherSeeds( pUser, iUsed );
+			ReproductionGump( pUser, iUsed );
+			break;
+		case 27:// Gather fertile soil
+			GatherResources( pUser, iUsed, true );
+			ReproductionGump( pUser, iUsed );
 			break;
 		case 24:// Cancel set decorative
 			ReproductionGump( pUser, iUsed );
@@ -1345,6 +1411,7 @@ function onGumpPress( socket, button, PlantGump )
 			CodexOFWisdomPacket( socket, 70 );
 			break;
 		case 26:
+			if( iUsed.GetTag( "PlantStage" ) != 9 ) return;
 			iUsed.SetTag( "PlantStage", 19 );//DecorativePlant
 			socket.CloseGump( gumpID, 0 );
 			socket.SysMessage( GetDictionaryEntry( 19112, socket.language ));//You prune the plant. This plant will no longer produce resources or seeds, but will require no upkeep.
@@ -1358,14 +1425,19 @@ function onGumpPress( socket, button, PlantGump )
 function ResetPlant( iUsed )
 {
 	iUsed.SetTag( "water", null );
+	iUsed.SetTag( "PlantNextGrowth", null );
 	iUsed.SetTag( "PlantInfo", null );
 	iUsed.SetTag( "Potions", null );
 	iUsed.SetTag( "Infections", null );
 	iUsed.SetTag( "PlantCross", null );
 	iUsed.SetTag( "PlantHealth", null );
 	iUsed.SetTag( "Seed", null );
+	iUsed.SetTag( "PlantResources", null );
+	iUsed.SetTag( "PlantHarvest", null );
+	iUsed.SetTag( "PlantRareSeeds", null );
+	iUsed.SetTag( "PlantPollinationMode", null );
 	iUsed.RemoveScriptTrigger( scriptID );
-	iUsed.KillTimers();
+	iUsed.KillJSTimer( 1, scriptID );
 }
 
 function PollinatePlant( pUser, iUsed )
@@ -1376,17 +1448,17 @@ function PollinatePlant( pUser, iUsed )
 	var CrossedPlants = iUsed.GetTag( "PlantCross" );
 	var plantHealth = iUsed.GetTag( "PlantHealth" );
 
-	if( !CrossedPlants )
+	if( !CrossedPlants || CrossedPlants.split( "," ).length != 3 || CrossedPlants.split( "," )[2] != 1 )
 	{
-		pSock.SysMessage( GetDictionaryEntry( 19113, socket.language ));//You cannot gather pollen from a mutated plant!
+		socket.SysMessage( GetDictionaryEntry( 19113, socket.language ));//You cannot gather pollen from a mutated plant!
 		return false;
 	}
-	else if( status < 7 )
+	else if( status < 7 || status > 9 )
 	{
 		socket.SysMessage( GetDictionaryEntry( 19114, socket.language ));//Too early to gather pollen
 		return false;
 	}
-	else if( plantHealth == 10 && plantHealth == 11 )//wilted or dying
+	else if( ( plantHealth != 12 && plantHealth != 13 ) )//wilted or dying
 	{
 		socket.SysMessage( GetDictionaryEntry( 19115, socket.language ));//You cannot gather pollen from an unhealthy plant!
 		return false;
@@ -1400,26 +1472,32 @@ function onCallback1( pSock, myTarget )
 {
 	var iUsed = pSock.tempObj;
 	var pUser = pSock.currentChar;
+	if( pSock.GetByte( 11 ) == 255 || !CanUsePlant( pUser, iUsed )) return false;
+	if( !CanUsePlant( pUser, myTarget ))
+	{
+		pSock.SysMessage( "Choose another living plant you own." );
+		return false;
+	}
 	var status = iUsed.GetTag( "PlantStage" );
 	var iCrossedPlants = iUsed.GetTag( "PlantCross" )
 	var plantHealth = iUsed.GetTag( "PlantHealth" )
 
-	if( !iCrossedPlants )
+	if( !iCrossedPlants || iCrossedPlants.split( "," ).length != 3 || iCrossedPlants.split( "," )[2] != 1 )
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19113, pSock.language ));//You cannot gather pollen from a mutated plant!
 		return false;
 	}
-	if( status < 7 ) 
+	if( status < 7 || status > 9 ) 
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19114, pSock.language ));
 		return false;
 	}
-	else if( plantHealth == 10 && plantHealth == 11 )//wilted or dying
+	else if( ( plantHealth != 12 && plantHealth != 13 ) )//wilted or dying
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19115, pSock.language ));//You cannot gather pollen from an unhealthy plant!
 		return false;
 	}
-	else if( status > 7 && status < 9) 
+	else if( status > 9) 
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19117, pSock.language ));//You can only pollinate other specially grown plants!
 		return false;
@@ -1451,12 +1529,12 @@ function onCallback1( pSock, myTarget )
 			pSock.SysMessage( GetDictionaryEntry( 19118, pSock.language ));//This plant is not in the flowering stage. You cannot pollinate it!
 			return false;
 		}
-		else if( tplantHealth == 10 && tplantHealth == 11 )//wilted or dying
+		else if( ( tplantHealth != 12 && tplantHealth != 13 ) )//wilted or dying
 		{
 			pSock.SysMessage( GetDictionaryEntry( 19119, pSock.language ));//You cannot pollinate an unhealthy plant!
 			return false;
 		}
-		else if( tstatus > 7 && tstatus < 9 )
+		else if( tstatus > 9 )
 		{
 			pSock.SysMessage( GetDictionaryEntry( 19117, pSock.language ));//You can only pollinate other specially grown plants!
 			return false;
@@ -1470,17 +1548,18 @@ function onCallback1( pSock, myTarget )
 		{
 			pSock.SysMessage( GetDictionaryEntry( 19121, pSock.language ));//This plant has already been pollinated!
 		}
-		else if( myTarget == iUsed )
-		{
-			CrossPollinateTable( myTarget, iUsed, pSock );
-			SeedColorsSet( myTarget, iUsed );
-			pSock.SysMessage( GetDictionaryEntry( 19122, pSock.language ));//You pollinate the plant with its own pollen.
-		}
 		else
 		{
-			CrossPollinateTable( myTarget, iUsed, pSock );
-			SeedColorsSet( myTarget, iUsed );
-			pSock.SysMessage( GetDictionaryEntry( 19123, pSock.language ));//You successfully cross - pollinate the plant.
+			var sourceInfo = String( iUsed.GetTag( "PlantInfo" )).split( "," );
+			var targetInfo = String( myTarget.GetTag( "PlantInfo" )).split( "," );
+			var sourceType = Number( sourceInfo[0] ), targetType = Number( targetInfo[0] );
+			if( sourceInfo.length != 4 || targetInfo.length != 4 || sourceType < 1 || sourceType > 17 ||
+				targetType < 1 || targetType > 17 || !PlantSeedDefinitions[sourceType] || !PlantSeedDefinitions[targetType] )
+				return false;
+			if( !SeedColorsSet( myTarget, iUsed ) || !CrossPollinateTable( myTarget, iUsed, pSock )) return false;
+			myTarget.SetTag( "PlantPollinationMode", myTarget == iUsed ? "self" : "cross" );
+			pSock.SysMessage( GetDictionaryEntry( myTarget == iUsed ? 19122 : 19123, pSock.language ));
+			ReproductionGump( pUser, myTarget );
 		}
 	}
 }
@@ -1502,8 +1581,8 @@ function CrossPollinateTable( myTarget, iUsed, pSock )
 		return false;
 	}
 
-	var cross = icrossLength[0];
-	var cross2 = tcrossLength[0];
+	var cross = Math.min( Number( icrossLength[0] ), Number( tcrossLength[0] ));
+	var cross2 = Math.max( Number( icrossLength[0] ), Number( tcrossLength[0] ));
 
 	var setcross = 0;
 
@@ -1750,12 +1829,15 @@ function CrossPollinateTable( myTarget, iUsed, pSock )
 	if( cross == 17 && cross2 == 17)//Tribarrel Cactus + Tribarrel Cactus
 		setcross = 17;//TribarrelCactusSeed
 
-	myTarget.SetTag("PlantCross", 1 + "," + setcross + "," + 1);
+	if( cross < 1 || cross2 > 17 || isNaN( cross ) || isNaN( cross2 )) return false;
+	if( !setcross ) setcross = Math.floor( ( cross + cross2 ) / 2 );
+	myTarget.SetTag( "PlantCross", "1," + setcross + ",1" );
+	return true;
 }
 
 function SeedColorsSet(myTarget, iUsed)
 {
-	var Seeds = iUsed.GetTag("Seed");
+	var Seeds = myTarget.GetTag("Seed");
 	var plantInfo = iUsed.GetTag("PlantInfo")
 	var tplantInfo = myTarget.GetTag("PlantInfo")
 
@@ -1846,197 +1928,80 @@ function SeedColorsSet(myTarget, iUsed)
 		"1173_1173": 1173,  // Aqua + Aqua
 		"1173_0": 1173,     // Aqua + plain
 
-		"1161_1161": 1173,  // FireRed + FireRed
-		"1161_0": 1173,     // FireRed + plain
+		"1161_1161": 1161,  // FireRed + FireRed
+		"1161_0": 1161,     // FireRed + plain
 	};
 
 	// Build key for the color combination
 	var key = iplantColor.toString() + "_" + tplantColor.toString();
 
 	// Get hue from the object
-	var sethue = colorMap[key] || 0;
+	var reverseKey = tplantColor.toString() + "_" + iplantColor.toString();
+	var sethue = colorMap.hasOwnProperty( key ) ? colorMap[key] : ( colorMap.hasOwnProperty( reverseKey ) ? colorMap[reverseKey] : ( iplantColor == tplantColor ? tplantColor : Math.min( iplantColor, tplantColor )));
 
 	myTarget.SetTag("Seed", availableSeeds + "," + remainingSeeds + "," + sethue);
+	return true;
 }
 
 
-function GatherSeeds(pUser, iUsed)
+function GatherSeeds( pUser, plant, recoverSeed )
 {
+	if( !CanUsePlant( pUser, plant )) return false;
 	var socket = pUser.socket;
-
-	var Seeds = iUsed.GetTag( "Seed" )
-	var CrossedPlants = iUsed.GetTag( "PlantCross" );
-
-	if( !Seeds || !CrossedPlants ) 
+	var stage = Number( plant.GetTag( "PlantStage" ));
+	var info = String( plant.GetTag( "PlantInfo" )).split( "," );
+	var seeds = String( plant.GetTag( "Seed" )).split( "," );
+	var crossed = String( plant.GetTag( "PlantCross" )).split( "," );
+	var rare = GetRareSeeds( plant );
+	var type, hue;
+	if( recoverSeed )
 	{
-		return false;
+		if( stage != 1 || info.length != 4 ) return false;
+		type = Number( info[0] );
+		hue = Number( info[2] );
 	}
-
-	var Seedlength = Seeds.split( "," );
-	var Crossed = CrossedPlants.split( "," );
-	if( Seedlength.length != 3 || Crossed.length != 3 ) 
+	else
 	{
-		return false;
-	}
-
-	var availableSeeds = parseInt( Seedlength[0] );
-	var remainingSeeds = parseInt( Seedlength[1] );
-	var hueSeeds = parseInt( Seedlength[2] );
-
-	var Pollinated = parseInt( Crossed[0] );
-	var SeedBreed = parseInt( Crossed[1] );
-	var crossAble = parseInt( Crossed[2] );
-
-	if( availableSeeds == 0 )
-	{
-		socket.SysMessage( GetDictionaryEntry( 19124, socket.language ));//This plant has no seeds to gather!
-	}
-	else 
-	{
-		var seedType = "";
-		switch (SeedBreed)
+		if( stage != 9 || seeds.length != 3 || crossed.length != 3 ) return false;
+		if( rare.length )
 		{
-			case 1:
-				seedType = "CampionFlowerSeed";
-				break;
-			case 2:
-				seedType = "PoppiesSeed";
-				break;
-			case 3:
-				seedType = "SnowdropSeed";
-				break;
-			case 4:
-				seedType = "BulrusheSeed";
-				break;
-			case 5:
-				seedType = "LilieSeed";
-				break;
-			case 6:
-				seedType = "PampasGrassSeed";
-				break;
-			case 7:
-				seedType = "RusheSeed";
-				break;
-			case 8:
-				seedType = "ElephantEarPlantrSeed";
-				break;
-			case 9:
-				seedType = "FernSeed";
-				break;
-			case 10:
-				seedType = "PonytailPalmSeed";
-				break;
-			case 11:
-				seedType = "SmallPalmSeed";
-				break;
-			case 12:
-				seedType = "CenturyPlantSeed";
-				break;
-			case 13:
-				seedType = "WaterPlantSeed";
-				break;
-			case 14:
-				seedType = "SnakePlantSeed";
-				break;
-			case 15:
-				seedType = "PricklyPearCactusSeed";
-				break;
-			case 16:
-				seedType = "BarrelCactusSeed";
-				break;
-			case 17:
-				seedType = "TribarrelCactusSeed";
-				break;
-			case 18:
-				seedType = "CommonGreenBonsaiSeed";
-				break;
-			case 19:
-				seedType = "CommonPinkBonsaiSeed";
-				break;
-			case 20:
-				seedType = "UncommonGreenBonsaiSeed";
-				break;
-			case 21:
-				seedType = "UncommonPinkBonsaiSeed";
-				break;
-			case 22:
-				seedType = "RareGreenBonsai";
-				break;
-			case 23:
-				seedType = "RarePinkBonsai";
-				break;
-			case 24:
-				seedType = "ExceptionalBonsai";
-				break;
-			case 25:
-				seedType = "ExoticBonsai";
-				break;
-			case 26:
-				seedType = "Cactus";
-				break;
-			case 27:
-				seedType = "FlaxFlowers";
-				break;
-			case 28:
-				seedType = "FoxgloveFlowers";
-				break;
-			case 29:
-				seedType = "HopsEast";
-				break;
-			case 30:
-				seedType = "OrfluerFlowers";
-				break;
-			case 31:
-				seedType = "CypressTwisted";
-				break;
-			case 32:
-				seedType = "HedgeShort";
-				break;
-			case 33:
-				seedType = "JuniperBush";
-				break;
-			case 34:
-				seedType = "SnowdropPatch";
-				break;
-			case 35:
-				seedType = "Cattails";
-				break;
-			case 36:
-				seedType = "PoppyPatch";
-				break;
-			case 37:
-				seedType = "SpiderTree";
-				break;
-			case 38:
-				seedType = "WaterLily";
-				break;
-			case 39:
-				seedType = "CypressStraight";
-				break;
-			case 40:
-				seedType = "HedgeTall";
-				break;
-			case 41:
-				seedType = "HopsSouth";
-				break;
-			case 42:
-				seedType = "SugarCanes";
-				break;
+			var pair = rare[0].split( ":" );
+			type = Number( pair[0] );
+			hue = Number( pair[1] );
 		}
-		if( seedType != null)
+		else if( Number( seeds[0] ) > 0 )
 		{
-			CreateDFNItem(pUser.socket, pUser, seedType, 1, "ITEM", true, hueSeeds);
-
-			socket.SysMessage( GetDictionaryEntry( 19125, socket.language ));//You gather seeds from the plant.
-
-			if( availableSeeds > 0)
-			{
-				var rseeds = availableSeeds - 1;
-				iUsed.SetTag("Seed", rseeds + "," + remainingSeeds + "," + hueSeeds);
-			}
+			type = Number( crossed[1] );
+			hue = Number( seeds[2] );
+		}
+		else
+		{
+			socket.SysMessage( "This plant has no seeds ready to gather." );
+			return false;
 		}
 	}
-	onUseChecked( pUser, iUsed );
+	if( !PlantSeedDefinitions[type] ) return false;
+	var item = CreateDFNItem( socket, pUser, PlantSeedDefinitions[type], 1, "ITEM", true, hue );
+	if( !ValidateObject( item )) return false;
+	// DFN color defaults must not override the inherited or mutated hue.
+	item.colour = hue;
+	item.Refresh();
+	if( !recoverSeed )
+	{
+		if( rare.length )
+		{
+			rare.shift();
+			plant.SetTag( "PlantRareSeeds", rare.length ? rare.join( "," ) : null );
+			socket.SysMessage( "You harvest a special seed!" );
+		}
+		else
+		{
+			seeds[0] = Number( seeds[0] ) - 1;
+			plant.SetTag( "Seed", seeds.join( "," ));
+			socket.SysMessage( "You harvest a seed." );
+		}
+	}
+	return true;
 }
 
 function EmptyBowlGump( pUser, iUsed )
@@ -2074,50 +2039,87 @@ function EmptyBowlGump( pUser, iUsed )
 	EmptyBowlGump.Free();
 }
 
-function addWater(pUser, iUsed)
+function IsWaterPitcher( item )
 {
+	if( !ValidateObject( item ) || ( item.id != 0x1f9e && item.id != 0x1f9d && item.id != 0x0ff8 && item.id != 0x0ff9 )) return false;
+	var contents = item.GetTag( "ContentsType" );
+	var legacy = item.GetTag( "UsesLeft" );
+	if( contents && contents != 2 && String( contents ).toLowerCase() != "water" ) return false;
+	if( String( contents ).toLowerCase() == "water" )
+		item.SetTag( "ContentsType", 2 );
+	if( !contents )
+	{
+		item.SetTag( "ContentsType", 2 );
+		item.SetTag( "ContentsName", "water" );
+		item.SetTag( "EmptyGlass", 3 );
+		if( !legacy && item.usesLeft == 0 ) item.usesLeft = 5;
+	}
+	if( legacy != null && legacy !== "" && Number( legacy ) > 0 )
+	{
+		item.usesLeft = Number( legacy );
+		item.SetTag( "UsesLeft", null );
+	}
+	return item.usesLeft > 0;
+}
+
+function FindWaterPitcher( container )
+{
+	if( !ValidateObject( container )) return null;
+	for( var item = container.FirstItem(); !container.FinishedItems(); item = container.NextItem() )
+	{
+		if( IsWaterPitcher( item )) return item;
+		if( ValidateObject( item ) && item.type == 1 )
+		{
+			var pitcher = FindWaterPitcher( item );
+			if( ValidateObject( pitcher )) return pitcher;
+		}
+	}
+	return null;
+}
+
+function addWater( pUser, iUsed )
+{
+	WaterPlantFromPitcher( pUser, iUsed, FindWaterPitcher( pUser.pack ));
+}
+
+function WaterPlantFromPitcher( pUser, plant, pitcher )
+{
+	if( !ValidateObject( pUser ) || !pUser.socket ) return false;
 	var socket = pUser.socket;
-	var waterLevel = iUsed.GetTag( "water" );
-	var pitcherofwater1 = pUser.FindItemSection( "0X1F9E" );
-	var pitcherofwater2 = pUser.FindItemSection( "0X1F9D" );
-
-	// Check if water level is max
-	if( waterLevel >= 4 )
+	if( !CanUsePlant( pUser, plant ))
 	{
-		socket.SysMessage( GetDictionaryEntry( 19126, socket.language ));//You can't add water to this plant.
-		return;
+		socket.SysMessage( "You can only water a plant you own." );
+		return false;
 	}
-
-	// Check if pitcher1 or pitcher2 is valid
-	if( ValidateObject( pitcherofwater1 ) || ValidateObject( pitcherofwater2 ))
+	var stage = Number( plant.GetTag( "PlantStage" ));
+	if( stage != 14 && ( stage < 1 || stage > 9 )) return false;
+	var water = Math.max( 0, Number( plant.GetTag( "water" )) || 0 );
+	if( water >= 4 )
 	{
-		// Increase water level
-		iUsed.SetTag("water", waterLevel + 1);
-
-		// Reduce uses remaining in pitcher
-		var pitcher = ValidateObject( pitcherofwater1 ) ? pitcherofwater1 : pitcherofwater2;
-		if( pitcher.usesLeft == 1 )
-		{
-			// Pitcher is empty
-			pitcher.usesLeft = 0;
-			pitcher.SetTag( "ContentsName", "nothing" );
-			TriggerEvent( 2100, "switchPitcherID", socket, pitcher );
-		}
-		else
-		{
-			// Reduce uses left in pitcher by 1
-			pitcher.usesLeft--;
-			pitcher.Refresh();
-		}
-
-		// Inform user
-		socket.SysMessage( GetDictionaryEntry( 19127, socket.language ));//You soften the dirt with water.
-		pUser.SoundEffect( 0x4e, 1 );
+		socket.SysMessage( GetDictionaryEntry( 19126, socket.language ));
+		return false;
 	}
-	else
+	if( !ValidateObject( pitcher ) || GetPackOwner( pitcher, 0 ) != pUser || !IsWaterPitcher( pitcher ))
 	{
-		socket.SysMessage( GetDictionaryEntry( 19128, socket.language ));//You can't use that on a plant!
+		socket.SysMessage( "You need a pitcher of water in your backpack." );
+		return false;
 	}
+	plant.SetTag( "water", water + 1 );
+	pitcher.usesLeft--;
+	if( pitcher.usesLeft <= 0 )
+	{
+		pitcher.SetTag( "ContentsName", "nothing" );
+		pitcher.SetTag( "ContentsType", 1 );
+		pitcher.SetTag( "EmptyGlass", 3 );
+		pitcher.SetTag( "UsesLeft", null );
+		TriggerEvent( 2100, "switchPitcherID", socket, pitcher );
+	}
+	pitcher.Refresh();
+	plant.Refresh();
+	socket.SysMessage( GetDictionaryEntry( 19127, socket.language ));
+	if( water + 1 > 2 ) socket.SysMessage( "The soil is now too wet for optimal growth." );
+	pUser.SoundEffect( 0x4e, 1 );
+	return true;
 }
 
 function addPotion( pUser, iUsed, button )
@@ -2140,7 +2142,7 @@ function onCallback0( pSock, myTarget )
 	var maxPotionCount = 4; // Change this value to the desired maximum potion count
 
 	// Check if the target is an item
-	if( !myTarget.isItem )
+	if( pSock.GetByte( 11 ) == 255 || !CanUsePlant( pUser, iUsed ) || !ValidateObject( myTarget ) || !myTarget.isItem )
 		return false;
 
 	var potionInfo = iUsed.GetTag( "Potions" );
@@ -2169,7 +2171,7 @@ function onCallback0( pSock, myTarget )
 	}
 
 	var potionTypeIDs = {
-		7: ["greaterpoisonpotion", "0X0F09-B"],
+		7: ["greaterpoisonpotion", "0X0F0A-C"],
 		8: ["greatercurepotion", "0X0F07-C"],
 		9: ["greaterhealpotion", "0X0F0C-C"],
 		10: ["greaterstrengthpotion", "0X0F09-B"]
@@ -2180,11 +2182,11 @@ function onCallback0( pSock, myTarget )
 	if( !potionType ) 
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19129, pSock.language ));//You don't have any strong potions of that type in your pack.
-		pSock.SysMessage("Borken 1");
+		
 		return false;
 	}
 
-	if( myTarget.sectionID != potionType[0] && myTarget.sectionID != potionType[1] )
+	if( myTarget.sectionID.toLowerCase() != potionType[0].toLowerCase() && myTarget.sectionID.toLowerCase() != potionType[1].toLowerCase() )
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19129, pSock.language ));//You don't have any strong potions of that type in your pack.
 		return false;
@@ -2230,7 +2232,7 @@ function ReproductionGump( pUser, iUsed )
 	socket.tempObj = iUsed;
 	var plantStage = iUsed.GetTag("PlantStage")
 
-	ReproductionGump.AddBackground( 50, 50, 200, 150, 0xE10 );
+	ReproductionGump.AddBackground( 50, 50, 200, 205, 0xE10 );
 
 	ReproductionGump.AddGump( 60, 90, 0xE17 );
 	ReproductionGump.AddGump( 120, 90, 0xE17 );
@@ -2271,72 +2273,95 @@ function ReproductionGump( pUser, iUsed )
 	ReproductionGump.AddButton( 70, 163, 0xD2, 0xD2, 21, 21, 21 ); // Gather pollen
 	ReproductionGump.AddPicture( 56, 164, 0x1AA2 );
 
-	ReproductionGump.AddButton( 138, 163, 0xD2, 0xD2, 22, 22, 22 ); // Gather resources
-	ReproductionGump.AddPicture( 123, 167, 0x1021 );
+	if( GetPlantHarvestDefinition( iUsed ))
+	{
+		ReproductionGump.AddButton( 138, 163, 0xD2, 0xD2, 22, 22, 22 ); // Gather resources
+		ReproductionGump.AddPicture( 123, 167, 0x1021 );
+	}
 
 	ReproductionGump.AddButton( 212, 163, 0xD2, 0xD2, 23, 23, 23 ); // Gather seeds
 	ReproductionGump.AddPicture( 195, 168, 0xDCF );
+	var harvest = GetPlantHarvestDefinition( iUsed );
+	if( harvest ) ReproductionGump.AddText( 65, 187, 0x835, "Harvest: " + harvest[1] );
+	ReproductionGump.AddText( 65, 207, 0x835, "Special seeds: " + GetRareSeeds( iUsed ).length );
+	var soil = GetPlantResources( iUsed );
+	if( soil[0] + soil[1] > 0 )
+	{
+		ReproductionGump.AddText( 65, 227, 0x835, "Fertile soil: " + soil[0] + "/" + soil[1] );
+		ReproductionGump.AddButton( 212, 227, 0xD2, 0xD2, 27, 27, 27 );
+	}
 	ReproductionGump.Send( socket );
 	ReproductionGump.Free();
 }
 
-function AddResourcesState(ReproductionGump, iUsed, x, y)
+// Only enable species harvests when their existing item definitions and plant associations are verified.
+// Fertile dirt remains a separate legacy yield; do not substitute custom items or unrelated reagents.
+function GetPlantHarvestDefinition( plant )
 {
-	var Seeds = iUsed.GetTag( "Seed" )
-
-	if( !Seeds ) 
-	{
-		return false;
-	}
-
-	var Seedlength = Seeds.split( "," );
-	if( Seedlength.length != 3 ) 
-	{
-		return false;
-	}
-
-	var availableSeeds = parseInt( Seedlength[0] );
-	var remainingSeeds = parseInt( Seedlength[1] );
-	var hueSeeds = parseInt(Seedlength[2]);
-
-	if( availableSeeds == 0 && remainingSeeds == 0 )
-	{
-		ReproductionGump.AddText( x + 5, y, 0x21, "X" );
-	}
-	else
-	{
-		ReproductionGump.AddText( x, y, hueSeeds, availableSeeds + "/" + remainingSeeds );
-	}
-	return;
+	return null;
 }
 
-function AddSeedsState( ReproductionGump, iUsed, x, y )
+function GetHarvestCounter( plant, tag )
 {
-	var Seeds = iUsed.GetTag( "Seed" )
+	var value = plant.GetTag( tag );
+	if( !value ) return [0, 8];
+	var parts = String( value ).split( "," );
+	var ready = Math.min( 8, Math.max( 0, Math.floor( Number( parts[0] ) || 0 )));
+	return [ready, Math.min( 8 - ready, Math.max( 0, Math.floor( Number( parts[1] ) || 0 )))];
+}
 
-	if( !Seeds ) 
+function GetSpeciesHarvest( plant )
+{
+	return GetPlantHarvestDefinition( plant ) ? GetHarvestCounter( plant, "PlantHarvest" ) : [0, 0];
+}
+
+function GetPlantResources( plant )
+{
+	var info = String( plant.GetTag( "PlantInfo" )).split( "," );
+	return info.length == 4 && info[3] == 1 ? GetHarvestCounter( plant, "PlantResources" ) : [0, 0];
+}
+
+function ProduceHarvest( plant, tag, counter )
+{
+	if( counter[1] > 0 )
+		plant.SetTag( tag, ( counter[0] + 1 ) + "," + ( counter[1] - 1 ));
+}
+
+function GatherResources( pUser, plant, fertile )
+{
+	if( !CanUsePlant( pUser, plant )) return false;
+	var counter = fertile ? GetPlantResources( plant ) : GetSpeciesHarvest( plant );
+	var definition = fertile ? ["fertiledirt", "fertile soil"] : GetPlantHarvestDefinition( plant );
+	var tag = fertile ? "PlantResources" : "PlantHarvest";
+	if( plant.GetTag( "PlantStage" ) != 9 || !definition || counter[0] < 1 )
 	{
+		pUser.socket.SysMessage( "This plant has no resources ready to gather." );
 		return false;
 	}
+	var item = CreateDFNItem( pUser.socket, pUser, definition[0], 1, "ITEM", true );
+	if( !ValidateObject( item )) return false;
+	plant.SetTag( tag, ( counter[0] - 1 ) + "," + counter[1] );
+	pUser.socket.SysMessage( "You gather " + definition[1] + " from the plant." );
+	return true;
+}
 
-	var Seedlength = Seeds.split( "," );
-	if( Seedlength.length != 3 )
-	{
-		return false;
-	}
+function AddResourcesState( gump, plant, x, y )
+{
+	var resources = GetSpeciesHarvest( plant );
+	gump.AddText( x, y, 0x835, resources[0] + "/" + resources[1] );
+}
 
-	var availableSeeds = parseInt( Seedlength[0] );
-	var remainingSeeds = parseInt( Seedlength[1] );
-	var hueSeeds = parseInt( Seedlength[2] );
-
-	if( availableSeeds == 0 && remainingSeeds == 0 )
+function AddSeedsState( gump, plant, x, y )
+{
+	var seeds = String( plant.GetTag( "Seed" )).split( "," );
+	var crossed = String( plant.GetTag( "PlantCross" )).split( "," );
+	if( seeds.length != 3 || crossed[2] != 1 )
 	{
-		ReproductionGump.AddText( x + 5, y, 0x21, "X" );
+		gump.AddText( x + 5, y, 0x21, "X" );
+		return;
 	}
-	else
-	{
-		ReproductionGump.AddText( x, y, hueSeeds, availableSeeds + "/" + remainingSeeds );
-	}
+	var available = ( Number( seeds[0] ) || 0 ) + GetRareSeeds( plant ).length;
+	gump.AddText( x, y, 0x835, available + "/" + Number( seeds[1] ));
 }
 
 function AddPollinationState(ReproductionGump, iUsed, x, y)
@@ -2351,14 +2376,14 @@ function AddPollinationState(ReproductionGump, iUsed, x, y)
 	}
 
 	var Crossed = tCrossedPlants.split( "," );
-	if( Crossed.length != 2 )
+	if( Crossed.length != 3 )
 	{
 		return false;
 	}
 
 	var Pollinated = parseInt( Crossed[0] );
 
-	if( status < 7 )
+	if( status < 7 || status > 9 || Crossed[2] != 1 )
 	{
 		ReproductionGump.AddText( x, y, 0x35, "-" );
 	}
@@ -2439,6 +2464,12 @@ function onTooltip( myPlant )
 		case 56: colorname = "bright yellow"; break;
 		case 43: colorname = "bright orange"; break;
 		case 16: colorname = "bright purple"; break;
+		case 1117: colorname = "black"; break;
+		case 1153: colorname = "white"; break;
+		case 1166: colorname = "pink"; break;
+		case 1158: colorname = "magenta"; break;
+		case 1173: colorname = "aqua"; break;
+		case 1161: colorname = "fire red"; break;
 		default: colorname = "plain";
 	}
 

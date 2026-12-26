@@ -780,3 +780,120 @@ GETSA=plaguebeast_aos
 GETHS=plaguebeast_aos
 GETTOL=plaguebeast_aos
 }
+
+// Ember encounters using existing creature bodies and locally balanced stats.
+[antlion]
+{
+GET=base_miscmonsters
+NAME=an ant lion
+ID=0x0313
+ORIGIN=lbr
+RACE=31
+FLAG=EVIL
+GOLD=180 280
+PACKITEM=0x0f81,1 4
+STR=240 300
+DEX=95 125
+INT=35 55
+FAME=4200
+KARMA=-4200
+TACTICS=740 860
+WRESTLING=780 900
+MAGICRESISTANCE=460 620
+DAMAGE=10 18
+DEF=34
+TOPROV=500
+TOPEACE=500 5
+}
+
+[sandvortex]
+{
+GET=base_miscmonsters
+NAME=a sand vortex
+ID=0x0316
+ORIGIN=lbr
+FLAG=EVIL
+GOLD=90 160
+STR=85 120
+DEX=155 190
+INT=45 70
+FAME=2600
+KARMA=-2600
+TACTICS=620 720
+WRESTLING=650 750
+MAGICRESISTANCE=500 650
+DAMAGE=6 14
+DEF=18
+TOPROV=400
+TOPEACE=400 5
+}
+
+[plaguebeastlord]
+{
+GET=plaguebeast_lbr
+NAME=a plague beast elder
+GOLD=550 750
+STR=390 470
+DEX=90 115
+INT=40 65
+FAME=15000
+KARMA=-15000
+TACTICS=950 1050
+WRESTLING=900 1000
+DAMAGE=16 28
+DEF=34
+}
+
+[doppleganger]
+{
+GET=base_miscmonsters
+NAME=a mirror fiend
+ID=0x0309
+ORIGIN=lbr
+FLAG=EVIL
+GOLD=210 350
+STR=185 245
+DEX=100 135
+INT=85 120
+FAME=5000
+KARMA=-5000
+TACTICS=750 850
+WRESTLING=750 850
+MAGICRESISTANCE=650 800
+DAMAGE=9 19
+DEF=28
+TOPROV=550
+TOPEACE=550 5
+}
+
+[gianticeworm]
+{
+GET=iceserpent
+NAME=a frostburrow worm
+ORIGIN=lbr
+STR=235 275
+DEX=65 90
+INT=35 55
+FAME=3800
+KARMA=-3800
+TOTAME=750
+CONTROLSLOTS=2
+FOOD=meat
+DAMAGE=8 18
+DEF=24
+}
+
+[vorpalbunny]
+{
+GET=rabbit
+NAME=a razorfoot hare
+ORIGIN=lbr
+STR=35 50
+DEX=160 200
+INT=15 25
+FAME=1000
+TOTAME=2000
+DAMAGE=3 7
+DEF=8
+RUNS
+}

@@ -35,78 +35,64 @@ function onUseChecked( pUser, iBowl )
 /** @type { ( tSock: Socket, target: Character | Item | null ) => void } */
 function onCallback1( socket, myTarget )
 {
-	if( socket == null )
+	if( !socket || socket.GetByte( 11 ) == 255 )
 		return;
 
 	var mChar = socket.currentChar;
-	if( ValidateObject(mChar) && mChar.isChar )
+	var iBowl = socket.tempObj;
+	socket.tempObj = null;
+	if( !ValidateObject( mChar ) || !ValidateObject( iBowl ) || !iBowl.isItem || iBowl.sectionID.toLowerCase() != "emptyplantbowl" || GetPackOwner( iBowl, 0 ) != mChar )
+		return;
+
+	var fertile = false;
+	if( ValidateObject( myTarget ) && myTarget.isItem )
 	{
-		var iBowl = socket.tempObj;
-		var tileID = 0;
-		var staticTile = true;
-
-		if( socket.GetByte(1) )
+		if( myTarget.id != 0x0f81 || GetPackOwner( myTarget, 0 ) != mChar )
 		{
-			tileID = socket.GetWord( 17 );
-			if( !tileID ) 
-			{
-				tileID = GetTileIDAtMapCoord( socket.GetWord( 11 ), socket.GetWord( 13 ), mChar.worldNumber );
-				staticTile = false;
-			}
+			socket.SysMessage( GetDictionaryEntry( 19136, socket.language ));
+			return;
 		}
-		else if( ValidateObject( myTarget ) && myTarget.isItem )
+		if( myTarget.amount < 40 )
 		{
-			// Make sure targeted object is in same world & instance as player
-			if( myTarget.worldnumber != mChar.worldnumber || myTarget.instanceID != mChar.instanceID )
-				return;
-
-			tileID = myTarget.id;
-		}	
-
-		var validTileIDFound = false;
-		if( tileID != 0 )
-		{
-			if( staticTile == true || ( myTarget && myTarget.isItem )) // tileID is from a dynamic or static item
-			{
-				if( myTarget.id == 0x0f81 )// Fertile Dirt
-				{
-					if( myTarget.amount < 40 ) //amount needed
-					{
-						socket.SysMessage( GetDictionaryEntry( 19134, socket.language ));//You need more dirt to fill a plant bowl!
-					}
-					else 
-					{
-						var bowlofdirt = CreateDFNItem( mChar.socket, mChar, "plantbowlOfdirt", 1, "ITEM", true );
-						bowlofdirt.SetTag( "PlantInfo", 0 + "," + 0 + "," + 0 + "," + 1 );
-						bowlofdirt.SetTag( "PlantStage", 14 );
-						socket.SysMessage( GetDictionaryEntry( 19135, socket.language ));//You fill the bowl with fresh dirt.
-						iBowl.Delete();
-
-						if( myTarget.amount == 40 )
-							myTarget.Delete();
-						else if( myTarget.amount > 40 )
-							myTarget.amount -= 40;
-					}
-				}
-				validTileIDFound = true;
-			}
-			else if( staticTile == false ) // tileID is from a map tile
-			{
-				if( validMapDirtIDs.indexOf( tileID ) != -1 ) // Dirt
-				{
-					var bowlofdirt = CreateDFNItem( mChar.socket, mChar, "plantbowlOfdirt", 1, "ITEM", true );
-					bowlofdirt.SetTag( "PlantInfo", 0 + "," + 0 + "," + 0 + "," + 0 );
-					bowlofdirt.SetTag( "PlantStage", 14 );//dirt
-					socket.SysMessage( GetDictionaryEntry( 19135, socket.language ));//You fill the bowl with fresh dirt.
-					validTileIDFound = true;
-					iBowl.Delete();
-				}
-			}
+			socket.SysMessage( GetDictionaryEntry( 19134, socket.language ));
+			return;
 		}
-
-		if( !validTileIDFound )
+		fertile = true;
+	}
+	else if( socket.GetByte( 1 ) && !socket.GetWord( 17 ))
+	{
+		var x = socket.GetWord( 11 );
+		var y = socket.GetWord( 13 );
+		if( Math.abs( x - mChar.x ) > 2 || Math.abs( y - mChar.y ) > 2 || validMapDirtIDs.indexOf( GetTileIDAtMapCoord( x, y, mChar.worldnumber )) == -1 )
 		{
-			socket.SysMessage( GetDictionaryEntry( 19136, socket.language )); // "You'll want to gather fresh dirt in order to raise a healthy plant!"
+			socket.SysMessage( GetDictionaryEntry( 19136, socket.language ));
+			return;
 		}
 	}
+	else
+	{
+		socket.SysMessage( GetDictionaryEntry( 19136, socket.language ));
+		return;
+	}
+
+	var bowl = CreateDFNItem( socket, mChar, "plantbowlOfdirt", 1, "ITEM", true );
+	if( !ValidateObject( bowl ))
+		return;
+	bowl.SetTag( "PlantInfo", "0,0,0," + ( fertile ? 1 : 0 ));
+	bowl.SetTag( "PlantStage", 14 );
+	bowl.SetTag( "Potions", "0,0,0,0" );
+	bowl.SetTag( "Infections", "0,0,0,0" );
+	bowl.SetTag( "water", 0 );
+	if( iBowl.amount > 1 )
+		iBowl.amount--;
+	else
+		iBowl.Delete();
+	if( fertile )
+	{
+		if( myTarget.amount == 40 )
+			myTarget.Delete();
+		else
+			myTarget.amount -= 40;
+	}
+	socket.SysMessage( GetDictionaryEntry( 19135, socket.language ));
 }

@@ -384,6 +384,12 @@ function onCallback1( pSock, myTarget ) // Pour Full Pitchers somewhere
 			pSock.SysMessage( GetDictionaryEntry( 2561, pSock.language )); // Impossible. Can't be done.
 			return;
 		}
+		// Growing plants handle their own water level and consume the selected pitcher exactly once.
+		if( myTarget.GetTag( "PlantInfo" ))
+		{
+			TriggerEvent( 19100, "WaterPlantFromPitcher", pUser, myTarget, Pitcher );
+			return;
+		}
 		//If Target is an open sack of flour, or a bowl of flour
 		if( tileID == 0x0A1E || tileID == 0x1046 || tileID == 0x103A)
 		{
@@ -915,7 +921,7 @@ function setupLiquidObject( myTarget )
 		case 0x0ff8:case 0x0ff9:case 0x1f9d:case 0x1f9e:
 			//Pitchers of water
 			myTarget.SetTag( "ContentsType", 2 );
-			myTarget.SetTag( "ContentsType", "water" );
+			myTarget.SetTag( "ContentsName", "water" );
 			myTarget.usesLeft = 5;
 			myTarget.SetTag( "EmptyGlass", 3 );
 			myTarget.AddScriptTrigger( pitcherScriptID );

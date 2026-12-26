@@ -11,6 +11,10 @@ const lichSummonMaxCount = 3;
 /** @type { ( caster: Character, target: BaseObject, spellNum: number ) => number } */
 function onSpellTargetSelect( pTarget, npcLich, spellID )
 {
+	if( !ValidateObject( npcLich ) || npcLich.dead || !ValidateObject( pTarget ) || !pTarget.isChar || pTarget.dead ||
+		npcLich.GetJSTimer( 1, 3226 ) > 0 )
+		return 0;
+
 	let chanceToSummon = RandomNumber( 1, 100 );
 	if( chanceToSummon > 5 )
 	{
@@ -42,7 +46,7 @@ function ValidateSummonsList( npcLich )
 			for( let i = summonList.length - 1; i >= 0; i-- )
 			{
 				let tempUndead = CalcCharFromSer( parseInt( summonList[i] ));
-				if( !ValidateObject( tempUndead ))
+				if( !ValidateObject( tempUndead ) || tempUndead.dead )
 				{
 					summonList.splice( i, 1 ); // Remove 1 element at index i
 				}
@@ -60,10 +64,10 @@ function ValidateSummonsList( npcLich )
 function CastSummonUndead( npcLich, pTarget )
 {
 	// Ensure lich won't cast another spell while summoning
-	npcLich.SetTimer( Timer.SPELLTIME, 2 );
+	npcLich.SetTimer( Timer.SPELLTIME, 2000 );
 
 	// Ensure lich won't move while summoning
-	npcLich.SetTimer( Timer.MOVETIME, 2 );
+	npcLich.SetTimer( Timer.MOVETIME, 2000 );
 
 	// Play FX/SFX associated with Summon Creature spell
 	var spellNum = 40; // Summon Creature
@@ -151,7 +155,7 @@ function SummonUndead( npcLich, pTarget )
 			npcLich.SetTag( "summonList", summonList.join( "," ));
 
 			// Start a timer on lich to prevent additional summoning before min 'cooldown has passed
-			npcLich.StartTimer( lichSummonMinCooldown, 1, this.script_id );
+			npcLich.StartTimer( lichSummonMinCooldown * 1000, 1, 3226 );
 
 			// Make newly spawned undead attack lich's target
 			if( ValidateObject( npcLich.target ))
@@ -208,4 +212,10 @@ function onDeathBlow( npcLich, pKiller )
 	// Call onCombatEnd to revert lich back to original form before dying
 	onCombatEnd( npcLich, pKiller );
 	return true;
+}
+
+// The existence of this timer is the summon cooldown; expiry releases it.
+function onTimer( npcLich, timerID )
+{
+	// No additional action is needed.
 }

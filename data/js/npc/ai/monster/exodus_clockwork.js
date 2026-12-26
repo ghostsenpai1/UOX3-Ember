@@ -24,12 +24,23 @@ function onCreateDFN( exodusNPC, objType )
 /** @type { ( attacker: Character, target: Character ) => boolean } */
 function onAICombatTarget( exodusNPC, pTarget )
 {
+	if( !ValidateObject( exodusNPC ) || exodusNPC.dead )
+		return false;
+
 	// Whenever exodusNPC enters combat, display shield, if it's active
+	exodusNPC.KillJSTimer( 20, 3211 ); // Cancel the pending out-of-combat recharge.
 	var shieldHP = exodusNPC.GetTag( "ShieldHP" );
 	if( shieldHP > 0 )
 	{
-		exodusNPC.KillTimers();
-		exodusNPC.StartTimer( 2000, 1, true );
+		// Only restart this script's own visual timer, not unrelated NPC timers.
+		var activeVisual = false;
+		for( var i = 1; i <= 10; i++ )
+		{
+			if( exodusNPC.GetJSTimer( i, 3211 ) > 0 )
+				activeVisual = true;
+		}
+		if( !activeVisual )
+			exodusNPC.StartTimer( 2000, 1, true );
 	}
 	return true;
 }
@@ -37,8 +48,11 @@ function onAICombatTarget( exodusNPC, pTarget )
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( exodusNPC, timerID )
 {
+	if( !ValidateObject( exodusNPC ) || exodusNPC.dead )
+		return;
+
 	// As long as timerID is under 10, play the effect again
-	if( timerID < 10 )
+	if( timerID >= 1 && timerID < 10 )
 	{
 		var shieldHP = exodusNPC.GetTag( "ShieldHP" );
 		if( shieldHP > 0 )
@@ -52,7 +66,9 @@ function onTimer( exodusNPC, timerID )
 	}
 	else if( timerID == 20 )
 	{
-		// Reactivate and recharge magic shield
+		// Reactivate and recharge magic shield only after combat really ends.
+		if( exodusNPC.atWar && ValidateObject( exodusNPC.target ) && !exodusNPC.target.dead )
+			return;
 		exodusNPC.SetTag( "ShieldHP", exodusNPC.maxhp );
 
 		// Play visual effect associated with magical shield
@@ -66,13 +82,17 @@ function onTimer( exodusNPC, timerID )
 /** @type { ( attacker: Character, defender: Character ) => boolean } */
 function onCombatEnd( exodusNPC, targChar )
 {
-	exodusNPC.StartTimer( 5000, 20, true )
+	exodusNPC.KillJSTimer( 20, 3211 );
+	exodusNPC.StartTimer( 5000, 20, true );
 	return true;
 }
 
 /** @type { ( damaged: Character, attacker: Character, damageValue: number, damageType: WeatherType ) => boolean } */
 function onDamage( exodusNPC, attacker, damageValue, damageType )
 {
+	if( !ValidateObject( exodusNPC ) || exodusNPC.dead || damageValue <= 0 )
+		return true;
+
 	var immuneToMagic = false;
 	var immuneToMelee = true;
 	var shieldHP = exodusNPC.GetTag( "ShieldHP" );
@@ -163,7 +183,7 @@ function onDamage( exodusNPC, attacker, damageValue, damageType )
 /** @type { ( swinging: Item, swinger: Character, swingTarg: Character ) => boolean } */
 function onSwing( iSwung, pSwinging, pSwingAt )
 {
-	if( pSwinging.id == 0x02f5 && RandomNumber( 1, 10 ) > 1 )
+	if( ValidateObject( pSwinging ) && ValidateObject( pSwingAt ) && !pSwinging.dead && !pSwingAt.dead && pSwinging.InRange( pSwingAt, 1 ) && pSwinging.CanSee( pSwingAt ) && pSwinging.id == 0x02f5 && RandomNumber( 1, 10 ) > 1 )
 	{
 		// Play the AoE effect around exodusNPC
 		DoMovingEffect( pSwinging, pSwinging, 0x374a, 0, 0x10, false, 0x089F, 0x0 );
@@ -184,7 +204,7 @@ function ElectricBurstAoE( exodusNPC, trgChar )
 	if( trgChar == exodusNPC )
 		return false;
 
-	if( ValidateObject( trgChar ) && (( !trgChar.npc && trgChar.online && !trgChar.dead ) || trgChar.npc ) && trgChar.vulnerable )
+	if( ValidateObject( trgChar ) && !trgChar.dead && ( trgChar.npc || trgChar.online ) && trgChar.vulnerable && exodusNPC.CanSee( trgChar ) && !trgChar.region.isSafeZone )
 	{
 		// Play a moving effect from exodusNPC to target
 		DoMovingEffect( exodusNPC, trgChar, 0x36f4, 8, 0x0a, true, 0x089F, 0x0 );

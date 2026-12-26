@@ -5,8 +5,19 @@
 /** @type { ( attacker: Character, defender: Character, hitStatus: boolean, hitLoc: number, damageDealt: number ) => void } */
 function onAttack( pAttacker, pDefender, hitStatus, hitLoc, damageDealt )
 {
+	if( !hitStatus || !ValidateObject( pAttacker ) || !ValidateObject( pDefender ) || pAttacker.dead )
+		return;
+
+	// Keep the primary target excluded until every nearby target has been visited.
 	pAttacker.SetTempTag( "pDefenderSerial", ( pDefender.serial ).toString() );
-	AreaCharacterFunction( "HitNearbyTargets", pAttacker, 1 );
+	try
+	{
+		AreaCharacterFunction( "HitNearbyTargets", pAttacker, 1 );
+	}
+	finally
+	{
+		pAttacker.SetTempTag( "pDefenderSerial", null );
+	}
 }
 
 function HitNearbyTargets( pAttacker, targChar )
@@ -17,9 +28,8 @@ function HitNearbyTargets( pAttacker, targChar )
 	if( !targChar.vulnerable || targChar.aitype == 17 || targChar.visible > 2 )
 		return false;
 
-	var pDefender = CalcCharFromSer( pAttacker.GetTempTag( "pDefenderSerial" ));
-	pAttacker.SetTempTag( "pDefenderSerial", null );
-	if( ValidateObject( pDefender ) && pDefender == targChar )
+	var defenderSerial = parseInt( pAttacker.GetTempTag( "pDefenderSerial" ), 10 );
+	if( targChar.serial == defenderSerial || !pAttacker.CanSee( targChar ))
 		return false;
 
 	if( !targChar.dead && ( targChar.npc || targChar.socket != null ))

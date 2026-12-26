@@ -122,7 +122,7 @@ function onCombatDamageCalc( pAttacker, pDefender, fightSkill, hitLoc )
 	}
 
 	// Apply Savage damage bonuses against large tamed animals
-	if( bonusDamageList.indexOf( pDefender.sectionID ))
+	if( bonusDamageList.indexOf( pDefender.sectionID.toLowerCase() ) != -1 )
 	{
 		damage *= 3;
 	}

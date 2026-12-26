@@ -7,6 +7,6 @@ function onDeath( pDead, iCorpse )
 	if( ValidateObject( masterBrute ))
 	{
 		var orcLordCount = masterBrute.GetTempTag( "orcLordsThrown" );
-		masterBrute.SetTempTag( "orcLordsThrown", orcLordCount - 1 );
+		masterBrute.SetTempTag( "orcLordsThrown", Math.max( 0, ( Number( orcLordCount ) || 0 ) - 1 ));
 	}
 }

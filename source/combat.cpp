@@ -3361,7 +3361,7 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 	if( !ValidateObject( mChar ) || !ValidateObject( ourTarg ) || mChar == ourTarg )
 		return false;
 
-	if( mChar->GetMana() <= Magic->spells[spellNum].Mana() )
+	if( mChar->GetMana() < Magic->spells[spellNum].Mana() )
 		return false;
 
 	switch( spellNum )
@@ -3386,7 +3386,9 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 				return false;
 			}
 			break;
-		case 29:
+		case 4: // Heal
+		case 29: // Greater Heal
+			// Both heals are beneficial spells and must target the caster, not the enemy.
 			if( mChar->GetMaxHP() > mChar->GetHP() )
 			{
 				QuickSwitch( mChar, ourTarg, spellNum );
@@ -3408,7 +3410,6 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 			break;
 		case 1:
 		case 3:
-		case 4:
 		case 5:
 		case 12:
 		case 18:
@@ -3485,7 +3486,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 			if( offensiveWeight > rndNum )
 			{
 				// Cast offensive spells
-				switch(( RandomNum( static_cast<SI16>( 0 ), spattacks ) + 1 ))
+				switch(( RandomNum( static_cast<SI16>( 1 ), spattacks ) ))
 				{
 					case 1: // Spell Circle 1 - Offensive Spells
 						switch( RandomNum( 1, 4 ))
@@ -3571,7 +3572,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 				if( offensiveWeight > rndNum / 1.5 )
 				{
 					// Cast buffs/debuffs
-					switch(( RandomNum( static_cast<SI16>( 0 ), spattacks ) + 1 ))
+					switch(( RandomNum( static_cast<SI16>( 1 ), spattacks ) ))
 					{
 						case 1:
 							[[fallthrough]];
@@ -3590,7 +3591,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 								CastSpell( npcAttack, cDefend, 20 ); // Poison
 								break;
 							}
-							if( spattacks + 1 == 3 )
+							if( spattacks == 3 )
 								break;
 							[[fallthrough]]; // Fallthrough if target is poisoned already and if NPC can cast spells from next circle
 						case 4:
@@ -3608,9 +3609,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 							monsterAreaCastAnim = true;
 							break;
 						case 7:
-							if( spattacks + 1 == 7 )
-								break; // Don't fallthrough if NPC cannot cast spells from next circle!
-							[[fallthrough]];
+							[[fallthrough]]; // Mana Vampire belongs to circle 7; both circles can select it.
 						case 8:
 							CastSpell( npcAttack, cDefend, 53 ); // Mana Vampire
 							break;
@@ -3621,10 +3620,10 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 				else
 				{
 					// Critical health levels! Let's focus on heals and cures
-					switch(( RandomNum( static_cast<SI16>( 0 ), spattacks ) + 1 ))
+					switch(( RandomNum( static_cast<SI16>( 1 ), spattacks ) ))
 					{
 						case 1:
-							if(( spattacks + 1 >= 2 ) && !CastSpell( npcAttack, cDefend, 11 )) // Cast cure if we're poisoned, else move on to Heal
+							if( spattacks < 2 || !CastSpell( npcAttack, cDefend, 11 )) // Cast cure if we're poisoned and know circle 2, else move on to Heal
 							{
 								CastSpell( npcAttack, cDefend, 4 );	// Heal (personal...switch target temporarily to self and then back after casting)
 							}
