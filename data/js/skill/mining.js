@@ -491,6 +491,8 @@ function onTimer( mChar, timerID )
 
 						// Create ore in player's backpack
 						MakeOre( socket, mChar );
+						// Special mining gems are a separate ML-era bonus, not replacements for ore.
+						TriggerEvent( 4038, "HarvestSpecialGem", socket, mChar, "mining" );
 					}
 					else
 					{

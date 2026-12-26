@@ -286,3 +286,60 @@ name=diamond
 id=0x0F30
 value=240 120
 }
+// ML harvest gems use the existing client tile IDs. Do not add them to ordinary gem loot lists.
+[dark_sapphire]
+{
+get=base_gem
+name=dark sapphire
+id=0x3192
+sectionid=dark_sapphire
+}
+
+[turquoise]
+{
+get=base_gem
+name=turquoise
+id=0x3193
+sectionid=turquoise
+}
+
+[perfect_emerald]
+{
+get=base_gem
+name=perfect emerald
+id=0x3194
+sectionid=perfect_emerald
+}
+
+[ecru_citrine]
+{
+get=base_gem
+name=ecru citrine
+id=0x3195
+sectionid=ecru_citrine
+}
+
+[fire_ruby]
+{
+get=base_gem
+name=fire ruby
+id=0x3197
+sectionid=fire_ruby
+}
+
+[blue_diamond]
+{
+get=base_gem
+name=blue diamond
+id=0x3198
+sectionid=blue_diamond
+}
+
+[brilliant_amber]
+{
+get=base_gem
+name=brilliant amber
+id=0x3199
+sectionid=brilliant_amber
+}
+

@@ -354,7 +354,11 @@ function onTimer( mChar, timerID )
 					if( mChar.CheckSkill( 44, 0, mChar.skillCaps.lumberjacking ))
 					{
 						mResource.logAmount = mResource.logAmount-1;
-						CreateDFNItem( socket, mChar, "0x1BE0", 10, "ITEM", true );
+						// Normal wood is the fallback in all eras; advanced wood is selected only when enabled.
+						var woodSection = TriggerEvent( 4038, "HarvestWoodSection", mChar ) || "0x1BE0";
+						var harvested = CreateDFNItem( socket, mChar, woodSection, 10, "ITEM", true );
+						if( ValidateObject( harvested ))
+							TriggerEvent( 4038, "HarvestSpecialGem", socket, mChar, "lumberjacking" );
 						socket.SysMessage( GetDictionaryEntry( 1435, socket.language )); // You place some logs in your pack.
 					}
 					else

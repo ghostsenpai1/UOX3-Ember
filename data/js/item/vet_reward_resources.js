@@ -77,24 +77,33 @@ function CollectVetResource( pUser, addon )
 	var amount = Math.min( stock, kind == "gems" ? 5 : 10 );
 	if( kind == "logs" )
 	{
-		// Ember currently defines ordinary logs only. Do not invent colored wood
-		// until the actual advanced lumber resources and crafting support exist.
-		section = "0x1bdd";
+		// Share harvesting's era-filtered material catalog, including disabled variants.
+		var woods = TriggerEvent( 4038, "GetAvailableMaterialList", "wood" );
+		if( !woods || !woods.length )
+			return false;
+		var wood = woods[RandomNumber( 0, woods.length - 1 )];
+		section = wood.logSection;
+		hue = wood.hue;
 	}
 	else if( kind == "ingots" )
 	{
-		// Use the same metal hues already used by Ember's ingot conversion scripts.
-		var metals = [[0, "iron"], [0x973, "dull copper"], [0x966, "shadow iron"], [0x96d, "copper"],
-			[0x972, "bronze"], [0x8a5, "gold"], [0x979, "agapite"], [0x89f, "verite"], [0x8ab, "valorite"]];
+		// Use the same resource hues as the blacksmithing menu and recipe definitions.
+		var metals = TriggerEvent( 4038, "GetAvailableMaterialList", "ore" );
+		if( !metals || !metals.length )
+			return false;
 		var metal = metals[RandomNumber( 0, metals.length - 1 )];
 		section = "0x1bf2";
-		hue = metal[0];
-		resourceName = metal[1] + " ingot";
+		hue = metal.hue;
+		resourceName = metal.label.toLowerCase() + " ingot";
 	}
 	else if( kind == "gems" )
 	{
-		// Only the existing ordinary gem DFNs, until advanced gems are available.
+		// Ordinary and ML mining gems share the cart's gem supply.
 		var gems = ["0x0f0f", "0x0f10", "0x0f11", "0x0f13", "0x0f15", "0x0f16", "0x0f18", "0x0f25", "0x0f26"];
+		var advancedGems = TriggerEvent( 4038, "GetAvailableMaterialList", "advancedGems" );
+		for( var i = 0; advancedGems && i < advancedGems.length; i++ )
+			if( advancedGems[i].source == "mining" )
+				gems.push( advancedGems[i].section );
 		section = gems[RandomNumber( 0, gems.length - 1 )];
 	}
 	else

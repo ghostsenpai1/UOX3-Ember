@@ -58,3 +58,52 @@ weight=100
 movable=2
 }
 
+// ML boards retain the same hue as their source logs.
+[oak_board]
+{
+get=0x1bd7
+name=oak board
+colour=0x07da
+sectionid=oak_board
+}
+
+[ash_board]
+{
+get=0x1bd7
+name=ash board
+colour=0x04a7
+sectionid=ash_board
+}
+
+[yew_board]
+{
+get=0x1bd7
+name=yew board
+colour=0x04a8
+sectionid=yew_board
+}
+
+[heartwood_board]
+{
+get=0x1bd7
+name=heartwood board
+colour=0x04a9
+sectionid=heartwood_board
+}
+
+[bloodwood_board]
+{
+get=0x1bd7
+name=bloodwood board
+colour=0x04aa
+sectionid=bloodwood_board
+}
+
+[frostwood_board]
+{
+get=0x1bd7
+name=frostwood board
+colour=0x047f
+sectionid=frostwood_board
+}
+

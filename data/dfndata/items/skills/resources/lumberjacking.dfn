@@ -68,3 +68,52 @@ decay=1
 good=45
 }
 
+// ML lumber variants; availability is controlled by the shared crafting resource map.
+[oak_log]
+{
+get=0x1be0
+name=oak log
+colour=0x07da
+sectionid=oak_log
+}
+
+[ash_log]
+{
+get=0x1be0
+name=ash log
+colour=0x04a7
+sectionid=ash_log
+}
+
+[yew_log]
+{
+get=0x1be0
+name=yew log
+colour=0x04a8
+sectionid=yew_log
+}
+
+[heartwood_log]
+{
+get=0x1be0
+name=heartwood log
+colour=0x04a9
+sectionid=heartwood_log
+}
+
+[bloodwood_log]
+{
+get=0x1be0
+name=bloodwood log
+colour=0x04aa
+sectionid=bloodwood_log
+}
+
+[frostwood_log]
+{
+get=0x1be0
+name=frostwood log
+colour=0x047f
+sectionid=frostwood_log
+}
+
