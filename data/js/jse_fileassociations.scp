@@ -9,7 +9,7 @@
 //   Skills     100-399
 //   FREE	400-499
 //   Lighting   500-599
-//   Spells     600-799*
+//   Spells     600-799 (registration scripts outside SCRIPT_LIST)
 //   SkillUse	800-999*
 //   Commands   1000-1499*
 //   Packets	1500-1999*
@@ -74,8 +74,76 @@
 // Musicianship (Play Instrument)
 136=skill/musicianship.js
 //-------------------------------------------
-// Lightsources start [500-699]
+// Lightsources start [500-599]
 500=item/lights.js
+//-------------------------------------------
+// Magery spell effects [601-664]
+// Registered by magic/magery.js (600); invoked via TriggerEvent.
+//-------------------------------------------
+601=magic/spells/clumsy.js
+602=magic/spells/create_food.js
+603=magic/spells/feeblemind.js
+604=magic/spells/heal.js
+605=magic/spells/magic_arrow.js
+606=magic/spells/night_sight.js
+607=magic/spells/reactive_armor.js
+608=magic/spells/weaken.js
+609=magic/spells/agility.js
+610=magic/spells/cunning.js
+611=magic/spells/cure.js
+612=magic/spells/harm.js
+613=magic/spells/magic_trap.js
+614=magic/spells/magic_untrap.js
+615=magic/spells/protection.js
+616=magic/spells/strength.js
+617=magic/spells/bless.js
+618=magic/spells/fireball.js
+619=magic/spells/magic_lock.js
+620=magic/spells/poison.js
+621=magic/spells/telekinesis.js
+622=magic/spells/teleport.js
+623=magic/spells/unlock.js
+624=magic/spells/wall_of_stone.js
+625=magic/spells/arch_cure.js
+626=magic/spells/arch_protection.js
+627=magic/spells/curse.js
+628=magic/spells/fire_field.js
+629=magic/spells/greater_heal.js
+630=magic/spells/lightning.js
+631=magic/spells/mana_drain.js
+632=magic/spells/recall.js
+633=magic/spells/blade_spirits.js
+634=magic/spells/dispel_field.js
+635=magic/spells/incognito.js
+636=magic/spells/magic_reflection.js
+637=magic/spells/mind_blast.js
+638=magic/spells/paralyze.js
+639=magic/spells/poison_field.js
+640=magic/spells/summon_creature.js
+641=magic/spells/dispel.js
+642=magic/spells/energy_bolt.js
+643=magic/spells/explosion.js
+644=magic/spells/invisibility.js
+645=magic/spells/mark.js
+646=magic/spells/mass_curse.js
+647=magic/spells/paralyze_field.js
+648=magic/spells/reveal.js
+649=magic/spells/chain_lightning.js
+650=magic/spells/energy_field.js
+651=magic/spells/flamestrike.js
+652=magic/spells/gate_travel.js
+653=magic/spells/mana_vampire.js
+654=magic/spells/mass_dispel.js
+655=magic/spells/meteor_swarm.js
+656=magic/spells/polymorph.js
+657=magic/spells/earthquake.js
+658=magic/spells/energy_vortex.js
+659=magic/spells/resurrection.js
+660=magic/spells/summon_air_elemental.js
+661=magic/spells/summon_daemon.js
+662=magic/spells/summon_earth_elemental.js
+663=magic/spells/summon_fire_elemental.js
+664=magic/spells/summon_water_elemental.js
 //-------------------------------------------
 // Resource Harvesting[2000-2099]
 2001=server/resource/apples.js
@@ -516,75 +584,11 @@
 }
 
 //-------------------------------------------
-// System Magic - 
+// System Magic - spell registration scripts only
 //-------------------------------------------
 [MAGIC_SCRIPTS]
 { // 600-799
 600=magic/magery.js
-601=magic/spells/clumsy.js
-602=magic/spells/create_food.js
-603=magic/spells/feeblemind.js
-604=magic/spells/heal.js
-605=magic/spells/magic_arrow.js
-606=magic/spells/night_sight.js
-607=magic/spells/reactive_armor.js
-608=magic/spells/weaken.js
-609=magic/spells/agility.js
-610=magic/spells/cunning.js
-611=magic/spells/cure.js
-612=magic/spells/harm.js
-613=magic/spells/magic_trap.js
-614=magic/spells/magic_untrap.js
-615=magic/spells/protection.js
-616=magic/spells/strength.js
-617=magic/spells/bless.js
-618=magic/spells/fireball.js
-619=magic/spells/magic_lock.js
-620=magic/spells/poison.js
-621=magic/spells/telekinesis.js
-622=magic/spells/teleport.js
-623=magic/spells/unlock.js
-624=magic/spells/wall_of_stone.js
-625=magic/spells/arch_cure.js
-626=magic/spells/arch_protection.js
-627=magic/spells/curse.js
-628=magic/spells/fire_field.js
-629=magic/spells/greater_heal.js
-630=magic/spells/lightning.js
-631=magic/spells/mana_drain.js
-632=magic/spells/recall.js
-633=magic/spells/blade_spirits.js
-634=magic/spells/dispel_field.js
-635=magic/spells/incognito.js
-636=magic/spells/magic_reflection.js
-637=magic/spells/mind_blast.js
-638=magic/spells/paralyze.js
-639=magic/spells/poison_field.js
-640=magic/spells/summon_creature.js
-641=magic/spells/dispel.js
-642=magic/spells/energy_bolt.js
-643=magic/spells/explosion.js
-644=magic/spells/invisibility.js
-645=magic/spells/mark.js
-646=magic/spells/mass_curse.js
-647=magic/spells/paralyze_field.js
-648=magic/spells/reveal.js
-649=magic/spells/chain_lightning.js
-650=magic/spells/energy_field.js
-651=magic/spells/flamestrike.js
-652=magic/spells/gate_travel.js
-653=magic/spells/mana_vampire.js
-654=magic/spells/mass_dispel.js
-655=magic/spells/meteor_swarm.js
-656=magic/spells/polymorph.js
-657=magic/spells/earthquake.js
-658=magic/spells/energy_vortex.js
-659=magic/spells/resurrection.js
-660=magic/spells/summon_air_elemental.js
-661=magic/spells/summon_daemon.js
-662=magic/spells/summon_earth_elemental.js
-663=magic/spells/summon_fire_elemental.js
-664=magic/spells/summon_water_elemental.js
 700=magic/wand_item_id.js
 }
 
