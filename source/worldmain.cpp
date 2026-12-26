@@ -684,7 +684,7 @@ void CWorldMain::FinishWorldSave( AtomicFile::BatchResult result )
 
 	if( result.success )
 	{
-		Console << "World save committed atomically (" << result.filesCommitted << " files) on " << saveTimestamp << myendl;
+		Console << "World save committed atomically (" << static_cast<std::uint64_t>( result.filesCommitted ) << " files) on " << saveTimestamp << myendl;
 	}
 	else
 	{

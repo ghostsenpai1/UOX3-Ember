@@ -17,7 +17,7 @@ jobs:
       contents: write 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -118,7 +118,7 @@ jobs:
           echo -e "$RELEASE_NOTES" > ${{ env.NOTES_FILE }}
 
       - name: Upload Release Notes Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-notes-artifact
           path: ${{ env.NOTES_FILE }}
@@ -133,7 +133,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Configure CMake (Linux/macOS)
       if: runner.os != 'Windows'
@@ -166,7 +166,7 @@ jobs:
         Compress-Archive -Path ${{ github.workspace }}/release_package/* -DestinationPath uox3-${{ github.ref_name }}-${{ runner.os }}.zip
 
     - name: Upload Release Asset
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v6
       with:
         name: release-assets-${{ runner.os }}
         path: |
@@ -179,7 +179,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Build and Package UOX3 Ember on FreeBSD
         uses: vmactions/freebsd-vm@v1
@@ -194,7 +194,7 @@ jobs:
             tar -czvf uox3-${{ github.ref_name }}-FreeBSD.tar.gz -C release_package .
 
       - name: Upload Release Asset
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: release-assets-FreeBSD
           path: uox3-${{ github.ref_name }}-FreeBSD.tar.gz
@@ -207,20 +207,20 @@ jobs:
       contents: write
     steps:
       - name: Download all release assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           path: ${{ github.workspace }}/release_assets
           pattern: release-assets-*
           merge-multiple: true
 
       - name: Download Release Notes
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: release-notes-artifact
           path: ${{ github.workspace }}/
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
           name: "Release ${{ github.ref_name }}"

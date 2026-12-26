@@ -45,7 +45,7 @@ jobs:
           echo "EOF" >> $GITHUB_OUTPUT
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ steps.get_info.outputs.base_branch }}
 
@@ -80,14 +80,14 @@ jobs:
 
       - name: Generate a token from the GitHub App
         id: get_token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
 
       # Use generated token to create the PR
       - name: Create Pull Request with Changelog Update
-        uses: peter-evans/create-pull-request@v6
+        uses: peter-evans/create-pull-request@v8
         with:
           token: ${{ steps.get_token.outputs.token }}
           commit-message: "docs(changelog): Update Changelog.txt from PR #${{ steps.get_info.outputs.pr_number }}"
