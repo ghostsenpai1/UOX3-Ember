@@ -1,6 +1,7 @@
 #include "uox3.h"
 #include "cGuild.h"
 #include "combat.h"
+#include "AosResistance.h"
 #include "townregion.h"
 #include "cRaces.h"
 #include "skills.h"
@@ -33,6 +34,28 @@ const UI08 BODYPERCENT = 0;
 const UI08 TOTALTARGETSPOTS = 6; // Wonder if that should be one?
 
 const UI08 LOCPERCENTAGES[TOTALTARGETSPOTS] = { 44, 14, 14, 14, 7, 7 };
+
+namespace
+{
+	bool UsesAosResistance( WeatherType type )
+	{
+		return AosResistance::Enabled( cwmWorldState->ServerData()->ExpansionArmorCalculation(), type );
+	}
+
+	SI32 ResistanceCap( WeatherType type )
+	{
+		const auto serverData = cwmWorldState->ServerData();
+		switch( type )
+		{
+			case PHYSICAL: return serverData->PhysicalResistCap();
+			case HEAT: return serverData->FireResistCap();
+			case COLD: return serverData->ColdResistCap();
+			case POISON: return serverData->PoisonResistCap();
+			case LIGHTNING: return serverData->EnergyResistCap();
+			default: return 100;
+		}
+	}
+}
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CHandleCombat::StartAttack()
@@ -1508,11 +1531,33 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 		return 0;
 
 	SI32 total = mChar->GetResist( resistType );
+	const bool aosResistance = UsesAosResistance( resistType ) && !excludeMedableArmor;
 
 	if( !mChar->IsNpc() || cwmWorldState->creatures[mChar->GetId()].IsHuman() ) // Polymorphed Characters and GM's can still wear armor
 	{
 		CItem *defendItem = nullptr;
-		if( hitLoc == 0 )
+		if( aosResistance )
+		{
+			// Sum all equipped resistance bonuses. Hit location only selects
+			// a single armor piece for durability damage.
+			const ItemLayers equipment[] = { IL_RIGHTHAND, IL_LEFTHAND, IL_FOOTWEAR,
+				IL_PANTS, IL_INNERSHIRT, IL_HELM, IL_GLOVES, IL_RING, IL_TALISMAN,
+				IL_NECK, IL_WAIST, IL_TUNIC, IL_BRACELET, IL_FACE, IL_OUTERSHIRT,
+				IL_EARRINGS, IL_ARMS, IL_CLOAK, IL_ROBE, IL_OUTERLEGGINGS, IL_INNERLEGGINGS };
+			CItem *shield = includeShield ? nullptr : GetShield( mChar );
+			for( const auto layer : equipment )
+			{
+				CItem *item = mChar->GetItemAtLayer( layer );
+				if( ValidateObject( item ) && item != shield )
+					total += item->GetResist( resistType );
+			}
+			if( doDamage && hitLoc > 0 )
+			{
+				SI32 locationDef = 0;
+				defendItem = GetArmorDef( mChar, locationDef, hitLoc, false, resistType, false );
+			}
+		}
+		else if( hitLoc == 0 )
 		{
 			for( UI08 getLoc = 1; getLoc < 7; ++getLoc )
 			{
@@ -1564,6 +1609,11 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 
 	//if( total < 2 && hitLoc != 0 )
 	//	total = 2;
+	if( aosResistance )
+	{
+		// Player caps do not remove innate NPC immunities.
+		total = AosResistance::Effective( total, ResistanceCap( resistType ), mChar->IsNpc() );
+	}
 	return static_cast<UI16>( total );
 }
 
@@ -2481,6 +2531,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 	CSocket *targSock = ourTarg->GetSocket();
 	CItem *shield = GetShield( ourTarg );
 	auto serverData = cwmWorldState->ServerData();
+	const bool aosResistance = UsesAosResistance( damageType );
 
 	switch( damageType )
 	{
@@ -2584,7 +2635,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 						}
 
 						// Calculate defense given by armor
-						getDef = HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, false ));
+						getDef = aosResistance ? CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, true ) : HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, false ));
 
 						// Apply damage to shield from parrying action?
 						if( cwmWorldState->ServerData()->CombatParryDamageChance() >= RandomNum( 1, 100 )) // 20% chance by default
@@ -2606,7 +2657,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 						}
 
 						// Calculate defense given by armor
-						getDef = HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, false ));
+						getDef = aosResistance ? CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, true ) : HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, false ));
 
 						// Apply damage to shield from parrying action?
 						if( cwmWorldState->ServerData()->CombatParryDamageChance() >= RandomNum( 1, 100 )) // 20% chance by default
@@ -2788,22 +2839,30 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 			// No shield, no weapon parry, no wrestling parry - armor needs to take the brunt of damage!
 			if( damage > 0 && getDef == 0 )
 			{
-				getDef = HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, false ));
+				getDef = aosResistance ? CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, true ) : HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, PHYSICAL, false, false ));
 			}
 			break;
 		}
 		case POISON:		//	POISON Damage
+			if( aosResistance )
+			{
+				getDef = CalcDef( ourTarg, hitLoc, doArmorDamage, damageType, false, true );
+				break;
+			}
 			damageModifier = ( CalcDef( ourTarg, hitLoc, doArmorDamage, damageType, false, false ) / 100 );
 			damage = static_cast<SI16>( std::round(( static_cast<R32>( baseDamage ) - ( static_cast<R32>( baseDamage ) * damageModifier ))));
 			break;
 		default:			//	Elemental damage
-			getDef = HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, damageType, false, false ));
+			getDef = aosResistance ? CalcDef( ourTarg, hitLoc, doArmorDamage, damageType, false, true ) : HalfRandomNum( CalcDef( ourTarg, hitLoc, doArmorDamage, damageType, false, false ));
 			break;
 	}
 
 	if( getDef > 0 )
 	{
-		damage -= static_cast<R32>( getDef );
+		if( aosResistance )
+			damage = AosResistance::Reduce( damage, getDef );
+		else
+			damage -= static_cast<R32>( getDef );
 	}
 
 	return static_cast<SI16>( std::round( damage ));
@@ -2853,7 +2912,7 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 
 	if( damage <= 0 )
 	{
-		damage = RandomNum( 0, 4 );
+		damage = UsesAosResistance( PHYSICAL ) ? 0 : RandomNum( 0, 4 );
 	}
 
 	// Half remaining damage by 2 if LBR (Pub15) or earlier

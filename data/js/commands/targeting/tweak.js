@@ -1348,11 +1348,11 @@ function HandleItemTarget( pSocket, myTarget )
 				break;
 			case itemProp.resistHeat:
 				itemLabelTooltip 	= GetDictionaryEntry( 8181, pSocket.language ); // Item's Heat/Fire Resistance
-				itemValue 			= (parseFloat( myTarget.resistHeat / 10 ).toFixed( 2 )).toString() + "%";
+				itemValue 			= (parseFloat( myTarget.resistHeat / ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? 1 : 10 ) ).toFixed( 2 )).toString() + "%";
 				break;
 			case itemProp.resistCold:
 				itemLabelTooltip 	= GetDictionaryEntry( 8182, pSocket.language ); // Item's Cold Resistance
-				itemValue 			= (parseFloat( myTarget.resistCold / 10 ).toFixed( 2 )).toString() + "%";
+				itemValue 			= (parseFloat( myTarget.resistCold / ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? 1 : 10 ) ).toFixed( 2 )).toString() + "%";
 				break;
 			case itemProp.resistLight:
 				itemLabelTooltip 	= GetDictionaryEntry( 8183, pSocket.language ); // Item's Light Resistance"
@@ -1360,11 +1360,11 @@ function HandleItemTarget( pSocket, myTarget )
 				break;
 			case itemProp.resistLightning:
 				itemLabelTooltip 	= GetDictionaryEntry( 8184, pSocket.language ); // Item's Lightning/Energy Resistance"
-				itemValue 			= (parseFloat( myTarget.resistLightning / 10 ).toFixed( 2 )).toString() + "%";
+				itemValue 			= (parseFloat( myTarget.resistLightning / ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? 1 : 10 ) ).toFixed( 2 )).toString() + "%";
 				break;
 			case itemProp.resistPoison:
 				itemLabelTooltip 	= GetDictionaryEntry( 8185, pSocket.language ); // Item's Poison Resistance"
-				itemValue 			= (parseFloat( myTarget.resistPoison / 10 ).toFixed( 2 )).toString() + "%";
+				itemValue 			= (parseFloat( myTarget.resistPoison / ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? 1 : 10 ) ).toFixed( 2 )).toString() + "%";
 				break;
 			case itemProp.resistRain:
 				itemLabelTooltip 	= GetDictionaryEntry( 8186, pSocket.language ); // Item's Rain Resistance"
@@ -4833,14 +4833,14 @@ function onGumpPress( pSocket, pButton, gumpData )
 		case itemProp.resistHeat:
 			propertyName = "resistHeat";
 			propertyType = "Integer";
-			propertyHint = GetDictionaryEntry( 8181, pSocket.language ) + " (0-1000, where 1000 = 100.0%)"; // Item's Heat/Fire Resistance
+			propertyHint = GetDictionaryEntry( 8181, pSocket.language ) + ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? " (1 point = 1% resistance)" : " (legacy resistance value)" ); // Item's Heat/Fire Resistance
 			maxLength = 5;
 			maxVal = 65535;
 			break;
 		case itemProp.resistCold:
 			propertyName = "resistCold";
 			propertyType = "Integer";
-			propertyHint = GetDictionaryEntry( 8182, pSocket.language ) + " (0-1000, where 1000 = 100.0%)"; // Item's Cold Resistance
+			propertyHint = GetDictionaryEntry( 8182, pSocket.language ) + ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? " (1 point = 1% resistance)" : " (legacy resistance value)" ); // Item's Cold Resistance
 			maxLength = 5;
 			maxVal = 65535;
 			break;
@@ -4854,14 +4854,14 @@ function onGumpPress( pSocket, pButton, gumpData )
 		case itemProp.resistLightning:
 			propertyName = "resistLightning";
 			propertyType = "Integer";
-			propertyHint = GetDictionaryEntry( 8184, pSocket.language ) + " (0-1000, where 1000 = 100.0%)"; // Item's Lightning/Energy Resistance
+			propertyHint = GetDictionaryEntry( 8184, pSocket.language ) + ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? " (1 point = 1% resistance)" : " (legacy resistance value)" ); // Item's Lightning/Energy Resistance
 			maxLength = 5;
 			maxVal = 65535;
 			break;
 		case itemProp.resistPoison:
 			propertyName = "resistPoison";
 			propertyType = "Integer";
-			propertyHint = GetDictionaryEntry( 8185, pSocket.language ) + " (0-1000, where 1000 = 100.0%)"; // Item's Poison Resistance
+			propertyHint = GetDictionaryEntry( 8185, pSocket.language ) + ( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) ? " (1 point = 1% resistance)" : " (legacy resistance value)" ); // Item's Poison Resistance
 			maxLength = 5;
 			maxVal = 65535;
 			break;

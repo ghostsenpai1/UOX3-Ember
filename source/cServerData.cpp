@@ -946,7 +946,7 @@ auto CServerData::ResetDefaults() -> void
 	TeleportToNearestSafeLocation( false );
 	AllowAwakeNPCs( true );
 	GlobalRestockMultiplier( 1.0 );
-	ShowItemResistStats( false );
+	ShowItemResistStats( true );
 	ShowWeaponDamageTypes( true );
 	ShowReputationTitleInTooltip( true );
 	ShowGuildInfoInTooltip( true );
@@ -1722,10 +1722,6 @@ auto CServerData::ExpansionArmorCalculation( UI08 setting ) -> void
 	if( setting >= ER_COUNT )
 	{
 		setting = ER_COUNT - 1;
-	}
-	else if( static_cast<ExpansionRuleset>( setting ) == ER_CORE )
-	{
-		setting = ExpansionCoreShardEra();
 	}
 	expansionArmorCalculation = setting;
 }
@@ -5892,7 +5888,7 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << '\n' << "// Note: A value of 'core' inherits whatever is set in CORESHARDERA" << '\n';
 		ofsOutput << "[expansion settings]" << '\n' << "{" << '\n';
 		ofsOutput << "CORESHARDERA=" << EraEnumToString( static_cast<ExpansionRuleset>( ExpansionCoreShardEra() ), true ) << '\n';
-		ofsOutput << "ARMORCALCULATION=" << EraEnumToString( static_cast<ExpansionRuleset>( expansionArmorCalculation )) << '\n';
+		ofsOutput << "ARMORCALCULATION=" << ( expansionArmorCalculation == ER_CORE ? "core" : EraEnumToString( static_cast<ExpansionRuleset>( expansionArmorCalculation ), true )) << '\n';
 		ofsOutput << "STRENGTHDAMAGEBONUS=" << EraEnumToString( static_cast<ExpansionRuleset>( expansionStrengthDamageBonus )) << '\n';
 		ofsOutput << "TACTICSDAMAGEBONUS=" << EraEnumToString( static_cast<ExpansionRuleset>( expansionTacticsDamageBonus )) << '\n';
 		ofsOutput << "ANATOMYDAMAGEBONUS=" << EraEnumToString( static_cast<ExpansionRuleset>( expansionAnatomyDamageBonus )) << '\n';
@@ -6136,11 +6132,11 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "SHOWWEAPONDAMAGETYPES=" << ( ShowWeaponDamageTypes() ? 1 : 0 ) << '\n';
 		ofsOutput << "WEAPONDAMAGEBONUSTYPE=" << static_cast<UI16>( WeaponDamageBonusType() ) << '\n';
 		ofsOutput << "WEAPONSWINGSPEEDINCREASECAP=" << SwingSpeedIncreaseCap() << '\n';
-		//ofsOutput << "PHYSICALRESISTCAP=" << PhysicalResistCap() << '\n';
-		//ofsOutput << "FIRERESISTCAP=" << FireResistCap() << '\n';
-		//ofsOutput << "COLDRESISTCAP=" << ColdResistCap() << '\n';
-		//ofsOutput << "POISONRESISTCAP=" << PoisonResistCap() << '\n';
-		//ofsOutput << "ENERGYRESISTCAP=" << EnergyResistCap() << '\n';
+		ofsOutput << "PHYSICALRESISTCAP=" << PhysicalResistCap() << '\n';
+		ofsOutput << "FIRERESISTCAP=" << FireResistCap() << '\n';
+		ofsOutput << "COLDRESISTCAP=" << ColdResistCap() << '\n';
+		ofsOutput << "POISONRESISTCAP=" << PoisonResistCap() << '\n';
+		ofsOutput << "ENERGYRESISTCAP=" << EnergyResistCap() << '\n';
 		//ofsOutput << "DEFENSECHANCEINCREASECAP=" << DefenseChanceIncreaseCap() << '\n';
 		ofsOutput << "DAMAGEINCREASECAP=" << DamageIncreaseCap() << '\n';
 		ofsOutput << "POISONCORROSIONSYSTEM=" << ( PoisonCorrosionSystem() ? 1 : 0 ) << '\n';
@@ -6374,7 +6370,7 @@ auto CServerData::PhysicalResistCap() const -> SI16
 }
 auto CServerData::PhysicalResistCap( SI16 value ) -> void
 {
-	physicalResistCap = value;
+	physicalResistCap = std::clamp<SI16>( value, 0, 100 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -6388,7 +6384,7 @@ auto CServerData::FireResistCap() const -> SI16
 }
 auto CServerData::FireResistCap( SI16 value ) -> void
 {
-	fireResistCap = value;
+	fireResistCap = std::clamp<SI16>( value, 0, 100 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -6402,7 +6398,7 @@ auto CServerData::ColdResistCap() const -> SI16
 }
 auto CServerData::ColdResistCap( SI16 value ) -> void
 {
-	coldResistCap = value;
+	coldResistCap = std::clamp<SI16>( value, 0, 100 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -6416,7 +6412,7 @@ auto CServerData::PoisonResistCap() const -> SI16
 }
 auto CServerData::PoisonResistCap( SI16 value ) -> void
 {
-	poisonResistCap = value;
+	poisonResistCap = std::clamp<SI16>( value, 0, 100 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -6430,7 +6426,7 @@ auto CServerData::EnergyResistCap() const -> SI16
 }
 auto CServerData::EnergyResistCap( SI16 value ) -> void
 {
-	energyResistCap = value;
+	energyResistCap = std::clamp<SI16>( value, 0, 100 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -7275,7 +7271,7 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 			ExpansionCoreShardEra( EraStringToEnum( oldstrutil::trim( value )));
 			break;
 		case 232:	// ARMORCALCULATION
-			ExpansionArmorCalculation( EraStringToEnum( oldstrutil::trim( value )));
+			ExpansionArmorCalculation( oldstrutil::lower( oldstrutil::trim( value )) == "core" ? ER_CORE : EraStringToEnum( oldstrutil::trim( value )));
 			break;
 		case 233:	// STRENGTHDAMAGEBONUS
 			ExpansionStrengthDamageBonus( EraStringToEnum( oldstrutil::trim( value )));
@@ -7645,6 +7641,21 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 354:	 // KARMALOCKING
 			KarmaLocking( static_cast<UI16>( std::stoul( value, nullptr, 0 )) != 0 );
 			break;   
+		case 355:	// PHYSICALRESISTCAP
+			PhysicalResistCap( static_cast<SI16>( std::clamp( std::stoi( value, nullptr, 0 ), 0, 100 )));
+			break;
+		case 356:	// FIRERESISTCAP
+			FireResistCap( static_cast<SI16>( std::clamp( std::stoi( value, nullptr, 0 ), 0, 100 )));
+			break;
+		case 357:	// COLDRESISTCAP
+			ColdResistCap( static_cast<SI16>( std::clamp( std::stoi( value, nullptr, 0 ), 0, 100 )));
+			break;
+		case 358:	// POISONRESISTCAP
+			PoisonResistCap( static_cast<SI16>( std::clamp( std::stoi( value, nullptr, 0 ), 0, 100 )));
+			break;
+		case 359:	// ENERGYRESISTCAP
+			EnergyResistCap( static_cast<SI16>( std::clamp( std::stoi( value, nullptr, 0 ), 0, 100 )));
+			break;
 		case 362:	// HEALINGAFFECTHEALTHREGEN
 			HealingAffectHealthRegen(( static_cast<UI08>( std::stoul( value, nullptr, 0 )) > 0 ? true : false ));
 			break;

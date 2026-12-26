@@ -130,7 +130,7 @@ NAME=Emberguard leggings
 COLOR=2215
 HP=100 100
 HEALTHBONUS=5
-// Intended AoS fire resistance: 8 (enable when Ember supports AoS resists).
+// AoS fire resistance: 8 (assigned by anniversary_reward_items.js).
 DECAY=0
 ORIGIN=aos
 SCRIPT=7707
@@ -213,7 +213,7 @@ NAME=Ember sentinel kabuto
 HP=100 100
 COLOR=1305
 DEFENSECHANCE=5
-// Intended AoS physical resistance: 8 (enable when Ember supports AoS resists).
+// AoS physical resistance: 8 (assigned by anniversary_reward_items.js).
 DECAY=0
 ORIGIN=se
 SCRIPT=7707
@@ -242,7 +242,7 @@ NAME=Helm of the guiding flame
 HP=120 120
 COLOR=1230
 HEALTHREGENBONUS=2
-// Intended AoS energy resistance: 8 (enable when Ember supports AoS resists).
+// AoS energy resistance: 8 (assigned by anniversary_reward_items.js).
 DECAY=0
 ORIGIN=ml
 SCRIPT=7707

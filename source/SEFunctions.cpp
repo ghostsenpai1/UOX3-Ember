@@ -5188,7 +5188,7 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			}
 			case 232:	// ARMORCALCULATION
 			{
-				std::string tempString = { cwmWorldState->ServerData()->EraEnumToString( static_cast<ExpansionRuleset>( cwmWorldState->ServerData()->ExpansionArmorCalculation() )) };
+				std::string tempString = { cwmWorldState->ServerData()->EraEnumToString( static_cast<ExpansionRuleset>( cwmWorldState->ServerData()->ExpansionArmorCalculation() ), true ) };
 				tString = JS_NewStringCopyZ( cx, tempString.c_str() );
 				args.rval().setString( tString );
 				break;

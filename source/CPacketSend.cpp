@@ -8144,7 +8144,7 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cwmWorldState->ServerData()->ShowItemResistStats() )
+			if( cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS && cwmWorldState->ServerData()->ShowItemResistStats() )
 			{
 				if( cItem.GetResist( PHYSICAL ) > 0 )
 				{

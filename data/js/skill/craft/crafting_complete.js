@@ -345,7 +345,7 @@ function ApplyExceptionalArmorBonuses( pCrafter, itemCrafted, coreShardEraValue 
 		// Distribute bonus randomly among the different resist types
 		var bonusPoints = DistributeBonusPoints( totalExceptionalArmorBonus, 5 );
 		itemCrafted.def += bonusPoints[0]; // def used as "resistPhysical"
-		itemCrafted.resistFire += bonusPoints[1];
+		itemCrafted.resistHeat += bonusPoints[1];
 		itemCrafted.resistCold += bonusPoints[2];
 		itemCrafted.resistPoison += bonusPoints[3];
 		itemCrafted.resistLightning += bonusPoints[4];

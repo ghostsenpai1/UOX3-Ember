@@ -475,11 +475,21 @@ void CBaseObject::SetResist( UI16 newValue, WeatherType damage )
 
 	if( CanBeObjType( OT_ITEM ))
 	{
-		( static_cast<CItem *>( this ))->UpdateRegion();
+		auto item = static_cast<CItem *>( this );
+		item->UpdateRegion();
+		if( IsPostLoaded() && cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS )
+		{
+			auto wearer = item->GetCont();
+			if( ValidateObject( wearer ) && wearer->CanBeObjType( OT_CHAR ))
+				static_cast<CChar *>( wearer )->Dirty( UT_STATWINDOW );
+		}
 	}
 	else if( CanBeObjType( OT_CHAR ))
 	{
-		( static_cast<CChar *>( this ))->UpdateRegion();
+		auto character = static_cast<CChar *>( this );
+		character->UpdateRegion();
+		if( IsPostLoaded() && cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS )
+			character->Dirty( UT_STATWINDOW );
 	}
 }
 

@@ -3218,6 +3218,8 @@ bool CChar::WearItem( CItem *toWear )
 		else
 		{
 			itemLayers[tLayer] = toWear;
+			if( cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS )
+				Dirty( UT_STATWINDOW );
 
 			IncStrength2( itemLayers[tLayer]->GetStrength2() );
 			IncDexterity2( itemLayers[tLayer]->GetDexterity2() );
@@ -3374,6 +3376,8 @@ bool CChar::TakeOffItem( ItemLayers Layer )
 		}
 
 		itemLayers[Layer] = nullptr;
+		if( cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS )
+			Dirty( UT_STATWINDOW );
 		rValue = true;
 	}
 	return rValue;

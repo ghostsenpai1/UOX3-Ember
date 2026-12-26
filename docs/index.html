@@ -1525,7 +1525,7 @@ packitem=0x0f8d,30
 							Defines era to base armor calculations on</p>
 							<ul>
 								<li><strong>lbr or earlier</strong> - different armor pieces contribute different percentage of the total Armor Rating</li>
-								<li><strong>aos or later</strong> - each armor piece contribute to sum total of Physical Resistance, and other elemental resistance stats</li>
+								<li><strong>aos or later</strong> - equipped armor, shields, jewelry and other wearable items contribute to total Physical, Fire, Cold, Poison and Energy resistance. Each point reduces matching damage by 1%, up to its configured player cap. NPC resistance is capped at 100%. The hit location only selects armor for durability damage.</li>
 							</ul>
 						</div>
 						<div class="settingsDiv">
@@ -2390,8 +2390,12 @@ packitem=0x0f8d,30
 							If enabled, normal NPCs can gain skills/stats from fighting.</p>
 						</div>
 						<div class="settingsDiv">
-							<p><span class="hl">SHOWITEMRESISTSTATS</span><strong>=0</strong><br>
-							If enabled, shows item resistance stats in item tooltip. Defaults to 0</p>
+							<p><span class="hl">SHOWITEMRESISTSTATS</span><strong>=1</strong><br>
+							If enabled, displays the five resistances in item tooltips when ARMORCALCULATION is AoS or later. Earlier eras display Armor Rating. Defaults to 1.</p>
+						</div>
+						<div class="settingsDiv">
+							<p><span class="hl">PHYSICALRESISTCAP, FIRERESISTCAP, COLDRESISTCAP, POISONRESISTCAP, ENERGYRESISTCAP</span><strong>=70</strong><br>
+							Individual player resistance caps, from 0 to 100. Only used when ARMORCALCULATION is AoS or later.</p>
 						</div>
 						<div class="settingsDiv">
 							<p><span class="hl">SHOWWEAPONDAMAGETYPES</span><strong>=1</strong><br>
@@ -7396,7 +7400,7 @@ function TestWeekly( args )
 					  	</ul>
 					  	<p><strong>For Items:</strong></p>
 					  	<ul>
-					  		<li><span class="hl">SHOWITEMRESISTSTATS=0</span> // If enabled, shows item resist stats from AoS and beyond in item tooltips</li>
+							<li><span class="hl">SHOWITEMRESISTSTATS=1</span> // If enabled, shows item resist stats from AoS and beyond in item tooltips</li>
 					  		<li><span class="hl">SHOWWEAPONDAMAGETYPES=1</span> // If enabled, shows weapon damage types from AoS and beyond in item tooltips</li>
 					  	</ul>
 						</div>
