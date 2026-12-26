@@ -3541,7 +3541,8 @@ inline void QuickSwitch( CChar *mChar, CChar *ourTarg, SI08 spellNum )
 	mChar->SetSpellCast( spellNum );
 	mChar->SetTarg( mChar );
 	Magic->CastSpell( nullptr, mChar );
-	mChar->StopSpell();
+	// The JavaScript cast captures the self-target before we restore combat targeting.
+	// Do not stop the delayed cast; the timer will release it.
 	mChar->SetTarg( ourTarg );
 }
 
@@ -3555,13 +3556,15 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 	if( !ValidateObject( mChar ) || !ValidateObject( ourTarg ) || mChar == ourTarg )
 		return false;
 
-	if( mChar->GetMana() < AosResistance::SpellManaCost( *mChar, Magic->spells[spellNum].Mana() ))
+	if( spellNum < 1 || spellNum > 64 || !Magic->spells[spellNum].Enabled() ||
+		mChar->GetMana() < AosResistance::SpellManaCost( *mChar, Magic->spells[spellNum].Mana() ))
 		return false;
 
+	const bool aos = UsesAosResistance( PHYSICAL );
 	switch( spellNum )
 	{
 		case 7:
-			if( !mChar->GetReactiveArmour() )
+			if( aos ? mChar->GetTag( "AosReactiveArmor" ).m_IntValue <= 0 : !mChar->GetReactiveArmour() )
 			{
 				mChar->SetSpellCast( spellNum );
 			}
@@ -3573,7 +3576,7 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 		case 11:
 			if( mChar->GetPoisoned() > 0 )
 			{
-				QuickSwitch( mChar, ourTarg, spellNum );
+				mChar->SetSpellCast( spellNum );
 			}
 			else
 			{
@@ -3585,15 +3588,19 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 			// Both heals are beneficial spells and must target the caster, not the enemy.
 			if( mChar->GetMaxHP() > mChar->GetHP() )
 			{
-				QuickSwitch( mChar, ourTarg, spellNum );
+				mChar->SetSpellCast( spellNum );
 			}
 			else
 			{
 				return false;
 			}
 			break;
+		case 15: // AoS Protection
+			if( !aos || mChar->GetTag( "AosProtection" ).m_IntValue > 0 ) return false;
+			mChar->SetSpellCast( spellNum );
+			break;
 		case 36:
-			if( !mChar->IsTempReflected() && !mChar->IsPermReflected() )
+			if( !mChar->IsPermReflected() && ( aos ? mChar->GetTag( "AosMagicReflection" ).m_IntValue <= 0 : !mChar->IsTempReflected() ))
 			{
 				mChar->SetSpellCast( spellNum );
 			}
@@ -3605,6 +3612,7 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 		case 1:
 		case 3:
 		case 5:
+		case 8:
 		case 12:
 		case 18:
 		case 20:
@@ -3626,6 +3634,8 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 		case 58:
 			mChar->SetSpellCast( spellNum );
 			break;
+		default:
+			return false;
 	}
 	return true;
 }
@@ -3637,7 +3647,7 @@ bool CHandleCombat::CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum )
 //o------------------------------------------------------------------------------------------------o
 void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16 playerDistance )
 {
-	if( !npcAttack->GetCanAttack() || npcAttack->IsEvading() )
+	if( !npcAttack->GetCanAttack() || npcAttack->IsEvading() || npcAttack->IsCasting() || npcAttack->IsJSCasting() )
 		return;
 
 	if( npcAttack->GetTimer( tNPC_SPATIMER ) <= cwmWorldState->GetUICurrentTime() )
@@ -3654,6 +3664,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 			}
 
 			npcAttack->StopSpell();
+			const bool aos = UsesAosResistance( PHYSICAL );
 
 			UI16 offensiveWeight = 0;
 
@@ -3704,7 +3715,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 						switch( RandomNum( 1, 2 ))
 						{
 							case 1:		
-								if( npcAttack->GetIntelligence() > cDefend->GetIntelligence() )
+								if( aos || npcAttack->GetIntelligence() > cDefend->GetIntelligence() )
 								{
 									CastSpell( npcAttack, cDefend, 37 ); // Mind Blast
 									break;
@@ -3771,12 +3782,17 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 						case 1:
 							[[fallthrough]];
 						case 2:
-							switch( RandomNum( 1, 4 ))
+							switch( RandomNum( 1, aos && spattacks >= 2 ? 5 : 4 ))
 							{
 								case 1:		CastSpell( npcAttack, cDefend, 1 );			break;	// Clumsy
 								case 2:		CastSpell( npcAttack, cDefend, 3 );			break;	// Feeble Mind
-								case 3:		CastSpell( npcAttack, cDefend, 7 );			break;	// Reactive Armor (personal...switch target temporarily to self and then back after casting)
+								case 3:		// Reactive Armor
+									if( !CastSpell( npcAttack, cDefend, 7 ) && aos ) CastSpell( npcAttack, cDefend, 5 );
+									break;
 								case 4:		CastSpell( npcAttack, cDefend, 8 );			break; 	// weaken
+								case 5:		// Protection, available in AoS only
+									if( !CastSpell( npcAttack, cDefend, 15 )) CastSpell( npcAttack, cDefend, 5 );
+									break;
 							}
 							break;
 						case 3:
@@ -3796,7 +3812,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 							}
 							break;
 						case 5:
-							CastSpell( npcAttack, cDefend, 36 ); // Magic Reflection (personal...no target switching required)
+							if( !CastSpell( npcAttack, cDefend, 36 ) && aos ) CastSpell( npcAttack, cDefend, 30 ); // Reflection or offensive fallback
 							break;
 						case 6:
 							CastSpell( npcAttack, cDefend, 46 ); // Mass Curse
@@ -3858,7 +3874,15 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 					Effects->PlaySpellCastingAnimation( npcAttack, 0, true, monsterAreaCastAnim );
 					npcAttack->SetTimer( tNPC_MOVETIME, BuildTimeValue( 0.75 ));
 				}
-				Magic->CastSpell( nullptr, npcAttack );
+				switch( npcAttack->GetSpellCast() )
+				{
+					case 4: case 7: case 11: case 15: case 29: case 36:
+						QuickSwitch( npcAttack, cDefend, npcAttack->GetSpellCast() );
+						break;
+					default:
+						Magic->CastSpell( nullptr, npcAttack );
+						break;
+				}
 			}
 
 			//Adjust spellDelay based on UOX.INI setting:

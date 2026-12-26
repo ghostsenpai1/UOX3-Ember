@@ -4597,6 +4597,7 @@ void CChar::StopSpell( void )
 {
 	SetTimer( tCHAR_SPELLTIME, 0 );
 	SetCasting( false );
+	SetJSCasting( false );
 	SetSpellCast( -1 );
 }
 
@@ -9553,14 +9554,14 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	}
 
 	// AoS damage interrupts regular spellcasting unless Protection is active.
-	if( damageValue > 0 && !IsNpc() && mSock != nullptr && IsCasting() && mSock->CurrentSpellType() == 0 &&
+	if( damageValue > 0 && IsCasting() && ( IsNpc() || ( mSock != nullptr && mSock->CurrentSpellType() == 0 )) &&
 		AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ) &&
 		GetTag( "AosProtection" ).m_IntValue <= 0 )
 	{
 		StopSpell();
 		SetFrozen( false );
 		Dirty( UT_UPDATE );
-		mSock->SysMessage( 306 );
+		if( mSock != nullptr ) mSock->SysMessage( 306 );
 	}
 
 	// Apply the damage

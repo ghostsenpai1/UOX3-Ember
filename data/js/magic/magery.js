@@ -5,6 +5,68 @@
 const SPELL_SCRIPT_BASE = 600;
 const SPELL_EFFECTS_HELPER = 6005;
 
+// NPC casts preserve their original target and have their own timer identity.
+// Use serials instead of object handles so deleted targets are safe.
+var gNpcSpellCasts = {};
+var gNpcActiveTimers = {};
+var gNpcSpellTimerId = 1000;
+
+function StartNpcSpellTimer( caster, spellNum, delay )
+{
+	var timerId = gNpcSpellTimerId++;
+	if( gNpcSpellTimerId > 60000 ) gNpcSpellTimerId = 1000;
+	var previousTimer = gNpcActiveTimers[caster.serial];
+	if( previousTimer != null ) delete gNpcSpellCasts[previousTimer];
+	var previousCast = gNpcSpellCasts[timerId];
+	if( previousCast && gNpcActiveTimers[previousCast.casterSerial] == timerId )
+		delete gNpcActiveTimers[previousCast.casterSerial];
+	gNpcActiveTimers[caster.serial] = timerId;
+	var target = caster.target;
+	gNpcSpellCasts[timerId] = {
+		casterSerial: caster.serial,
+		spellNum: spellNum,
+		targetSerial: ValidateObject( target ) ? target.serial : null
+	};
+	caster.StartTimer( delay * 1000, timerId, true );
+}
+
+function CompleteNpcSpellCast( caster, timerId )
+{
+	var cast = gNpcSpellCasts[timerId];
+	if( !cast || cast.casterSerial != caster.serial || gNpcActiveTimers[caster.serial] != timerId ) return;
+	delete gNpcSpellCasts[timerId];
+	delete gNpcActiveTimers[caster.serial];
+
+	// A canceled or replaced cast must not clear another spell or fire a spell.
+	if( !caster.isCasting || caster.spellCast != cast.spellNum ) return;
+	caster.isCasting = false;
+	caster.frozen = false;
+	caster.Refresh();
+
+	if( caster.dead )
+	{
+		ClearCastingState( caster );
+		return;
+	}
+	var spell = Spells[cast.spellNum];
+	var target = cast.targetSerial == null ? null : CalcCharFromSer( cast.targetSerial );
+	if( spell.requireTarget || spell.requireLocation )
+	{
+		if( !ValidateObject( target ) || target.worldnumber != caster.worldnumber || target.instanceID != caster.instanceID ||
+			( spell.aggressiveSpell && target.dead ))
+		{
+			ClearCastingState( caster );
+			return;
+		}
+	}
+	else
+	{
+		target = null;
+	}
+	// The defender selected at casting time is independent of later AI target changes.
+	SuccessfulSpellCast( null, caster, target, cast.spellNum );
+}
+
 function SpellRegistration()
 {
 	for( var spellNum = 1; spellNum <= 64; ++spellNum )
@@ -188,7 +250,7 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 		return true;
 	}
 
-	if( !ItemInHandCheck( mChar, mSock, spellType ))
+	if( !mChar.npc && !ItemInHandCheck( mChar, mSock, spellType ))
 		return true;
 
 	if( mChar.visible == 1 || mChar.visible == 2 )
@@ -274,7 +336,10 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	}
 
 	mChar.isCasting = true;
-	mChar.StartTimer( delay * 1000, spellNum, true );
+	if( mChar.npc )
+		StartNpcSpellTimer( mChar, spellNum, delay );
+	else
+		mChar.StartTimer( delay * 1000, spellNum, true );
 
 	return true;
 }
@@ -282,6 +347,12 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( mChar, timerID )
 {
+	if( mChar.npc )
+	{
+		CompleteNpcSpellCast( mChar, timerID );
+		return;
+	}
+	if( !mChar.isCasting || mChar.spellCast != timerID ) return;
 	mChar.isCasting = false;
 	mChar.frozen = false;
 	mChar.Refresh();
@@ -296,14 +367,6 @@ function onTimer( mChar, timerID )
 	if( !mSpell.requireTarget )
 	{
 		SuccessfulSpellCast( mSock, mChar, null, timerID );
-	}
-	else if( mChar.npc )
-	{
-		var ourTarg = mChar.target;
-		if( ValidateObject( ourTarg ))
-		{
-			SuccessfulSpellCast( null, mChar, ourTarg, timerID );
-		}
 	}
 	else if( mSock != null )
 	{
