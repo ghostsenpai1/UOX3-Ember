@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "AosResistance.h"
 #include "msgboard.h"
 #include "movement.h"
 #include "cServerDefinitions.h"
@@ -1080,6 +1081,18 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 						}
 					}
 				}
+				break;
+			case DFNTAG_AOSDAMAGEPHYSICAL:
+			case DFNTAG_AOSDAMAGEFIRE:
+			case DFNTAG_AOSDAMAGECOLD:
+			case DFNTAG_AOSDAMAGEPOISON:
+			case DFNTAG_AOSDAMAGEENERGY:
+				if( !AosResistance::SetDamagePercent( *applyTo, static_cast<size_t>( tag - DFNTAG_AOSDAMAGEPHYSICAL ), oldstrutil::trim( oldstrutil::removeTrailing( cdata, "//" ))))
+					Console.Warning( oldstrutil::format( "Invalid AoS damage percentage in DFN [%s] (expected 0-100)", sectionId.c_str() ));
+				break;
+			case DFNTAG_AOSDAMAGE:
+				if( !AosResistance::SetDamageProfile( *applyTo, oldstrutil::trim( oldstrutil::removeTrailing( cdata, "//" ))))
+					Console.Warning( oldstrutil::format( "Invalid AOSDAMAGE in DFN [%s] (expected five percentages totaling 100)", sectionId.c_str() ));
 				break;
 			case DFNTAG_ELEMENTRESIST:
 			{

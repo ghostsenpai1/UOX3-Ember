@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "AosResistance.h"
 #include "magic.h"
 #include "power.h"
 #include "weight.h"
@@ -24,6 +25,12 @@
 #include <algorithm>
 #include "osunique.hpp"
 CMagic *Magic = nullptr;
+
+static bool AosMagicRules()
+{
+	const auto serverData = cwmWorldState->ServerData();
+	return AosResistance::RulesEnabled( serverData->ExpansionCoreShardEra(), serverData->ExpansionArmorCalculation() );
+}
 
 // Look up spell-names from dictionary-files
 const MagicTable_st magic_table[] = {
@@ -1387,7 +1394,7 @@ void CMagic::SubtractHealth( CChar *s, SI32 health, SI32 spellNum )
 //o------------------------------------------------------------------------------------------------o
 bool CMagic::CheckMagicReflect( CChar *i )
 {
-	if( i->IsTempReflected() )
+	if( i->IsTempReflected() && !AosMagicRules() )
 	{
 		// Is character temporarily protected by a magic reflect spell?
 		i->SetTempReflected( false );
@@ -1501,6 +1508,13 @@ bool CMagic::CheckResist( SI16 resistDifficulty, CChar *defender, SI32 circle )
 //o------------------------------------------------------------------------------------------------o
 SI16 CalcSpellDamageMod( CChar *caster, CChar *target, SI16 spellDamage, bool spellResisted )
 {
+	if( AosMagicRules() && ValidateObject( caster ))
+	{
+		const SI32 inscribe = caster->GetSkill( INSCRIPTION );
+		const SI32 bonus = ( inscribe + 1000 * ( inscribe / 1000 )) / 200 + caster->GetIntelligence() / 10;
+		const SI32 evalScale = 30 + 9 * caster->GetSkill( EVALUATINGINTEL ) / 100;
+		return static_cast<SI16>( std::clamp<SI32>( static_cast<SI32>( static_cast<SI64>( spellDamage ) * ( 100 + bonus ) * evalScale / 10000 ), 0, 32767 ));
+	}
 	// Randomize in upper-half of damage range for some variety
 	spellDamage = HalfRandomNum( spellDamage );
 
@@ -1571,11 +1585,17 @@ void CMagic::MagicDamage( CChar *p, SI16 amount, CChar *attacker, WeatherType el
 	if( !p->IsInvulnerable() && !p->GetRegion()->IsSafeZone() && p->GetRegion()->CanCastAggressive() )
 	{
 		UI08 hitLoc = Combat->CalculateHitLoc();
-		SI16 damage = Combat->ApplyDamageBonuses( element, attacker, p, MAGERY, hitLoc, amount);
-		damage = Combat->ApplyDefenseModifiers( element, attacker, p, MAGERY, hitLoc, damage, true);
-		if( damage <= 0 )
+		SI16 damage;
+		if( AosMagicRules() && AosResistance::Enabled( cwmWorldState->ServerData()->ExpansionArmorCalculation(), element ))
 		{
-			damage = 1;
+			damage = static_cast<SI16>( std::round( AosResistance::Reduce( amount, Combat->CalcDef( p, hitLoc, false, element, false, true ))));
+			if( damage <= 0 ) return;
+		}
+		else
+		{
+			damage = Combat->ApplyDamageBonuses( element, attacker, p, MAGERY, hitLoc, amount );
+			damage = Combat->ApplyDefenseModifiers( element, attacker, p, MAGERY, hitLoc, damage, true );
+			if( damage <= 0 ) damage = 1;
 		}
 
 		[[maybe_unused]] bool retVal = p->Damage( damage, element, attacker, true );
@@ -1688,7 +1708,7 @@ bool CMagic::HandleFieldEffects( CChar *mChar, CItem *fieldItem, UI16 id )
 				auto spellDamage = Magic->spells[28].BaseDmg();
 
 				// Apply magic damage
-				if( !CheckResist( nullptr, mChar, 4 ))
+				if( AosMagicRules() || !CheckResist( nullptr, mChar, 4 ))
 				{
 					MagicDamage( mChar, spellDamage, caster, HEAT );
 				}
@@ -1761,7 +1781,7 @@ bool CMagic::HandleFieldEffects( CChar *mChar, CItem *fieldItem, UI16 id )
 		{
 			if( RandomNum( 0, 2 ) == 1 )
 			{
-				if( !CheckResist( nullptr, mChar, 4 ))
+				if( AosMagicRules() || !CheckResist( nullptr, mChar, 4 ))
 				{
 					MagicDamage( mChar, fieldItem->GetTempVar( CITV_MOREX ) / 50, caster, LIGHTNING );
 				}
@@ -1825,7 +1845,7 @@ auto CMagic::MagicTrap( CChar *s, CItem *i ) -> void
 			Effects->PlayStaticAnimation( i, 0x36B0, 0x09, 0x09 );
 			Effects->PlayStaticAnimation( s, 0x36B0, 0x09, 0x09 );
 			Effects->PlaySound( s, 0x0207 );
-			if( CheckResist( nullptr, s, 4 ))
+			if( !AosMagicRules() && CheckResist( nullptr, s, 4 ))
 			{
 				MagicDamage( s, i->GetTempVar( CITV_MOREZ, 2 ) / 2, nullptr, HEAT );
 			}
@@ -1854,7 +1874,7 @@ auto CMagic::MagicTrap( CChar *s, CItem *i ) -> void
 
 					if( ObjInRange( tempChar, i, DIST_NEARBY ))
 					{
-						if( CheckResist( nullptr, tempChar, 4 ))
+						if( !AosMagicRules() && CheckResist( nullptr, tempChar, 4 ))
 						{
 							MagicDamage( tempChar, i->GetTempVar( CITV_MOREZ, 2 ) / 2, s, HEAT );
 						}

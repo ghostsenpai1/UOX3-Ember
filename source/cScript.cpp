@@ -14,6 +14,7 @@
 #include <jsapi.h>
 #include <js/CallAndConstruct.h>
 #include <js/Object.h>
+#include <js/Array.h>
 #include <js/CompilationAndEvaluation.h>
 #include <js/SourceText.h>
 #include <js/Conversions.h>
@@ -4615,7 +4616,7 @@ SI16 cScript::OnCombatDamageCalc( CChar *attacker, CChar *defender, UI08 getFigh
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Triggers when character with event attached takes damage
 //o------------------------------------------------------------------------------------------------o
-SI08 cScript::OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, WeatherType damageType )
+SI08 cScript::OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, WeatherType damageType, const std::array<SI32, 5> *breakdown )
 {
 	if( !ValidateObject( damaged ))
 		return RV_NOFUNC;
@@ -4624,7 +4625,7 @@ SI08 cScript::OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, Weath
 		return RV_NOFUNC;
 
 	JS::RootedValue rval( targContext );
-	JS::RootedValueArray<4> params( targContext );
+	JS::RootedValueArray<5> params( targContext );
 	JS::RootedObject damagedObj( targContext, JSEngine->AcquireObject( IUE_CHAR, damaged, runTime ) );
 	params[0].set( JS::ObjectOrNullValue( damagedObj ) );
 	if( ValidateObject( attacker ))
@@ -4639,7 +4640,18 @@ SI08 cScript::OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, Weath
 
 	params[2].set( JS::Int32Value( damageValue ) );
 	params[3].set( JS::Int32Value( damageType ) );
-	bool retVal = InvokeEvent( "onDamage", 4, params.begin(), rval.address() );
+	if( breakdown != nullptr )
+	{
+		JS::RootedObject elements( targContext, JS::NewArrayObject( targContext, 0 ));
+		if( !elements ) return RV_NOFUNC;
+		for( uint32_t i = 0; i < breakdown->size(); ++i )
+		{
+			JS::RootedValue part( targContext, JS::Int32Value( (*breakdown)[i] ));
+			if( !JS_SetElement( targContext, elements, i, part )) return RV_NOFUNC;
+		}
+		params[4].set( JS::ObjectValue( *elements ));
+	}
+	bool retVal = InvokeEvent( "onDamage", breakdown != nullptr ? 5 : 4, params.begin(), rval.address() );
 	if( !retVal )
 	{
 		SetEventExists( seOnDamage, false );
@@ -4654,7 +4666,7 @@ SI08 cScript::OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, Weath
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Triggers when character with event attached deals damage
 //o------------------------------------------------------------------------------------------------o
-SI08 cScript::OnDamageDeal( CChar *attacker, CChar *damaged, SI16 damageValue, WeatherType damageType )
+SI08 cScript::OnDamageDeal( CChar *attacker, CChar *damaged, SI16 damageValue, WeatherType damageType, const std::array<SI32, 5> *breakdown )
 {
 	if( !ValidateObject( damaged ))
 		return RV_NOFUNC;
@@ -4663,14 +4675,25 @@ SI08 cScript::OnDamageDeal( CChar *attacker, CChar *damaged, SI16 damageValue, W
 		return RV_NOFUNC;
 
 	JS::RootedValue rval( targContext );
-	JS::RootedValueArray<4> params( targContext );
+	JS::RootedValueArray<5> params( targContext );
 	JS::RootedObject attackerObj( targContext, JSEngine->AcquireObject( IUE_CHAR, attacker, runTime ) );
 	params[0].set( JS::ObjectOrNullValue( attackerObj ) );
 	JS::RootedObject damagedObj( targContext, JSEngine->AcquireObject( IUE_CHAR, damaged, runTime ) );
 	params[1].set( JS::ObjectOrNullValue( damagedObj ) );
 	params[2].set( JS::Int32Value( damageValue ) );
 	params[3].set( JS::Int32Value( damageType ) );
-	bool retVal = InvokeEvent( "onDamageDeal", 4, params.begin(), rval.address() );
+	if( breakdown != nullptr )
+	{
+		JS::RootedObject elements( targContext, JS::NewArrayObject( targContext, 0 ));
+		if( !elements ) return RV_NOFUNC;
+		for( uint32_t i = 0; i < breakdown->size(); ++i )
+		{
+			JS::RootedValue part( targContext, JS::Int32Value( (*breakdown)[i] ));
+			if( !JS_SetElement( targContext, elements, i, part )) return RV_NOFUNC;
+		}
+		params[4].set( JS::ObjectValue( *elements ));
+	}
+	bool retVal = InvokeEvent( "onDamageDeal", breakdown != nullptr ? 5 : 4, params.begin(), rval.address() );
 	if( !retVal )
 	{
 		SetEventExists( seOnDamageDeal, false );

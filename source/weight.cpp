@@ -139,7 +139,7 @@ SI32 CWeight::CalcCharWeight( CChar *mChar )
 
 		if( IsWeightedContainer( i ))
 		{
-			if( i->GetLayer() == IL_PACKITEM )
+			if( i->GetLayer() == IL_PACKITEM || ( i->IsContType() && i->GetTag( "EmberQuiver" ).m_IntValue == 1 ))
 			{
 				contWeight = i->GetBaseWeight();	// Find the base container weight, stored when item was created
 				if( contWeight == 0 )				// If they have no weight grab the tiledata weight for the item

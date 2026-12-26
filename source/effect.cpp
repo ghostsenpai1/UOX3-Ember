@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "AosResistance.h"
 #include "skills.h"
 #include "magic.h"
 #include "cMagic.h"
@@ -810,6 +811,8 @@ auto cEffects::CheckTempeffects() -> void
 					s->IncStrength2( Effect->More1() );
 					s->IncDexterity2( Effect->More2() );
 					s->IncIntelligence2( Effect->More3() );
+					if( s->GetTag( "AosCurse" ).m_IntValue != 0 ) AosResistance::SetDamageTag( *s, "AosCurse", 0 );
+					s->Dirty( UT_STATWINDOW );
 					equipCheckNeeded = true;
 				}
 				break;
@@ -1075,6 +1078,8 @@ void ReverseEffect( CTEffect *Effect )
 				s->IncStrength2( Effect->More1() );
 				s->IncDexterity2( Effect->More2() );
 				s->IncIntelligence2( Effect->More3() );
+				if( s->GetTag( "AosCurse" ).m_IntValue != 0 ) AosResistance::SetDamageTag( *s, "AosCurse", 0 );
+				s->Dirty( UT_STATWINDOW );
 				break;
 			case 18: // Polymorph Spell
 				s->SetId( s->GetOrgId() );
@@ -1507,6 +1512,14 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 			}
 			else
 			{
+				const bool aos = AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() );
+				if( aos )
+				{
+					const int percent = std::max<int>( 0, 8 + source->GetSkill( EVALUATINGINTEL ) / 100 - dest->GetSkill( MAGICRESISTANCE ) / 100 );
+					more1 = static_cast<UI16>( std::clamp<int>( dest->CBaseObject::GetStrength() * percent / 100, 0, std::max<int>( 0, dest->GetStrength() - 1 )));
+					more2 = static_cast<UI16>( std::clamp<int>( dest->CBaseObject::GetDexterity() * percent / 100, 0, std::max<int>( 0, dest->GetDexterity() - 1 )));
+					more3 = static_cast<UI16>( std::clamp<int>( dest->CBaseObject::GetIntelligence() * percent / 100, 0, std::max<int>( 0, dest->GetIntelligence() - 1 )));
+				}
 				if( dest->GetStrength() < more1 )
 				{
 					more1 = dest->GetStrength();
@@ -1526,10 +1539,16 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 				toAdd->More2( more2 );
 				toAdd->More3( more3 );
 
-				effectDuration = static_cast<R64>( source->GetSkill( MAGERY )) / 10.0;
-
-				//Halve effect-timer on resist
-				spellResisted = Magic->CheckResist( source, dest, 4 );
+				if( aos )
+				{
+					effectDuration = 1 + 6 * source->GetSkill( EVALUATINGINTEL ) / 50;
+					spellResisted = false;
+				}
+				else
+				{
+					effectDuration = static_cast<R64>( source->GetSkill( MAGERY )) / 10.0;
+					spellResisted = Magic->CheckResist( source, dest, 4 );
+				}
 			}
 
 			if( spellResisted )

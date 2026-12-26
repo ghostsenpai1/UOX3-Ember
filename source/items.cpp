@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "AosResistance.h"
 #include "townregion.h"
 #include "cServerDefinitions.h"
 #include "cSpawnRegion.h"
@@ -158,6 +159,18 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_COLOURLIST:		applyTo->SetColour( AddRandomColor( cdata ));			break;
 			case DFNTAG_CORPSE:			applyTo->SetCorpse( ndata != 0 )		;				break;
 			case DFNTAG_COLD:			applyTo->SetWeatherDamage( COLD, ndata != 0 );			break;
+			case DFNTAG_AOSDAMAGEPHYSICAL:
+			case DFNTAG_AOSDAMAGEFIRE:
+			case DFNTAG_AOSDAMAGECOLD:
+			case DFNTAG_AOSDAMAGEPOISON:
+			case DFNTAG_AOSDAMAGEENERGY:
+				if( !AosResistance::SetDamagePercent( *applyTo, static_cast<size_t>( tag - DFNTAG_AOSDAMAGEPHYSICAL ), oldstrutil::trim( oldstrutil::removeTrailing( cdata, "//" ))))
+					Console.Warning( oldstrutil::format( "Invalid AoS damage percentage in DFN [%s] (expected 0-100)", sectionId.c_str() ));
+				break;
+			case DFNTAG_AOSDAMAGE:
+				if( !AosResistance::SetDamageProfile( *applyTo, oldstrutil::trim( oldstrutil::removeTrailing( cdata, "//" ))))
+					Console.Warning( oldstrutil::format( "Invalid AOSDAMAGE in DFN [%s] (expected five percentages totaling 100)", sectionId.c_str() ));
+				break;
 			case DFNTAG_ELEMENTRESIST:
 			{
 				auto ssecs = oldstrutil::sections( oldstrutil::trim( oldstrutil::removeTrailing( cdata, "//" )), " " );

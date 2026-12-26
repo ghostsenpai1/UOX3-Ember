@@ -27,7 +27,8 @@ var heritageCatalogs = {
 			{ section: "ember_eighth_ward_shield", label: "Shield of the hearthward", graphic: 0x1b76, hue: 2215, era: "ml" },
 			{ section: "ember_eighth_healing_basin_deed", label: "Ember healing basin deed", graphic: 0x30e1, hue: 0, era: "ml" },
 			{ section: "ember_eighth_grimoire", label: "Emberkeeper grimoire", graphic: 0x0efa, hue: 1231, era: "ml" },
-			{ section: "dawnsmusicbox", label: "Music box", graphic: 0x2af9, hue: 0, era: "ml" }
+			{ section: "dawnsmusicbox", label: "Music box", graphic: 0x2af9, hue: 0, era: "ml" },
+			{ section: "ember_eighth_quiver", label: "Ember anniversary quiver", graphic: 0x2fb7, hue: 2215, era: "ml" }
 		]
 	}
 };

@@ -213,6 +213,8 @@ TAGMAPOBJECT CBaseObject::GetTag( std::string tagname ) const
 //o------------------------------------------------------------------------------------------------o
 void CBaseObject::SetTag( std::string tagname, TAGMAPOBJECT tagval )
 {
+	if( CanBeObjType( OT_CHAR ) && ( tagname == "AosReactiveArmor" || tagname == "AosMagicReflection" || tagname == "AosProtection" || tagname == "AosCurse" ))
+		static_cast<CChar *>( this )->Dirty( UT_STATWINDOW );
 	TAGMAP2_ITERATOR I = tags.find( tagname );
 	if( I != tags.end() )
 	{

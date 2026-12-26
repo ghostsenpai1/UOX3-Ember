@@ -1,10 +1,43 @@
 #pragma once
 
 #include "enums.h"
+#include "cBaseObject.h"
 #include <algorithm>
+#include <array>
+#include <numeric>
+#include <sstream>
 
 namespace AosResistance
 {
+	constexpr bool RulesEnabled( int coreEra, int armorEra )
+	{
+		return coreEra >= ER_AOS && armorEra >= ER_AOS;
+	}
+
+	constexpr int MinimumPlayerResistance( int skill )
+	{
+		return skill >= 1000 ? 40 + ( skill - 1000 ) / 50 : std::max( 0, ( skill - 400 ) / 15 );
+	}
+
+	// These toggled spells store their inscription bonus plus one (zero is inactive).
+	inline int ProtectionResistPenalty( const CBaseObject &object )
+	{
+		const int protection = object.GetTag( "AosProtection" ).m_IntValue;
+		return protection > 0 ? 350 - std::clamp( protection - 1, 0, 6 ) * 10 : 0;
+	}
+
+	inline int SpellResistanceModifier( const CBaseObject &object, WeatherType type )
+	{
+		int modifier = 0;
+		const int reactive = object.GetTag( "AosReactiveArmor" ).m_IntValue;
+		const int reflection = object.GetTag( "AosMagicReflection" ).m_IntValue;
+		const int protection = object.GetTag( "AosProtection" ).m_IntValue;
+		if( reactive > 0 ) modifier += type == PHYSICAL ? 15 + std::clamp( reactive - 1, 0, 6 ) : -5;
+		if( reflection > 0 ) modifier += type == PHYSICAL ? -25 + std::clamp( reflection - 1, 0, 6 ) : 10;
+		if( protection > 0 && type == PHYSICAL ) modifier += -15 + std::clamp( protection - 1, 0, 6 );
+		return modifier;
+	}
+
 	constexpr bool Enabled( int armorEra, WeatherType type )
 	{
 		return armorEra >= ER_AOS && ( type == PHYSICAL || type == HEAT || type == COLD || type == POISON || type == LIGHTNING );
@@ -18,5 +51,81 @@ namespace AosResistance
 	constexpr float Reduce( float damage, int resistance )
 	{
 		return damage * ( 1.0f - std::clamp( resistance, 0, 100 ) / 100.0f );
+	}
+
+	// DFN order: physical, fire, cold, poison, energy. Persistent object tags
+	// hold the damage profile across world saves and allow script access.
+	using DamageProfile = std::array<int, 5>;
+	inline constexpr std::array<WeatherType, 5> DamageTypes = { PHYSICAL, HEAT, COLD, POISON, LIGHTNING };
+	inline constexpr std::array<const char *, 5> DamageTags = { "AosDamagePhysical", "AosDamageFire", "AosDamageCold", "AosDamagePoison", "AosDamageEnergy" };
+	inline constexpr const char *DamageProfileTag = "AosDamageDefined";
+
+	inline void SetDamageTag( CBaseObject &object, const char *name, int value )
+	{
+		TAGMAPOBJECT tag{};
+		tag.m_ObjectType = TAGMAP_TYPE_INT;
+		tag.m_IntValue = value;
+		object.SetTag( name, tag );
+	}
+
+	inline bool SetDamagePercent( CBaseObject &object, size_t index, const std::string &value )
+	{
+		std::istringstream input( value );
+		int percent;
+		std::string extra;
+		if( index >= DamageTags.size() || !( input >> percent ) || percent < 0 || percent > 100 || ( input >> extra ))
+			return false;
+		SetDamageTag( object, DamageTags[index], percent );
+		SetDamageTag( object, DamageProfileTag, 1 );
+		return true;
+	}
+
+	inline bool SetDamageProfile( CBaseObject &object, std::string value )
+	{
+		std::replace( value.begin(), value.end(), ',', ' ' );
+		std::istringstream input( value );
+		DamageProfile profile{};
+		std::string extra;
+		for( auto &percent : profile )
+		{
+			if( !( input >> percent ) || percent < 0 || percent > 100 )
+				return false;
+		}
+		if( ( input >> extra ) || std::accumulate( profile.begin(), profile.end(), 0 ) != 100 )
+			return false;
+		for( size_t i = 0; i < profile.size(); ++i )
+			SetDamageTag( object, DamageTags[i], profile[i] );
+		SetDamageTag( object, DamageProfileTag, 1 );
+		return true;
+	}
+
+	inline bool HasDamageProfile( const CBaseObject &object )
+	{
+		return object.GetTag( DamageProfileTag ).m_IntValue == 1;
+	}
+
+	inline DamageProfile GetDamageProfile( const CBaseObject &object )
+	{
+		if( !HasDamageProfile( object ))
+			return { 100, 0, 0, 0, 0 };
+		DamageProfile profile{};
+		for( size_t i = 0; i < profile.size(); ++i )
+			profile[i] = std::clamp( static_cast<int>( object.GetTag( DamageTags[i] ).m_IntValue ), 0, 100 );
+		const int total = std::accumulate( profile.begin(), profile.end(), 0 );
+		if( total <= 100 )
+			profile[0] += 100 - total;
+		else
+		{
+			// Individually specified percentages cannot inflate total attack damage.
+			int cumulative = 0, allocated = 0;
+			for( auto &percent : profile )
+			{
+				cumulative += percent;
+				const int next = cumulative * 100 / total;
+				percent = next - allocated;
+				allocated = next;
+			}
+		}
+		return profile;
 	}
 }

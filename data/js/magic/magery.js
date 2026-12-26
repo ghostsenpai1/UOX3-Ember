@@ -239,6 +239,8 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	mChar.nextAct = 75;
 
 	var delay = mSpell.delay;
+	if( spellType == 0 && TriggerEvent( 6005, "IsAosCombatEra" ) && Number( mChar.GetTag( "AosProtection" )) > 0 )
+		delay += 0.5;
 	if( spellType == 0 && mChar.commandlevel < GetCommandLevelVal( "CNS" ))
 	{
 		mChar.SetTimer( Timer.SPELLTIME, delay * 1000 );
@@ -550,7 +552,7 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 
 		if( mSpell.reflectable && ValidateObject( ourTarg ) && ourTarg.isChar )
 		{
-			if( ourTarg.magicReflect )
+			if( ourTarg.magicReflect && !TriggerEvent( 6005, "IsAosCombatEra" ))
 			{
 				ourTarg.magicReflect = false;
 				ourTarg.StaticEffect( 0x373A, 0, 15 );

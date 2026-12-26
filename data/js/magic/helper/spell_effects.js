@@ -6,6 +6,22 @@ const ELEMENT_COLD = 4;
 const ELEMENT_HEAT = 5;
 const ELEMENT_LIGHTNING = 6;
 const ELEMENT_POISON = 7;
+const ELEMENT_PHYSICAL = 1;
+
+function IsAosCombatEra()
+{
+	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+		EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" );
+}
+
+function ToggleAosDefense( caster, target, tag )
+{
+	if( !IsAosCombatEra() || !ValidateObject( caster ) || !ValidateObject( target )) return false;
+	var active = Number( target.GetTag( tag )) > 0;
+	var inscriptionBonus = Math.min( 6, Math.floor( caster.skills.inscription / 200 ));
+	target.SetTag( tag, active ? 0 : inscriptionBonus + 1 );
+	return true;
+}
 
 // Pending delayed spell impacts keyed by timer ID (stores serials, not live handles).
 var gPendingImpacts = {};
@@ -33,7 +49,7 @@ function FlagBeneficialCrime( caster, target )
 
 function GetFinalSpellDamage( caster, target, mSpell )
 {
-	var resisted = TriggerEvent( 6000, "CheckResist", caster, target, mSpell.circle );
+	var resisted = !IsAosCombatEra() && TriggerEvent( 6000, "CheckResist", caster, target, mSpell.circle );
 	return TriggerEvent( 6001, "CalcFinalSpellDamage", caster, target, mSpell.baseDmg, resisted );
 }
 
@@ -137,16 +153,27 @@ function MagicDamage( p, amount, attacker, mSock, element, doubleNonHumanNpc )
 	if( p.vulnerable && !p.region.isSafeZone && p.region.canCastAggressive )
 	{
 		var hitLoc = CalculateHitLoc();
-		var damage = ApplyDamageBonuses( element, attacker, p, 25, hitLoc, amount );
-		damage = ApplyDefenseModifiers( element, attacker, p, 25, hitLoc, damage, true );
+		var aos = IsAosCombatEra();
+		var damage;
+		if( aos )
+		{
+			// Direct spells use the appropriate resistance, not a weapon parry or the old spell-resist check.
+			damage = Math.round( amount * ( 100 - p.Defense( hitLoc, element, false, false, true )) / 100 );
+		}
+		else
+		{
+			damage = ApplyDamageBonuses( element, attacker, p, 25, hitLoc, amount );
+			damage = ApplyDefenseModifiers( element, attacker, p, 25, hitLoc, damage, true );
+		}
 
 		if( damage <= 0 )
 		{
+			if( aos ) return;
 			damage = 1;
 		}
 
 		// Preserve double spell-damage against non-human NPCs for Magic Arrow.
-		if( doubleNonHumanNpc && p.npc && !p.isHuman )
+		if( !aos && doubleNonHumanNpc && p.npc && !p.isHuman )
 		{
 			damage *= 2;
 		}
@@ -227,7 +254,7 @@ function OnFieldEffect( mChar, fieldItem, id )
 		{
 			mChar.SetTimer( Timer.FIREFIELDTICK, Math.round(( Spells[28].damageDelay || 0 ) * 1000 ));
 			var spellDamage = Spells[28].baseDmg;
-			if( TriggerEvent( 6000, "CheckResist", null, mChar, 4 ))
+			if( !IsAosCombatEra() && TriggerEvent( 6000, "CheckResist", null, mChar, 4 ))
 			{
 				spellDamage = Math.floor( spellDamage / 2 );
 			}
@@ -274,7 +301,7 @@ function OnFieldEffect( mChar, fieldItem, id )
 	{
 		if( validCaster && RandomNumber( 0, 2 ) == 1 )
 		{
-			var resisted = TriggerEvent( 6000, "CheckResist", null, mChar, 4 );
+			var resisted = !IsAosCombatEra() && TriggerEvent( 6000, "CheckResist", null, mChar, 4 );
 			var energyDamage = Math.floor( fieldItem.morex / ( resisted ? 100 : 50 ));
 			MagicDamage( mChar, energyDamage, caster, mChar.socket, ELEMENT_LIGHTNING, false );
 			mChar.SoundEffect( 520, true );
@@ -387,11 +414,15 @@ function TriggerMagicTrap( caster, trappedItem )
 	{
 		caster.StaticEffect( 0x36b0, 0x09, 0x09 );
 		caster.SoundEffect( 0x0207, true );
-		if( TriggerEvent( 6000, "CheckResist", null, caster, 4 ))
+		if( IsAosCombatEra() )
 		{
-			trapDamage = Math.floor( trapDamage / 2 );
+			MagicDamage( caster, trapDamage, null, caster.socket, ELEMENT_HEAT, false );
 		}
-		caster.Damage( Math.max( 1, trapDamage ), 5 );
+		else
+		{
+			if( TriggerEvent( 6000, "CheckResist", null, caster, 4 )) trapDamage = Math.floor( trapDamage / 2 );
+			caster.Damage( Math.max( 1, trapDamage ), 5 );
+		}
 	}
 	else
 	{
@@ -413,11 +444,15 @@ function ApplyMagicTrapDamage( source, target )
 	}
 
 	var trapDamage = Math.max( 1, gMagicTrapItem.GetMoreVar( "morez", 2 ));
-	if( TriggerEvent( 6000, "CheckResist", null, target, 4 ))
+	if( IsAosCombatEra() )
 	{
-		trapDamage = Math.floor( trapDamage / 2 );
+		MagicDamage( target, trapDamage, gMagicTrapCaster, target.socket, ELEMENT_HEAT, false );
 	}
-	target.Damage( Math.max( 1, trapDamage ), 5, gMagicTrapCaster, false );
+	else
+	{
+		if( TriggerEvent( 6000, "CheckResist", null, target, 4 )) trapDamage = Math.floor( trapDamage / 2 );
+		target.Damage( Math.max( 1, trapDamage ), 5, gMagicTrapCaster, false );
+	}
 	if( target.visible == 1 || target.visible == 2 )
 	{
 		target.visible = 0;
@@ -605,14 +640,15 @@ function ApplyAreaSpellTarget( source, target )
 	{
 		target.SoundEffect( Spells[26].soundEffect, true );
 		target.SpellStaticEffect( Spells[15] );
-		DoTempEffect( 0, gAreaCaster, target, 21, Math.floor( gAreaCaster.skills.magery / 10 ), 0, 0 );
+		if( !ToggleAosDefense( gAreaCaster, target, "AosProtection" ))
+			DoTempEffect( 0, gAreaCaster, target, 21, Math.floor( gAreaCaster.skills.magery / 10 ), 0, 0 );
 	}
 	else if( gAreaSpellNum == 46 )
 	{
 		if( !CanAffectAreaTarget( target )) return false;
 		if( target.npc ) gAreaCaster.InitiateCombat( target );
-		var curseAmount = TriggerEvent( 6000, "CheckResist", gAreaCaster, target, 6 )
-			? Math.floor( gAreaCaster.skills.magery / 200 ) : Math.floor( gAreaCaster.skills.magery / 75 );
+		var curseAmount = IsAosCombatEra() ? 0 : ( TriggerEvent( 6000, "CheckResist", gAreaCaster, target, 6 )
+			? Math.floor( gAreaCaster.skills.magery / 200 ) : Math.floor( gAreaCaster.skills.magery / 75 ));
 		target.StaticEffect( 0x374a, 0, 15 );
 		target.SoundEffect( 0x01fc, true );
 		DoTempEffect( 0, gAreaCaster, target, 12, curseAmount, curseAmount, curseAmount );
@@ -641,7 +677,10 @@ function ApplyAreaSpellTarget( source, target )
 		}
 		var quakeDamage = GetFinalSpellDamage( gAreaCaster, target, gAreaSpell );
 		quakeDamage += 7 - Math.min( Math.abs( target.x - gAreaCaster.x ), Math.abs( target.y - gAreaCaster.y ));
-		target.Damage( Math.max( 1, quakeDamage ), 6, gAreaCaster, true );
+		if( IsAosCombatEra() )
+			MagicDamage( target, quakeDamage, gAreaCaster, target.socket, ELEMENT_PHYSICAL, false );
+		else
+			target.Damage( Math.max( 1, quakeDamage ), 6, gAreaCaster, true );
 		target.stamina = Math.max( 0, target.stamina - RandomNumber( 5, 14 ));
 	}
 	return true;

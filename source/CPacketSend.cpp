@@ -2,6 +2,7 @@
 #include "CPacketSend.h"
 #include "speech.h"
 #include "combat.h"
+#include "AosResistance.h"
 #include "cMagic.h"
 #include "power.h"
 #include "msgboard.h"
@@ -2407,11 +2408,11 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		}
 		if( extended6 )
 		{
-			PhysicalResistCap( cwmWorldState->ServerData()->PhysicalResistCap() );
-			FireResistCap( cwmWorldState->ServerData()->FireResistCap() );
-			ColdResistCap( cwmWorldState->ServerData()->ColdResistCap());
-			PoisonResistCap( cwmWorldState->ServerData()->PoisonResistCap() );
-			EnergyResistCap( cwmWorldState->ServerData()->EnergyResistCap() );
+			PhysicalResistCap( Combat->GetResistanceCap( &toCopy, PHYSICAL ));
+			FireResistCap( Combat->GetResistanceCap( &toCopy, HEAT ));
+			ColdResistCap( Combat->GetResistanceCap( &toCopy, COLD ));
+			PoisonResistCap( Combat->GetResistanceCap( &toCopy, POISON ));
+			EnergyResistCap( Combat->GetResistanceCap( &toCopy, LIGHTNING ));
 
 			DefenseChanceIncrease( toCopy.GetDefenseChance() );
 			DefenseChanceIncreaseCap( cwmWorldState->ServerData()->DefenseChanceIncreaseCap() );
@@ -7983,9 +7984,27 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 	{
 		if( cItem.GetLayer() != IL_NONE )
 		{
+			const bool showAosDamage = cwmWorldState->ServerData()->ShowWeaponDamageTypes() &&
+				cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+				cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS &&
+				AosResistance::HasDamageProfile( cItem );
+			if( showAosDamage )
+			{
+				const auto profile = AosResistance::GetDamageProfile( cItem );
+				const char *labels[] = { "Physical", "Fire", "Cold", "Poison", "Energy" };
+				for( size_t i = 0; i < profile.size(); ++i )
+				{
+					if( profile[i] <= 0 )
+						continue;
+					tempEntry.stringNum = 1042971; // Generic item-property text.
+					tempEntry.ourText = oldstrutil::format( "%s damage: %i%%", labels[i], profile[i] );
+					tempEntry.sortOrder = 55 + static_cast<SI32>( i ) * 5;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+			}
 			if( cItem.GetHiDamage() > 0 )
 			{
-				if( cwmWorldState->ServerData()->ShowWeaponDamageTypes() )
+				if( cwmWorldState->ServerData()->ShowWeaponDamageTypes() && !showAosDamage )
 				{
 					if( cItem.GetWeatherDamage( PHYSICAL ))
 					{
@@ -8144,7 +8163,7 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS && cwmWorldState->ServerData()->ShowItemResistStats() )
+			if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS && cwmWorldState->ServerData()->ShowItemResistStats() )
 			{
 				if( cItem.GetResist( PHYSICAL ) > 0 )
 				{

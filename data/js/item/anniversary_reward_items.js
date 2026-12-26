@@ -25,14 +25,6 @@ function onCreateDFN( item, objType )
 {
 	if( !ValidateObject( item ) || !item.isItem ) return;
 	var section = String( item.sectionID ).toLowerCase();
-	// Set the intended absolute resistance without overwriting other base armor stats.
-	if( EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ) &&
-		EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( AnniversaryItemEra( item )))
-	{
-		if( section == "ember_seventh_emberguard_leggings" ) item.resistHeat = 8;
-		else if( section == "ember_seventh_sentinel_helm" ) item.def = 8;
-		else if( section == "ember_eighth_spirit_helm" ) item.resistLightning = 8;
-	}
 	// CreateBaseScriptItem assigns a section after onCreateDFN, so set the
 	// decoration section explicitly in its DFN to make this lookup stable.
 	if( !Object.prototype.hasOwnProperty.call( anniversaryDecorationSettings, section )) return;

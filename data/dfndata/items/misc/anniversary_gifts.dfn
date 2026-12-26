@@ -130,7 +130,7 @@ NAME=Emberguard leggings
 COLOR=2215
 HP=100 100
 HEALTHBONUS=5
-// AoS fire resistance: 8 (assigned by anniversary_reward_items.js).
+RESISTFIRE=8
 DECAY=0
 ORIGIN=aos
 SCRIPT=7707
@@ -213,14 +213,13 @@ NAME=Ember sentinel kabuto
 HP=100 100
 COLOR=1305
 DEFENSECHANCE=5
-// AoS physical resistance: 8 (assigned by anniversary_reward_items.js).
+RESISTPHYSICAL=8
 DECAY=0
 ORIGIN=se
 SCRIPT=7707
 }
 
-// Eighth anniversary collection. Quiver and Animal Form choices are deferred
-// until their supporting systems exist; do not offer nonfunctional rewards.
+// Eighth anniversary collection. Animal Form choices require their supporting system.
 [ember_eighth_anniversary_token]
 {
 GET=base_item
@@ -242,7 +241,7 @@ NAME=Helm of the guiding flame
 HP=120 120
 COLOR=1230
 HEALTHREGENBONUS=2
-// AoS energy resistance: 8 (assigned by anniversary_reward_items.js).
+RESISTENERGY=8
 DECAY=0
 ORIGIN=ml
 SCRIPT=7707

@@ -40,6 +40,17 @@ SI32 CSkills::CalcRankAvg( CChar *player, CreateEntry_st& skillMake )
 	if( !cwmWorldState->ServerData()->RankSystemStatus() )
 		return 10;
 
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML && !skillMake.skillReqs.empty() )
+	{
+		CItem *talisman = player->GetItemAtLayer( IL_TALISMAN );
+		if( ValidateObject( talisman ) && talisman->GetTag( "EmberTalisman" ).m_IntValue == 1 &&
+			talisman->GetTag( "EmberTalismanCraftSkill" ).m_IntValue == skillMake.skillReqs[0].skillNumber )
+		{
+			const SI32 bonus = std::clamp<SI32>( talisman->GetTag( "EmberTalismanExceptional" ).m_IntValue, 0, 30 );
+			if( bonus > 0 && RandomNum( 1, 100 ) <= bonus )
+				return skillMake.maxRank;
+		}
+	}
 	R32 rankSum = 0;
 	SI32 rk_range, rank;
 	R32 sk_range, randnum, randnum1;
@@ -597,6 +608,13 @@ bool CSkills::CheckSkill( CChar *s, UI08 sk, SI16 lowSkill, SI16 highSkill, bool
 			{
 				// Give players at least 50% chance at success if this is a crafting skill and their skill is above minimum requirement
 				chanceSkillSuccess = std::max( static_cast<R32>( 500 ), chanceSkillSuccess );
+				if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
+				{
+					CItem *talisman = s->GetItemAtLayer( IL_TALISMAN );
+					if( ValidateObject( talisman ) && talisman->GetTag( "EmberTalisman" ).m_IntValue == 1 &&
+						talisman->GetTag( "EmberTalismanCraftSkill" ).m_IntValue == sk )
+						chanceSkillSuccess += std::clamp<SI32>( talisman->GetTag( "EmberTalismanSuccess" ).m_IntValue, 0, 30 ) * 10;
+				}
 			}
 
 			// Cap chance of success at 1000 (100.0%)

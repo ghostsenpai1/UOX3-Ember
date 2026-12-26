@@ -1,0 +1,221 @@
+// Mondain's Legacy equipment. Item scripts persist individual properties.
+[ember_quiver_base]
+{
+GET=base_item
+SECTIONID=ember_quiver_base
+NAME=Ember quiver
+ID=0x2fb7
+TYPE=1
+LAYER=0x14
+WEIGHT=200
+WEIGHTMAX=5200
+MAXITEMS=1
+GUMPTYPE=0x108,20,100,20,100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7708
+}
+
+[ember_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_quiver
+NAME=Ember field quiver
+COLOR=0
+}
+
+[ember_ranger_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_ranger_quiver
+NAME=Ranger's quiver
+COLOR=1424
+}
+
+[ember_flame_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_flame_quiver
+NAME=Flame quiver
+AOSDAMAGE=50 50 0 0 0
+COLOR=1161
+}
+
+[ember_frost_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_frost_quiver
+NAME=Frost quiver
+AOSDAMAGE=50 0 50 0 0
+COLOR=1152
+}
+
+[ember_storm_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_storm_quiver
+NAME=Storm quiver
+AOSDAMAGE=50 0 0 0 50
+COLOR=1163
+}
+
+[ember_blight_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_blight_quiver
+NAME=Blight quiver
+AOSDAMAGE=0 0 50 50 0
+COLOR=1427
+}
+
+[ember_eighth_quiver]
+{
+GET=ember_quiver_base
+SECTIONID=ember_eighth_quiver
+NAME=Ember eighth anniversary quiver
+COLOR=2215
+}
+
+[ember_talisman_base]
+{
+GET=base_item
+ID=0x2f58
+LAYER=0x09
+TYPE=0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7709
+}
+
+[ember_talisman_random]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_random
+NAME=Unidentified Ember talisman
+COLOR=0
+}
+
+[ember_talisman_smith]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_smith
+NAME=Talisman of the forge
+COLOR=1161
+}
+
+[ember_talisman_weaver]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_weaver
+NAME=Talisman of the loom
+COLOR=1152
+}
+
+[ember_talisman_woodworker]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_woodworker
+NAME=Talisman of the woodworker
+COLOR=1424
+}
+
+[ember_talisman_alchemist]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_alchemist
+NAME=Talisman of the alchemist
+COLOR=1163
+}
+
+[ember_talisman_cleansing]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_cleansing
+NAME=Talisman of cleansing
+COLOR=1153
+}
+
+[ember_talisman_foundry]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_foundry
+NAME=Talisman of the foundry
+COLOR=1161
+}
+
+[ember_talisman_grove]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_grove
+NAME=Talisman of the grove
+COLOR=1427
+}
+
+[ember_talisman_bearhunter]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_bearhunter
+NAME=Talisman of bear hunting
+COLOR=1109
+}
+
+[ember_talisman_bearward]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_bearward
+NAME=Talisman of bear warding
+COLOR=1110
+}
+
+[ember_talisman_companion]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_companion
+NAME=Talisman of the woodland companion
+COLOR=1424
+}
+
+[ember_talisman_bowyer]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_bowyer
+NAME=Talisman of the bowyer
+COLOR=1424
+}
+
+[ember_talisman_cartographer]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_cartographer
+NAME=Talisman of the cartographer
+COLOR=1152
+}
+
+[ember_talisman_cook]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_cook
+NAME=Talisman of the cook
+COLOR=1161
+}
+
+[ember_talisman_scribe]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_scribe
+NAME=Talisman of the scribe
+COLOR=1163
+}
+
+[ember_talisman_tinker]
+{
+GET=ember_talisman_base
+SECTIONID=ember_talisman_tinker
+NAME=Talisman of the tinker
+COLOR=1109
+}

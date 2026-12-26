@@ -1,5 +1,6 @@
 #ifndef __COMBAT_H__
 #define __COMBAT_H__
+#include <array>
 
 enum WeaponTypes
 {
@@ -30,7 +31,7 @@ private:
 
 	bool	CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum );
 
-	SI16	CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc );
+	SI16	CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, std::array<SI32, 5> *breakdown = nullptr );
 
 	void	PlaySwingAnimations( CChar *mChar );
 	void	PlayHitAnimations( CChar *mChar );
@@ -57,6 +58,7 @@ public:
 	void	DoHitMessage( CChar *mChar, CChar *ourTarg, SI08 hitLoc, SI16 damage );
 	SI08	CalculateHitLoc( void );
 	UI16	CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage = false, WeatherType element = PHYSICAL, bool excludeMedableArmor = false, bool includeShield = false );
+	SI32	GetResistanceCap( CChar *mChar, WeatherType resistType );
 	SI16	CalcAttackPower( CChar *mChar, bool doDamage = false );
 	SI16	CalcLowDamage( CChar *p );
 	SI16	CalcHighDamage( CChar *p );
@@ -68,7 +70,7 @@ public:
 	CItem *	GetWeapon( CChar *mChar );
 
 	SI16	ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage );
-	SI16	ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage );
+	SI16	ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage, bool *fullParry = nullptr );
 
 	SI16	AdjustRaceDamage( CChar *attack, CChar *defend, CItem *weapon, SI16 bDamage, UI08 hitLoc, UI08 getFightSkill );
 	SI16	AdjustArmorClassDamage( CChar *attack, CChar *defend, CItem *weapon, SI16 bDamage, UI08 hitLoc );

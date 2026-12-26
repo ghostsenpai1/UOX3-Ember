@@ -39,7 +39,9 @@ namespace
 {
 	bool UsesAosResistance( WeatherType type )
 	{
-		return AosResistance::Enabled( cwmWorldState->ServerData()->ExpansionArmorCalculation(), type );
+		const auto serverData = cwmWorldState->ServerData();
+		return AosResistance::RulesEnabled( serverData->ExpansionCoreShardEra(), serverData->ExpansionArmorCalculation() ) &&
+			AosResistance::Enabled( serverData->ExpansionArmorCalculation(), type );
 	}
 
 	SI32 ResistanceCap( WeatherType type )
@@ -1436,7 +1438,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_ROBE ), currItem, armorDef, resistType, excludeMedableArmor );		// Torso (Outer - Robe)
 			if( findTotal )
 			{
-				if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+				if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 				{
 					armorDef = static_cast<SI32>( 100 * static_cast<R32>( armorDef / 2.8 ));
 				}
@@ -1446,7 +1448,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_ARMS ), currItem, armorDef, resistType, excludeMedableArmor );	// Arms
 			if( findTotal )
 			{
-				if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+				if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 				{
 					armorDef = static_cast<SI32>( 100 * static_cast<R32>( armorDef / 6.8 ));
 				}
@@ -1456,7 +1458,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_HELM ), currItem, armorDef, resistType, excludeMedableArmor );	// Head
 			if( findTotal )
 			{
-				if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+				if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 				{
 					armorDef = static_cast<SI32>( 100 * static_cast<R32>( armorDef / 7.3 ));
 				}
@@ -1470,7 +1472,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_INNERLEGGINGS ), currItem, armorDef, resistType, excludeMedableArmor );	// Legs (Inner - Leg Armor)
 			if( findTotal )
 			{
-				if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+				if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 				{
 					armorDef = static_cast<SI32>( 100 * static_cast<R32>( armorDef / 4.5 ));
 				}
@@ -1480,7 +1482,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_NECK ), currItem, armorDef, resistType, excludeMedableArmor );	// Neck
 			if( findTotal )
 			{
-				if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+				if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 				{
 					armorDef = static_cast<SI32>( 100 * static_cast<R32>( armorDef / 14.5 ));
 				}
@@ -1490,7 +1492,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_GLOVES ), currItem, armorDef, resistType, excludeMedableArmor );	// Gloves
 			if( findTotal )
 			{
-				if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+				if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 				{
 					armorDef = static_cast<SI32>( 100 * static_cast<R32>( armorDef / 14.5 ));
 				}
@@ -1498,7 +1500,7 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 			break;
 		case 7: // Shield
 			currItem = CheckDef( mChar->GetItemAtLayer( IL_LEFTHAND ), currItem, armorDef, resistType, excludeMedableArmor ); // Shield
-			if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+			if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 			{
 				armorDef = static_cast<SI32>( 100 * ((( static_cast<R64>( mChar->GetSkill( PARRYING ) / 10.0 ) * armorDef ) / 200.0 ) + ( resistType == PHYSICAL ? 1 : 0 )));
 			}
@@ -1525,6 +1527,20 @@ CItem * CHandleCombat::GetArmorDef( CChar *mChar, SI32 &totalDef, UI08 bodyLoc, 
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Finds the defense value of a specific location or the entire character based on hitLoc
 //o------------------------------------------------------------------------------------------------o
+SI32 CHandleCombat::GetResistanceCap( CChar *mChar, WeatherType resistType )
+{
+	SI32 cap = ResistanceCap( resistType );
+	if( UsesAosResistance( resistType ) && ValidateObject( mChar ))
+	{
+		if( mChar->IsNpc() ) return 100;
+		if( resistType != PHYSICAL && mChar->GetTag( "AosCurse" ).m_IntValue == 1 )
+			cap = std::min<SI32>( cap, 60 );
+		if( resistType == LIGHTNING && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML && mChar->GetRace() == 1 )
+			cap += 5;
+	}
+	return std::clamp<SI32>( cap, 0, 100 );
+}
+
 UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherType resistType, bool excludeMedableArmor, bool includeShield )
 {
 	if( !ValidateObject( mChar ))
@@ -1570,7 +1586,7 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 				GetArmorDef( mChar, total, 7, true, resistType, excludeMedableArmor, true );
 			}
 
-			if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+			if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 			{
 				total = ( total / 100 );
 			}
@@ -1611,8 +1627,10 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 	//	total = 2;
 	if( aosResistance )
 	{
-		// Player caps do not remove innate NPC immunities.
-		total = AosResistance::Effective( total, ResistanceCap( resistType ), mChar->IsNpc() );
+		total += AosResistance::SpellResistanceModifier( *mChar, resistType );
+		if( !mChar->IsNpc() )
+			total = std::max<SI32>( total, AosResistance::MinimumPlayerResistance( mChar->GetSkill( MAGICRESISTANCE )));
+		total = AosResistance::Effective( total, GetResistanceCap( mChar, resistType ), mChar->IsNpc() );
 	}
 	return static_cast<UI16>( total );
 }
@@ -2091,7 +2109,7 @@ SI16 CHandleCombat::AdjustArmorClassDamage( CChar *attacker, CChar *defender, CI
 		bonusDamage /= 7; // get average of all 7 armor locations
 		bonusDamage /= 2; // then split damage in half.
 
-		if( cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS )
+		if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || cwmWorldState->ServerData()->ExpansionArmorCalculation() < ER_AOS ) )
 		{
 			bonusDamage = ( bonusDamage / 100 );
 		}
@@ -2302,7 +2320,7 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 			//	Axe
 			//	Battle Axe
 			//	Double Axe
-			//	Executioner’s Axe
+			//	Executionerï¿½s Axe
 			//	Hatchet
 			//	Large Battle Axe
 			//	Two - handed Axe
@@ -2329,9 +2347,9 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 			// Harm spell damage now scales inversely with distance to target; the closer to the target, the higher the damage
 
 			// From at least ML forward (https://web.archive.org/web/20080616071554/https://uo.stratics.com/content/arms-armor/combat.php)
-			// Tactics Damage Bonus% = Tactics ÷ 1.6 (Add 6.25% if Tactics >= 100)
-			// Anatomy Damage Bonus% = (Anatomy ÷ 2) + 5
-			// Lumberjack Damage Bonus% = Lumberjack ÷ 5 (Add 10% if Lumberjacking >= 100)
+			// Tactics Damage Bonus% = Tactics ï¿½ 1.6 (Add 6.25% if Tactics >= 100)
+			// Anatomy Damage Bonus% = (Anatomy ï¿½ 2) + 5
+			// Lumberjack Damage Bonus% = Lumberjack ï¿½ 5 (Add 10% if Lumberjacking >= 100)
 			// Strength Damage Bonus% = Strength * 0.3 (Add 5% if Strength >= 100)
 			// Final Damage Bonus% = Tactics Bonus + Anatomy Bonus + Lumber Bonus + Strangth Bonus + Damage Increase Items*
 			// Final Damage = Base Damage + (Base Damage * Final Damage Bonus%)
@@ -2514,7 +2532,7 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Applies defense modifiers based on shields/parrying, armor values and elemental damage
 //o------------------------------------------------------------------------------------------------o
-SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage )
+SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage, bool *fullParry )
 {
 	if( !ValidateObject( ourTarg ))
 		return baseDamage;
@@ -2668,6 +2686,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 					else if( serverData->ExpansionShieldParry() >= ER_AOS )
 					{
 						// Block attack completely
+						if( fullParry != nullptr ) *fullParry = true;
 						damage = 0;
 						getDef = 0;
 
@@ -2760,6 +2779,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 					if( RandomNum( 0, 1000 ) < parryChance )
 					{
 						// Successfully parried! Block attack completely
+						if( fullParry != nullptr ) *fullParry = true;
 						getDef = 0;
 						damage = 0;
 
@@ -2826,6 +2846,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 
 						if( RandomNum( 0, 1000 ) < parryChance )
 						{
+							if( fullParry != nullptr ) *fullParry = true;
 							damage = 0;
 							getDef = 0;
 
@@ -2873,8 +2894,10 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Calculate damage based on hit location, damage bonuses, defense modifiers
 //o------------------------------------------------------------------------------------------------o
-SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc )
+SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, std::array<SI32, 5> *breakdown )
 {
+	if( breakdown != nullptr ) breakdown->fill( 0 );
+	AosResistance::DamageProfile mitigated{};
 	SI16 damage = -1;
 
 	std::vector<UI16> scriptTriggers = mChar->GetScriptTriggers();
@@ -2891,6 +2914,7 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 
 	if( damage >= 0 )
 	{
+		if( breakdown != nullptr ) (*breakdown)[0] = damage;
 		return damage;
 	}
 	else
@@ -2908,7 +2932,61 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 	if( damage < 1 )
 		return 0;
 
-	damage = ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, damage, true );
+	const auto coreEra = cwmWorldState->ServerData()->ExpansionCoreShardEra();
+	const bool aosDamage = coreEra >= ER_AOS && UsesAosResistance( PHYSICAL );
+	AosResistance::DamageProfile profile = { 100, 0, 0, 0, 0 };
+	if( aosDamage )
+	{
+		CItem *weapon = GetWeapon( mChar );
+		if( ValidateObject( weapon ) && AosResistance::HasDamageProfile( *weapon ))
+			profile = AosResistance::GetDamageProfile( *weapon );
+		else if( mChar->IsNpc() )
+			profile = AosResistance::GetDamageProfile( *mChar );
+	}
+	if( coreEra >= ER_ML )
+	{
+		CItem *attackerTalisman = mChar->GetItemAtLayer( IL_TALISMAN );
+		CItem *defenderTalisman = ourTarg->GetItemAtLayer( IL_TALISMAN );
+		if( ourTarg->IsNpc() && ValidateObject( attackerTalisman ) && attackerTalisman->GetTag( "EmberTalisman" ).m_IntValue == 1 && attackerTalisman->GetTag( "EmberTalismanKillerBody" ).m_IntValue == ourTarg->GetId() )
+			damage = static_cast<SI16>( std::min<SI32>( 32767, damage + damage * std::clamp<SI32>( attackerTalisman->GetTag( "EmberTalismanKiller" ).m_IntValue, 0, 30 ) / 100 ));
+		if( mChar->IsNpc() && ValidateObject( defenderTalisman ) && defenderTalisman->GetTag( "EmberTalisman" ).m_IntValue == 1 && defenderTalisman->GetTag( "EmberTalismanWardBody" ).m_IntValue == mChar->GetId() )
+			damage -= damage * std::clamp<SI32>( defenderTalisman->GetTag( "EmberTalismanWard" ).m_IntValue, 0, 30 ) / 100;
+		CItem *quiver = mChar->GetItemAtLayer( IL_CLOAK );
+		if( getFightSkill == ARCHERY && aosDamage && ValidateObject( quiver ) && quiver->GetTag( "EmberQuiver" ).m_IntValue == 1 && AosResistance::HasDamageProfile( *quiver ))
+			profile = AosResistance::GetDamageProfile( *quiver );
+	}
+	if( aosDamage && profile[0] != 100 )
+	{
+		// Split one fully bonused hit, keeping the total intact through rounding.
+		// Parry is evaluated once for the entire weapon hit, even if it has no physical portion.
+		const SI32 originalDamage = damage;
+		SI32 allocated = originalDamage * profile[0] / 100;
+		SI32 cumulative = profile[0];
+		bool parried = false;
+		bool armorDamaged = allocated > 0;
+		mitigated[0] = std::max<SI32>( 0, ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, static_cast<SI16>( allocated ), armorDamaged, &parried ));
+		SI32 combined = mitigated[0];
+		if( parried )
+			return 0;
+		for( size_t i = 1; i < profile.size(); ++i )
+		{
+			cumulative += profile[i];
+			const SI32 next = originalDamage * cumulative / 100;
+			const SI16 portion = static_cast<SI16>( next - allocated );
+			allocated = next;
+			if( portion <= 0 )
+				continue;
+			mitigated[i] = std::max<SI32>( 0, ApplyDefenseModifiers( AosResistance::DamageTypes[i], mChar, ourTarg, getFightSkill, hitLoc, portion, !armorDamaged ));
+			combined += mitigated[i];
+			armorDamaged = true;
+		}
+		damage = static_cast<SI16>( std::min<SI32>( 32767, combined ));
+	}
+	else
+	{
+		damage = ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, damage, true );
+		mitigated[0] = std::max<SI32>( 0, damage );
+	}
 
 	if( damage <= 0 )
 	{
@@ -2926,7 +3004,23 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 	{
 		damage /= cwmWorldState->ServerData()->CombatNpcDamageRate();
 	}
-
+	if( breakdown != nullptr && damage > 0 )
+	{
+		const SI32 originalTotal = std::accumulate( mitigated.begin(), mitigated.end(), 0 );
+		if( originalTotal > 0 )
+		{
+			SI32 cumulative = 0, assigned = 0;
+			for( size_t i = 0; i < mitigated.size(); ++i )
+			{
+				cumulative += mitigated[i];
+				const SI32 next = static_cast<SI32>( static_cast<SI64>( damage ) * cumulative / originalTotal );
+				(*breakdown)[i] = next - assigned;
+				assigned = next;
+			}
+		}
+		else
+			(*breakdown)[0] = damage;
+	}
 	return damage;
 }
 
@@ -3001,6 +3095,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 	if( checkDist )
 	{
+		bool ammoConsumed = true;
 		CPFightOccurring tSend( mChar, ( *ourTarg ));
 		for( auto &tSock : FindNearbyPlayers( &mChar ))
 		{
@@ -3034,7 +3129,22 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			UI16 ammoFXHue = mWeapon->GetAmmoFXHue();
 			UI16 ammoFXRender = mWeapon->GetAmmoFXRender();
 
-			if( mChar.IsNpc() || ( ammoId != 0 && DeleteItemAmount( &mChar, 1, ammoId,  ammoHue, 0, true ) == 1 ))
+			bool canShoot = mChar.IsNpc();
+			if( !canShoot && ammoId != 0 )
+			{
+				CItem *quiver = mChar.GetItemAtLayer( IL_CLOAK );
+				const bool active = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML && ValidateObject( quiver ) && quiver->GetTag( "EmberQuiver" ).m_IntValue == 1;
+				const bool fromQuiver = active && GetSubItemAmount( quiver, ammoId, ammoHue, 0, true ) > 0;
+				const SI32 saveChance = active ? std::clamp<SI32>( quiver->GetTag( "EmberQuiverSave" ).m_IntValue, 0, 100 ) : 0;
+				if( saveChance > 0 && ( fromQuiver || GetItemAmount( &mChar, ammoId, ammoHue, 0, true ) > 0 ) && RandomNum( 1, 100 ) <= saveChance )
+				{
+					canShoot = true;
+					ammoConsumed = false;
+				}
+				else
+					canShoot = ( fromQuiver ? DeleteSubItemAmount( quiver, 1, ammoId, ammoHue, 0, true ) : DeleteItemAmount( &mChar, 1, ammoId, ammoHue, 0, true )) == 1;
+			}
+			if( canShoot )
 			{
 				PlaySwingAnimations( &mChar );
 				Effects->PlayMovingAnimation( mChar.GetX(), mChar.GetY(), mChar.GetZ() + 5, ourTarg->GetX(), ourTarg->GetY(), ourTarg->GetZ(), ammoFX, 0x15, 0x1, 0x00, static_cast<UI32>( ammoFXHue ), static_cast<UI32>( ammoFXRender ));
@@ -3141,7 +3251,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 		if( !skillPassed )
 		{
 			// It's a miss!
-			if( getFightSkill == ARCHERY && mWeapon->GetAmmoId() != 0 && !RandomNum( 0, 2 ))
+			if( ammoConsumed && getFightSkill == ARCHERY && ValidateObject( mWeapon ) && mWeapon->GetAmmoId() != 0 && !RandomNum( 0, 2 ))
 			{
 				UI16 ammoId = mWeapon->GetAmmoId();
 				UI16 ammoHue = mWeapon->GetAmmoHue();
@@ -3321,7 +3431,15 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 			// Calculate damage
 			const UI08 hitLoc = CalculateHitLoc();
-			UI16 ourDamage = CalcDamage( &mChar, ourTarg, getFightSkill, hitLoc );
+			std::array<SI32, 5> damageBreakdown{};
+			const bool aosHit = UsesAosResistance( PHYSICAL );
+			UI16 ourDamage = CalcDamage( &mChar, ourTarg, getFightSkill, hitLoc, aosHit ? &damageBreakdown : nullptr );
+			WeatherType hitType = PHYSICAL;
+			if( aosHit )
+			{
+				const auto largest = std::max_element( damageBreakdown.begin(), damageBreakdown.end() );
+				hitType = AosResistance::DamageTypes[static_cast<size_t>( largest - damageBreakdown.begin() )];
+			}
 			if( ourDamage > 0 )
 			{
 				// Show hit messages, if enabled
@@ -3330,7 +3448,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				// Interrupt Spellcasting
 				if( !ourTarg->IsNpc() && targSock != nullptr )
 				{
-					if( ourTarg->IsCasting() && targSock->CurrentSpellType() == 0 )
+					if( ourTarg->IsCasting() && targSock->CurrentSpellType() == 0 && !( UsesAosResistance( PHYSICAL ) && ourTarg->GetTag( "AosProtection" ).m_IntValue > 0 ))
 					{
 						ourTarg->StopSpell();
 						ourTarg->SetFrozen( false );
@@ -3339,7 +3457,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 					}
 				}
 				// Reactive Armor
-				if( ourTarg->GetReactiveArmour() )
+				if( ourTarg->GetReactiveArmour() && !UsesAosResistance( PHYSICAL ))
 				{
 					SI32 retDamage = static_cast<SI32>( ourDamage * ( ourTarg->GetSkill( MAGERY ) / 2000.0 ));
 					if( ourTarg->Damage( ourDamage - retDamage, PHYSICAL, &mChar ))
@@ -3355,7 +3473,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				}
 				else
 				{
-					[[maybe_unused]] bool retVal = ourTarg->Damage( ourDamage, PHYSICAL, &mChar, true );
+					[[maybe_unused]] bool retVal = ourTarg->Damage( ourDamage, hitType, &mChar, true, aosHit ? &damageBreakdown : nullptr );
 				}
 			}
 			if( cwmWorldState->creatures[mChar.GetId()].IsHuman() || ValidateObject( mWeapon ))

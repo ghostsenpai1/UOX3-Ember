@@ -35,6 +35,7 @@
 //|						Changed itemLayers to a map
 //o------------------------------------------------------------------------------------------------o
 #include "uox3.h"
+#include "AosResistance.h"
 #include "power.h"
 #include "weight.h"
 #include "cGuild.h"
@@ -2237,6 +2238,8 @@ SKILLVAL CChar::GetSkill( UI08 skillToGet ) const
 			rVal			+= toAdd; // return the bonus
 		}
 	}
+	if( skillToGet == MAGICRESISTANCE && AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ))
+		rVal = static_cast<SKILLVAL>( std::max<int>( 0, static_cast<int>( rVal ) - AosResistance::ProtectionResistPenalty( *this )));
 	return rVal;
 }
 void CChar::SetSkill( SKILLVAL newSkillValue, UI08 skillToSet )
@@ -9489,7 +9492,7 @@ void CChar::ReactOnDamage( [[maybe_unused]] WeatherType damageType, CChar *attac
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Damage character, and keep track of attacker and damage amount
 //o------------------------------------------------------------------------------------------------o
-bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, bool doRepsys )
+bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, bool doRepsys, const std::array<SI32, 5> *breakdown )
 {
 	CSocket *mSock = GetSocket(), *attSock = nullptr, *attOwnerSock = nullptr;
 
@@ -9502,7 +9505,7 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 			if( toExecute != nullptr )
 			{
 				// If event returns false, prevent damage!
-				auto retVal = toExecute->OnDamageDeal( attacker, this, damageValue, damageType );
+				auto retVal = toExecute->OnDamageDeal( attacker, this, damageValue, damageType, breakdown );
 				if( retVal == 0 )
 					return false;
 			}
@@ -9516,7 +9519,7 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		if( toExecute != nullptr )
 		{
 			// If event returns false, prevent damage!
-			auto retVal = toExecute->OnDamage( this, attacker, damageValue, damageType );
+			auto retVal = toExecute->OnDamage( this, attacker, damageValue, damageType, breakdown );
 			if( retVal == 0 )
 				return false;
 		}
@@ -9547,6 +9550,17 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		{
 			attOwnerSock->Send( &toDisplay );
 		}
+	}
+
+	// AoS damage interrupts regular spellcasting unless Protection is active.
+	if( damageValue > 0 && !IsNpc() && mSock != nullptr && IsCasting() && mSock->CurrentSpellType() == 0 &&
+		AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ) &&
+		GetTag( "AosProtection" ).m_IntValue <= 0 )
+	{
+		StopSpell();
+		SetFrozen( false );
+		Dirty( UT_UPDATE );
+		mSock->SysMessage( 306 );
 	}
 
 	// Apply the damage

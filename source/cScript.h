@@ -2,6 +2,7 @@
 #define __CSCRIPT_H__
 
 #include <js/RootingAPI.h>
+#include <array>
 
 class CPIGumpMenuSelect;
 class CPIGumpInput;
@@ -332,8 +333,8 @@ public:
 	SI08		OnDeathBlow( CChar *mKilled, CChar *mKiller );
 	SI08		OnKill( CChar *mKiller, CChar *mKilled );
 	SI16		OnCombatDamageCalc( CChar *attacker, CChar *defender, UI08 getFightSkill, UI08 hitLoc );
-	SI08		OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, WeatherType damageType );
-	SI08		OnDamageDeal( CChar *attacker, CChar *damaged, SI16 damageValue, WeatherType damageType );
+	SI08		OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, WeatherType damageType, const std::array<SI32, 5> *breakdown = nullptr );
+	SI08		OnDamageDeal( CChar *attacker, CChar *damaged, SI16 damageValue, WeatherType damageType, const std::array<SI32, 5> *breakdown = nullptr );
 	SI08		OnBuy( CSocket *targSock, CChar *objVendor );
 	SI08		OnBuyFromVendor( CSocket *targSock, CChar *objVendor, CBaseObject *objItemBought, UI16 numItemsBuying );
 	SI08		OnSellToVendor( CSocket *targSock, CChar *objVendor, CBaseObject *objItemSold, UI16 numItemsSelling );

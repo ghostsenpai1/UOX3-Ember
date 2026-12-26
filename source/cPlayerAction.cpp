@@ -1884,6 +1884,44 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 
 	nItem->SetHeldOnCursor( false );
 
+	// Validate both direct container drops and drops onto an ammunition stack.
+	CItem *quiver = nCont;
+	if( nCont->GetTag( "EmberQuiver" ).m_IntValue != 1 )
+	{
+		CBaseObject *parent = nCont->GetCont();
+		quiver = ValidateObject( parent ) && parent->CanBeObjType( OT_ITEM ) ? static_cast<CItem *>( parent ) : nullptr;
+	}
+	if( ValidateObject( quiver ) && quiver->GetTag( "EmberQuiver" ).m_IntValue == 1 )
+	{
+		bool allowed = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML && FindItemOwner( quiver ) == mChar &&
+			nItem->IsPileable() && ( nItem->GetId() == 0x0f3f || nItem->GetId() == 0x1bfb );
+		UI32 total = nItem->GetAmount();
+		CItem *matchingStack = nullptr;
+		for( const auto &ammo : quiver->GetContainsList()->collection() )
+		{
+			if( !ValidateObject( ammo ) || ammo == nItem )
+				continue;
+			if( matchingStack != nullptr || ammo->GetId() != nItem->GetId() || ammo->GetColour() != nItem->GetColour() || !ammo->IsPileable() ||
+				ammo->GetTempVar( CITV_MORE ) != nItem->GetTempVar( CITV_MORE ) || ammo->GetTempVar( CITV_MOREX ) != nItem->GetTempVar( CITV_MOREX ) ||
+				ammo->GetTempVar( CITV_MOREY ) != nItem->GetTempVar( CITV_MOREY ) || ammo->GetTempVar( CITV_MOREZ ) != nItem->GetTempVar( CITV_MOREZ ) ||
+				ammo->GetBuyValue() != nItem->GetBuyValue() || ammo->GetSellValue() != nItem->GetSellValue() )
+				allowed = false;
+			matchingStack = ammo;
+			total += ammo->GetAmount();
+		}
+		if( !allowed || total > 500 )
+		{
+			mSock->SysMessage( "A quiver can hold up to 500 matching arrows or bolts and must belong to you." );
+			if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+				Weight->SubtractItemWeight( mChar, nItem );
+			Bounce( mSock, nItem );
+			return;
+		}
+		// Merge matching ammunition even when dropped on the empty gump area.
+		if( nCont == quiver && ValidateObject( matchingStack ))
+			nCont = matchingStack;
+	}
+
 	bool executeCont = true;
 	std::vector<UI16> scriptTriggers = nItem->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
