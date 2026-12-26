@@ -2372,6 +2372,10 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		{
 			// Match the effective stat cap used by stat advancement.
 			UI32 statCap = cwmWorldState->ServerData()->ServerStatCapStatus();
+			if( !toCopy.IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+			{
+				statCap += static_cast<UI32>( std::clamp( toCopy.GetTag( "EmberLaunchStatBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
+			}
 			if( !toCopy.IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
 			{
 				statCap += static_cast<UI32>( std::clamp( toCopy.GetTag( "VeteranStatCapBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));

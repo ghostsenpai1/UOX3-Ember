@@ -511,6 +511,9 @@
 //-------------------------------------------
 7700=item/mutation_system/surgery_controller.js
 
+// Ember launch promotion
+7701=server/misc/launch_gifts.js
+
 //-------------------------------------------
 // Misc Player Scripts [8000-8499]
 //-------------------------------------------
@@ -607,6 +610,7 @@
 1070=commands/champion_spawn_cmd.js
 1071=commands/testjsbindings.js
 1072=commands/vet_rewards_cmds.js
+1073=commands/launch_gift.js
 }
 
 //-------------------------------------------

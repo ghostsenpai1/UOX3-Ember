@@ -1872,6 +1872,11 @@ void CSkills::AdvanceStats( CChar *s, UI08 sk, bool skillsuccess )
 		return;
 
 	UI32 serverStatCap = cwmWorldState->ServerData()->ServerStatCapStatus();
+	// The one-time Ember launch gift is independent of veteran bonuses.
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+	{
+		serverStatCap += static_cast<UI32>( std::clamp( s->GetTag( "EmberLaunchStatBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
+	}
 	// The veteran stat bonus is only available in the later expansion ruleset.
 	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
 	{

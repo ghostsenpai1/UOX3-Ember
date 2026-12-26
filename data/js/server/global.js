@@ -102,6 +102,7 @@ function onLogin( socket, pChar )
 
 	// Notify players of available veteran rewards on login.
 	TriggerEvent( 7602, "HandleVetRewardLogin", socket, pChar );
+	TriggerEvent( 7701, "NotifyLaunchGift", pChar );
 }
 
 /** @type { ( sockPlayer: Socket, pPlayer: Character ) => boolean } */

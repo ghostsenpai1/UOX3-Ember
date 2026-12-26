@@ -403,6 +403,11 @@ function CanVetDyeTubDyeTarget( pUser, dyeTub, itemTarget )
 	{
 		return false;
 	}
+	if( itemTarget.GetTag( "EmberLaunchFixedHue" ))
+	{
+		socket.SysMessage( "The commemorative color of this item cannot be changed." );
+		return false;
+	}
 
 	if( itemTarget.GetTag( "QuestItem" ))
 	{
