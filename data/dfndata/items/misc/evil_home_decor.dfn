@@ -1,0 +1,209 @@
+// Ember gothic home decor collection. Existing Ember tile art and the shared
+// house-deed placement/redeeding script; no veteran account-age requirement.
+
+[evil_home_decor_collection]
+{
+GET=base_item
+NAME=Ember Gothic Home Decor Collection Token
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7702
+CUSTOMINTTAG=EmberGothicCollectionToken 1
+}
+
+[ember_gothic_deed_base]
+{
+GET=base_item
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7610
+CUSTOMSTRINGTAG=VetRewardRequiredEra ml
+}
+
+[ember_gothic_throne]
+{
+GET=ember_gothic_deed_base
+NAME=Ember throne deed
+CUSTOMSTRINGTAG=vetDecorationGraphics b32,b33
+CUSTOMSTRINGTAG=GothicDecorKind seat
+}
+
+[ember_gothic_portrait]
+{
+GET=ember_gothic_deed_base
+NAME=Twilight portrait deed
+COLOR=1230
+CUSTOMSTRINGTAG=vetDecorationGraphics ea6,ea5
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMSTRINGTAG=GothicDecorKind portrait
+CUSTOMSTRINGTAG=GothicDecorAltGraphics ea7,ea8
+}
+
+[ember_gothic_portrait_mourning]
+{
+GET=ember_gothic_deed_base
+NAME=Mourning portrait deed
+COLOR=1305
+CUSTOMSTRINGTAG=vetDecorationGraphics ea7,ea8
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMSTRINGTAG=GothicDecorKind portrait
+CUSTOMSTRINGTAG=GothicDecorAltGraphics ea6,ea5
+CUSTOMINTTAG=GothicDecorPeriod 90000
+}
+
+[ember_gothic_portrait_restless]
+{
+GET=ember_gothic_deed_base
+NAME=Restless portrait deed
+COLOR=1423
+CUSTOMSTRINGTAG=vetDecorationGraphics ea6,ea5
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMSTRINGTAG=GothicDecorKind portrait
+CUSTOMSTRINGTAG=GothicDecorAltGraphics ea7,ea8
+CUSTOMINTTAG=GothicDecorPeriod 120000
+}
+
+[ember_gothic_portrait_veiled]
+{
+GET=ember_gothic_deed_base
+NAME=Veiled portrait deed
+COLOR=2215
+CUSTOMSTRINGTAG=vetDecorationGraphics ea7,ea8
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMSTRINGTAG=GothicDecorKind portrait
+CUSTOMSTRINGTAG=GothicDecorAltGraphics ea6,ea5
+CUSTOMINTTAG=GothicDecorPeriod 180000
+}
+
+[ember_gothic_bed]
+{
+GET=ember_gothic_deed_base
+NAME=Thorn bed deed
+CUSTOMSTRINGTAG=vetDecorationGraphics a63,a5d
+CUSTOMSTRINGTAG=vetDecorationLayouts a5c:0:1|a62:1:0
+CUSTOMSTRINGTAG=GothicDecorKind bed
+}
+
+[ember_gothic_couch]
+{
+GET=ember_gothic_deed_base
+NAME=Gravewood couch deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 4c8d,4c8a
+CUSTOMSTRINGTAG=vetDecorationLayouts 4c8e:-1:0;4c8f:1:0|4c8c:0:-1;4c8b:0:1
+CUSTOMSTRINGTAG=GothicDecorKind seat
+}
+
+[ember_gothic_table]
+{
+GET=ember_gothic_deed_base
+NAME=Crypt stone table deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 1205,1202
+CUSTOMSTRINGTAG=vetDecorationLayouts 1206:1:0;1204:2:0|1203:0:1;1201:0:2
+CUSTOMSTRINGTAG=GothicDecorKind table
+}
+
+[ember_gothic_mirror]
+{
+GET=ember_gothic_deed_base
+NAME=Scrying mirror deed
+ORIGIN=sa
+CUSTOMSTRINGTAG=VetRewardRequiredEra sa
+CUSTOMSTRINGTAG=vetDecorationGraphics 403a,4046
+CUSTOMSTRINGTAG=GothicDecorKind mirror
+}
+
+[ember_gothic_fairy_base]
+{
+GET=ember_gothic_deed_base
+CUSTOMSTRINGTAG=vetDecorationGraphics 25b6
+CUSTOMSTRINGTAG=GothicDecorKind fairy
+}
+
+[ember_gothic_fairy_azure]
+{
+GET=ember_gothic_fairy_base
+NAME=Azure fairy statue deed
+COLOR=1305
+}
+
+[ember_gothic_fairy_jade]
+{
+GET=ember_gothic_fairy_base
+NAME=Jade fairy statue deed
+COLOR=1423
+}
+
+[ember_gothic_fairy_lime]
+{
+GET=ember_gothic_fairy_base
+NAME=Chartreuse fairy statue deed
+COLOR=1420
+}
+
+[ember_gothic_fairy_amber]
+{
+GET=ember_gothic_fairy_base
+NAME=Amber fairy statue deed
+COLOR=2216
+}
+
+[ember_gothic_fairy_ivory]
+{
+GET=ember_gothic_fairy_base
+NAME=Ivory fairy statue deed
+COLOR=1150
+}
+
+[ember_gothic_skulls]
+{
+GET=ember_gothic_deed_base
+NAME=Crypt skulls deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 1ad8,1ad9,1ada,1adb
+}
+
+[ember_gothic_sconce]
+{
+GET=ember_gothic_deed_base
+NAME=Black iron sconce deed
+CUSTOMSTRINGTAG=vetDecorationGraphics a00,9fb
+CUSTOMINTTAG=vetDecorationWall 1
+}
+
+[ember_gothic_cauldron]
+{
+GET=ember_gothic_deed_base
+NAME=Witch's cauldron deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 974,975
+}
+
+[ember_gothic_guardian]
+{
+GET=ember_gothic_deed_base
+NAME=Crypt guardian deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 1a02,1a01
+CUSTOMINTTAG=vetDecorationWall 1
+}
+
+[ember_gothic_sentinel]
+{
+GET=ember_gothic_deed_base
+NAME=Silent sentinel deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 1226,1227
+}
+
+[ember_gothic_dais]
+{
+GET=ember_gothic_deed_base
+NAME=Ashen ritual dais deed
+CUSTOMSTRINGTAG=vetDecorationGraphics 1216
+CUSTOMSTRINGTAG=vetDecorationLayouts 120e:-1:-1;120f:0:-1;1210:1:-1;1215:-1:0;1211:1:0;1214:-1:1;1213:0:1;1212:1:1
+CUSTOMSTRINGTAG=GothicDecorKind altar
+}

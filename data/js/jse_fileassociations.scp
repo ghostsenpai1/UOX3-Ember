@@ -513,6 +513,9 @@
 
 // Ember launch promotion
 7701=server/misc/launch_gifts.js
+7702=item/evil_home_decor.js
+7703=item/evil_home_decor_effects.js
+7704=server/misc/anniversary_gifts.js
 
 //-------------------------------------------
 // Misc Player Scripts [8000-8499]
@@ -611,6 +614,7 @@
 1071=commands/testjsbindings.js
 1072=commands/vet_rewards_cmds.js
 1073=commands/launch_gift.js
+1074=commands/anniversary_gifts.js
 }
 
 //-------------------------------------------

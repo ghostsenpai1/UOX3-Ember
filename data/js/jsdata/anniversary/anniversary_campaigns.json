@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "enabled": true,
+  "campaigns": [
+    { "anniversary": 4, "enabled": false, "minimumEra": "td", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 5, "enabled": false, "minimumEra": "lbr", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 6, "enabled": false, "minimumEra": "aos", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 7, "enabled": false, "minimumEra": "aos", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 8, "enabled": false, "minimumEra": "ml", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 9, "enabled": false, "minimumEra": "ml", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 10, "enabled": false, "minimumEra": "ml", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] },
+    { "anniversary": 11, "enabled": false, "minimumEra": "ml", "minimumCharacterAgeDays": 30, "ageAt": "claim", "startUTC": null, "endUTC": null, "delivery": "login", "bankFallback": true, "rewards": [] }
+  ]
+}

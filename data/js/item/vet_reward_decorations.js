@@ -32,6 +32,8 @@ function onUseChecked( pUser, deed )
 			return TriggerEvent( 7611, "CollectVetResource", pUser, deed );
 		if( deed.GetTag( "vetDecorationCannon" ))
 			return TriggerEvent( 7612, "UseVetCannon", pUser, deed );
+		if( deed.GetTag( "GothicDecorKind" ))
+			return TriggerEvent( 7703, "UseGothicDecor", pUser, deed );
 		// A decorative flame is visual only; never attach the dungeon trap's damage script.
 		if( deed.GetTag( "vetDecorationFlame" ) && deed.isLockedDown && deed.InRange( pUser, 2 ))
 		{
@@ -60,7 +62,10 @@ function onUseChecked( pUser, deed )
 	{
 		var x = 20 + ( i % 3 ) * 115;
 		var y = 45 + Math.floor( i / 3 ) * 85;
-		gump.AddPicture( x + 20, y, parseInt( options[i], 16 ));
+		if( deed.GetTag( "GothicDecorKind" ) && deed.color )
+			gump.AddPictureColor( x + 20, y, parseInt( options[i], 16 ), deed.color );
+		else
+			gump.AddPicture( x + 20, y, parseInt( options[i], 16 ));
 		gump.AddButton( x, y + 52, 4005, 4007, 1, 0, i + 1 );
 		if( deed.GetTag( "vetResourceKind" ) == "cart" )
 			gump.AddText( x + 30, y + 53, 1152, i < 2 ? "Ingots" : "Gems" );
@@ -232,6 +237,8 @@ function onCallback0( socket, target )
 		deed.SetTag( "VetDecorationChoice", choice );
 		if( deed.GetTag( "vetResourceKind" ))
 			TriggerEvent( 7611, "StartVetResource", deed );
+		if( deed.GetTag( "GothicDecorKind" ))
+			TriggerEvent( 7703, "StartGothicDecor", deed );
 	}
 	deed.Refresh();
 }
@@ -288,6 +295,8 @@ function RedeedVetDecoration( pUser, decoration )
 	decoration.SetTag( "VetDecorationChildren", null );
 	if( decoration.GetTag( "vetResourceKind" ))
 		TriggerEvent( 7611, "StopVetResource", decoration );
+	if( decoration.GetTag( "GothicDecorKind" ))
+		TriggerEvent( 7703, "StopGothicDecor", decoration );
 	if( childSerial )
 	{
 		var child = CalcItemFromSer( childSerial );
