@@ -516,6 +516,9 @@
 7702=item/evil_home_decor.js
 7703=item/evil_home_decor_effects.js
 7704=server/misc/anniversary_gifts.js
+7705=item/heritage_token.js
+7706=item/anniversary_bell.js
+7707=item/anniversary_reward_items.js
 
 //-------------------------------------------
 // Misc Player Scripts [8000-8499]

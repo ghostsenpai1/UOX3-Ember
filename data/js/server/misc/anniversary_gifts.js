@@ -17,6 +17,23 @@ function AnniversaryParseUTC( value )
 	return new Date( timestamp ).toISOString() == canonical ? timestamp : NaN;
 }
 
+// Count both top-level gifts and the contents of gift bags against the limit.
+function AnniversaryValidateReward( reward, label, depth )
+{
+	if( !reward || typeof reward.section != "string" || !/^[a-z0-9_][a-z0-9_ -]{0,79}$/i.test( reward.section ) ||
+		reward.section.trim() != reward.section || reward.section.toLowerCase() == "blank" ||
+		!Number.isInteger( reward.count ) || reward.count < 1 || reward.count > 50 ||
+		( reward.reputationHue !== undefined && typeof reward.reputationHue != "boolean" ))
+		throw new Error( label + "Invalid reward section or count." );
+	var children = 0;
+	if( reward.contents !== undefined )
+	{
+		if( depth >= 2 || !Array.isArray( reward.contents )) throw new Error( label + "Invalid gift contents." );
+		for( var i = 0; i < reward.contents.length; i++ ) children += AnniversaryValidateReward( reward.contents[i], label, depth + 1 );
+	}
+	return reward.count * ( 1 + children );
+}
+
 function AnniversaryValidateConfig( config )
 {
 	if( !config || config.version !== 1 || typeof config.enabled != "boolean" || !Array.isArray( config.campaigns ))
@@ -44,14 +61,9 @@ function AnniversaryValidateConfig( config )
 		var count = 0;
 		for( var j = 0; j < campaign.rewards.length; j++ )
 		{
-			var reward = campaign.rewards[j];
-			if( !reward || typeof reward.section != "string" || !/^[a-z0-9_][a-z0-9_ -]{0,79}$/i.test( reward.section ) ||
-				reward.section.trim() != reward.section || reward.section.toLowerCase() == "blank" ||
-				!Number.isInteger( reward.count ) || reward.count < 1 || reward.count > 50 )
-				throw new Error( label + "Invalid reward section or count." );
-			count += reward.count;
+			count += AnniversaryValidateReward( campaign.rewards[j], label, 0 );
 		}
-		if( count > 50 ) throw new Error( label + "A bundle may have no more than 50 top-level rewards." );
+		if( count > 50 ) throw new Error( label + "A bundle may have no more than 50 rewards including contents." );
 		if( campaign.enabled && ( campaign.startMS === null || campaign.endMS === null || count == 0 ))
 			throw new Error( label + "Enabled campaigns require a start, an end, and a nonempty reward bundle." );
 		campaign.rewardCount = count;
@@ -166,6 +178,42 @@ function AnniversaryRollback( items )
 	return cleaned;
 }
 
+// Ember commemorative palette. Capture reputation at delivery, not at use.
+function AnniversaryReputationHue( player )
+{
+	var tier = Math.min( 3, Math.floor( Math.max( 0, Number( player.fame )) / 2500 ));
+	var karma = Number( player.karma );
+	var palette = karma >= 2500 ? [ 2213, 2214, 2215, 2216 ] : karma <= -2500 ? [ 1230, 1231, 1232, 1233 ] : [ 1303, 1304, 1305, 1306 ];
+	return palette[tier];
+}
+
+function AnniversaryStageReward( player, campaign, reward, staged )
+{
+	var item = CreateDFNItem( null, null, reward.section, 1, "ITEM", false, 0xffff, player.worldnumber, player.instanceID );
+	if( ValidateObject( item )) staged.push( item );
+	if( !ValidateObject( item ) || item.container || item.id == 0 || item.layer == 0x0b || item.layer == 0x10 )
+		throw new Error( "Could not stage reward section " + reward.section );
+	item.SetTag( "EmberAnniversaryGift", campaign.anniversary );
+	if( reward.reputationHue ) item.colour = AnniversaryReputationHue( player );
+	if( reward.contents && reward.contents.length )
+	{
+		if( item.type != 1 ) throw new Error( "Gift contents require a container: " + reward.section );
+		for( var i = 0; i < reward.contents.length; i++ )
+		{
+			var child = reward.contents[i];
+			for( var j = 0; j < child.count; j++ )
+			{
+				var gift = AnniversaryStageReward( player, campaign, child, staged );
+				gift.container = item;
+				if( !ValidateObject( gift.container ) || gift.container.serial != item.serial ) throw new Error( "Could not fill gift container." );
+				gift.PlaceInPack( false );
+				if( item.totalItemCount > item.maxItems || item.weight > item.weightMax ) throw new Error( "Gift container capacity exceeded." );
+			}
+		}
+	}
+	return item;
+}
+
 function ClaimAnniversaryGift( player, campaign, config )
 {
 	var now = Date.now();
@@ -173,6 +221,7 @@ function ClaimAnniversaryGift( player, campaign, config )
 	if( reason ) return reason;
 	var claimTag = AnniversaryClaimTag( campaign );
 	var bundle = [];
+	var staged = [];
 	var destination = null;
 	var destinationLabel = "backpack";
 	var failure = "The gift could not be delivered. Please try again.";
@@ -188,11 +237,7 @@ function ClaimAnniversaryGift( player, campaign, config )
 			{
 				// Create detached items, one at a time. Create-in-pack may auto-stack
 				// or fall back to the ground, which makes safe rollback impossible.
-				var item = CreateDFNItem( null, null, reward.section, 1, "ITEM", false, 0xffff, player.worldnumber, player.instanceID );
-				if( ValidateObject( item )) bundle.push( item );
-				// Hair layers are auto-equipped by SetCont and can replace existing hair.
-				if( !ValidateObject( item ) || item.container || item.id == 0 || item.layer == 0x0b || item.layer == 0x10 )
-					throw new Error( "Could not stage reward section " + reward.section );
+				bundle.push( AnniversaryStageReward( player, campaign, reward, staged ));
 			}
 		}
 		if( AnniversaryCanFit( player, player.pack, bundle, true )) destination = player.pack;
@@ -226,7 +271,7 @@ function ClaimAnniversaryGift( player, campaign, config )
 	}
 	catch( error )
 	{
-		if( AnniversaryRollback( bundle )) player.SetTag( claimTag, null );
+		if( AnniversaryRollback( staged )) player.SetTag( claimTag, null );
 		else
 		{
 			failure = "Your gift could not be completed. Please contact staff before retrying.";

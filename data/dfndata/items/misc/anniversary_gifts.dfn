@@ -1,0 +1,312 @@
+// Ember anniversary keepsakes and shared heritage redemption token.
+[ember_heritage_token]
+{
+GET=base_item
+NAME=Ember Heritage Token
+ID=0x367A
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7705
+}
+
+[ember_heritage_vase]
+{
+GET=0x0b46
+NAME=Ember heritage vase
+MOVABLE=1
+DECAY=0
+COLOR=2215
+ORIGIN=ml
+}
+
+[ember_heritage_portrait]
+{
+GET=0x0ee7
+NAME=Ember heritage portrait
+MOVABLE=1
+DECAY=0
+ORIGIN=ml
+}
+
+[ember_heritage_statue]
+{
+GET=0x1228
+NAME=Ember heritage statue
+MOVABLE=1
+DECAY=0
+COLOR=1305
+ORIGIN=ml
+}
+
+[ember_heritage_pedestal]
+{
+GET=0x1223
+NAME=Ember heritage pedestal
+MOVABLE=1
+DECAY=0
+ORIGIN=ml
+}
+
+[ember_fifth_anniversary_cake]
+{
+GET=base_item
+NAME=Ember fifth anniversary cake
+ID=0x09E9
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DYEABLE=0
+DECAY=0
+ORIGIN=lbr
+}
+
+[ember_sixth_anniversary_bag]
+{
+GET=0x0e76
+NAME=Ember sixth anniversary gift bag
+COLOR=1305
+DYEABLE=0
+DECAY=0
+ORIGIN=aos
+}
+
+[ember_sixth_anniversary_cake]
+{
+GET=base_food
+NAME=Ember sixth anniversary birthday cake
+ID=0x09E9
+COLOR=2215
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+}
+
+[ember_sixth_anniversary_bell]
+{
+GET=base_item
+NAME=Ember sixth anniversary birthday bell
+ID=0x1C12
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7706
+}
+
+[ember_sixth_anniversary_fireworks_wand]
+{
+GET=fireworks_wand
+NAME=Ember sixth anniversary fireworks wand
+MOREX=500
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+}
+
+// Seventh anniversary collection: original Ember keepsakes using existing art.
+[ember_seventh_anniversary_token]
+{
+GET=base_item
+NAME=Ember seventh anniversary selection deed
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7705
+}
+
+[ember_seventh_emberguard_leggings]
+{
+GET=0x1411
+SECTIONID=ember_seventh_emberguard_leggings
+NAME=Emberguard leggings
+COLOR=2215
+HP=100 100
+HEALTHBONUS=5
+// Intended AoS fire resistance: 8 (enable when Ember supports AoS resists).
+DECAY=0
+ORIGIN=aos
+SCRIPT=7707
+}
+
+[ember_seventh_crimson_bloom]
+{
+GET=0xc37
+SECTIONID=ember_seventh_crimson_bloom
+NAME=Crimson remembrance bloom
+COLOR=0x0021
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7707
+}
+
+[ember_seventh_wayfarer_crossbow]
+{
+GET=0x0f4f
+SECTIONID=ember_seventh_wayfarer_crossbow
+NAME=Wayfarer's crossbow
+HP=120 120
+HITCHANCE=10
+DAMAGEINCREASE=15
+DECAY=0
+ORIGIN=aos
+SCRIPT=7707
+}
+
+[ember_seventh_tapestry_deed]
+{
+GET=base_item
+SECTIONID=ember_seventh_tapestry_deed
+NAME=Ember remembrance tapestry deed
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7707
+SCRIPT=7610
+}
+
+[ember_seventh_hearth_deed]
+{
+GET=base_item
+SECTIONID=ember_seventh_hearth_deed
+NAME=Ember hearth deed
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7707
+SCRIPT=7610
+}
+
+[ember_seventh_dawnblade]
+{
+GET=0x0f61
+SECTIONID=ember_seventh_dawnblade
+NAME=Dawnkeeper blade
+HP=120 120
+HITCHANCE=5
+DAMAGEINCREASE=15
+DECAY=0
+ORIGIN=aos
+SCRIPT=7707
+}
+
+[ember_seventh_sentinel_helm]
+{
+GET=0x236c
+SECTIONID=ember_seventh_sentinel_helm
+NAME=Ember sentinel kabuto
+HP=100 100
+COLOR=1305
+DEFENSECHANCE=5
+// Intended AoS physical resistance: 8 (enable when Ember supports AoS resists).
+DECAY=0
+ORIGIN=se
+SCRIPT=7707
+}
+
+// Eighth anniversary collection. Quiver and Animal Form choices are deferred
+// until their supporting systems exist; do not offer nonfunctional rewards.
+[ember_eighth_anniversary_token]
+{
+GET=base_item
+NAME=Ember eighth anniversary selection deed
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7705
+}
+
+[ember_eighth_spirit_helm]
+{
+GET=0x1412
+SECTIONID=ember_eighth_spirit_helm
+NAME=Helm of the guiding flame
+HP=120 120
+COLOR=1230
+HEALTHREGENBONUS=2
+// Intended AoS energy resistance: 8 (enable when Ember supports AoS resists).
+DECAY=0
+ORIGIN=ml
+SCRIPT=7707
+}
+
+[ember_eighth_valor_gauntlets]
+{
+GET=0x1414
+SECTIONID=ember_eighth_valor_gauntlets
+NAME=Ember oathkeeper gauntlets
+HP=120 120
+HITCHANCE=5
+HEALTHBONUS=5
+DECAY=0
+ORIGIN=ml
+SCRIPT=7707
+}
+
+[ember_eighth_ward_shield]
+{
+GET=0x1b76
+SECTIONID=ember_eighth_ward_shield
+NAME=Shield of the hearthward
+HP=120 120
+COLOR=2215
+DEFENSECHANCE=10
+DECAY=0
+ORIGIN=ml
+SCRIPT=7707
+}
+
+[ember_eighth_healing_basin_deed]
+{
+GET=base_item
+SECTIONID=ember_eighth_healing_basin_deed
+NAME=Ember healing basin deed
+ID=0x14F0
+WEIGHT=10
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=ml
+SCRIPT=7707
+SCRIPT=7610
+}
+
+[ember_eighth_grimoire]
+{
+GET=spellbook1to8
+SECTIONID=ember_eighth_grimoire
+NAME=Emberkeeper grimoire
+COLOR=1231
+MANABONUS=5
+DECAY=0
+ORIGIN=ml
+SCRIPT=7707
+}
+
+[ember_eighth_healing_bandage]
+{
+GET=0x0E21
+SECTIONID=ember_eighth_healing_bandage
+NAME=Ember restorative bandage
+COLOR=1423
+PILEABLE=1
+ORIGIN=ml
+}

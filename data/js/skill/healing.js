@@ -444,6 +444,9 @@ function onCallback1( socket, ourObj )
 			// Section below is SHARED between resurrect/cure/heal
 
 			// Consume some bandages
+			// Capture the anniversary-bandage bonus before the stack is consumed.
+			let restorativeBonus = coreShardEra >= EraStringToNum( "ml" ) && String( bItem.sectionID ).toLowerCase() == "ember_eighth_healing_bandage" ? 10 : 0;
+			mChar.SetTempTag( "EmberRestorativeBandageBonus", restorativeBonus );
 			ConsumeBandage( bItem, 1 );
 
 			// Flag healer as criminal if target is murderer/criminal
@@ -547,6 +550,7 @@ function SetSkillInUse( socket, mChar, ourObj, skillNum, healingTime, setVal )
 	{
 		mChar.SetTempTag( "healingSkillNum", 0 );
 		mChar.SetTempTag( "healingSkillTarget", 0 );
+		mChar.SetTempTag( "EmberRestorativeBandageBonus", null );
 	}
 
 	if( skillNum == 17 )		// Healing
@@ -865,13 +869,13 @@ function onTimer( mChar, timerID )
 					if( mChar.CheckSkill( skillNum, 0, upperBound ))
 					{
 						let mItem;
-						let healBonus = 0;
+						let healBonus = coreShardEra >= EraStringToNum( "ml" ) ? Number( mChar.GetTempTag( "EmberRestorativeBandageBonus" ) || 0 ) : 0;
 						for( mItem = mChar.FirstItem(); !mChar.FinishedItems(); mItem = mChar.NextItem() )
 						{
 							if( !ValidateObject( mItem ))
 								continue;
 
-							healBonus += parseInt( mItem.GetTag( "healingBonus" ));
+							healBonus += parseInt( mItem.GetTag( "healingBonus" ), 10 ) || 0;
 						}
 
 						// Increase karma when healing innocent/neutral characters

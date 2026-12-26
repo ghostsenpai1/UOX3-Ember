@@ -35,7 +35,7 @@ function UpdateVetResource( addon )
 	var days = Math.floor(( now - since ) / resourceDay );
 	if( days > 0 )
 	{
-		var daily = kind == "gems" ? 5 : 10;
+		var daily = kind == "gems" || kind == "bandages" ? 5 : 10;
 		stock = Math.min( daily * 10, stock + daily * days );
 		addon.SetTag( stockTag, stock );
 		addon.SetTag( "VetResourceSince", String( since + days * resourceDay ));
@@ -71,6 +71,30 @@ function CollectVetResource( pUser, addon )
 	if( stock <= 0 )
 	{
 		socket.SysMessage( "There are no more resources available at this time." );
+		return false;
+	}
+	// The anniversary basin uses the same persistent stock lifecycle, but
+	// stages its distinct bandages without auto-stacking or ground fallback.
+	if( kind == "bandages" )
+	{
+		var count = Math.min( stock, 5 );
+		var backpack = pUser.pack;
+		if( !ValidateObject( backpack ) || backpack.totalItemCount >= backpack.maxItems || backpack.weight + count * 100 > backpack.weightMax || pUser.weight + count * 100 > pUser.weightMax * 100 )
+		{
+			socket.SysMessage( "Make room in your backpack first." );
+			return false;
+		}
+		var bandages = CreateDFNItem( null, null, "ember_eighth_healing_bandage", count, "ITEM", false, 0xffff, pUser.worldnumber, pUser.instanceID );
+		if( !ValidateObject( bandages )) return false;
+		bandages.container = backpack;
+		if( !ValidateObject( bandages.container ) || bandages.container.serial != backpack.serial || backpack.weight > backpack.weightMax || backpack.totalItemCount > backpack.maxItems || pUser.weight > pUser.weightMax * 100 )
+		{
+			bandages.Delete();
+			return false;
+		}
+		bandages.PlaceInPack( false );
+		addon.SetTag( "VetResourceStock_bandages", stock - count );
+		socket.SysMessage( "You collect " + count + " restorative bandages. Remaining: " + ( stock - count ));
 		return false;
 	}
 	var section, hue = 0, resourceName = null;
