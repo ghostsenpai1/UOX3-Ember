@@ -8,8 +8,10 @@
 #include <optional>
 #include "IP4Address.hpp"
 #if PLATFORM != WINDOWS
+#include <sys/types.h>
+#include <sys/socket.h>
 #include <netdb.h>
-
+#include <netinet/in.h>
 #include <arpa/inet.h>
 #else
 #include <ws2tcpip.h>
