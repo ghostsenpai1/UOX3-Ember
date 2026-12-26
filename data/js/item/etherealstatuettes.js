@@ -19,11 +19,15 @@ function onUseChecked( pUser, iUsed )
 
 	var etherealMount = pUser.FindItemLayer( 0x19 );
 
-	if( packOwner == null && packOwner.serial != pUser.serial )
+	if( !ValidateObject( packOwner ) || packOwner.serial != pUser.serial )
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 6581, pSocket.language ));// This must be in the top layer of your pack to use it.
 		return false;
 	}
+
+	// Validate the account's reward age before beginning the summon.
+	if( iUsed.GetTag( "vetRewardYear" ) && TriggerEvent( 7602, "CanUseVeteranRewardItem", pUser, iUsed ) === false )
+		return false;
 
 	if( delayed )
 	{
@@ -147,6 +151,17 @@ function onTimer( pUser, timerID )
 			etherealSectionID = etherealSectionID.toLowerCase();
 			var etherealStatuette = CalcItemFromSer( etherealSerial );
 
+			// Recheck the source item after the casting delay before creating the mount.
+			if( !ValidateObject( etherealStatuette ) || GetPackOwner( etherealStatuette, 0 ) != pUser ||
+				( etherealStatuette.GetTag( "vetRewardYear" ) && TriggerEvent( 7602, "CanUseVeteranRewardItem", pUser, etherealStatuette ) === false ))
+			{
+				pUser.SetTag( "EtherealMountStatueSerial", null );
+				pUser.SetTag( "EtherealMountSectionID", null );
+				pUser.SetTempTag( "statueDelayed", null );
+				pUser.frozen = false;
+				return;
+			}
+
 			if( !ValidateObject( pUser ) || pUser.mounted || pUser.dead || pUser.npc )
 				return;
 
@@ -160,8 +175,8 @@ function onTimer( pUser, timerID )
 				"etherealkirinstatuette": { section: "etherealkirin", color: 0x4001 },
 				"etherealunicornstatuette": { section: "etherealunicorn", color: 0x4001 },
 				"etherealcusidhestatuette": { section: "cusidhe", color: 0x4001  },
-				"etherealreptalonstatuette": { section: "hiryu", color: 0x4001  },
-				"etherealhiryustatuette": { section: "reptalon", color: 0x4001  },
+				"etherealreptalonstatuette": { section: "reptalon", color: 0x4001  },
+				"etherealhiryustatuette": { section: "hiryu", color: 0x4001  },
 				"etherealancienthellhoundstatuette": { section: "ancienthellhound", color: 0x4001   },
 				"chargerofthefallenstatuette": { section: "chargerofthefallen" },
 				"rideablebourastatuette": { section: "boura" },

@@ -1,5 +1,13 @@
 const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
-const VetRewardEnabled = false;
+const VetRewardEnabled = true;
+
+// Enforce the same eligibility rules when a veteran reward is equipped.
+function onEquipAttempt( pEquipper, iEquipped )
+{
+	if( !iEquipped.GetTag( "VetRewardItem" ) && !iEquipped.GetTag( "vetRewardYear" ))
+		return true;
+	return TriggerEvent( 7602, "CanUseVeteranRewardItem", pEquipper, iEquipped ) !== false;
+}
 
 /** @type { ( myObj: BaseObject, pSocket: Socket ) => string } */
 function onTooltip( vetRewardItem )

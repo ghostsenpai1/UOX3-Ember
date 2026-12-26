@@ -487,6 +487,15 @@
 7505=item/champion_system/champ_rotation.js
 
 //-------------------------------------------
+// Veteran Reward System [7601-7699]
+//-------------------------------------------
+7602=server/misc/vet_rewards.js
+7607=item/vet_reward_dye_tubs.js
+7608=item/character_statue_rewards.js
+7609=item/vet_reward_statuettes.js
+7610=item/vet_reward_decorations.js
+
+//-------------------------------------------
 // Misc Player Scripts [8000-8499]
 //-------------------------------------------
 8000=player/death/return_stolen_items.js
@@ -581,6 +590,7 @@
 1069=commands/em.js
 1070=commands/champion_spawn_cmd.js
 1071=commands/testjsbindings.js
+1072=commands/vet_rewards_cmds.js
 }
 
 //-------------------------------------------

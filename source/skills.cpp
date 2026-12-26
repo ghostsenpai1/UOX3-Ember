@@ -701,6 +701,12 @@ void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool succ
 		amtToGain			= cwmWorldState->skill[sk].advancement[skillAdvance].amtToGain;
 	}
 	UI16 skillCap			= cwmWorldState->ServerData()->ServerSkillTotalCapStatus();
+	// Veteran reward script stores the account-age bonus in tenths of a skill point.
+	if( !c->IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_UOR )
+	{
+		const auto bonus = std::clamp( c->GetTag( "VeteranSkillCapBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 200 ));
+		skillCap = static_cast<UI16>( std::min( static_cast<UI32>( skillCap ) + static_cast<UI32>( bonus ), static_cast<UI32>( 65535 )));
+	}
 
 	if( c->IsNpc() )
 	{
@@ -1866,6 +1872,11 @@ void CSkills::AdvanceStats( CChar *s, UI08 sk, bool skillsuccess )
 		return;
 
 	UI32 serverStatCap = cwmWorldState->ServerData()->ServerStatCapStatus();
+	// The veteran stat bonus is only available in the later expansion ruleset.
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
+	{
+		serverStatCap += static_cast<UI32>( std::clamp( s->GetTag( "VeteranStatCapBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
+	}
 	UI32 ttlStats = s->ActualStrength() + s->ActualDexterity() + s->ActualIntelligence();
 	SI16 chanceStatGain = 0; //16bit because of freaks that raises it > 100
 	SI32 statCount, nCount;

@@ -16,6 +16,7 @@
 #include "cRaces.h"
 #include "utf8.h"
 #include <iterator>
+#include <algorithm>
 #include <string>
 #include <locale>
 #include <codecvt>
@@ -2369,7 +2370,13 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		}
 		if( extended3 )
 		{
-			StatCap( cwmWorldState->ServerData()->ServerStatCapStatus() );
+			// Match the effective stat cap used by stat advancement.
+			UI32 statCap = cwmWorldState->ServerData()->ServerStatCapStatus();
+			if( !toCopy.IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
+			{
+				statCap += static_cast<UI32>( std::clamp( toCopy.GetTag( "VeteranStatCapBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
+			}
+			StatCap( static_cast<UI16>( std::min( statCap, static_cast<UI32>( 65535 ))));
 			if( cwmWorldState->ServerData()->MaxControlSlots() > 0 )
 			{
 				// If pet control slots are enabled, send amount of pet slots used, and max value specified in ini (higher than 0 is enabled)

@@ -1,0 +1,744 @@
+{
+  "version": 2,
+  "categories": [
+    {
+      "name": "Special Dye Tubs",
+      "entries": [
+        {
+          "level": 1,
+          "name": "Black dye tub",
+          "section": "vet_black_dye_tub",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Furniture dye tub",
+          "section": "vet_furniture_dye_tub",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Special dye tub",
+          "section": "vet_special_dye_tub",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Blaze dye tub",
+          "section": "vet_blaze_dye_tub",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 1,
+          "name": "White cloth dye tub",
+          "section": "vet_white_cloth_dye_tub",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 2,
+          "name": "Leather dye tub",
+          "section": "vet_leather_dye_tub",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 2,
+          "name": "White leather dye tub",
+          "section": "vet_white_leather_dye_tub",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 4,
+          "name": "Runebook dye tub",
+          "section": "vet_runebook_dye_tub",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 5,
+          "name": "Statuette dye tub",
+          "section": "vet_statuette_dye_tub",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 5,
+          "name": "Metallic cloth dye tub",
+          "section": "vet_metallic_cloth_dye_tub",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 5,
+          "name": "Metallic leather dye tub",
+          "section": "vet_metallic_leather_dye_tub",
+          "requiredEra": "ml",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "name": "Cloaks And Robes",
+      "entries": [
+        {
+          "level": 1,
+          "name": "Bronze cloak",
+          "section": "vet_bronze_cloak",
+          "requiredEra": "uor",
+          "color": 2418
+        },
+        {
+          "level": 1,
+          "name": "Bronze robe",
+          "section": "vet_bronze_robe",
+          "requiredEra": "uor",
+          "color": 2418
+        },
+        {
+          "level": 1,
+          "name": "Copper cloak",
+          "section": "vet_copper_cloak",
+          "requiredEra": "uor",
+          "color": 2413
+        },
+        {
+          "level": 1,
+          "name": "Copper robe",
+          "section": "vet_copper_robe",
+          "requiredEra": "uor",
+          "color": 2413
+        },
+        {
+          "level": 2,
+          "name": "Agapite cloak",
+          "section": "vet_agapite_cloak",
+          "requiredEra": "uor",
+          "color": 2425
+        },
+        {
+          "level": 2,
+          "name": "Agapite robe",
+          "section": "vet_agapite_robe",
+          "requiredEra": "uor",
+          "color": 2425
+        },
+        {
+          "level": 2,
+          "name": "Golden cloak",
+          "section": "vet_golden_cloak",
+          "requiredEra": "uor",
+          "color": 2213
+        },
+        {
+          "level": 2,
+          "name": "Golden robe",
+          "section": "vet_golden_robe",
+          "requiredEra": "uor",
+          "color": 2213
+        },
+        {
+          "level": 3,
+          "name": "Verite cloak",
+          "section": "vet_verite_cloak",
+          "requiredEra": "uor",
+          "color": 2207
+        },
+        {
+          "level": 3,
+          "name": "Verite robe",
+          "section": "vet_verite_robe",
+          "requiredEra": "uor",
+          "color": 2207
+        },
+        {
+          "level": 3,
+          "name": "Valorite cloak",
+          "section": "vet_valorite_cloak",
+          "requiredEra": "uor",
+          "color": 2219
+        },
+        {
+          "level": 3,
+          "name": "Valorite robe",
+          "section": "vet_valorite_robe",
+          "requiredEra": "uor",
+          "color": 2219
+        },
+        {
+          "level": 4,
+          "name": "Dark gray cloak",
+          "section": "vet_dark_gray_cloak",
+          "requiredEra": "uor",
+          "color": 1175
+        },
+        {
+          "level": 4,
+          "name": "Dark gray robe",
+          "section": "vet_dark_gray_robe",
+          "requiredEra": "uor",
+          "color": 1175
+        },
+        {
+          "level": 4,
+          "name": "Ice green cloak",
+          "section": "vet_ice_green_cloak",
+          "requiredEra": "uor",
+          "color": 1151
+        },
+        {
+          "level": 4,
+          "name": "Ice green robe",
+          "section": "vet_ice_green_robe",
+          "requiredEra": "uor",
+          "color": 1151
+        },
+        {
+          "level": 4,
+          "name": "Ice blue cloak",
+          "section": "vet_ice_blue_cloak",
+          "requiredEra": "uor",
+          "color": 1154
+        },
+        {
+          "level": 4,
+          "name": "Ice blue robe",
+          "section": "vet_ice_blue_robe",
+          "requiredEra": "uor",
+          "color": 1154
+        },
+        {
+          "level": 5,
+          "name": "Jet black cloak",
+          "section": "vet_jet_black_cloak",
+          "requiredEra": "uor",
+          "color": 1
+        },
+        {
+          "level": 5,
+          "name": "Jet black robe",
+          "section": "vet_jet_black_robe",
+          "requiredEra": "uor",
+          "color": 1
+        },
+        {
+          "level": 5,
+          "name": "Ice white cloak",
+          "section": "vet_ice_white_cloak",
+          "requiredEra": "uor",
+          "color": 1150
+        },
+        {
+          "level": 5,
+          "name": "Ice white robe",
+          "section": "vet_ice_white_robe",
+          "requiredEra": "uor",
+          "color": 1150
+        },
+        {
+          "level": 5,
+          "name": "Fire cloak",
+          "section": "vet_fire_cloak",
+          "requiredEra": "uor",
+          "color": 1161
+        },
+        {
+          "level": 5,
+          "name": "Fire robe",
+          "section": "vet_fire_robe",
+          "requiredEra": "uor",
+          "color": 1161
+        },
+        {
+          "section": "0x1f01",
+          "name": "Bronze dress",
+          "requiredEra": "ml",
+          "color": 2418,
+          "level": 1
+        },
+        {
+          "section": "0x1f01",
+          "name": "Copper dress",
+          "requiredEra": "ml",
+          "color": 2413,
+          "level": 1
+        },
+        {
+          "section": "0x1f01",
+          "name": "Agapite dress",
+          "requiredEra": "ml",
+          "color": 2425,
+          "level": 2
+        },
+        {
+          "section": "0x1f01",
+          "name": "Golden dress",
+          "requiredEra": "ml",
+          "color": 2213,
+          "level": 2
+        },
+        {
+          "section": "0x1f01",
+          "name": "Verite dress",
+          "requiredEra": "ml",
+          "color": 2207,
+          "level": 3
+        },
+        {
+          "section": "0x1f01",
+          "name": "Valorite dress",
+          "requiredEra": "ml",
+          "color": 2219,
+          "level": 3
+        },
+        {
+          "section": "0x1f01",
+          "name": "Dark gray dress",
+          "requiredEra": "ml",
+          "color": 1175,
+          "level": 4
+        },
+        {
+          "section": "0x1f01",
+          "name": "Ice green dress",
+          "requiredEra": "ml",
+          "color": 1151,
+          "level": 4
+        },
+        {
+          "section": "0x1f01",
+          "name": "Ice blue dress",
+          "requiredEra": "ml",
+          "color": 1154,
+          "level": 4
+        },
+        {
+          "section": "0x1f01",
+          "name": "Jet black dress",
+          "requiredEra": "ml",
+          "color": 1,
+          "level": 5
+        },
+        {
+          "section": "0x1f01",
+          "name": "Ice white dress",
+          "requiredEra": "ml",
+          "color": 1150,
+          "level": 5
+        },
+        {
+          "section": "0x1f01",
+          "name": "Fire dress",
+          "requiredEra": "ml",
+          "color": 1161,
+          "level": 5
+        },
+        {
+          "section": "0x1515",
+          "name": "Pink cloak",
+          "requiredEra": "ml",
+          "color": 1168,
+          "level": 10
+        },
+        {
+          "section": "0x1f03",
+          "name": "Pink robe",
+          "requiredEra": "ml",
+          "color": 1168,
+          "level": 10
+        },
+        {
+          "section": "0x1f01",
+          "name": "Pink dress",
+          "requiredEra": "ml",
+          "color": 1168,
+          "level": 10
+        },
+        {
+          "section": "0x1515",
+          "name": "Crimson cloak",
+          "requiredEra": "ml",
+          "color": 1157,
+          "level": 10
+        },
+        {
+          "section": "0x1f03",
+          "name": "Crimson robe",
+          "requiredEra": "ml",
+          "color": 1157,
+          "level": 10
+        },
+        {
+          "section": "0x1f01",
+          "name": "Crimson dress",
+          "requiredEra": "ml",
+          "color": 1157,
+          "level": 10
+        }
+      ]
+    },
+    {
+      "name": "Monster Statues",
+      "entries": [
+        {
+          "level": 1,
+          "name": "Crocodile statue",
+          "section": "vet_statue_crocodile",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Daemon statue",
+          "section": "vet_statue_daemon",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Dragon statue",
+          "section": "vet_statue_dragon",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Earth elemental statue",
+          "section": "vet_statue_earth_elemental",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Ettin statue",
+          "section": "vet_statue_ettin",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Gargoyle statue",
+          "section": "vet_statue_gargoyle",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Gorilla statue",
+          "section": "vet_statue_gorilla",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Lich statue",
+          "section": "vet_statue_lich",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Lizardman statue",
+          "section": "vet_statue_lizardman",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Ogre statue",
+          "section": "vet_statue_ogre",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Orc statue",
+          "section": "vet_statue_orc",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Ratman statue",
+          "section": "vet_statue_ratman",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Skeleton statue",
+          "section": "vet_statue_skeleton",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 1,
+          "name": "Troll statue",
+          "section": "vet_statue_troll",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 3,
+          "name": "Cow statue",
+          "section": "vet_statue_cow",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 3,
+          "name": "Zombie statue",
+          "section": "vet_statue_zombie",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 3,
+          "name": "Llama statue",
+          "section": "vet_statue_llama",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 4,
+          "name": "Ophidian statue",
+          "section": "vet_statue_ophidian",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 4,
+          "name": "Reaper statue",
+          "section": "vet_statue_reaper",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 4,
+          "name": "Mongbat statue",
+          "section": "vet_statue_mongbat",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 5,
+          "name": "Gazer statue",
+          "section": "vet_statue_gazer",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 5,
+          "name": "Fire elemental statue",
+          "section": "vet_statue_fire_elemental",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 5,
+          "name": "Wolf statue",
+          "section": "vet_statue_wolf",
+          "requiredEra": "uor"
+        },
+        {
+          "name": "Efreet statuette",
+          "level": 10,
+          "statuetteSound": 883,
+          "section": "0x2590",
+          "requiredEra": "ml"
+        }
+      ]
+    },
+    {
+      "name": "Ethereal Steeds",
+      "entries": [
+        {
+          "level": 3,
+          "name": "Ethereal horse",
+          "section": "etherealhorsestatuette",
+          "requiredEra": "td"
+        },
+        {
+          "level": 3,
+          "name": "Ethereal ostard",
+          "section": "etherealostardstatuette",
+          "requiredEra": "td"
+        },
+        {
+          "level": 3,
+          "name": "Ethereal llama",
+          "section": "etherealllamastatuette",
+          "requiredEra": "td"
+        },
+        {
+          "level": 4,
+          "name": "Ethereal kirin",
+          "section": "etherealkirinstatuette",
+          "requiredEra": "lbr"
+        },
+        {
+          "level": 4,
+          "name": "Ethereal unicorn",
+          "section": "etherealunicornstatuette",
+          "requiredEra": "lbr"
+        },
+        {
+          "level": 4,
+          "name": "Ethereal ridgeback",
+          "section": "etherealridgebackstatuette",
+          "requiredEra": "lbr"
+        },
+        {
+          "level": 5,
+          "name": "Ethereal swamp dragon",
+          "section": "etherealswampdragonstatuette",
+          "requiredEra": "lbr"
+        },
+        {
+          "level": 5,
+          "name": "Ethereal beetle",
+          "section": "etherealbeetlestatuette",
+          "requiredEra": "lbr"
+        },
+        {
+          "level": 9,
+          "name": "Rideable polar bear",
+          "section": "rideablepolarbearstatuette",
+          "requiredEra": "ml"
+        },
+        {
+          "section": "etherealcusidhestatuette",
+          "name": "Ethereal Cu Sidhe",
+          "requiredEra": "ml",
+          "level": 10
+        },
+        {
+          "section": "etherealreptalonstatuette",
+          "name": "Ethereal Reptalon",
+          "requiredEra": "ml",
+          "level": 11
+        },
+        {
+          "section": "etherealhiryustatuette",
+          "name": "Ethereal Hiryu",
+          "requiredEra": "ml",
+          "level": 12
+        }
+      ]
+    },
+    {
+      "name": "House Add Ons",
+      "entries": [
+        {
+          "level": 2,
+          "name": "Banner deed",
+          "section": "vet_banner_deed",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 2,
+          "name": "Flaming head deed",
+          "section": "vet_flaming_head_deed",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 3,
+          "name": "Potted cactus deed",
+          "section": "vet_potted_cactus_deed",
+          "requiredEra": "ml"
+        },
+        {
+          "level": 4,
+          "name": "Decorative shield deed",
+          "section": "vet_decorative_shield_deed",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 4,
+          "name": "Hanging skeleton deed",
+          "section": "vet_hanging_skeleton_deed",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 5,
+          "name": "Stone ankh deed",
+          "section": "vet_stone_ankh_deed",
+          "requiredEra": "uor"
+        },
+        {
+          "level": 6,
+          "name": "Reward brazier deed",
+          "section": "vet_reward_brazier_deed",
+          "requiredEra": "ml"
+        },
+        {
+          "level": 7,
+          "name": "Cannon deed",
+          "section": "vet_cannon_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 7,
+          "name": "Tree stump deed",
+          "section": "vet_tree_stump_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 9,
+          "name": "Wall banner deed",
+          "section": "vet_wall_banner_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 10,
+          "name": "Mining cart deed",
+          "section": "vet_mining_cart_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 10,
+          "name": "Ankh of sacrifice deed",
+          "section": "vet_ankh_of_sacrifice_deed",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "section": "malasmountainpassmini",
+          "name": "Mini House: Malas Mountain Pass",
+          "requiredEra": "aos",
+          "level": 1
+        },
+        {
+          "section": "churchatnightmini",
+          "name": "Mini House: Church at Night",
+          "requiredEra": "se",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "name": "Miscellaneous",
+      "entries": [
+        {
+          "level": 1,
+          "name": "Commodity deed box",
+          "section": "vet_commodity_deed_box",
+          "requiredEra": "ml",
+          "enabled": false
+        },
+        {
+          "level": 8,
+          "name": "Weapon engraving tool",
+          "section": "vet_weapon_engraving_tool",
+          "requiredEra": "ml",
+          "enabled": false
+        }
+      ]
+    },
+    {
+      "id": "character_statue_makers",
+      "name": "Character Statue Makers",
+      "entries": [
+        {
+          "level": 6,
+          "name": "Marble character statue maker",
+          "section": "vet_marble_statue_maker",
+          "requiredEra": "ml"
+        },
+        {
+          "level": 6,
+          "name": "Jade character statue maker",
+          "section": "vet_jade_statue_maker",
+          "requiredEra": "ml"
+        },
+        {
+          "level": 6,
+          "name": "Bronze character statue maker",
+          "section": "vet_bronze_statue_maker",
+          "requiredEra": "ml"
+        }
+      ]
+    }
+  ]
+}

@@ -149,6 +149,11 @@ function onCallback1( socket, ourObj )
 						socket.SysMessage( GetDictionaryEntry( 1967, socket.language )); // You cannot chop that.
 					}
 				}
+				else if( ourObj.GetTag( "VetDecorationPlaced" ))
+				{
+					// Preserve the veteran decoration's reward tags when returning it to deed form.
+					TriggerEvent( 7610, "RedeedVetDecoration", mChar, ourObj );
+				}
 				else if( ourObj.GetTag( "addon" ) || ourObj.type == 201 ) // looks for item type for backwards compatibility only!
 				{
 					var addonParent;
