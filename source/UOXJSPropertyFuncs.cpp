@@ -961,7 +961,7 @@ ITEM_COMBAT_INT_SET( staminaLeech, SI16, SetStaminaLeech )
 ITEM_COMBAT_INT_SET( manaLeech, SI16, SetManaLeech )
 ITEM_COMBAT_INT_SET( hitChance, SI16, SetHitChance )
 ITEM_COMBAT_INT_SET( defenseChance, SI16, SetDefenseChance )
-ITEM_COMBAT_INT_SET( luck, SI16, SetLuck )
+ITEM_COMBAT_INT_SET( luck, SI32, SetLuck )
 ITEM_COMBAT_INT_SET( healthBonus, SI16, SetHealthBonus )
 ITEM_COMBAT_INT_SET( staminaBonus, SI16, SetStaminaBonus )
 ITEM_COMBAT_INT_SET( manaBonus, SI16, SetManaBonus )
@@ -1169,6 +1169,9 @@ ITEM_GENERAL_GET( restock, setInt32, GetRestock() )
 ITEM_GENERAL_GET( good, setInt32, GetGood() )
 ITEM_GENERAL_GET( divinelock, setBoolean, IsDivineLocked() )
 ITEM_GENERAL_GET( strength, setInt32, GetStrength() )
+ITEM_GENERAL_GET( strengthBonus, setInt32, GetStrength2() )
+ITEM_GENERAL_GET( dexterityBonus, setInt32, GetDexterity2() )
+ITEM_GENERAL_GET( intelligenceBonus, setInt32, GetIntelligence2() )
 ITEM_GENERAL_GET( dexterity, setInt32, GetDexterity() )
 ITEM_GENERAL_GET( intelligence, setInt32, GetIntelligence() )
 IMPL_GETS_OBJ( CItem, event, CItem, setString, GetEvent().c_str() )
@@ -1216,6 +1219,35 @@ ITEM_GENERAL_INT_SET( maxRange, UI08, SetMaxRange )
 ITEM_GENERAL_INT_SET( baseRange, UI08, SetBaseRange )
 ITEM_GENERAL_INT_SET( stealable, UI08, SetStealable )
 ITEM_GENERAL_INT_SET( tithing, SI32, SetTithing )
+// Explicit equipment stat modifiers use the existing DFN STRADD/DEXADD/INTADD storage.
+#define ITEM_STAT_BONUS_SET( attr, stat ) \
+FDCLS( CItem, attr ) \
+{ \
+	FNARGS \
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 ); \
+	int32_t value = 0; \
+	if( !ValidateObject( item ) || !JS::ToInt32( cx, args.get( 0 ), &value )) return false; \
+	const auto previous = item->Get##stat##2(); \
+	const auto bonus = static_cast<SI16>( std::clamp<int32_t>( value, -255, 255 )); \
+	item->Set##stat##2( bonus ); \
+	auto owner = item->GetCont(); \
+	if( ValidateObject( owner ) && owner->CanBeObjType( OT_CHAR )) \
+	{ \
+		auto wearer = static_cast<CChar *>( owner ); \
+		auto layer = item->GetLayer(); \
+		if( layer >= IL_RIGHTHAND && layer <= IL_INNERLEGGINGS && layer != IL_HAIR && layer != IL_FACIALHAIR && layer != IL_PACKITEM && wearer->GetItemAtLayer( layer ) == item ) \
+		{ \
+			wearer->Inc##stat##2( bonus - previous ); \
+			wearer->Dirty( UT_STATWINDOW ); \
+		} \
+	} \
+	return true; \
+}
+ITEM_STAT_BONUS_SET( strengthBonus, Strength )
+ITEM_STAT_BONUS_SET( dexterityBonus, Dexterity )
+ITEM_STAT_BONUS_SET( intelligenceBonus, Intelligence )
+#undef ITEM_STAT_BONUS_SET
+
 #undef ITEM_GENERAL_INT_SET
 
 FDCLS( CItem, att ) { return true; }
@@ -1617,7 +1649,7 @@ CHARACTER_COMBAT_INT_SET( cell, SI08, character->SetCell( value ))
 CHARACTER_COMBAT_INT_SET( spattack, SI16, character->SetSpAttack( value ))
 CHARACTER_COMBAT_INT_SET( spdelay, SI08, character->SetSpDelay( value ))
 CHARACTER_COMBAT_INT_SET( swingSpeedIncrease, SI16, character->SetSwingSpeedIncrease( value ))
-CHARACTER_COMBAT_INT_SET( luck, SI16, character->SetLuck( value ))
+CHARACTER_COMBAT_INT_SET( luck, SI32, character->SetLuck( value ))
 CHARACTER_COMBAT_INT_SET( damageIncrease, SI16, character->SetDamageIncrease( value ))
 CHARACTER_COMBAT_INT_SET( aosSpellDamageIncrease, SI32, character->SetAosSpellDamageIncrease( value ))
 CHARACTER_COMBAT_INT_SET( aosLowerReagentCost, SI32, character->SetAosLowerReagentCost( value ))
@@ -1687,6 +1719,24 @@ CHARACTER_COMBAT_GET( aosNightSight, setInt32, GetAosNightSight() )
 CHARACTER_COMBAT_GET( aosReflectPhysicalDamage, setInt32, GetAosReflectPhysicalDamage() )
 CHARACTER_COMBAT_GET( aosEnhancePotions, setInt32, GetAosEnhancePotions() )
 CHARACTER_COMBAT_GET( aosSlayerGroup, setInt32, GetAosSlayerGroup() )
+FDCLG( CCharacter, aosLootPack )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	JS::RootedString value( cx, JS_NewStringCopyZ( cx, character->GetAosLootPack().c_str() ));
+	if( value == nullptr ) return false;
+	args.rval().setString( value );
+	return true;
+}
+FDCLS( CCharacter, aosLootPack )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	JS::RootedString value( cx, JS::ToString( cx, args.get( 0 )));
+	if( value == nullptr ) return false;
+	character->SetAosLootPack( JSStringToString( cx, value ));
+	return true;
+}
 CHARACTER_COMBAT_GET( hitChance, setInt32, GetHitChance() )
 CHARACTER_COMBAT_GET( defenseChance, setInt32, GetDefenseChance() )
 #undef CHARACTER_COMBAT_GET

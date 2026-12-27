@@ -372,6 +372,7 @@ DECL_GET_SET( CCharacter, aosNightSight )
 DECL_GET_SET( CCharacter, aosReflectPhysicalDamage )
 DECL_GET_SET( CCharacter, aosEnhancePotions )
 DECL_GET_SET( CCharacter, aosSlayerGroup )
+DECL_GET_SET( CCharacter, aosLootPack )
 DECL_GET_SET( CCharacter, dead )
 DECL_GET_SET( CCharacter, deaths )
 DECL_GET_SET( CCharacter, defenseChance )
@@ -724,6 +725,9 @@ DECL_GET_SET( CItem, staminaBonus )
 DECL_GET_SET( CItem, staminaLeech )
 DECL_GET_SET( CItem, stealable )
 DECL_GET_SET( CItem, strength )
+DECL_GET_SET( CItem, strengthBonus )
+DECL_GET_SET( CItem, dexterityBonus )
+DECL_GET_SET( CItem, intelligenceBonus )
 DECL_GET_SET( CItem, swingSpeedIncrease )
 DECL_GET_SET( CItem, tempLastTraded )
 DECL_GET_SET( CItem, tempTimer )
@@ -1301,6 +1305,7 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, aosReflectPhysicalDamage, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosEnhancePotions, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosSlayerGroup, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, aosLootPack, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hitChance,             JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, defenseChance,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aitype,                JSPROP_ENUMANDPERM ),
@@ -1444,6 +1449,9 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, strength,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, dexterity,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, intelligence,        JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, strengthBonus, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, dexterityBonus, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, intelligenceBonus, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, healthRegenBonus,    JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, staminaRegenBonus,   JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, manaRegenBonus,      JSPROP_ENUMANDPERM ),

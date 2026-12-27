@@ -262,6 +262,7 @@
 3304=item/magic_weapon_equip.js
 3305=item/magic_weapon_spell_attack.js
 3306=item/orcish_kin_mask.js
+3307=item/aos_magic_items.js
 
 // NPC Special Abilities/Effects
 3500=npc/special/dull_copper_elemental.js

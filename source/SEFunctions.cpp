@@ -1355,9 +1355,9 @@ bool SE_CreateDFNItem( JSContext *cx, unsigned int argc, JS::Value *vp )
 	auto args = JS::CallArgsFromVp(argc, vp);
 	auto  obj = getThis( cx, args );
 
-	if( argc < 3 )
+	if( argc < 3 || argc > 10 )
 	{
-		ScriptError( cx, "CreateDFNItem: Invalid number of arguments (takes at least 3, max 8)" );
+		ScriptError( cx, "CreateDFNItem: Invalid number of arguments (takes at least 3, max 10)" );
 		return false;
 	}
 
@@ -1414,7 +1414,8 @@ bool SE_CreateDFNItem( JSContext *cx, unsigned int argc, JS::Value *vp )
 	CItem *newItem = nullptr;
 	if( myChar != nullptr )
 	{
-		newItem = Items->CreateScriptItem( mySock, myChar, bpSectNumber, iAmount, itemType, bInPack, iColor );
+		const bool usePlayerLuck = argc > 9 && JS::ToBoolean( args.get( 9 ));
+		newItem = Items->CreateScriptItem( mySock, myChar, bpSectNumber, iAmount, itemType, bInPack, iColor, true, usePlayerLuck );
 	}
 	else
 	{
@@ -4471,10 +4472,43 @@ bool SE_GetCommandLevelVal( JSContext *cx, unsigned int argc, JS::Value *vp )
 }
 
 //o------------------------------------------------------------------------------------------------o
-//|	Function	-	SE_GetServerSetting()
+//|	Function	-	SE_GetAosLootDefinition()
 //o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Gets value of specified server setting
+//|	Purpose		-	Read the configured rows of an AoS loot pack or base-item pool
 //o------------------------------------------------------------------------------------------------o
+bool SE_GetAosLootDefinition( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	args.rval().setNull();
+	if( argc != 2 ) return false;
+	const auto kind = oldstrutil::upper( JS_GetStringBytes( cx, args.get( 0 )));
+	const auto name = oldstrutil::upper( JS_GetStringBytes( cx, args.get( 1 )));
+	if( ( kind != "PACK" && kind != "POOL" ) || name.empty() || name.size() > 40 ||
+		name.find_first_not_of( "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" ) != std::string::npos ) return true;
+	const auto section = FileLookup->FindEntry( "AOS LOOT" + kind + " " + name, items_def );
+	if( section == nullptr ) return true;
+	JS::RootedObject array( cx, JS::NewArrayObject( cx, 0 ));
+	if( array == nullptr ) return false;
+	UI32 index = 0;
+	for( size_t i = 0; i < section->NumEntries(); ++i )
+	{
+		const auto tag = oldstrutil::upper( section->MoveTo( i ));
+		if( tag != ( kind == "PACK" ? "PACKVALUES" : "LOOTBASE" )) continue;
+		const auto data = oldstrutil::trim( oldstrutil::removeTrailing( section->GrabData(), "//" ));
+		if( kind == "POOL" )
+		{
+			const auto firstSpace = data.find_first_of( " \t" );
+			if( firstSpace == std::string::npos || FileLookup->FindEntry( data.substr( 0, firstSpace ), items_def ) == nullptr ) continue;
+		}
+		JS::RootedString str( cx, JS_NewStringCopyZ( cx, data.c_str() ));
+		if( str == nullptr ) return false;
+		JS::RootedValue val( cx, JS::StringValue( str ));
+		if( !JS_SetElement( cx, array, index++, val )) return false;
+	}
+	args.rval().setObject( *array );
+	return true;
+}
+
 bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);

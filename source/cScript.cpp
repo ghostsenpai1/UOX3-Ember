@@ -204,6 +204,7 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "GetClientFeature",			SE_GetClientFeature,		1, JSPROP_ENUMERATE ),
 	JS_FN( "GetServerFeature",			SE_GetServerFeature,		1, JSPROP_ENUMERATE ),
 	JS_FN( "GetServerSetting",			SE_GetServerSetting,		1, JSPROP_ENUMERATE ),
+	JS_FN( "GetAosLootDefinition", SE_GetAosLootDefinition, 2, JSPROP_ENUMERATE ),
 
 	JS_FN( "DeleteFile",					SE_DeleteFile,				2, JSPROP_ENUMERATE ),
 
@@ -685,7 +686,7 @@ bool cScript::OnCreate( CBaseObject *thingCreated, bool dfnCreated, bool isPlaye
 	}
 
 	JS::RootedValue rval( targContext );
-	JS::RootedValueArray<2> params( targContext );
+	JS::RootedValueArray<3> params( targContext );
 	UI08 paramType = 0;
 	JS::RootedObject myObj( targContext );
 	if( thingCreated->GetObjType() == OT_CHAR )
@@ -700,7 +701,17 @@ bool cScript::OnCreate( CBaseObject *thingCreated, bool dfnCreated, bool isPlaye
 
 	params[0].set( JS::ObjectOrNullValue( myObj ) );
 	params[1].set( JS::Int32Value( paramType ) );
-	bool retVal = InvokeEvent( functionName.c_str(), 2, params.begin(), rval.address() );
+	unsigned paramCount = 2;
+	if( dfnCreated && !isPlayer && paramType == 0 )
+	{
+		const auto luck = static_cast<CItem *>( thingCreated )->GetLootGenerationLuck();
+		if( luck >= 0 )
+		{
+			params[2].set( JS::Int32Value( luck ));
+			paramCount = 3;
+		}
+	}
+	bool retVal = InvokeEvent( functionName.c_str(), paramCount, params.begin(), rval.address() );
 	if( !retVal )
 	{
 		if( isPlayer )

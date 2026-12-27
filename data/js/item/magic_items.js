@@ -77,6 +77,7 @@ const magicWands = new Array( "0x0df2", "0x0df3", "0x0df4", "0x0df5", "0x13f8", 
 /** @type { ( pDead: Character, iCorpse: Item ) => boolean } */
 function onDeath( cNpc, iCorpse )
 {
+	if( TriggerEvent( 3307, "IsAosLootEra" )) return false;
 	// Double check that both NPC and corpse exist - they should,
 	// as this script runs before the dead NPC is cleaned up
 	if( !ValidateObject( cNpc ) || !ValidateObject( iCorpse ))
@@ -152,11 +153,16 @@ function onDeath( cNpc, iCorpse )
 // Function that runs upon creation of dummy items with this script attached,
 // with the intention of adding random magic weapons directly, either via GM command
 // or as guaranteed loot in treasure chests, on boss NPCs etc
-/** @type { ( thingCreated: BaseObject, thingType: 0 | 1 ) => void } */
-function onCreateDFN( objMade, objType )
+/** @type { ( thingCreated: BaseObject, thingType: 0 | 1, lootLuck?: number ) => void } */
+function onCreateDFN( objMade, objType, lootLuck )
 {
 	if( objType == 0 && ValidateObject( objMade ))
 	{
+		if( TriggerEvent( 3307, "IsAosLootEra" ))
+		{
+			TriggerEvent( 3307, "GenerateAosPlaceholder", objMade, lootLuck || 0 );
+			return;
+		}
 		var fameLevel = objMade.morex;
 		if( fameLevel == 0 )
 		{

@@ -4105,6 +4105,7 @@ bool CSpawnItem::DumpBody( std::ostream &outStream ) const
 	outStream << "Interval=" << static_cast<UI16>( GetInterval( 0 )) << "," << static_cast<UI16>( GetInterval( 1 )) << '\n';
 	outStream << "SpawnSection=" << GetSpawnSection() << '\n';
 	outStream << "IsSectionAList=" << static_cast<UI16>( IsSectionAList() ? 1 : 0 ) << '\n';
+	if( GetLootGenerationLuck() != -1 ) outStream << "LootGenerationLuck=" << GetLootGenerationLuck() << '\n';
 	return true;
 }
 
@@ -4117,6 +4118,11 @@ bool CSpawnItem::DumpBody( std::ostream &outStream ) const
 bool CSpawnItem::HandleLine( std::string &UTag, std::string &data )
 {
 	bool rValue = CItem::HandleLine( UTag, data );
+	if( !rValue && UTag == "LOOTGENERATIONLUCK" )
+	{
+		SetLootGenerationLuck( static_cast<SI16>( std::clamp<SI32>( oldstrutil::value<SI32>( data ), -2, 32767 )) );
+		return true;
+	}
 	if( !rValue )
 	{
 		auto csecs = oldstrutil::sections( data, "," );
@@ -4234,6 +4240,8 @@ auto CSpawnItem::HandleNPCSpawner() -> bool
 }
 auto CSpawnItem::HandleSpawnContainer() -> bool
 {
+	// A player-dug AoS treasure chest is filled once, never farmed by emptying it.
+	if( GetLootGenerationLuck() == -2 ) return false;
 	if( Contains.Num() < GetAmount() )
 	{
 		std::string listObj = GetSpawnSection();
@@ -4372,6 +4380,7 @@ auto CSpawnItem::HandleSpawnContainer() -> bool
 			Delete();
 			return true;
 		}
+		if( GetLootGenerationLuck() >= 0 ) SetLootGenerationLuck( -2 );
 		RemoveFromSight();
 		Update();
 	}
@@ -4444,6 +4453,7 @@ auto CSpawnItem::CopyData( CSpawnItem *target ) -> void
 	CItem::CopyData( target );
 
 	target->SetSpawnSection( GetSpawnSection() );
+	target->SetLootGenerationLuck( GetLootGenerationLuck() );
 	target->IsSectionAList( IsSectionAList() );
 	target->SetInterval( 0, GetInterval( 0 ));
 	target->SetInterval( 1, GetInterval( 1 ));

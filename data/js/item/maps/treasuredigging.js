@@ -165,7 +165,8 @@ function TreasureChest( pUser, iUsed, mapLevel )
 
 	if( chest != "" )
 	{
-		var chestmade = CreateDFNItem( pUser.socket, pUser, chest, 1, "SPAWNER", false );
+		var chestmade = CreateDFNItem( pUser.socket, pUser, chest, 1, "SPAWNER", false, 0xFFFF, pUser.worldnumber, pUser.instanceID, true );
+		if( !ValidateObject( chestmade )) return null;
 		chestmade.Teleport( iUsed.x, iUsed.y, iUsed.z - 6, iUsed.worldnumber );
 		chestmade.movable = 2;
 		return chestmade;

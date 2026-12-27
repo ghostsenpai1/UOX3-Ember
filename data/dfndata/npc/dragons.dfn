@@ -1,5 +1,6 @@
 [graydragon]
 {
+AosLootPack=FILTHYRICH
 NAME=#//a dragon
 ID=0x000c
 DIRECTION=RND
@@ -315,6 +316,7 @@ AosSlayerGroup=DragonSlaying
 
 [skeletaldragon]
 {
+AosLootPack=ULTRARICH
 NAME=#//a skeletal dragon
 ID=0x0068
 DIRECTION=RND

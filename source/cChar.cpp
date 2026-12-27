@@ -3275,8 +3275,6 @@ bool CChar::WearItem( CItem *toWear )
 			IncStaminaLeech( itemLayers[tLayer]->GetStaminaLeech() );
 			IncManaLeech( itemLayers[tLayer]->GetManaLeech() );
 
-			IncLuck( itemLayers[tLayer]->GetLuck() );
-
 			IncHitChance( itemLayers[tLayer]->GetHitChance() );
 			IncDefenseChance( itemLayers[tLayer]->GetDefenseChance() );
 
@@ -3372,8 +3370,6 @@ bool CChar::TakeOffItem( ItemLayers Layer )
 		IncHealthLeech( -itemLayers[Layer]->GetHealthLeech() );
 		IncStaminaLeech( -itemLayers[Layer]->GetStaminaLeech() );
 		IncManaLeech( -itemLayers[Layer]->GetManaLeech() );
-
-		IncLuck( -itemLayers[Layer]->GetLuck() );
 
 		IncHitChance( -itemLayers[Layer]->GetHitChance() );
 		IncDefenseChance( -itemLayers[Layer]->GetDefenseChance() );
@@ -9720,6 +9716,21 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		damageDealt.Sort( DTEgreater );
 	}
 
+	// Credit real damage (not overkill) to the player controlling the source at the time of the hit.
+	if( IsNpc() && appliedDamage > 0 && AosResistance::MagicAttributesEnabled() && ValidateObject( attacker ) && attacker != this )
+	{
+		CChar *player = attacker->IsNpc() ? attacker->GetOwnerObj() : attacker;
+		if( ValidateObject( player ) && !player->IsNpc() )
+		{
+			const auto now = cwmWorldState->GetUICurrentTime();
+			auto &entry = aosLootDamage[player->GetSerial()];
+			if( now - entry.lastDamageDone > 300000 ) entry.damageDone = 0;
+			entry.damager = player->GetSerial();
+			entry.damageDone = static_cast<SI32>( std::min<SI64>( 2147483647, static_cast<SI64>( entry.damageDone ) + appliedDamage ));
+			entry.lastDamageDone = now;
+		}
+	}
+
 	// Reflect only the physical portion of damage actually inflicted; never reduce
 	// the original damage or permit two reflect-equipped characters to bounce it.
 	if( allowReflection && appliedDamage > 0 && damageValue > 0 && AosResistance::MagicAttributesEnabled() &&
@@ -9852,6 +9863,56 @@ void CChar::Die( CChar *attacker, bool doRepsys )
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Check if char with specified serial dealt damage to character within last X secs
 //o------------------------------------------------------------------------------------------------o
+SI16 CChar::GetLuck() const
+{
+	if( !AosResistance::MagicAttributesEnabled() ) return 0;
+	int total = CBaseObject::GetLuck();
+	for( const auto &entry : itemLayers )
+	{
+		const auto layer = entry.first;
+		if( layer < IL_RIGHTHAND || layer > IL_INNERLEGGINGS || layer == IL_HAIR || layer == IL_FACIALHAIR || layer == IL_PACKITEM ||
+			( layer == IL_TALISMAN && cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_ML )) continue;
+		if( ValidateObject( entry.second )) total += entry.second->GetLuck();
+	}
+	return static_cast<SI16>( std::clamp( total, 0, 32767 ));
+}
+
+bool CChar::CanGenerateAosLoot()
+{
+	if( !AosResistance::MagicAttributesEnabled() || !IsNpc() || IsTamed() || IsDispellable() ||
+		ValidateObject( GetOwnerObj() ) || IsShop() || GetAosLootPack() == "NONE" ) return false;
+	const auto ai = GetNpcAiType();
+	if( ai == AI_GUARD || ai == AI_PLAYERVENDOR || ai == AI_BANKER || ai == AI_STABLEMASTER ||
+		ai == AI_HEALER_G || ai == AI_HEALER_E || ai == AI_DUMMY ) return false;
+	if( !GetAosLootPack().empty() && GetAosLootPack() != "AUTO" ) return true;
+	if( GetFame() < 1000 ) return false;
+	const auto scripts = GetScriptTriggers();
+	return ai == AI_EVIL || ai == AI_EVIL_CASTER || ai == AI_CHAOTIC ||
+		std::find( scripts.begin(), scripts.end(), 3300 ) != scripts.end();
+}
+
+int CChar::GetAosLootLuck()
+{
+	if( !CanGenerateAosLoot() ) return -1;
+	const auto now = cwmWorldState->GetUICurrentTime();
+	CChar *best = nullptr;
+	SI32 bestDamage = 0;
+	for( const auto &entry : aosLootDamage )
+	{
+		const auto &damage = entry.second;
+		if( now - damage.lastDamageDone > 300000 ) continue;
+		auto player = CalcCharObjFromSer( entry.first );
+		if( !ValidateObject( player ) || player->IsNpc() || !IsOnline( *player ) ||
+			player->WorldNumber() != WorldNumber() || player->GetInstanceId() != GetInstanceId() ) continue;
+		if( damage.damageDone > bestDamage || ( damage.damageDone == bestDamage && best != nullptr && entry.first < best->GetSerial() ))
+		{
+			best = player;
+			bestDamage = damage.damageDone;
+		}
+	}
+	return ValidateObject( best ) ? best->GetLuck() : -1;
+}
+
 auto CChar::CheckDamageTrack( SERIAL serialToCheck, TIMERVAL lastXSeconds ) -> bool
 {
 	TIMERVAL currentTime	= cwmWorldState->GetUICurrentTime();
@@ -9878,6 +9939,11 @@ auto CChar::CheckDamageTrack( SERIAL serialToCheck, TIMERVAL lastXSeconds ) -> b
 void CChar::UpdateDamageTrack( void )
 {
 	TIMERVAL currentTime	= cwmWorldState->GetUICurrentTime();
+	for( auto iter = aosLootDamage.begin(); iter != aosLootDamage.end(); )
+	{
+		if( currentTime - iter->second.lastDamageDone > 300000 ) iter = aosLootDamage.erase( iter );
+		else ++iter;
+	}
 	DamageTrackEntry_st *i		= nullptr;
 	// Update the damage stuff
 	for( i = damageDealt.First(); !damageDealt.Finished(); i = damageDealt.Next() )

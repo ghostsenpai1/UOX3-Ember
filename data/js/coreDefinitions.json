@@ -562,7 +562,7 @@
       "cppName": "SE_CreateDFNItem",
       "params": {
         "num": 3,
-        "max": 9,
+        "max": 10,
         "list": [
           { "name": "sock",       "type": "SocketOrNull", "required": true },
           { "name": "toon",       "type": "CharOrNull",   "required": true },
@@ -572,7 +572,8 @@
           { "name": "inPack",     "type": "boolean",      "required": false },
           { "name": "color",      "type": "number",       "required": false },
           { "name": "worldNum",   "type": "number",       "required": false },
-          { "name": "instanceId", "type": "number",       "required": false }
+          { "name": "instanceId", "type": "number",       "required": false },
+          { "name": "usePlayerLuck", "type": "boolean", "required": false }
         ]
       },
       "returns": "Item"
@@ -1556,6 +1557,15 @@
       "returns": "boolean"
     },
     {
+      "name": "GetAosLootDefinition",
+      "cppName": "SE_GetAosLootDefinition",
+      "params": { "num": 2, "list": [
+        { "name": "kind", "type": "string", "required": true },
+        { "name": "name", "type": "string", "required": true }
+      ] },
+      "returns": "string[] | null"
+    },
+    {
       "name": "GetServerSetting",
       "cppName": "SE_GetServerSetting",
       "params": {
@@ -1730,6 +1740,11 @@
           "name": "aosSlayerGroup",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
+        },
+        {
+          "name": "aosLootPack",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "string"
         },
         {
           "name": "aosNightSight",
@@ -4431,6 +4446,7 @@
           { "name": "wearOff",     "type": "number",    "required": false },
           { "name": "poisoner",    "type": "Character", "required": false } 
         ] }, "returns": "void" },
+        { "name": "GetAosLootLuck", "cppName": "CChar_GetAosLootLuck", "params": { "num": 0, "list": [] }, "returns": "number" },
         { "name": "GetAosSlayerMultiplier", "cppName": "CChar_GetAosSlayerMultiplier", "params": { "num": 1, "list": [
           { "name": "target", "type": "Character", "required": true }
         ] }, "returns": "number" },
@@ -5068,6 +5084,9 @@
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
         },
+        { "name": "strengthBonus", "cppName": "CIP_STRENGTHBONUS", "cppType": "JSPROP_ENUMANDPERM", "readOnly": false, "type": "number" },
+        { "name": "dexterityBonus", "cppName": "CIP_DEXTERITYBONUS", "cppType": "JSPROP_ENUMANDPERM", "readOnly": false, "type": "number" },
+        { "name": "intelligenceBonus", "cppName": "CIP_INTELLIGENCEBONUS", "cppType": "JSPROP_ENUMANDPERM", "readOnly": false, "type": "number" },
         {
           "name": "healthBonus",
           "cppName": "CIP_HEALTHBONUS",

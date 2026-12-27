@@ -80,6 +80,21 @@ function onCallback0( socket, ourObj )
 	case "REFLECTPHYSICALDAMAGE":
 		socket.SysMessage( ourObj.aosReflectPhysicalDamage );
 		break;
+	case "STRADD":
+	case "STRENGTHBONUS":
+		if( ourObj.isItem ) socket.SysMessage( ourObj.strengthBonus );
+		break;
+	case "DEXADD":
+	case "DEXTERITYBONUS":
+		if( ourObj.isItem ) socket.SysMessage( ourObj.dexterityBonus );
+		break;
+	case "INTADD":
+	case "INTELLIGENCEBONUS":
+		if( ourObj.isItem ) socket.SysMessage( ourObj.intelligenceBonus );
+		break;
+	case "AOSLOOTPACK":
+		if( ourObj.isChar ) socket.SysMessage( ourObj.aosLootPack || "AUTO" );
+		break;
 	case "AOSSLAYERGROUP":
 		if( ourObj.isChar ) socket.SysMessage( ourObj.aosSlayerGroup );
 		break;

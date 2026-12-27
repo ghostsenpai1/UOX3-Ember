@@ -1880,10 +1880,18 @@ void HandleDeath( CChar *mChar, CChar *attacker )
 		}
 	}
 
+	// AoS magic loot is a distinct, once-per-death stage, not an optional NPC script.
+	if( ValidateObject( iCorpse ) && mChar->CanGenerateAosLoot() )
+	{
+		if( auto lootScript = JSMapping->GetScript( static_cast<UI16>( 3307 )); lootScript != nullptr )
+			lootScript->OnDeath( mChar, iCorpse );
+	}
+
 	auto onDeathEventHandled = false;
 	std::vector<UI16> scriptTriggers = mChar->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
 	{
+		if( scriptTrig == 3307 ) continue; // Centralized loot stage above.
 		cScript *toExecute = JSMapping->GetScript( scriptTrig );
 		if( toExecute != nullptr )
 		{

@@ -94,6 +94,7 @@ protected:
 	SI16				aosReflectPhysicalDamage = 0;
 	SI16				aosEnhancePotions = 0;
 	SI16 aosSlayerGroup = 0;
+	std::string aosLootPack;
 	SI16				healthLeech;
 	SI16				staminaLeech;
 	SI16				manaLeech;
@@ -289,13 +290,15 @@ public:
 	virtual void			SetAosNightSight( SI32 newValue );
 	virtual SI16			GetAosReflectPhysicalDamage() const;
 	virtual void			SetAosReflectPhysicalDamage( SI32 newValue );
+	const std::string &GetAosLootPack() const { return aosLootPack; }
+	void SetAosLootPack( const std::string &value );
 	SI16 GetAosSlayerGroup() const { return aosSlayerGroup; }
 	void SetAosSlayerGroup( SI32 value );
 	virtual SI16			GetAosEnhancePotions() const;
 	virtual void			SetAosEnhancePotions( SI32 newValue );
 
 	virtual SI16			GetLuck( void ) const;
-	virtual void			SetLuck( SI16 newValue );
+	virtual void			SetLuck( SI32 newValue );
 
 	virtual SI16			GetHitChance( void ) const;
 	virtual void			SetHitChance( SI16 newValue );

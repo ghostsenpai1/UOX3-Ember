@@ -1,5 +1,6 @@
 #include "uox3.h"
 #include "AosResistance.h"
+#include <cmath>
 #include "townregion.h"
 #include "cServerDefinitions.h"
 #include "cSpawnRegion.h"
@@ -526,7 +527,7 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_LIGHT:			applyTo->SetWeatherDamage( LIGHT, ndata != 0 );			break;
 			case DFNTAG_LIGHTNING:		applyTo->SetWeatherDamage( LIGHTNING, ndata != 0 );		break;
 			case DFNTAG_LOWERSTATREQ:	applyTo->SetLowerStatReq( ndata );	break;
-			case DFNTAG_LUCK:			applyTo->SetLuck( static_cast<SI16>( ndata ));			break;
+			case DFNTAG_LUCK:			applyTo->SetLuck( ndata );			break;
 			case DFNTAG_MAXHP:			applyTo->SetBaseDurabilityMaxHP( static_cast<UI16>( std::clamp<SI32>( ndata, 0, 65535 )));			break;
 			case DFNTAG_MAXITEMS:		applyTo->SetMaxItems( static_cast<UI16>( ndata ));		break;
 			case DFNTAG_MAXRANGE:		applyTo->SetMaxRange( static_cast<UI08>( ndata ));		break;
@@ -1050,8 +1051,9 @@ CItem * cItem::CreateItem( CSocket *mSock, CChar *mChar, const UI16 itemId, cons
 //|					its location (be it in a pack or on the ground).
 //o------------------------------------------------------------------------------------------------o
 CItem * cItem::CreateScriptItem( CSocket *mSock, CChar *mChar, const std::string &item, const UI16 iAmount, 
-	const ObjectType itemType, bool inPack, const UI16 iColor, bool shouldSave )
+	const ObjectType itemType, bool inPack, const UI16 iColor, bool shouldSave, bool usePlayerLuck )
 {
+	const SI16 lootLuck = usePlayerLuck && ValidateObject( mChar ) && !mChar->IsNpc() && AosResistance::MagicAttributesEnabled() ? mChar->GetLuck() : -1;
 	if( inPack && !ValidateObject( mChar->GetPackItem() ))
 	{
 		std::string charName = GetNpcDictName( mChar, nullptr, NRS_SYSTEM );
@@ -1076,7 +1078,7 @@ CItem * cItem::CreateScriptItem( CSocket *mSock, CChar *mChar, const std::string
 		}
 	}
 
-	CItem *iCreated = CreateBaseScriptItem( nullptr, item, mChar->WorldNumber(), iAmount, mChar->GetInstanceId(), itemType, 0xFFFF, shouldSave );
+	CItem *iCreated = CreateBaseScriptItem( nullptr, item, mChar->WorldNumber(), iAmount, mChar->GetInstanceId(), itemType, 0xFFFF, shouldSave, lootLuck );
 	if( iCreated == nullptr )
 		return nullptr;
 
@@ -1093,11 +1095,11 @@ CItem * cItem::CreateScriptItem( CSocket *mSock, CChar *mChar, const std::string
 			if( inPack )
 			{
 				CItem *mPack = mChar->GetPackItem();
-				iCreated2 = CreateBaseScriptItem( mPack, item, mChar->WorldNumber(), 1, mChar->GetInstanceId(), itemType );
+				iCreated2 = CreateBaseScriptItem( mPack, item, mChar->WorldNumber(), 1, mChar->GetInstanceId(), itemType, 0xFFFF, true, lootLuck );
 			}
 			else
 			{
-				iCreated2 = CreateBaseScriptItem( nullptr, item, mChar->WorldNumber(), 1, mChar->GetInstanceId(), itemType );
+				iCreated2 = CreateBaseScriptItem( nullptr, item, mChar->WorldNumber(), 1, mChar->GetInstanceId(), itemType, 0xFFFF, true, lootLuck );
 			}
 
 			if( iCreated2 )
@@ -1151,8 +1153,9 @@ CItem *cItem::CreateRandomItem( CSocket *mSock, const std::string& itemList )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Creates a random item from an itemlist in specified dfn file
 //o------------------------------------------------------------------------------------------------o
-auto cItem::CreateRandomItem( CItem *mCont, const std::string& sItemList, const UI08 worldNum, const UI16 instanceId, bool shouldSave, bool useLootlist ) -> CItem *
+auto cItem::CreateRandomItem( CItem *mCont, const std::string& sItemList, const UI08 worldNum, const UI16 instanceId, bool shouldSave, bool useLootlist, SI16 lootLuck ) -> CItem *
 {
+	if( lootLuck < 0 && ValidateObject( mCont )) lootLuck = mCont->GetLootGenerationLuck();
 	CItem *iCreated = nullptr;
 	std::string sect;
 
@@ -1263,24 +1266,32 @@ auto cItem::CreateRandomItem( CItem *mCont, const std::string& sItemList, const 
 				}
 			}
 
+			if( k == "blank" && useLootlist && lootLuck > 0 && AosResistance::MagicAttributesEnabled() &&
+				ValidateObject( mCont ) && oldstrutil::upper( sItemList ).find( "MAGIC_ITEMS_MAX_TIER_" ) == 0 && mCont->ConsumeLootLuckRetry() )
+			{
+				const int chance = std::min( 10000, static_cast<int>( std::pow( lootLuck, 1.0 / 1.8 ) * 100 ));
+				if( RandomNum( 1, 10000 ) <= chance )
+					return CreateRandomItem( mCont, sItemList, worldNum, instanceId, shouldSave, useLootlist, lootLuck );
+			}
+
 			if( !k.empty() )
 			{
 				if( oldstrutil::upper( k ) == "ITEMLIST" || oldstrutil::upper( k ) == "LOOTLIST" )
 				{
 					// The chosen entry contained another ITEMLIST or LOOTLIST reference! Let's dive back into it...
-					iCreated = CreateRandomItem( mCont, ItemList->GrabData(), worldNum, instanceId, shouldSave );
+					iCreated = CreateRandomItem( mCont, ItemList->GrabData(), worldNum, instanceId, shouldSave, false, lootLuck );
 				}
 				else
 				{
 					// Finally, we have an item! Spawn it!
-					iCreated = CreateBaseScriptItem( nullptr, k, worldNum, amountToSpawn, instanceId, OT_ITEM, 0xFFFF, shouldSave );
+					iCreated = CreateBaseScriptItem( nullptr, k, worldNum, amountToSpawn, instanceId, OT_ITEM, 0xFFFF, shouldSave, lootLuck );
 
 					// However, we have a valid container, and the amount is larger than 1, and the item is not stackable, let's spawn some more items!
-					if( ValidateObject( mCont ) && amountToSpawn > 1 && !iCreated->IsPileable() )
+					if( ValidateObject( mCont ) && ValidateObject( iCreated ) && amountToSpawn > 1 && !iCreated->IsPileable() )
 					{
 						for( int i = 1; i < amountToSpawn; i++ )
 						{
-							CItem *iCreated2 = CreateBaseScriptItem( mCont, k, worldNum, 1, instanceId, OT_ITEM, 0xFFFF, shouldSave );
+							CItem *iCreated2 = CreateBaseScriptItem( mCont, k, worldNum, 1, instanceId, OT_ITEM, 0xFFFF, shouldSave, lootLuck );
 							if( ValidateObject( iCreated2 ))
 							{
 								// Place item in container and randomize location
@@ -1353,8 +1364,10 @@ CItem * cItem::CreateBaseItem( const UI08 worldNum, const ObjectType itemType, c
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Creates a basic item from the scripts
 //o------------------------------------------------------------------------------------------------o
-CItem * cItem::CreateBaseScriptItem( CItem *mCont, std::string ourItem, const UI08 worldNum, const UI16 iAmount, const UI16 instanceId, const ObjectType itemType, const UI16 iColor, bool shouldSave )
+CItem * cItem::CreateBaseScriptItem( CItem *mCont, std::string ourItem, const UI08 worldNum, const UI16 iAmount, const UI16 instanceId, const ObjectType itemType, const UI16 iColor, bool shouldSave, SI16 lootLuck )
 {
+	if( lootLuck < 0 && ValidateObject( mCont )) lootLuck = mCont->GetLootGenerationLuck();
+	if( lootLuck >= 0 && !AosResistance::MagicAttributesEnabled() ) lootLuck = -1;
 	ourItem	= oldstrutil::trim( oldstrutil::removeTrailing( ourItem, "//" ));
 
 	if( ourItem == "blank" ) // The lootlist-entry is just a blank filler item
@@ -1370,13 +1383,16 @@ CItem * cItem::CreateBaseScriptItem( CItem *mCont, std::string ourItem, const UI
 	CItem *iCreated = nullptr;
 	if( itemCreate->ItemListExist() )
 	{
-		iCreated = CreateRandomItem( mCont, itemCreate->ItemListData(), worldNum, instanceId, shouldSave );
+		iCreated = CreateRandomItem( mCont, itemCreate->ItemListData(), worldNum, instanceId, shouldSave, false, lootLuck );
 	}
 	else
 	{
 		iCreated = CreateBaseItem( worldNum, itemType, instanceId, shouldSave );
 		if( iCreated == nullptr )
 			return nullptr;
+
+		// Capture before PACKITEM/LOOT descendants are created by ApplyItemSection.
+		iCreated->SetLootGenerationLuck( lootLuck >= 0 ? lootLuck : -1 );
 
 		// Only set item to decayable by default if ini setting is enabled
 		if( cwmWorldState->ServerData()->ScriptItemsDecayable() )
@@ -1422,6 +1438,9 @@ CItem * cItem::CreateBaseScriptItem( CItem *mCont, std::string ourItem, const UI
 		{
 			iCreated->SetAmount( iAmount );
 		}
+
+		// Only delayed container spawners need the snapshot after creation.
+		if( iCreated->GetObjType() != OT_SPAWNER ) iCreated->SetLootGenerationLuck( -1 );
 
 		// Keep reference to DFN sectionId item was created from (if it has not been set already via special DFN tag SECTIONID)
 		if( iCreated->GetSectionId() == "UNKNOWN" )

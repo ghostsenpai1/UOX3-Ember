@@ -830,7 +830,6 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 				temp_defChance -= myItem->GetDefenseChance();
 				temp_swingSpeedInc -= myItem->GetSwingSpeedIncrease();
 				temp_damInc -= myItem->GetDamageIncrease();
-				temp_luck -= myItem->GetLuck();
 				temp_tithing -= myItem->GetTithing();
 			}
 		}
@@ -857,6 +856,7 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	if( aosReflectPhysicalDamage != 0 ) outStream << "AosReflectPhysicalDamage=" << aosReflectPhysicalDamage << newLine;
 	if( aosEnhancePotions != 0 ) outStream << "AosEnhancePotions=" << aosEnhancePotions << newLine;
 	if( aosSlayerGroup != 0 ) outStream << "AosSlayerGroup=" << aosSlayerGroup << newLine;
+	if( !aosLootPack.empty() ) outStream << "AosLootPack=" << aosLootPack << newLine;
 	outStream << "Luck=" + std::to_string( temp_luck ) + newLine;
   outStream << "Tithing=" + std::to_string( temp_tithing ) + newLine;
 	outStream << "Race=" + std::to_string( race ) + newLine;
@@ -1178,18 +1178,10 @@ SI16 CBaseObject::GetLuck( void ) const
 {
 	return luck;
 }
-void CBaseObject::SetLuck( SI16 newValue )
+void CBaseObject::SetLuck( SI32 newValue )
 {
-	luck = newValue;
-
-	if( CanBeObjType( OT_ITEM ))
-	{
-		( static_cast<CItem *>( this ))->UpdateRegion();
-	}
-	else if( CanBeObjType( OT_CHAR ))
-	{
-		( static_cast<CChar *>( this ))->UpdateRegion();
-	}
+	luck = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 32767 ));
+	UpdateAosMagicAttribute();
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1932,6 +1924,13 @@ void CBaseObject::SetAosReflectPhysicalDamage( SI32 newValue )
 	UpdateAosMagicAttribute();
 }
 
+void CBaseObject::SetAosLootPack( const std::string &value )
+{
+	const auto profile = oldstrutil::upper( oldstrutil::trim( oldstrutil::removeTrailing( value, "//" )));
+	if( profile.size() > 40 || profile.find_first_not_of( "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_" ) != std::string::npos ) return;
+	aosLootPack = profile;
+	UpdateAosMagicAttribute();
+}
 void CBaseObject::SetAosSlayerGroup( SI32 value )
 {
 	aosSlayerGroup = static_cast<SI16>( std::clamp<SI32>( value, 0, 27 ));
@@ -2402,6 +2401,10 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 			else if( UTag == "AOSREFLECTPHYSICALDAMAGE" )
 			{
 				SetAosReflectPhysicalDamage( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSLOOTPACK" )
+			{
+				SetAosLootPack( data );
 			}
 			else if( UTag == "AOSSLAYERGROUP" )
 			{
@@ -3311,7 +3314,8 @@ void CBaseObject::CopyData( CBaseObject *target )
 	target->SetAosReflectPhysicalDamage( GetAosReflectPhysicalDamage() );
 	target->SetAosEnhancePotions( GetAosEnhancePotions() );
 	target->SetAosSlayerGroup( GetAosSlayerGroup() );
-	target->SetLuck( GetLuck() );
+	target->SetAosLootPack( GetAosLootPack() );
+	target->SetLuck( luck );
 	target->SetKarma( karma );
 	target->SetFame( fame );
 	target->SetKills( kills );

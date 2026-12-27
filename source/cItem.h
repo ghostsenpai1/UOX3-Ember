@@ -59,6 +59,8 @@ protected:
 	SI16			aosUseBestWeaponSkill = 0;
 	std::array<SI16, ALLSKILLS> aosSkillBonuses{};
 	SI16 aosSlayer = 0, aosSlayer2 = 0;
+	SI16 lootGenerationLuck = -1; // -1: no player snapshot; -2: one-shot treasure chest already filled
+	bool lootLuckRetryUsed = false;
 	UI16			restock;		// Number up to which shopkeeper should restock this item
 	SI08			movable;		// 0=Default as stored in client, 1=Always movable, 2=Never movable, 3=Owner movable.
 	TIMERVAL		tempTimer;
@@ -135,6 +137,15 @@ protected:
 	auto			CopyData( CItem *target ) -> void;
 
 public:
+
+	SI16 GetLootGenerationLuck() const { return lootGenerationLuck; }
+	void SetLootGenerationLuck( SI16 value ) { lootGenerationLuck = value; lootLuckRetryUsed = false; }
+	bool ConsumeLootLuckRetry()
+	{
+		if( lootLuckRetryUsed ) return false;
+		lootLuckRetryUsed = true;
+		return true;
+	}
 
 	auto	GetContainsList() -> GenericList<CItem *> *;
 	auto	GetContOpenedByList() -> GenericList<CSocket *> *;

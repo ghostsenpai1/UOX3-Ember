@@ -9140,6 +9140,16 @@ bool CBase_SetRandomColor( JSContext *cx, unsigned argc, JS::Value* vp )
 //|	Purpose		-	Sets the skill specified by name to the value specified (name must be the same
 //|					as in skills.dfn, "ALLSKILLS" is also applicable.
 //o------------------------------------------------------------------------------------------------o
+bool CChar_GetAosLootLuck( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	auto obj = getThis( cx, args );
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( obj, 0 );
+	if( argc != 0 || !ValidateObject( character )) return false;
+	args.rval().setInt32( character->GetAosLootLuck() );
+	return true;
+}
+
 bool CChar_GetAosSlayerMultiplier( JSContext *cx, unsigned argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp( argc, vp );

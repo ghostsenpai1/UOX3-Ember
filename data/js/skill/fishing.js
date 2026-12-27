@@ -848,12 +848,12 @@ function ShipwreckFishing( mChar, mItem, targX, targY, targZ )
 	}
 
 	// Create the shipwreck item
-	var itemCaught = CreateDFNItem( mChar.socket, mChar, shipwreckItemType, 1, "ITEM", true );
+	var itemCaught = CreateDFNItem( mChar.socket, mChar, shipwreckItemType, 1, "ITEM", true, 0xFFFF, mChar.worldnumber, mChar.instanceID, treasureFound );
 	if( ValidateObject( itemCaught ))
 	{
 		if( treasureFound )
 		{
-			mchar.socket.SysMessage( GetDictionaryEntry( 9335, mChar.socket.language )); // You pull up a heavy chest from the depths of the ocean!
+			mChar.socket.SysMessage( GetDictionaryEntry( 9335, mChar.socket.language )); // You pull up a heavy chest from the depths of the ocean!
 
 			// Treasure found - remove the SOS message!
 			mItem.Delete();

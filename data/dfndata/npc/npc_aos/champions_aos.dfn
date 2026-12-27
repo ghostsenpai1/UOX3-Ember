@@ -7,6 +7,7 @@
 // barracoon - aos stats
 [barracoon_aos]
 {
+AosLootPack=SUPERBOSS
 GET=base_barracoon
 GOLD=4000 6000
 SCRIPT=3300// magic_items.js
@@ -42,6 +43,7 @@ AosSlayerGroup=Repond
 // lord oaks - aos stats
 [lordoaks_aos]
 {
+AosLootPack=SUPERBOSS
 GET=base_lordoaks
 GOLD=3500 6000
 SCRIPT=3300// magic_items.js
@@ -78,6 +80,7 @@ AosSlayerGroup=Fey
 // rikktor - aos stats
 [rikktor_aos]
 {
+AosLootPack=SUPERBOSS
 GET=base_rikktor
 GOLD=4000 5000
 SCRIPT=3300// magic_items.js
@@ -111,6 +114,7 @@ AosSlayerGroup=DragonSlaying
 // semidar - aos stats
 [semidar_aos]
 {
+AosLootPack=SUPERBOSS
 GET=base_semidar
 GOLD=6000 6500
 SCRIPT=3300// magic_items.js
@@ -144,6 +148,7 @@ AosSlayerGroup=Exorcism
 // silvani - aos stats
 [silvani_aos]
 {
+AosLootPack=SUPERBOSS
 GET=base_silvani
 GOLD=2000 3000
 SCRIPT=3300// magic_items.js
@@ -178,6 +183,7 @@ AosSlayerGroup=Fey
 // dragon turtle - aos stats
 [dragonturtle_aos]
 {
+AosLootPack=SUPERBOSS
 GET=base_dragonturtle
 GOLD=3500 6000
 SCRIPT=3300// magic_items.js

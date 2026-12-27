@@ -106,6 +106,43 @@ function onCallback0( socket, ourObj )
 		ourObj.aosReflectPhysicalDamage = nVal;
 		okMsg( socket, ourObj );
 		break;
+	case "STRADD":
+	case "STRENGTHBONUS":
+		if( ourObj.isItem )
+		{
+			ourObj.strengthBonus = nVal;
+			okMsg( socket, ourObj );
+		}
+		break;
+	case "DEXADD":
+	case "DEXTERITYBONUS":
+		if( ourObj.isItem )
+		{
+			ourObj.dexterityBonus = nVal;
+			okMsg( socket, ourObj );
+		}
+		break;
+	case "INTADD":
+	case "INTELLIGENCEBONUS":
+		if( ourObj.isItem )
+		{
+			ourObj.intelligenceBonus = nVal;
+			okMsg( socket, ourObj );
+		}
+		break;
+	case "AOSLOOTPACK":
+		if( ourObj.isChar && ourObj.npc )
+		{
+			var profile = ( splitString[1] || "" ).toUpperCase();
+			if( profile != "AUTO" && profile != "NONE" && !GetAosLootDefinition( "PACK", profile ))
+			{
+				socket.SysMessage( "Unknown AoS loot pack." );
+				break;
+			}
+			ourObj.aosLootPack = profile;
+			okMsg( socket, ourObj );
+		}
+		break;
 	case "AOSSLAYERGROUP":
 		if( ourObj.isChar )
 		{

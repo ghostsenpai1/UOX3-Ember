@@ -272,6 +272,8 @@ protected:
 
 	DAMAGETRACK		damageDealt;
 	DAMAGETRACK		damageHealed;
+	// Player-attributed damage, credited to a controlled pet's owner at hit time.
+	std::unordered_map<SERIAL, DamageTrackEntry_st> aosLootDamage;
 
 	virtual bool	DumpHeader( std::ostream &outStream ) const override;
 	virtual bool	DumpBody( std::ostream &outStream ) const override;
@@ -301,6 +303,9 @@ public:
 	virtual void	Dirty( UpdateTypes updateType ) override;
 	void		UpdateRegion( void );
 
+	SI16 GetLuck() const override;
+	int GetAosLootLuck();
+	bool CanGenerateAosLoot();
 	void		UpdateDamageTrack( void );
 	auto		CheckDamageTrack( SERIAL serialToCheck, TIMERVAL lastXSeconds ) -> bool;
 
