@@ -25,8 +25,42 @@ const maxHousesOwnable = GetServerSetting( "MaxHousesOwnable" );
 const maxHousesCoOwnable = GetServerSetting( "MaxHousesCoOwnable" );
 
 // Transfer house ownership - Trigger
+function AosHousingRules()
+{
+	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+}
+
+function HouseOwner( house, character )
+{
+	return AosHousingRules() ? house.AosHouseRole( character ) >= 4 : house.IsOwner( character );
+}
+
+function HouseCoOwner( house, character )
+{
+	return AosHousingRules() ? house.AosHouseRole( character ) >= 3 : house.IsOnOwnerList( character );
+}
+
+function HouseFriend( house, character )
+{
+	return AosHousingRules() ? house.AosHouseRole( character ) >= 2 : house.IsOnFriendList( character );
+}
+
+function HouseGuestManager( house, character )
+{
+	return AosHousingRules() ? HouseFriend( house, character ) : house.IsOnOwnerList( character );
+}
+
+function AosRequireHouseRole( socket, house, minimum )
+{
+	if( !AosHousingRules() ) return true;
+	if( socket != null && ValidateObject( house ) && house.AosHouseRole( socket.currentChar ) >= minimum ) return true;
+	if( socket != null ) socket.SysMessage( "You do not have permission to do that in this house." );
+	return false;
+}
+
 function TransferOwnership( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -36,7 +70,7 @@ function TransferOwnership( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( iMulti.IsOwner( pUser ) || pUser.isGM )
+		if( HouseOwner( iMulti, pUser ) || pUser.isGM )
 		{
 			// Store iMulti in tempObj2 for later, when player has selected something with
 			// targeting cursor - verify at the other end that tempObj2 still contains a multi,
@@ -112,6 +146,7 @@ function onCallback0( pSocket, myTarget )
 	var iMulti = pSocket.tempObj;
 	var iSign = pSocket.tempObj2;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	pSocket.tempObj2 = null;
 
 	if( !ValidateObject( iMulti ))
@@ -120,7 +155,7 @@ function onCallback0( pSocket, myTarget )
 		return;
 	}
 
-	if(( !ValidateObject( iMulti.owner ) || iMulti.owner != pUser ) && !pUser.isGM )
+	if( AosHousingRules() ? !HouseOwner( iMulti, pUser ) : (( !ValidateObject( iMulti.owner ) || iMulti.owner != pUser ) && !pUser.isGM ))
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1822, pSocket.language )); // Only the primary house owner can transfer ownership of the house!
 		return;
@@ -189,6 +224,7 @@ function onCallback0( pSocket, myTarget )
 // Add co-owner - Trigger
 function AddOwner( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -197,7 +233,7 @@ function AddOwner( pSocket, iMulti )
 			return;
 		}
 
-		if( iMulti.IsOwner( pSocket.currentChar ))
+		if( HouseOwner( iMulti, pSocket.currentChar ))
 		{
 			if( iMulti.owners < iMulti.maxOwners )
 			{
@@ -223,6 +259,7 @@ function onCallback1( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -230,7 +267,7 @@ function onCallback1( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOwner( pUser ) && !pUser.isGM )
+	if( !HouseOwner( iMulti, pUser ) && !pUser.isGM )
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1832, pSocket.language )); // Only the primary house owner may add co-owners!
 		return;
@@ -239,6 +276,11 @@ function onCallback1( pSocket, myTarget )
 	var StrangeByte = pSocket.GetWord( 1 );
 	if( StrangeByte === 0 && ValidateObject( myTarget ) && myTarget.isChar && !myTarget.npc && myTarget.online )
 	{
+		if( AosHousingRules() && ( iMulti.AosHouseRole( myTarget ) >= 4 || ( myTarget.isGM || myTarget.isCounselor ) || iMulti.AosHouseRole( myTarget ) < 0 ))
+		{
+			pSocket.SysMessage( "You cannot perform that action on this player." );
+			return;
+		}
 		if( !iMulti.IsOnOwnerList( myTarget ))
 		{
 			if( !iMulti.IsOnBanList( myTarget ))
@@ -301,7 +343,7 @@ function RemoveOwnerTrigger( pSocket, iMulti )
 			return;
 		}
 
-		if( iMulti.IsOwner( pSocket.currentChar ) || iMulti.IsOnOwnerList( pSocket.currentChar ))
+		if( HouseOwner( iMulti, pSocket.currentChar ) || ( !AosHousingRules() && HouseCoOwner( iMulti, pSocket.currentChar )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 2, GetDictionaryEntry( 1838, pSocket.language )); // Select player to remove as co-owner:
@@ -318,6 +360,7 @@ function onCallback2( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -325,7 +368,7 @@ function onCallback2( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOwner( pUser ) && ( !iMulti.IsOnOwnerList( pUser ) || myTarget != pUser ))
+	if( !HouseOwner( iMulti, pUser ) && ( !HouseCoOwner( iMulti, pUser ) || myTarget != pUser ))
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1840, pSocket.language )); // Only the primary house owner can remove other co-owners! Co-owners can only remove themselves.
 		return;
@@ -363,11 +406,12 @@ function RemoveOwner( pSocket, charToRemove, iMulti )
 			var pUser = pSocket.currentChar;
 			// Allow going forward with removal process if player is the house owner, OR if player is co-owner trying to remove themselves from
 			// co-owner list!
-			if( iMulti.IsOwner( pUser ) || ( iMulti.IsOnOwnerList( pUser ) && pUser == charToRemove ))
+			if( HouseOwner( iMulti, pUser ) || ( HouseCoOwner( iMulti, pUser ) && pUser == charToRemove ))
 			{
 				iMulti.RemoveFromOwnerList( charToRemove );
+		AosEjectUnauthorized( iMulti );
 
-				if( !iMulti.isPublic && iMulti.IsInMulti( charToRemove ))
+				if( !AosHousingRules() && !iMulti.isPublic && iMulti.IsInMulti( charToRemove ))
 				{
 					// Eject character from house
 					EjectPlayerActual( iMulti, charToRemove );
@@ -378,7 +422,7 @@ function RemoveOwner( pSocket, charToRemove, iMulti )
 				pSocket.SysMessage( GetDictionaryEntry( 582, pSocket.language )); // Removing excess keys from player's pack.
 
 				// Remove ex-co-owner's keys to the house. How to delete, specifically the keys owned by this guy and not by everyone else, though?
-				if( iMulti.IsOwner( pUser ))
+				if( HouseOwner( iMulti, pUser ))
 				{
 					pSocket.SysMessage( GetDictionaryEntry( 1842, pSocket.language ), charToRemove.name ); // You have removed %s as a co-owner of your house! You might want to change the locks on your doors!
 				}
@@ -407,6 +451,7 @@ function RemoveOwner( pSocket, charToRemove, iMulti )
 // Add friend - Trigger
 function AddFriend( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -416,7 +461,7 @@ function AddFriend( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			if( iMulti.friends < iMulti.maxFriends )
 			{
@@ -442,6 +487,7 @@ function onCallback3( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -449,7 +495,7 @@ function onCallback3( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -461,6 +507,11 @@ function onCallback3( pSocket, myTarget )
 	var StrangeByte = pSocket.GetWord( 1 );
 	if( StrangeByte === 0 && ValidateObject( myTarget ) && myTarget.isChar && !myTarget.npc && myTarget.online )
 	{
+		if( AosHousingRules() && ( iMulti.AosHouseRole( myTarget ) >= 3 || ( myTarget.isGM || myTarget.isCounselor ) || iMulti.AosHouseRole( myTarget ) < 0 ))
+		{
+			pSocket.SysMessage( "You cannot perform that action on this player." );
+			return;
+		}
 		if( !iMulti.IsOnFriendList( myTarget ))
 		{
 			if( !iMulti.IsOnBanList( myTarget ))
@@ -500,6 +551,7 @@ function onCallback3( pSocket, myTarget )
 // Remove friend - Trigger
 function RemoveFriendTrigger( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -509,7 +561,7 @@ function RemoveFriendTrigger( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 4, GetDictionaryEntry( 1852, pSocket.language )); // Select player to remove as friend:
@@ -528,6 +580,7 @@ function onCallback4( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -535,7 +588,7 @@ function onCallback4( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -557,6 +610,7 @@ function onCallback4( pSocket, myTarget )
 
 function RemoveFriend( pSocket, charToRemove, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( !ValidateObject( iMulti ))
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1820, pSocket.language )); // Unable to detect house! Try again, or contact a GM if problem persists.
@@ -572,8 +626,9 @@ function RemoveFriend( pSocket, charToRemove, iMulti )
 	if( iMulti.IsOnFriendList( charToRemove ))
 	{
 		iMulti.RemoveFromFriendList( charToRemove );
+		AosEjectUnauthorized( iMulti );
 
-		if( !iMulti.isPublic && iMulti.IsInMulti( charToRemove ))
+		if( !AosHousingRules() && !iMulti.isPublic && iMulti.IsInMulti( charToRemove ))
 		{
 			// Eject character from house
 			EjectPlayerActual( iMulti, charToRemove );
@@ -595,6 +650,7 @@ function RemoveFriend( pSocket, charToRemove, iMulti )
 // Add guest - Trigger
 function AddGuest( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -604,7 +660,7 @@ function AddGuest( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseGuestManager( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			if( iMulti.guests < iMulti.maxGuests )
 			{
@@ -630,6 +686,7 @@ function onCallback11( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -637,7 +694,7 @@ function onCallback11( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseGuestManager( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -649,6 +706,11 @@ function onCallback11( pSocket, myTarget )
 	var StrangeByte = pSocket.GetWord( 1 );
 	if( StrangeByte === 0 && ValidateObject( myTarget ) && myTarget.isChar && !myTarget.npc && myTarget.online )
 	{
+		if( AosHousingRules() && ( iMulti.AosHouseRole( myTarget ) >= 2 || ( myTarget.isGM || myTarget.isCounselor ) || iMulti.AosHouseRole( myTarget ) < 0 ))
+		{
+			pSocket.SysMessage( "You cannot perform that action on this player." );
+			return;
+		}
 		if( !iMulti.IsOnGuestList( myTarget ))
 		{
 			if( !iMulti.IsOnFriendList( myTarget ))
@@ -693,6 +755,7 @@ function onCallback11( pSocket, myTarget )
 // Remove guest - Trigger
 function RemoveGuestTrigger( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -702,7 +765,7 @@ function RemoveGuestTrigger( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseGuestManager( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 12, GetDictionaryEntry( 1866, pSocket.language )); // Select player to remove as guest:
@@ -721,6 +784,7 @@ function onCallback12( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -728,7 +792,7 @@ function onCallback12( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseGuestManager( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -750,6 +814,7 @@ function onCallback12( pSocket, myTarget )
 
 function RemoveGuest( pSocket, charToRemove, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 	if( !ValidateObject( iMulti ))
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1820, pSocket.language )); // Unable to detect house! Try again, or contact a GM if problem persists.
@@ -765,8 +830,9 @@ function RemoveGuest( pSocket, charToRemove, iMulti )
 	if( iMulti.IsOnGuestList( charToRemove ))
 	{
 		iMulti.RemoveFromGuestList( charToRemove );
+		AosEjectUnauthorized( iMulti );
 
-		if( !iMulti.isPublic && iMulti.IsInMulti( charToRemove ))
+		if( !AosHousingRules() && !iMulti.isPublic && iMulti.IsInMulti( charToRemove ))
 		{
 			// Eject character from house
 			EjectPlayerActual( iMulti, charToRemove );
@@ -787,6 +853,8 @@ function RemoveGuest( pSocket, charToRemove, iMulti )
 
 function BanPlayer( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
+	if( AosHousingRules() && !iMulti.isPublic ) { pSocket.SysMessage( "Revoke access or eject players from a private house." ); return; }
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -796,7 +864,7 @@ function BanPlayer( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnFriendList( pUser ) || iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseFriend( iMulti, pUser ) || HouseCoOwner( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 5, GetDictionaryEntry( 585, pSocket.language ), 1 ); // Select person to ban from the house.
@@ -815,6 +883,8 @@ function onCallback5( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
+	if( AosHousingRules() && !iMulti.isPublic ) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -822,7 +892,7 @@ function onCallback5( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnFriendList( pUser ) && !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseFriend( iMulti, pUser ) && !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -834,6 +904,11 @@ function onCallback5( pSocket, myTarget )
 	var StrangeByte = pSocket.GetWord( 1 );
 	if( StrangeByte === 0 && ValidateObject( myTarget ) && myTarget.isChar && !myTarget.npc && myTarget.online )
 	{
+		if( AosHousingRules() && ( iMulti.AosHouseRole( myTarget ) >= 2 || ( myTarget.isGM || myTarget.isCounselor ) || !iMulti.IsInMulti( myTarget ) ))
+		{
+			pSocket.SysMessage( "You cannot perform that action on this player." );
+			return;
+		}
 		if( !iMulti.IsOnBanList( myTarget ))
 		{
 			if( !iMulti.IsOnOwnerList( myTarget ))
@@ -880,6 +955,7 @@ function onCallback5( pSocket, myTarget )
 
 function UnbanPlayerTrigger( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -889,7 +965,7 @@ function UnbanPlayerTrigger( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnFriendList( pUser ) || iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseFriend( iMulti, pUser ) || HouseCoOwner( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 6, GetDictionaryEntry( 1877, pSocket.language )); // Select player to lift ban for:
@@ -908,6 +984,7 @@ function onCallback6( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -915,7 +992,7 @@ function onCallback6( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnFriendList( pUser ) && !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseFriend( iMulti, pUser ) && !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -937,6 +1014,7 @@ function onCallback6( pSocket, myTarget )
 
 function UnbanPlayer( pSocket, charToRemove, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 	if( !ValidateObject( iMulti ))
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1820, pSocket.language )); // Unable to detect house! Try again, or contact a GM if problem persists.
@@ -962,6 +1040,7 @@ function UnbanPlayer( pSocket, charToRemove, iMulti )
 
 function EjectPlayer( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -971,7 +1050,7 @@ function EjectPlayer( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || iMulti.IsOnFriendList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || HouseFriend( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 7, GetDictionaryEntry( 587, pSocket.language ), 1 ); // Select person to eject from the house.
@@ -990,6 +1069,7 @@ function onCallback7( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 2 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -997,7 +1077,7 @@ function onCallback7( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnFriendList( pUser ) && !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseFriend( iMulti, pUser ) && !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -1009,6 +1089,11 @@ function onCallback7( pSocket, myTarget )
 	var StrangeByte = pSocket.GetWord( 1 );
 	if( StrangeByte === 0 && ValidateObject( myTarget ) && myTarget.isChar && !myTarget.npc && myTarget.online )
 	{
+		if( AosHousingRules() && ( iMulti.AosHouseRole( myTarget ) >= 2 || ( myTarget.isGM || myTarget.isCounselor ) || !iMulti.IsInMulti( myTarget ) ))
+		{
+			pSocket.SysMessage( "You cannot perform that action on this player." );
+			return;
+		}
 		if( myTarget == pUser )
 		{
 			pSocket.SysMessage( GetDictionaryEntry( 1882, pSocket.language )); // You cannot eject yourself from your own house!
@@ -1038,6 +1123,20 @@ function onCallback7( pSocket, myTarget )
 	{
 		pSocket.SysMessage( GetDictionaryEntry( 1886, pSocket.language )); // You cannot eject that from your house!
 	}
+}
+
+function AosEjectUnauthorized( iMulti )
+{
+	if( !AosHousingRules() || !ValidateObject( iMulti ) || iMulti.isPublic ) return;
+	var eject = [];
+	for( var occupant = iMulti.FirstChar(); !iMulti.FinishedChars(); occupant = iMulti.NextChar() )
+	{
+		if( !ValidateObject( occupant ) || occupant.isGM || occupant.isCounselor || occupant.aitype == 17 ) continue;
+		var accessChar = ValidateObject( occupant.owner ) ? occupant.owner : occupant;
+		if( iMulti.AosHouseRole( accessChar ) < 1 ) eject.push( occupant );
+	}
+	for( var n = 0; n < eject.length; ++n )
+		if( ValidateObject( eject[n] )) EjectPlayerActual( iMulti, eject[n] );
 }
 
 function EjectPlayerActual( iMulti, charToEject )
@@ -1078,6 +1177,7 @@ function EjectPlayerActual( iMulti, charToEject )
 // - Something already locked down or secure
 function LockdownItem( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1087,7 +1187,7 @@ function LockdownItem( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || iMulti.IsOnFriendList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || HouseFriend( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 8, GetDictionaryEntry( 589, pSocket.language )); // Select item to lock down
@@ -1106,6 +1206,7 @@ function onCallback8( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -1113,7 +1214,7 @@ function onCallback8( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnFriendList( pUser ) && !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseFriend( iMulti, pUser ) && !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -1187,7 +1288,11 @@ function onCallback8( pSocket, myTarget )
 			}
 
 			// Lock down item
-			iMulti.LockDownItem( myTarget );
+			if( !iMulti.LockDownItem( myTarget ))
+			{
+				pSocket.SysMessage( GetDictionaryEntry( 1895, pSocket.language ));
+				return;
+			}
 
 			// Set player who locked down the item as that item's owner, so we know who will be able
 			// to release it (other than primary house owner) later!
@@ -1247,6 +1352,7 @@ function CheckForNearbyDoors( myTarget, itemToCheck, pSocket )
 
 function ReleaseItem( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1256,7 +1362,7 @@ function ReleaseItem( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || iMulti.IsOnFriendList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || HouseFriend( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 9, GetDictionaryEntry( 591, pSocket.language )); // Select item to release.
@@ -1275,6 +1381,7 @@ function onCallback9( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -1282,7 +1389,7 @@ function onCallback9( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnFriendList( pUser ) && !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseFriend( iMulti, pUser ) && !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -1317,7 +1424,7 @@ function onCallback9( pSocket, myTarget )
 			}
 
 			// Target item is a container that contains items
-			if( myTarget.itemsinside > 0 )
+			if( !AosHousingRules() && myTarget.itemsinside > 0 )
 			{
 				var tempItem;
 				for( tempItem = myTarget.FirstItem(); !myTarget.FinishedItems(); tempItem = myTarget.NextItem() )
@@ -1337,9 +1444,9 @@ function onCallback9( pSocket, myTarget )
 			// 				Owner 		- Can release all items
 			// 				Co-Owner 	- Can release items locked down by self, other co-owners or friends
 			// 				Friends 	- Can release items locked down by self only
-			if( !iMulti.IsOwner( pUser ))
+			if( !AosHousingRules() && !HouseOwner( iMulti, pUser ))
 			{
-				if( iMulti.IsOnOwnerList( pUser ))
+				if( HouseCoOwner( iMulti, pUser ))
 				{
 					// Co-owners can only release items locked down by themselves or by friends
 					if( !ValidateObject( myTarget.owner ) || ( myTarget.owner.serial != pUser.serial && !iMulti.IsOnFriendList( myTarget.owner ) && ( iMulti.IsOnOwnerList( myTarget.owner ) || iMulti.IsOwner( myTarget.owner ))))
@@ -1362,7 +1469,14 @@ function onCallback9( pSocket, myTarget )
 			if( iMulti.IsSecureContainer( myTarget ))
 			{
 				// Secure Container
+				if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 				iMulti.UnsecureContainer( myTarget );
+				if( AosHousingRules() ) myTarget.SetTag( "AosHouseAccess", null );
+				if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+				{
+					pSocket.SysMessage( "You unsecure the container. " + Math.max( 0, iMulti.aosMaxStorage - iMulti.aosStorage ) + " storage slots remaining." );
+					return;
+				}
 				var secureContainersLeft = iMulti.maxSecureContainers - iMulti.secureContainers;
 				pSocket.SysMessage( GetDictionaryEntry( 1900, pSocket.language ), secureContainersLeft ); // You unsecure the container (%i secure container(s) remaining).
 			}
@@ -1388,6 +1502,7 @@ function onCallback9( pSocket, myTarget )
 
 function SecureContainer( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1397,7 +1512,7 @@ function SecureContainer( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			pSocket.tempObj = iMulti;
 			pSocket.CustomTarget( 10, GetDictionaryEntry( 1903, pSocket.language )); // Select container to secure:
@@ -1416,6 +1531,7 @@ function onCallback10( pSocket, myTarget )
 	var pUser = pSocket.currentChar;
 	var iMulti = pSocket.tempObj;
 	pSocket.tempObj = null;
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 
 	if( !ValidateObject( iMulti ))
 	{
@@ -1423,7 +1539,7 @@ function onCallback10( pSocket, myTarget )
 		return;
 	}
 
-	if( !iMulti.IsOnOwnerList( pUser ))
+	if( !HouseCoOwner( iMulti, pUser ))
 	{
 		if( !pUser.isGM && ( !coOwnHousesOnSameAccount || ( coOwnHousesOnSameAccount && ( !ValidateObject( iMulti.owner ) || iMulti.owner.accountNum != pUser.accountNum ))))
 		{
@@ -1435,7 +1551,13 @@ function onCallback10( pSocket, myTarget )
 	var StrangeByte = pSocket.GetWord( 1 );
 	if( StrangeByte === 0 && ValidateObject( myTarget ) && myTarget.isItem )
 	{
-		if( iMulti.secureContainers < iMulti.maxSecureContainers )
+		var aosHousing = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+		if( aosHousing && myTarget.multi == iMulti && ( myTarget.type == 12 || myTarget.type == 13 || iMulti.IsSecureContainer( myTarget )))
+		{
+			TriggerEvent( 15009, "OpenAosHouseAccessGump", pUser, iMulti, myTarget );
+			return;
+		}
+		if( aosHousing || iMulti.secureContainers < iMulti.maxSecureContainers )
 		{
 			if( myTarget.type != 1 && myTarget.type != 87 ) // Unlocked containers and trash barrels
 			{
@@ -1455,7 +1577,17 @@ function onCallback10( pSocket, myTarget )
 			}
 			else
 			{
-				iMulti.SecureContainer( myTarget );
+				if( !iMulti.SecureContainer( myTarget ))
+				{
+					pSocket.SysMessage( "This action would exceed the house storage or lockdown limit, or the container is already locked down." );
+					return;
+				}
+				if( aosHousing )
+				{
+					pSocket.SysMessage( "You secure the container. " + Math.max( 0, iMulti.aosMaxStorage - iMulti.aosStorage ) + " storage slots remaining." );
+					TriggerEvent( 15009, "OpenAosHouseAccessGump", pUser, iMulti, myTarget );
+					return;
+				}
 				var secureContainersLeft = iMulti.maxSecureContainers - iMulti.secureContainers;
 				pSocket.SysMessage(  GetDictionaryEntry( 1909, pSocket.language ), secureContainersLeft ); // You secure the container (%i secure container(s) remaining).
 			}
@@ -1474,6 +1606,7 @@ function onCallback10( pSocket, myTarget )
 // Demolish house - Trigger
 function DemolishHouse( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1482,7 +1615,7 @@ function DemolishHouse( pSocket, iMulti )
 			return;
 		}
 
-		if( iMulti.IsOwner( pSocket.currentChar ) || pSocket.currentChar.isGM )
+		if( HouseOwner( iMulti, pSocket.currentChar ) || pSocket.currentChar.isGM )
 		{
 			// Pack up any player vendors in the house and convert them to deeds, too
 			var charInHouse;
@@ -1596,6 +1729,8 @@ function DemolishHouse( pSocket, iMulti )
 
 function ChangeHouseLocks( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
+	if( AosHousingRules() ) { pSocket.SysMessage( "Use Security on the house sign to set access for individual doors." ); return; }
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1605,7 +1740,7 @@ function ChangeHouseLocks( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || iMulti.IsOwner( pUser ))
+		if( pUser.isGM || HouseOwner( iMulti, pUser ))
 		{
 			// Some doors might be outside the house because they are open......
 			var foundOpenFrontDoor = AreaItemFunction( "CheckForOpenFrontDoors", iMulti, 40, pSocket );
@@ -1639,6 +1774,7 @@ function ChangeHouseLocks( pSocket, iMulti )
 
 function DeclareHousePublic( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1648,7 +1784,7 @@ function DeclareHousePublic( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || iMulti.IsOwner( pUser ))
+		if( pUser.isGM || HouseOwner( iMulti, pUser ))
 		{
 			// Some doors might be outside the house because they are open......
 			var foundOpenFrontDoor = AreaItemFunction( "CheckForOpenFrontDoors", iMulti, 40, pSocket );
@@ -1694,6 +1830,7 @@ function DeclareHousePublic( pSocket, iMulti )
 
 function DeclareHousePrivate( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1703,7 +1840,7 @@ function DeclareHousePrivate( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || iMulti.IsOwner( pUser ))
+		if( pUser.isGM || HouseOwner( iMulti, pUser ))
 		{
 			// Some doors might be outside the house because they are open......
 			var foundOpenFrontDoor = AreaItemFunction( "CheckForOpenFrontDoors", iMulti, 40, pSocket );
@@ -1731,7 +1868,7 @@ function DeclareHousePrivate( pSocket, iMulti )
 				else
 				{
 					// Eject non-owners and friends from the multi
-					if( !iMulti.IsOnOwnerList( charInHouse ) && !iMulti.IsOnFriendList( charInHouse ))
+					if( !AosHousingRules() && !iMulti.IsOnOwnerList( charInHouse ) && !iMulti.IsOnFriendList( charInHouse ))
 					{
 						// Eject character from house
 						EjectPlayerActual( iMulti, charInHouse );
@@ -1757,6 +1894,7 @@ function DeclareHousePrivate( pSocket, iMulti )
 			}
 
 			iMulti.isPublic = false;
+			AosEjectUnauthorized( iMulti );
 
 			// Automatically lock front doors!
 			var itemInHouse;
@@ -1803,6 +1941,7 @@ function CheckForOpenFrontDoors( iMulti, itemToCheck, pSocket )
 
 function PlaceTrashBarrel( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1812,7 +1951,7 @@ function PlaceTrashBarrel( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( pUser.isGM || ( iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
+		if( pUser.isGM || ( HouseCoOwner( iMulti, pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum )))
 		{
 			// First check if there's a trash barrel in the house already
 			var trashContainerCount = iMulti.trashContainers;
@@ -1839,6 +1978,7 @@ function PlaceTrashBarrel( pSocket, iMulti )
 
 function PlaceStrongbox( pSocket, iMulti )
 {
+	if( !AosRequireHouseRole( pSocket, iMulti, 3 )) return;
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1848,12 +1988,12 @@ function PlaceStrongbox( pSocket, iMulti )
 		}
 
 		var pUser = pSocket.currentChar;
-		if( iMulti.IsOwner( pUser ))
+		if( HouseOwner( iMulti, pUser ))
 		{
 			pSocket.SysMessage( GetDictionaryEntry( 1925, pSocket.language )); // Owners do not get a strongbox of their own.
 			return;
 		}
-		if( iMulti.IsOnOwnerList( pUser )) // Only co-owners can place one of these secure containers
+		if( HouseCoOwner( iMulti, pUser )) // Only co-owners can place one of these secure containers
 		{
 			// First check if there's already a strongbox in the house that belongs to this co-owner - each co-owner can only have 1 strongbox
 			var tempItem;
@@ -1871,6 +2011,12 @@ function PlaceStrongbox( pSocket, iMulti )
 
 			var strongbox = CreateDFNItem( pSocket, pSocket.currentChar, "strongbox", 1, "ITEM", false );
 			strongbox.owner = pSocket.currentChar;
+			if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) && !iMulti.SecureContainer( strongbox ))
+			{
+				strongbox.Delete();
+				pSocket.SysMessage( GetDictionaryEntry( 1895, pSocket.language ));
+				return;
+			}
 			strongbox.movable = 2;
 			strongbox.name = pSocket.currentChar.name + "'s Strongbox";
 			pSocket.SysMessage( GetDictionaryEntry( 1927, pSocket.language )); // You have a new strongbox. Only you and the house owner may access this box.
@@ -1953,6 +2099,11 @@ function onGumpPress( pSocket, pButton, gumpData )
 				return;
 			}
 
+			if( AosHousingRules() && ( iMulti.owner != oldMultiOwner || iSign.multi != iMulti ))
+			{
+				pSocket.SysMessage( "That house transfer is no longer valid." );
+				return;
+			}
 			// Transfer ownership of both house and sign to targeted player
 			iMulti.owner = pUser;
 			iSign.owner = pUser;
@@ -1971,7 +2122,7 @@ function onGumpPress( pSocket, pButton, gumpData )
 
 			// Kill all old keys associated with house
 			iMulti.KillKeys();
-			oldMultiOwner.SysMessage( GetDictionaryEntry( 1913, oldMultiOwner.socket.language )) // All old house keys associated with house have been deleted.
+			if( !AosHousingRules() || oldMultiOwner.online ) oldMultiOwner.SysMessage( GetDictionaryEntry( 1913, oldMultiOwner.socket.language )) // All old house keys associated with house have been deleted.
 
 			// Add the new owner to ownerList
 			iMulti.AddToOwnerList( pUser );
@@ -2054,6 +2205,11 @@ function onGumpPress( pSocket, pButton, gumpData )
 		}
 		case 2:
 		{
+			if( AosHousingRules() && ( iMulti.owner != oldMultiOwner || iMulti.AosHouseRole( pUser ) < 0 || iMulti.AosHouseRole( pUser ) >= 3 || iMulti.owners >= iMulti.maxOwners ))
+			{
+				pSocket.SysMessage( "That co-owner invitation is no longer valid." );
+				return;
+			}
 			// Add target player to co-owner list
 			iMulti.AddToOwnerList( pUser );
 
@@ -2065,7 +2221,7 @@ function onGumpPress( pSocket, pButton, gumpData )
 				newKey.type = 7; // IT_KEY item type
 			}
 
-			oldMultiOwner.socket.SysMessage( GetDictionaryEntry( 1931, oldMultiOwner.socket.language ), pUser.name ); // You have added %s as a co-owner of your house!
+			if( !AosHousingRules() || oldMultiOwner.online ) oldMultiOwner.socket.SysMessage( GetDictionaryEntry( 1931, oldMultiOwner.socket.language ), pUser.name ); // You have added %s as a co-owner of your house!
 			pSocket.SysMessage( GetDictionaryEntry( 1932, pSocket.language ), oldMultiOwner.name, iMulti.name ); // You have been added by %s as a co-owner of %s!
 			break;
 		}

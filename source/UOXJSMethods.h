@@ -222,6 +222,7 @@ bool CMulti_IsOnFriendList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_IsOnGuestList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_IsOnOwnerList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_IsOwner( JSContext *cx, unsigned argc, JS::Value *vp );
+bool CMulti_AosHouseRole( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AddToBanList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AddToFriendList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AddToGuestList( JSContext *cx, unsigned argc, JS::Value *vp );
@@ -550,6 +551,7 @@ inline JSFunctionSpec CItem_Methods[] =
 	JS_FN( "IsOnBanList",		CMulti_IsOnBanList,			1, 0 ),
 	JS_FN( "IsOnFriendList",		CMulti_IsOnFriendList,		1, 0 ),
 	JS_FN( "IsOnGuestList",		CMulti_IsOnGuestList,		1, 0 ),
+	JS_FN( "AosHouseRole", CMulti_AosHouseRole, 1, 0 ),
 	JS_FN( "IsOwner",			CMulti_IsOwner,				1, 0 ),
 	JS_FN( "IsOnOwnerList",		CMulti_IsOnOwnerList,		1, 0 ),
 	JS_FN( "AddToBanList",		CMulti_AddToBanList,		1, 0 ),

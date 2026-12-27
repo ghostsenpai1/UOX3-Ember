@@ -7,30 +7,30 @@ var HousePlacementCategories = [
 		name: "Classic Houses",
 		minEra: "t2a",
 		entries: [
-			{ houseID: 1, multiID: 0x4068, name: "Small brick house", storage: 500, lockdowns: 425, cost: 43800, Era: "t2a" },
-			{ houseID: 2, multiID: 0x4064, name: "Stone and plaster house",  storage: 500, lockdowns: 425, cost: 43800, Era: "t2a" },
-			{ houseID: 3, multiID: 0x4066, name: "Field stone house",  storage: 500, lockdowns: 425, cost: 43800, Era: "t2a" },
-			{ houseID: 4, multiID: 0x406A, name: "Wooden house",  storage: 500, lockdowns: 425, cost: 43800, Era: "t2a" },
-			{ houseID: 5, multiID: 0x406C, name: "Wood and plaster house",  storage: 500, lockdowns: 425, cost: 43800, Era: "t2a" },
-			{ houseID: 6, multiID: 0x406E, name: "Thatched-roof cottage",  storage: 500, lockdowns: 425, cost: 43800, Era: "t2a" },
-			{ houseID: 7, multiID: 0x4070, name: "Blue Tent",  storage: 0, lockdowns: 0, cost: 22800, Era: "t2a" },
-			{ houseID: 8, multiID: 0x4072, name: "green tent",  storage: 0, lockdowns: 0, cost: 22800, Era: "t2a" },
-			{ houseID: 9, multiID: 0x4074, name: "Brick house",  storage: 500, lockdowns: 1100, cost: 144500, Era: "t2a" },
-			{ houseID: 10, multiID: 0x4076, name: "Two-story wood and plaster house",  storage: 500, lockdowns: 1370, cost: 192400, Era: "t2a" },
-			{ houseID: 11, multiID: 0x4078, name: "Two-story stone and plaster house",  storage: 500, lockdowns: 1370, cost: 192400, Era: "t2a" },
-			{ houseID: 12, multiID: 0x407A, name: "Tower",  storage: 500, lockdowns: 2119, cost: 433200, Era: "t2a" },
-			{ houseID: 13, multiID: 0x407C, name: "Keep",  storage: 500, lockdowns: 2625, cost: 665200, Era: "t2a" },
-			{ houseID: 14, multiID: 0x407E, name: "Castle",  storage: 500, lockdowns: 4076, cost: 1022800, Era: "t2a" },
-			{ houseID: 15, multiID: 0x408C, name: "Large house with patio",  storage: 500, lockdowns: 1100, cost: 152800, Era: "t2a" },
-			{ houseID: 16, multiID: 0x408C, name: "Large Smith with patio",  storage: 500, lockdowns: 1100, cost: 152800, Era: "t2a" },
-			{ houseID: 17, multiID: 0x4BB8, name: "Farmers cabin",  storage: 500, lockdowns: 500, cost: 55000, Era: "t2a" },
-			{ houseID: 26, multiID: 0x4098, name: "Small stone tower",  storage: 500, lockdowns: 580, cost: 88000, Era: "uor" },
-			{ houseID: 27, multiID: 0x40A2, name: "Small marble workshop",  storage: 500, lockdowns: 425, cost: 63000, Era: "uor" },
-			{ houseID: 28, multiID: 0x40A0, name: "Small stone workshop",  storage: 500, lockdowns: 425, cost: 60000, Era: "uor" },
-			{ houseID: 29, multiID: 0x409E, name: "Two-story villa",  storage: 500, lockdowns: 1100, cost: 136000, Era: "uor" },
-			{ houseID: 30, multiID: 0x409C, name: "Sandstone house with patio",  storage: 500, lockdowns: 850, cost: 90000, Era: "uor" },
-			{ houseID: 31, multiID: 0x409A, name: "Two-story log cabin",  storage: 500, lockdowns: 1100, cost: 97000, Era: "uor" },
-			{ houseID: 32, multiID: 0x4096, name: "Marble house with patio",  storage: 500, lockdowns: 1370, cost: 192000, Era: "uor" },
+			{ houseID: 1, multiID: 0x4068, name: "Small brick house", storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 43800, Era: "t2a" },
+			{ houseID: 2, multiID: 0x4064, name: "Stone and plaster house",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 43800, Era: "t2a" },
+			{ houseID: 3, multiID: 0x4066, name: "Field stone house",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 43800, Era: "t2a" },
+			{ houseID: 4, multiID: 0x406A, name: "Wooden house",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 43800, Era: "t2a" },
+			{ houseID: 5, multiID: 0x406C, name: "Wood and plaster house",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 43800, Era: "t2a" },
+			{ houseID: 6, multiID: 0x406E, name: "Thatched-roof cottage",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 43800, Era: "t2a" },
+			{ houseID: 7, multiID: 0x4070, name: "Blue Tent",  storage: 0, lockdowns: 0, legacyLockdowns: 0, legacySecures: 0, cost: 22800, Era: "t2a" },
+			{ houseID: 8, multiID: 0x4072, name: "green tent",  storage: 0, lockdowns: 0, legacyLockdowns: 0, legacySecures: 0, cost: 22800, Era: "t2a" },
+			{ houseID: 9, multiID: 0x4074, name: "Brick house",  storage: 1370, lockdowns: 685, legacyLockdowns: 1100, legacySecures: 8, cost: 144500, Era: "t2a" },
+			{ houseID: 10, multiID: 0x4076, name: "Two-story wood and plaster house",  storage: 1370, lockdowns: 685, legacyLockdowns: 1370, legacySecures: 10, cost: 192400, Era: "t2a" },
+			{ houseID: 11, multiID: 0x4078, name: "Two-story stone and plaster house",  storage: 1370, lockdowns: 685, legacyLockdowns: 1370, legacySecures: 10, cost: 192400, Era: "t2a" },
+			{ houseID: 12, multiID: 0x407A, name: "Tower",  storage: 2119, lockdowns: 1059, legacyLockdowns: 2119, legacySecures: 15, cost: 433200, Era: "t2a" },
+			{ houseID: 13, multiID: 0x407C, name: "Keep",  storage: 2625, lockdowns: 1312, legacyLockdowns: 2625, legacySecures: 18, cost: 665200, Era: "t2a" },
+			{ houseID: 14, multiID: 0x407E, name: "Castle",  storage: 4076, lockdowns: 2038, legacyLockdowns: 4076, legacySecures: 28, cost: 1022800, Era: "t2a" },
+			{ houseID: 15, multiID: 0x408C, name: "Large house with patio",  storage: 1370, lockdowns: 685, legacyLockdowns: 1100, legacySecures: 8, cost: 152800, Era: "t2a" },
+			{ houseID: 16, multiID: 0x408C, name: "Large Smith with patio",  storage: 1370, lockdowns: 685, legacyLockdowns: 1100, legacySecures: 8, cost: 152800, Era: "t2a" },
+			{ houseID: 17, multiID: 0x4BB8, name: "Farmers cabin",  storage: 500, lockdowns: 250, legacyLockdowns: 500, legacySecures: 4, cost: 55000, Era: "t2a" },
+			{ houseID: 26, multiID: 0x4098, name: "Small stone tower",  storage: 580, lockdowns: 290, legacyLockdowns: 580, legacySecures: 4, cost: 88000, Era: "uor" },
+			{ houseID: 27, multiID: 0x40A2, name: "Small marble workshop",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 63000, Era: "uor" },
+			{ houseID: 28, multiID: 0x40A0, name: "Small stone workshop",  storage: 425, lockdowns: 212, legacyLockdowns: 425, legacySecures: 3, cost: 60000, Era: "uor" },
+			{ houseID: 29, multiID: 0x409E, name: "Two-story villa",  storage: 1100, lockdowns: 550, legacyLockdowns: 1100, legacySecures: 8, cost: 136000, Era: "uor" },
+			{ houseID: 30, multiID: 0x409C, name: "Sandstone house with patio",  storage: 850, lockdowns: 425, legacyLockdowns: 850, legacySecures: 6, cost: 90000, Era: "uor" },
+			{ houseID: 31, multiID: 0x409A, name: "Two-story log cabin",  storage: 1100, lockdowns: 550, legacyLockdowns: 1100, legacySecures: 8, cost: 97000, Era: "uor" },
+			{ houseID: 32, multiID: 0x4096, name: "Marble house with patio",  storage: 1370, lockdowns: 685, legacyLockdowns: 1370, legacySecures: 10, cost: 192000, Era: "uor" },
 		]
 	},
 	{
@@ -38,53 +38,53 @@ var HousePlacementCategories = [
 		name: "2-Story Customizable Houses",
 		minEra: "aos",
 		entries: [
-			{ houseID: 10000, multiID: 0x53EC, name: "7x7 foundation", storage: 425, lockdowns: 212, cost: 30500, Era: "aos" },
-			{ houseID: 10001, multiID: 0x53ED, name: "7x8 foundation", storage: 580, lockdowns: 290, cost: 34500, Era: "aos" },
-			{ houseID: 10002, multiID: 0x53EE, name: "7x9 foundation", storage: 650, lockdowns: 325, cost: 38500, Era: "aos" },
-			{ houseID: 10003, multiID: 0x53EF, name: "7x10 foundation", storage: 700, lockdowns: 350, cost: 42500, Era: "aos" },
-			{ houseID: 10004, multiID: 0x53F0, name: "7x11 foundation", storage: 750, lockdowns: 375, cost: 46500, Era: "aos" },
-			{ houseID: 10005, multiID: 0x53F1, name: "7x12 foundation", storage: 800, lockdowns: 400, cost: 50500, Era: "aos" },
-			{ houseID: 10012, multiID: 0x53F8, name: "8x7 foundation", storage: 580, lockdowns: 290, cost: 34500, Era: "aos" },
-			{ houseID: 10013, multiID: 0x53F9, name: "8x8 foundation", storage: 650, lockdowns: 325, cost: 39000, Era: "aos" },
-			{ houseID: 10014, multiID: 0x53FA, name: "8x9 foundation", storage: 700, lockdowns: 350, cost: 43500, Era: "aos" },
-			{ houseID: 10015, multiID: 0x53FB, name: "8x10 foundation", storage: 750, lockdowns: 375, cost: 48000, Era: "aos" },
-			{ houseID: 10016, multiID: 0x53FC, name: "8x11 foundation", storage: 800, lockdowns: 400, cost: 52500, Era: "aos" },
-			{ houseID: 10017, multiID: 0x53FD, name: "8x12 foundation", storage: 850, lockdowns: 425, cost: 57000, Era: "aos" },
-			{ houseID: 10018, multiID: 0x53FE, name: "8x13 foundation", storage: 1100, lockdowns: 550, cost: 61500, Era: "aos" },
-			{ houseID: 10024, multiID: 0x5404, name: "9x7 foundation", storage: 650, lockdowns: 325, cost: 38500, Era: "aos" },
-			{ houseID: 10025, multiID: 0x5405, name: "9x8 foundation", storage: 700, lockdowns: 350, cost: 43500, Era: "aos" },
-			{ houseID: 10026, multiID: 0x5406, name: "9x9 foundation", storage: 750, lockdowns: 375, cost: 48500, Era: "aos" },
-			{ houseID: 10027, multiID: 0x5407, name: "9x10 foundation", storage: 800, lockdowns: 400, cost: 53500, Era: "aos" },
-			{ houseID: 10028, multiID: 0x5408, name: "9x11 foundation", storage: 850, lockdowns: 425, cost: 58500, Era: "aos" },
-			{ houseID: 10029, multiID: 0x5409, name: "9x12 foundation", storage: 1100, lockdowns: 550, cost: 63500, Era: "aos" },
-			{ houseID: 10030, multiID: 0x540A, name: "9x13 foundation", storage: 1100, lockdowns: 550, cost: 68500, Era: "aos" },
-			{ houseID: 10036, multiID: 0x5410, name: "10x7 foundation", storage: 700, lockdowns: 350, cost: 42500, Era: "aos" },
-			{ houseID: 10037, multiID: 0x5411, name: "10x8 foundation", storage: 750, lockdowns: 375, cost: 48000, Era: "aos" },
-			{ houseID: 10038, multiID: 0x5412, name: "10x9 foundation", storage: 800, lockdowns: 400, cost: 53500, Era: "aos" },
-			{ houseID: 10039, multiID: 0x5413, name: "10x10 foundation", storage: 850, lockdowns: 425, cost: 59000, Era: "aos" },
-			{ houseID: 10040, multiID: 0x5414, name: "10x11 foundation", storage: 1100, lockdowns: 550, cost: 64500, Era: "aos" },
-			{ houseID: 10041, multiID: 0x5415, name: "10x12 foundation", storage: 1100, lockdowns: 550, cost: 70000, Era: "aos" },
-			{ houseID: 10042, multiID: 0x5416, name: "10x13 foundation", storage: 1150, lockdowns: 575, cost: 75500, Era: "aos" },
-			{ houseID: 10048, multiID: 0x541C, name: "11x7 foundation", storage: 750, lockdowns: 375, cost: 46500, Era: "aos" },
-			{ houseID: 10049, multiID: 0x541D, name: "11x8 foundation", storage: 800, lockdowns: 400, cost: 52500, Era: "aos" },
-			{ houseID: 10050, multiID: 0x541E, name: "11x9 foundation", storage: 850, lockdowns: 425, cost: 58500, Era: "aos" },
-			{ houseID: 10051, multiID: 0x541F, name: "11x10 foundation", storage: 1100, lockdowns: 550, cost: 64500, Era: "aos" },
-			{ houseID: 10052, multiID: 0x5420, name: "11x11 foundation", storage: 1100, lockdowns: 550, cost: 70500, Era: "aos" },
-			{ houseID: 10053, multiID: 0x5421, name: "11x12 foundation", storage: 1150, lockdowns: 575, cost: 76500, Era: "aos" },
-			{ houseID: 10054, multiID: 0x5422, name: "11x13 foundation", storage: 1200, lockdowns: 600, cost: 82500, Era: "aos" },
-			{ houseID: 10060, multiID: 0x5428, name: "12x7 foundation", storage: 800, lockdowns: 400, cost: 50500, Era: "aos" },
-			{ houseID: 10061, multiID: 0x5429, name: "12x8 foundation", storage: 850, lockdowns: 425, cost: 57000, Era: "aos" },
-			{ houseID: 10062, multiID: 0x542A, name: "12x9 foundation", storage: 1100, lockdowns: 550, cost: 63500, Era: "aos" },
-			{ houseID: 10063, multiID: 0x542B, name: "12x10 foundation", storage: 1100, lockdowns: 550, cost: 70000, Era: "aos" },
-			{ houseID: 10064, multiID: 0x542C, name: "12x11 foundation", storage: 1150, lockdowns: 575, cost: 76500, Era: "aos" },
-			{ houseID: 10065, multiID: 0x542D, name: "12x12 foundation", storage: 1200, lockdowns: 600, cost: 83000, Era: "aos" },
-			{ houseID: 10066, multiID: 0x542E, name: "12x13 foundation", storage: 1250, lockdowns: 625, cost: 89500, Era: "aos" },
-			{ houseID: 10073, multiID: 0x5435, name: "13x8 foundation", storage: 1100, lockdowns: 550, cost: 61500, Era: "aos" },
-			{ houseID: 10074, multiID: 0x5436, name: "13x9 foundation", storage: 1100, lockdowns: 550, cost: 68500, Era: "aos" },
-			{ houseID: 10075, multiID: 0x5437, name: "13x10 foundation", storage: 1150, lockdowns: 575, cost: 75500, Era: "aos" },
-			{ houseID: 10076, multiID: 0x5438, name: "13x11 foundation", storage: 1200, lockdowns: 600, cost: 82500, Era: "aos" },
-			{ houseID: 10077, multiID: 0x5439, name: "13x12 foundation", storage: 1250, lockdowns: 625, cost: 89500, Era: "aos" },
-			{ houseID: 10078, multiID: 0x543A, name: "13x13 foundation", storage: 1300, lockdowns: 650, cost: 96500, Era: "aos" }
+			{ houseID: 10000, multiID: 0x53EC, name: "7x7 foundation", storage: 425, lockdowns: 212, legacyLockdowns: 212, legacySecures: 4, cost: 30500, Era: "aos" },
+			{ houseID: 10001, multiID: 0x53ED, name: "7x8 foundation", storage: 580, lockdowns: 290, legacyLockdowns: 290, legacySecures: 5, cost: 34500, Era: "aos" },
+			{ houseID: 10002, multiID: 0x53EE, name: "7x9 foundation", storage: 650, lockdowns: 325, legacyLockdowns: 325, legacySecures: 6, cost: 38500, Era: "aos" },
+			{ houseID: 10003, multiID: 0x53EF, name: "7x10 foundation", storage: 700, lockdowns: 350, legacyLockdowns: 350, legacySecures: 6, cost: 42500, Era: "aos" },
+			{ houseID: 10004, multiID: 0x53F0, name: "7x11 foundation", storage: 750, lockdowns: 375, legacyLockdowns: 375, legacySecures: 6, cost: 46500, Era: "aos" },
+			{ houseID: 10005, multiID: 0x53F1, name: "7x12 foundation", storage: 800, lockdowns: 400, legacyLockdowns: 400, legacySecures: 7, cost: 50500, Era: "aos" },
+			{ houseID: 10012, multiID: 0x53F8, name: "8x7 foundation", storage: 580, lockdowns: 290, legacyLockdowns: 290, legacySecures: 5, cost: 34500, Era: "aos" },
+			{ houseID: 10013, multiID: 0x53F9, name: "8x8 foundation", storage: 650, lockdowns: 325, legacyLockdowns: 325, legacySecures: 6, cost: 39000, Era: "aos" },
+			{ houseID: 10014, multiID: 0x53FA, name: "8x9 foundation", storage: 700, lockdowns: 350, legacyLockdowns: 350, legacySecures: 6, cost: 43500, Era: "aos" },
+			{ houseID: 10015, multiID: 0x53FB, name: "8x10 foundation", storage: 750, lockdowns: 375, legacyLockdowns: 375, legacySecures: 6, cost: 48000, Era: "aos" },
+			{ houseID: 10016, multiID: 0x53FC, name: "8x11 foundation", storage: 800, lockdowns: 400, legacyLockdowns: 400, legacySecures: 7, cost: 52500, Era: "aos" },
+			{ houseID: 10017, multiID: 0x53FD, name: "8x12 foundation", storage: 850, lockdowns: 425, legacyLockdowns: 425, legacySecures: 7, cost: 57000, Era: "aos" },
+			{ houseID: 10018, multiID: 0x53FE, name: "8x13 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 61500, Era: "aos" },
+			{ houseID: 10024, multiID: 0x5404, name: "9x7 foundation", storage: 650, lockdowns: 325, legacyLockdowns: 325, legacySecures: 6, cost: 38500, Era: "aos" },
+			{ houseID: 10025, multiID: 0x5405, name: "9x8 foundation", storage: 700, lockdowns: 350, legacyLockdowns: 350, legacySecures: 6, cost: 43500, Era: "aos" },
+			{ houseID: 10026, multiID: 0x5406, name: "9x9 foundation", storage: 750, lockdowns: 375, legacyLockdowns: 375, legacySecures: 6, cost: 48500, Era: "aos" },
+			{ houseID: 10027, multiID: 0x5407, name: "9x10 foundation", storage: 800, lockdowns: 400, legacyLockdowns: 400, legacySecures: 7, cost: 53500, Era: "aos" },
+			{ houseID: 10028, multiID: 0x5408, name: "9x11 foundation", storage: 850, lockdowns: 425, legacyLockdowns: 425, legacySecures: 7, cost: 58500, Era: "aos" },
+			{ houseID: 10029, multiID: 0x5409, name: "9x12 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 63500, Era: "aos" },
+			{ houseID: 10030, multiID: 0x540A, name: "9x13 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 68500, Era: "aos" },
+			{ houseID: 10036, multiID: 0x5410, name: "10x7 foundation", storage: 700, lockdowns: 350, legacyLockdowns: 350, legacySecures: 6, cost: 42500, Era: "aos" },
+			{ houseID: 10037, multiID: 0x5411, name: "10x8 foundation", storage: 750, lockdowns: 375, legacyLockdowns: 375, legacySecures: 6, cost: 48000, Era: "aos" },
+			{ houseID: 10038, multiID: 0x5412, name: "10x9 foundation", storage: 800, lockdowns: 400, legacyLockdowns: 400, legacySecures: 7, cost: 53500, Era: "aos" },
+			{ houseID: 10039, multiID: 0x5413, name: "10x10 foundation", storage: 850, lockdowns: 425, legacyLockdowns: 425, legacySecures: 7, cost: 59000, Era: "aos" },
+			{ houseID: 10040, multiID: 0x5414, name: "10x11 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 64500, Era: "aos" },
+			{ houseID: 10041, multiID: 0x5415, name: "10x12 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 70000, Era: "aos" },
+			{ houseID: 10042, multiID: 0x5416, name: "10x13 foundation", storage: 1150, lockdowns: 575, legacyLockdowns: 575, legacySecures: 10, cost: 75500, Era: "aos" },
+			{ houseID: 10048, multiID: 0x541C, name: "11x7 foundation", storage: 750, lockdowns: 375, legacyLockdowns: 375, legacySecures: 6, cost: 46500, Era: "aos" },
+			{ houseID: 10049, multiID: 0x541D, name: "11x8 foundation", storage: 800, lockdowns: 400, legacyLockdowns: 400, legacySecures: 7, cost: 52500, Era: "aos" },
+			{ houseID: 10050, multiID: 0x541E, name: "11x9 foundation", storage: 850, lockdowns: 425, legacyLockdowns: 425, legacySecures: 7, cost: 58500, Era: "aos" },
+			{ houseID: 10051, multiID: 0x541F, name: "11x10 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 64500, Era: "aos" },
+			{ houseID: 10052, multiID: 0x5420, name: "11x11 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 70500, Era: "aos" },
+			{ houseID: 10053, multiID: 0x5421, name: "11x12 foundation", storage: 1150, lockdowns: 575, legacyLockdowns: 575, legacySecures: 10, cost: 76500, Era: "aos" },
+			{ houseID: 10054, multiID: 0x5422, name: "11x13 foundation", storage: 1200, lockdowns: 600, legacyLockdowns: 600, legacySecures: 10, cost: 82500, Era: "aos" },
+			{ houseID: 10060, multiID: 0x5428, name: "12x7 foundation", storage: 800, lockdowns: 400, legacyLockdowns: 400, legacySecures: 7, cost: 50500, Era: "aos" },
+			{ houseID: 10061, multiID: 0x5429, name: "12x8 foundation", storage: 850, lockdowns: 425, legacyLockdowns: 425, legacySecures: 7, cost: 57000, Era: "aos" },
+			{ houseID: 10062, multiID: 0x542A, name: "12x9 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 63500, Era: "aos" },
+			{ houseID: 10063, multiID: 0x542B, name: "12x10 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 70000, Era: "aos" },
+			{ houseID: 10064, multiID: 0x542C, name: "12x11 foundation", storage: 1150, lockdowns: 575, legacyLockdowns: 575, legacySecures: 10, cost: 76500, Era: "aos" },
+			{ houseID: 10065, multiID: 0x542D, name: "12x12 foundation", storage: 1200, lockdowns: 600, legacyLockdowns: 600, legacySecures: 10, cost: 83000, Era: "aos" },
+			{ houseID: 10066, multiID: 0x542E, name: "12x13 foundation", storage: 1250, lockdowns: 625, legacyLockdowns: 625, legacySecures: 10, cost: 89500, Era: "aos" },
+			{ houseID: 10073, multiID: 0x5435, name: "13x8 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 61500, Era: "aos" },
+			{ houseID: 10074, multiID: 0x5436, name: "13x9 foundation", storage: 1100, lockdowns: 550, legacyLockdowns: 550, legacySecures: 9, cost: 68500, Era: "aos" },
+			{ houseID: 10075, multiID: 0x5437, name: "13x10 foundation", storage: 1150, lockdowns: 575, legacyLockdowns: 575, legacySecures: 10, cost: 75500, Era: "aos" },
+			{ houseID: 10076, multiID: 0x5438, name: "13x11 foundation", storage: 1200, lockdowns: 600, legacyLockdowns: 600, legacySecures: 10, cost: 82500, Era: "aos" },
+			{ houseID: 10077, multiID: 0x5439, name: "13x12 foundation", storage: 1250, lockdowns: 625, legacyLockdowns: 625, legacySecures: 10, cost: 89500, Era: "aos" },
+			{ houseID: 10078, multiID: 0x543A, name: "13x13 foundation", storage: 1300, lockdowns: 650, legacyLockdowns: 650, legacySecures: 11, cost: 96500, Era: "aos" }
 		]
 	},
 	{
@@ -92,61 +92,61 @@ var HousePlacementCategories = [
 		name: "3-Story Customizable Houses",
 		minEra: "aos",
 		entries: [
-			{ houseID: 10031, multiID: 0x540B, name: "9x14 foundation", storage: 1150, lockdowns: 575, cost: 73500, Era: "aos" },
-			{ houseID: 10043, multiID: 0x5417, name: "10x14 foundation", storage: 1200, lockdowns: 600, cost: 81000, Era: "aos" },
-			{ houseID: 10044, multiID: 0x5418, name: "10x15 foundation", storage: 1250, lockdowns: 625, cost: 86500, Era: "aos" },
-			{ houseID: 10055, multiID: 0x5423, name: "11x14 foundation", storage: 1250, lockdowns: 625, cost: 88500, Era: "aos" },
-			{ houseID: 10056, multiID: 0x5424, name: "11x15 foundation", storage: 1300, lockdowns: 650, cost: 94500, Era: "aos" },
-			{ houseID: 10057, multiID: 0x5425, name: "11x16 foundation", storage: 1350, lockdowns: 675, cost: 100500, Era: "aos" },
-			{ houseID: 10067, multiID: 0x542F, name: "12x14 foundation", storage: 1300, lockdowns: 650, cost: 96000, Era: "aos" },
-			{ houseID: 10068, multiID: 0x5430, name: "12x15 foundation", storage: 1350, lockdowns: 675, cost: 102500, Era: "aos" },
-			{ houseID: 10069, multiID: 0x5431, name: "12x16 foundation", storage: 1370, lockdowns: 685, cost: 109000, Era: "aos" },
-			{ houseID: 10070, multiID: 0x5432, name: "12x17 foundation", storage: 1370, lockdowns: 685, cost: 115500, Era: "aos" },
-			{ houseID: 10079, multiID: 0x543B, name: "13x14 foundation", storage: 1350, lockdowns: 675, cost: 103500, Era: "aos" },
-			{ houseID: 10080, multiID: 0x543C, name: "13x15 foundation", storage: 1370, lockdowns: 685, cost: 110500, Era: "aos" },
-			{ houseID: 10081, multiID: 0x543D, name: "13x16 foundation", storage: 1370, lockdowns: 685, cost: 117500, Era: "aos" },
-			{ houseID: 10082, multiID: 0x543E, name: "13x17 foundation", storage: 2119, lockdowns: 1059, cost: 124500, Era: "aos" },
-			{ houseID: 10083, multiID: 0x543F, name: "13x18 foundation", storage: 2119, lockdowns: 1059, cost: 131500, Era: "aos" },
-			{ houseID: 10086, multiID: 0x5442, name: "14x9 foundation", storage: 1150, lockdowns: 575, cost: 73500, Era: "aos" },
-			{ houseID: 10087, multiID: 0x5443, name: "14x10 foundation", storage: 1200, lockdowns: 600, cost: 81000, Era: "aos" },
-			{ houseID: 10088, multiID: 0x5444, name: "14x11 foundation", storage: 1250, lockdowns: 625, cost: 88500, Era: "aos" },
-			{ houseID: 10089, multiID: 0x5445, name: "14x12 foundation", storage: 1300, lockdowns: 650, cost: 96000, Era: "aos" },
-			{ houseID: 10090, multiID: 0x5446, name: "14x13 foundation", storage: 1350, lockdowns: 675, cost: 103500, Era: "aos" },
-			{ houseID: 10091, multiID: 0x5447, name: "14x14 foundation", storage: 1370, lockdowns: 685, cost: 111000, Era: "aos" },
-			{ houseID: 10092, multiID: 0x5448, name: "14x15 foundation", storage: 1370, lockdowns: 685, cost: 118500, Era: "aos" },
-			{ houseID: 10093, multiID: 0x5449, name: "14x16 foundation", storage: 2119, lockdowns: 1059, cost: 126000, Era: "aos" },
-			{ houseID: 10094, multiID: 0x544A, name: "14x17 foundation", storage: 2119, lockdowns: 1059, cost: 133500, Era: "aos" },
-			{ houseID: 10095, multiID: 0x544B, name: "14x18 foundation", storage: 2119, lockdowns: 1059, cost: 141000, Era: "aos" },
-			{ houseID: 10099, multiID: 0x544F, name: "15x10 foundation", storage: 1250, lockdowns: 625, cost: 86500, Era: "aos" },
-			{ houseID: 10100, multiID: 0x5450, name: "15x11 foundation", storage: 1300, lockdowns: 650, cost: 94500, Era: "aos" },
-			{ houseID: 10101, multiID: 0x5451, name: "15x12 foundation", storage: 1350, lockdowns: 675, cost: 102500, Era: "aos" },
-			{ houseID: 10102, multiID: 0x5452, name: "15x13 foundation", storage: 1370, lockdowns: 685, cost: 110500, Era: "aos" },
-			{ houseID: 10103, multiID: 0x5453, name: "15x14 foundation", storage: 1370, lockdowns: 685, cost: 118500, Era: "aos" },
-			{ houseID: 10104, multiID: 0x5454, name: "15x15 foundation", storage: 2119, lockdowns: 1059, cost: 126500, Era: "aos" },
-			{ houseID: 10105, multiID: 0x5455, name: "15x16 foundation", storage: 2119, lockdowns: 1059, cost: 134500, Era: "aos" },
-			{ houseID: 10106, multiID: 0x5456, name: "15x17 foundation", storage: 2119, lockdowns: 1059, cost: 142500, Era: "aos" },
-			{ houseID: 10107, multiID: 0x5457, name: "15x18 foundation", storage: 2119, lockdowns: 1059, cost: 150500, Era: "aos" },
-			{ houseID: 10112, multiID: 0x545C, name: "16x11 foundation", storage: 1350, lockdowns: 675, cost: 100500, Era: "aos" },
-			{ houseID: 10113, multiID: 0x545D, name: "16x12 foundation", storage: 1370, lockdowns: 685, cost: 109000, Era: "aos" },
-			{ houseID: 10114, multiID: 0x545E, name: "16x13 foundation", storage: 1370, lockdowns: 685, cost: 117500, Era: "aos" },
-			{ houseID: 10115, multiID: 0x545F, name: "16x14 foundation", storage: 2119, lockdowns: 1059, cost: 126000, Era: "aos" },
-			{ houseID: 10116, multiID: 0x5460, name: "16x15 foundation", storage: 2119, lockdowns: 1059, cost: 134500, Era: "aos" },
-			{ houseID: 10117, multiID: 0x5461, name: "16x16 foundation", storage: 2119, lockdowns: 1059, cost: 143000, Era: "aos" },
-			{ houseID: 10118, multiID: 0x5462, name: "16x17 foundation", storage: 2119, lockdowns: 1059, cost: 151500, Era: "aos" },
-			{ houseID: 10119, multiID: 0x5463, name: "16x18 foundation", storage: 2119, lockdowns: 1059, cost: 160000, Era: "aos" },
-			{ houseID: 10125, multiID: 0x5469, name: "17x12 foundation", storage: 1370, lockdowns: 685, cost: 115500, Era: "aos" },
-			{ houseID: 10126, multiID: 0x546A, name: "17x13 foundation", storage: 2119, lockdowns: 1059, cost: 124500, Era: "aos" },
-			{ houseID: 10127, multiID: 0x546B, name: "17x14 foundation", storage: 2119, lockdowns: 1059, cost: 133500, Era: "aos" },
-			{ houseID: 10128, multiID: 0x546C, name: "17x15 foundation", storage: 2119, lockdowns: 1059, cost: 142500, Era: "aos" },
-			{ houseID: 10129, multiID: 0x546D, name: "17x16 foundation", storage: 2119, lockdowns: 1059, cost: 151500, Era: "aos" },
-			{ houseID: 10130, multiID: 0x546E, name: "17x17 foundation", storage: 2119, lockdowns: 1059, cost: 160500, Era: "aos" },
-			{ houseID: 10131, multiID: 0x546F, name: "17x18 foundation", storage: 2119, lockdowns: 1059, cost: 169500, Era: "aos" },
-			{ houseID: 10138, multiID: 0x5476, name: "18x13 foundation", storage: 2119, lockdowns: 1059, cost: 131500, Era: "aos" },
-			{ houseID: 10139, multiID: 0x5477, name: "18x14 foundation", storage: 2119, lockdowns: 1059, cost: 141000, Era: "aos" },
-			{ houseID: 10140, multiID: 0x5478, name: "18x15 foundation", storage: 2119, lockdowns: 1059, cost: 150500, Era: "aos" },
-			{ houseID: 10141, multiID: 0x5479, name: "18x16 foundation", storage: 2119, lockdowns: 1059, cost: 160000, Era: "aos" },
-			{ houseID: 10142, multiID: 0x547A, name: "18x17 foundation", storage: 2119, lockdowns: 1059, cost: 169500, Era: "aos" },
-			{ houseID: 10143, multiID: 0x547B, name: "18x18 foundation", storage: 2119, lockdowns: 1059, cost: 179000, Era: "aos" }
+			{ houseID: 10031, multiID: 0x540B, name: "9x14 foundation", storage: 1150, lockdowns: 575, legacyLockdowns: 575, legacySecures: 10, cost: 73500, Era: "aos" },
+			{ houseID: 10043, multiID: 0x5417, name: "10x14 foundation", storage: 1200, lockdowns: 600, legacyLockdowns: 600, legacySecures: 10, cost: 81000, Era: "aos" },
+			{ houseID: 10044, multiID: 0x5418, name: "10x15 foundation", storage: 1250, lockdowns: 625, legacyLockdowns: 625, legacySecures: 10, cost: 86500, Era: "aos" },
+			{ houseID: 10055, multiID: 0x5423, name: "11x14 foundation", storage: 1250, lockdowns: 625, legacyLockdowns: 625, legacySecures: 10, cost: 88500, Era: "aos" },
+			{ houseID: 10056, multiID: 0x5424, name: "11x15 foundation", storage: 1300, lockdowns: 650, legacyLockdowns: 650, legacySecures: 11, cost: 94500, Era: "aos" },
+			{ houseID: 10057, multiID: 0x5425, name: "11x16 foundation", storage: 1350, lockdowns: 675, legacyLockdowns: 675, legacySecures: 11, cost: 100500, Era: "aos" },
+			{ houseID: 10067, multiID: 0x542F, name: "12x14 foundation", storage: 1300, lockdowns: 650, legacyLockdowns: 650, legacySecures: 11, cost: 96000, Era: "aos" },
+			{ houseID: 10068, multiID: 0x5430, name: "12x15 foundation", storage: 1350, lockdowns: 675, legacyLockdowns: 675, legacySecures: 11, cost: 102500, Era: "aos" },
+			{ houseID: 10069, multiID: 0x5431, name: "12x16 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 109000, Era: "aos" },
+			{ houseID: 10070, multiID: 0x5432, name: "12x17 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 115500, Era: "aos" },
+			{ houseID: 10079, multiID: 0x543B, name: "13x14 foundation", storage: 1350, lockdowns: 675, legacyLockdowns: 675, legacySecures: 11, cost: 103500, Era: "aos" },
+			{ houseID: 10080, multiID: 0x543C, name: "13x15 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 110500, Era: "aos" },
+			{ houseID: 10081, multiID: 0x543D, name: "13x16 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 117500, Era: "aos" },
+			{ houseID: 10082, multiID: 0x543E, name: "13x17 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 124500, Era: "aos" },
+			{ houseID: 10083, multiID: 0x543F, name: "13x18 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 131500, Era: "aos" },
+			{ houseID: 10086, multiID: 0x5442, name: "14x9 foundation", storage: 1150, lockdowns: 575, legacyLockdowns: 575, legacySecures: 10, cost: 73500, Era: "aos" },
+			{ houseID: 10087, multiID: 0x5443, name: "14x10 foundation", storage: 1200, lockdowns: 600, legacyLockdowns: 600, legacySecures: 10, cost: 81000, Era: "aos" },
+			{ houseID: 10088, multiID: 0x5444, name: "14x11 foundation", storage: 1250, lockdowns: 625, legacyLockdowns: 625, legacySecures: 10, cost: 88500, Era: "aos" },
+			{ houseID: 10089, multiID: 0x5445, name: "14x12 foundation", storage: 1300, lockdowns: 650, legacyLockdowns: 650, legacySecures: 11, cost: 96000, Era: "aos" },
+			{ houseID: 10090, multiID: 0x5446, name: "14x13 foundation", storage: 1350, lockdowns: 675, legacyLockdowns: 675, legacySecures: 11, cost: 103500, Era: "aos" },
+			{ houseID: 10091, multiID: 0x5447, name: "14x14 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 111000, Era: "aos" },
+			{ houseID: 10092, multiID: 0x5448, name: "14x15 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 118500, Era: "aos" },
+			{ houseID: 10093, multiID: 0x5449, name: "14x16 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 126000, Era: "aos" },
+			{ houseID: 10094, multiID: 0x544A, name: "14x17 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 133500, Era: "aos" },
+			{ houseID: 10095, multiID: 0x544B, name: "14x18 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 141000, Era: "aos" },
+			{ houseID: 10099, multiID: 0x544F, name: "15x10 foundation", storage: 1250, lockdowns: 625, legacyLockdowns: 625, legacySecures: 10, cost: 86500, Era: "aos" },
+			{ houseID: 10100, multiID: 0x5450, name: "15x11 foundation", storage: 1300, lockdowns: 650, legacyLockdowns: 650, legacySecures: 11, cost: 94500, Era: "aos" },
+			{ houseID: 10101, multiID: 0x5451, name: "15x12 foundation", storage: 1350, lockdowns: 675, legacyLockdowns: 675, legacySecures: 11, cost: 102500, Era: "aos" },
+			{ houseID: 10102, multiID: 0x5452, name: "15x13 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 110500, Era: "aos" },
+			{ houseID: 10103, multiID: 0x5453, name: "15x14 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 118500, Era: "aos" },
+			{ houseID: 10104, multiID: 0x5454, name: "15x15 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 126500, Era: "aos" },
+			{ houseID: 10105, multiID: 0x5455, name: "15x16 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 134500, Era: "aos" },
+			{ houseID: 10106, multiID: 0x5456, name: "15x17 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 142500, Era: "aos" },
+			{ houseID: 10107, multiID: 0x5457, name: "15x18 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 150500, Era: "aos" },
+			{ houseID: 10112, multiID: 0x545C, name: "16x11 foundation", storage: 1350, lockdowns: 675, legacyLockdowns: 675, legacySecures: 11, cost: 100500, Era: "aos" },
+			{ houseID: 10113, multiID: 0x545D, name: "16x12 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 109000, Era: "aos" },
+			{ houseID: 10114, multiID: 0x545E, name: "16x13 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 117500, Era: "aos" },
+			{ houseID: 10115, multiID: 0x545F, name: "16x14 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 126000, Era: "aos" },
+			{ houseID: 10116, multiID: 0x5460, name: "16x15 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 134500, Era: "aos" },
+			{ houseID: 10117, multiID: 0x5461, name: "16x16 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 143000, Era: "aos" },
+			{ houseID: 10118, multiID: 0x5462, name: "16x17 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 151500, Era: "aos" },
+			{ houseID: 10119, multiID: 0x5463, name: "16x18 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 160000, Era: "aos" },
+			{ houseID: 10125, multiID: 0x5469, name: "17x12 foundation", storage: 1370, lockdowns: 685, legacyLockdowns: 685, legacySecures: 11, cost: 115500, Era: "aos" },
+			{ houseID: 10126, multiID: 0x546A, name: "17x13 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 124500, Era: "aos" },
+			{ houseID: 10127, multiID: 0x546B, name: "17x14 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 133500, Era: "aos" },
+			{ houseID: 10128, multiID: 0x546C, name: "17x15 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 142500, Era: "aos" },
+			{ houseID: 10129, multiID: 0x546D, name: "17x16 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 151500, Era: "aos" },
+			{ houseID: 10130, multiID: 0x546E, name: "17x17 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 160500, Era: "aos" },
+			{ houseID: 10131, multiID: 0x546F, name: "17x18 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 169500, Era: "aos" },
+			{ houseID: 10138, multiID: 0x5476, name: "18x13 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 131500, Era: "aos" },
+			{ houseID: 10139, multiID: 0x5477, name: "18x14 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 141000, Era: "aos" },
+			{ houseID: 10140, multiID: 0x5478, name: "18x15 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 150500, Era: "aos" },
+			{ houseID: 10141, multiID: 0x5479, name: "18x16 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 160000, Era: "aos" },
+			{ houseID: 10142, multiID: 0x547A, name: "18x17 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 169500, Era: "aos" },
+			{ houseID: 10143, multiID: 0x547B, name: "18x18 foundation", storage: 2119, lockdowns: 1059, legacyLockdowns: 1059, legacySecures: 17, cost: 179000, Era: "aos" }
 		]
 	}
 ];
@@ -291,7 +291,7 @@ function HouseSelectionMenu( pSocket, catID, page )
 	houseSelection.AddCheckerTrans( 10, 40, 500, 20 );
 
 	houseSelection.AddText( 50, 42, 0x0481, "House Description" );
-	houseSelection.AddText( 275, 42, 0x0481, "Storage" );
+	houseSelection.AddText( 275, 42, 0x0481, EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? "Storage" : "Secures" );
 	houseSelection.AddText( 350, 42, 0x0481, "Lockdowns" );
 	houseSelection.AddText( 425, 42, 0x0481, "Cost" );
 
@@ -345,8 +345,9 @@ function HouseSelectionMenu( pSocket, catID, page )
 		if( nm.length > 40 )
 			nm = nm.substr( 0, 40 );
 
-		var storage = ( e.storage|0 );
-		var lockdowns = ( e.lockdowns|0 );
+		var aosHousing = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+		var storage = ( aosHousing ? e.storage : e.legacySecures )|0;
+		var lockdowns = ( aosHousing ? e.lockdowns : e.legacyLockdowns )|0;
 		var cost = ( e.cost|0 );
 
 		houseSelection.AddText( 50,  y, 0x0481, nm );
@@ -477,6 +478,24 @@ function onCallback0( socket, ourObj )
 	}
 	socket.SysMessage( "Your house has been placed." );
 	socket.CloseGump( 5090 + 0xFFFF, 0 );
+}
+
+// The placement catalog is also the base value reference for AoS house information.
+function GetAosHouseCatalogValue( multiID )
+{
+	if( !HousePlacementEraEnabled() )
+		return -1;
+
+	for( var c = 0; c < HousePlacementCategories.length; ++c )
+	{
+		var entries = HousePlacementCategories[c].entries;
+		for( var e = 0; e < entries.length; ++e )
+		{
+			if( entries[e].multiID == multiID )
+				return entries[e].cost;
+		}
+	}
+	return -1;
 }
 
 function FormatCost( cost )

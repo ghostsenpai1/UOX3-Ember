@@ -29,38 +29,65 @@ const aosPostIds = [
 
 function HouseAOSCanManage( pUser, iMulti )
 {
-	return ( pUser.isGM || iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccountAOS && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum ));
+	return iMulti.AosHouseRole( pUser ) >= 3;
 }
 
 function HouseAOSCanOwn( pUser, iMulti )
 {
-	return ( pUser.isGM || iMulti.IsOwner( pUser ) || ( coOwnHousesOnSameAccountAOS && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum ));
+	return iMulti.AosHouseRole( pUser ) >= 4;
 }
 
 function HouseAOSCanAccessFriends( pUser, iMulti )
 {
-	return ( HouseAOSCanManage( pUser, iMulti ) || iMulti.IsOnFriendList( pUser ));
+	return iMulti.AosHouseRole( pUser ) >= 2;
 }
 
 function HouseAOSStatusText( iMulti )
 {
 	if( iMulti.GetTag( "Grandfathered" ))
-		return "<BASEFONT COLOR=#FF0000>Grandfathered - No Decay</BASEFONT>";
+		return HouseAOSLabel( "Condition:" ) + " <BASEFONT COLOR=#00FF00>Grandfathered - No Decay</BASEFONT>";
 
-	var decayStages = {
-		1: "Like New",
-		2: "Slightly Worn",
-		3: "Somewhat Worn",
-		4: "Fairly Worn",
-		5: "Greatly Worn",
-		6: "In Danger of Collapsing"
-	};
+	if( !GetServerSetting( "HouseDecay" ))
+		return HouseAOSLabel( "Condition:" ) + " <BASEFONT COLOR=#00FF00>Decay disabled</BASEFONT>";
 
-	var stage = parseInt( iMulti.GetTag( "decayStage" ), 10 );
-	if( stage > 0 && decayStages[stage] )
-		return "Condition: <BASEFONT COLOR=#FF0000>" + decayStages[stage] + "</BASEFONT>";
+	var decayStages = [
+		"", "like new", "slightly worn", "somewhat worn", "fairly worn",
+		"greatly worn", "in danger of collapsing"
+	];
+	var stage = parseInt( iMulti.GetTag( "decayStage" ), 10 ) || 1;
+	if( stage < 1 || stage > 6 )
+		return HouseAOSLabel( "Condition: Unknown" );
 
-	return "";
+	var color = stage >= 5 ? "FF0000" : ( stage >= 3 ? "FFFF00" : "00FF00" );
+	return HouseAOSLabel( "Condition:" ) + " <BASEFONT COLOR=#" + color + ">This structure is " + decayStages[stage] + ".</BASEFONT>";
+}
+
+function HouseAOSValue( iMulti )
+{
+	if( iMulti.GetTag( "customHousePriceInitialized" ))
+	{
+		var storedValue = Number( iMulti.GetTag( "customHousePrice" ));
+		if( Number.isFinite( storedValue ) && storedValue >= 0 )
+			return storedValue;
+	}
+
+	// Converted houses retain the base value of their original design.
+	var originalId = parseInt( iMulti.GetTag( "customFoundationOriginalId" ), 10 );
+	var catalogValue = TriggerEvent( 5090, "GetAosHouseCatalogValue", originalId || iMulti.id );
+	return typeof catalogValue == "number" ? catalogValue : -1;
+}
+
+function HouseAOSDisplayValue( value )
+{
+	if( !Number.isFinite( value ) || value < 0 )
+		return "Unknown";
+	return String( Math.floor( value )).replace( /\B(?=(\d{3})+(?!\d))/g, "," );
+}
+
+function HouseAOSDate( timestamp )
+{
+	// Native getters supply a formatted string or Unknown/Never.
+	return String( timestamp ).replace( " at ", " " );
 }
 
 function HouseAOSStoreContext( pUser, iMulti, iSign, houseOwner, visitCount )
@@ -68,7 +95,7 @@ function HouseAOSStoreContext( pUser, iMulti, iSign, houseOwner, visitCount )
 	aosMulti = iMulti;
 	aosSign = iSign;
 	aosOwnerName = houseOwner;
-	aosVisitCount = visitCount;
+	aosVisitCount = Math.max( 0, parseInt( iMulti.GetTag( "visitCount" ), 10 ) || 0 );
 
 	if( pUser.socket != null )
 	{
@@ -82,17 +109,13 @@ function HouseAOSRestoreContext( pSocket )
 	if( pSocket == null )
 		return false;
 
-	if( ValidateObject( pSocket.tempObj2 ))
-		aosMulti = pSocket.tempObj2;
-
-	if( ValidateObject( pSocket.tempObj ))
-		aosSign = pSocket.tempObj;
-
-	if( !ValidateObject( aosMulti ) && ValidateObject( aosSign ))
-		aosMulti = aosSign.multi;
-
-	if( !ValidateObject( aosSign ) || !ValidateObject( aosMulti ))
+	if( !ValidateObject( pSocket.tempObj2 ) || !ValidateObject( pSocket.tempObj ))
 		return false;
+	aosMulti = pSocket.tempObj2;
+	aosSign = pSocket.tempObj;
+	if( aosSign.type != 203 || aosSign.multi != aosMulti ) return false;
+	aosOwnerName = ValidateObject( aosMulti.owner ) ? aosMulti.owner.name : "Unknown";
+	aosVisitCount = parseInt( aosMulti.GetTag( "visitCount" ), 10 ) || 0;
 
 	return true;
 }
@@ -180,6 +203,7 @@ function OpenHouseAOSGump( pUser, iMulti, iSign, houseOwner, visitCount, pageNam
 	if( !ValidateObject( pUser ) || pUser.socket == null || !ValidateObject( iMulti ) || !ValidateObject( iSign ))
 		return false;
 
+	if( iMulti.AosHouseRole( pUser ) < 2 ) return false;
 	HouseAOSStoreContext( pUser, iMulti, iSign, houseOwner, visitCount );
 
 	if( pageName == null || pageName == "" )
@@ -205,77 +229,80 @@ function OpenHouseAOSGump( pUser, iMulti, iSign, houseOwner, visitCount, pageNam
 		houseGump.AddHTMLGump( 20, 210, 380, 22, false, false, HouseAOSLabel( isCustomizable ? "This is a custom-built house." : "This is a pre-built house.", true ));
 		houseGump.AddHTMLGump( 20, 230, 380, 22, false, false, HouseAOSLabel( isPublicText, true ));
 		if( statusText != "" )
-			houseGump.AddHTMLGump( 20, 250, 380, 22, false, false, HouseAOSLabel( statusText ));
+			houseGump.AddHTMLGump( 20, 250, 380, 22, false, false, statusText);
 		houseGump.AddHTMLGump( 20, 290, 200, 22, false, false, HouseAOSLabel( "Built On:", true ));
-		houseGump.AddHTMLGump( 250, 290, 140, 22, false, false, HouseAOSLabel( iMulti.GetTag( "builtOn" )));
+		houseGump.AddText( 205, 290, 0x481, HouseAOSDate( iMulti.buildTimestamp ));
 		houseGump.AddHTMLGump( 20, 310, 200, 22, false, false, HouseAOSLabel( "Last Traded:", true ));
-		houseGump.AddHTMLGump( 250, 310, 140, 22, false, false, HouseAOSLabel( iMulti.GetTag( "lastTraded" )));
+		houseGump.AddText( 205, 310, 0x481, HouseAOSDate( iMulti.tradeTimestamp ));
 		houseGump.AddHTMLGump( 20, 330, 200, 22, false, false, HouseAOSLabel( "House Value", true ));
-		houseGump.AddHTMLGump( 250, 330, 140, 22, false, false, HouseAOSLabel( iMulti.GetTag( "houseValue" )));
+		houseGump.AddText( 205, 330, 0x481, HouseAOSDisplayValue( HouseAOSValue( iMulti )));
 		houseGump.AddHTMLGump( 20, 360, 300, 22, false, false, HouseAOSLabel( "Number of visits this building has had:", true ));
-		houseGump.AddHTMLGump( 350, 360, 40, 22, false, false, HouseAOSLabel( visitCount.toString() ));
+		houseGump.AddHTMLGump( 320, 360, 80, 22, false, false, "<DIV ALIGN=RIGHT>" + HouseAOSDisplayValue( aosVisitCount ) + "</DIV>" );
 	}
 	else if( pageName == "security" )
 	{
 		HouseAOSAddButtonLine( houseGump, 10, 130, 10, HouseAOSLabel( "View Co-Owner List", true ));
-		HouseAOSAddButtonLine( houseGump, 10, 150, 11, HouseAOSLabel( "Add a Co-Owner", isOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 170, 12, HouseAOSLabel( "Remove a Co-Owner", isOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 190, 13, HouseAOSLabel( "Clear Co-Owner List", isOwner ));
+		HouseAOSAddButtonLine( houseGump, 10, 150, 11, HouseAOSLabel( "Add a Co-Owner", isOwner ), isOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 170, 12, HouseAOSLabel( "Remove a Co-Owner", isOwner ), isOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 190, 13, HouseAOSLabel( "Clear Co-Owner List", isOwner ), isOwner );
 		HouseAOSAddButtonLine( houseGump, 10, 220, 20, HouseAOSLabel( "View Friends List", true ));
-		HouseAOSAddButtonLine( houseGump, 10, 240, 21, HouseAOSLabel( "Add a Friend", isCoOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 260, 22, HouseAOSLabel( "Remove a Friend", isCoOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 280, 23, HouseAOSLabel( "Clear Friend List", isOwner ));
+		HouseAOSAddButtonLine( houseGump, 10, 240, 21, HouseAOSLabel( "Add a Friend", isCoOwner ), isCoOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 260, 22, HouseAOSLabel( "Remove a Friend", isCoOwner ), isCoOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 280, 23, HouseAOSLabel( "Clear Friend List", isOwner ), isOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 355, 2890, "Set door or container access", isOwner );
 
 		if( iMulti.isPublic )
 		{
 			HouseAOSAddButtonLine( houseGump, 10, 310, 32, HouseAOSLabel( "View Ban List", true ));
-			HouseAOSAddButtonLine( houseGump, 10, 330, 62, HouseAOSLabel( "Clear Ban List", isOwner ));
-			HouseAOSAddButtonLine( houseGump, 210, 130, 54, HouseAOSLabel( "Change to Private", isOwner ));
+			HouseAOSAddButtonLine( houseGump, 10, 330, 62, HouseAOSLabel( "Clear Ban List", isOwner ), isOwner );
+			HouseAOSAddButtonLine( houseGump, 210, 130, 54, HouseAOSLabel( "Change to Private", isOwner ), isOwner );
 			houseGump.AddHTMLGump( 245, 150, 150, 22, false, false, HouseAOSLabel( "Change to Public", true ));
 		}
 		else
 		{
 			HouseAOSAddButtonLine( houseGump, 10, 310, 40, HouseAOSLabel( "View Access List", true ));
-			HouseAOSAddButtonLine( houseGump, 10, 330, 43, HouseAOSLabel( "Clear Access List", isOwner ));
+			HouseAOSAddButtonLine( houseGump, 10, 330, 43, HouseAOSLabel( "Clear Access List", isOwner ), isOwner );
 			houseGump.AddHTMLGump( 245, 130, 150, 22, false, false, HouseAOSLabel( "Change to Private", true ));
-			HouseAOSAddButtonLine( houseGump, 210, 150, 53, HouseAOSLabel( "Change to Public", isOwner ));
+			HouseAOSAddButtonLine( houseGump, 210, 150, 53, HouseAOSLabel( "Change to Public", isOwner ), isOwner );
 		}
 	}
 	else if( pageName == "storage" )
 	{
 		houseGump.AddHTMLGump( 10, 130, 400, 22, false, false, HouseAOSLabel( "<CENTER>HOUSE STORAGE SUMMARY</CENTER>" ));
 		houseGump.AddHTMLGump( 10, 170, 300, 22, false, false, HouseAOSLabel( "Maximum Secure Storage" ));
-		houseGump.AddHTMLGump( 310, 170, 80, 22, false, false, HouseAOSLabel( iMulti.maxSecureContainers.toString() ));
+		houseGump.AddHTMLGump( 310, 170, 80, 22, false, false, HouseAOSLabel( iMulti.aosMaxStorage.toString() ));
 		houseGump.AddHTMLGump( 10, 210, 300, 22, false, false, HouseAOSLabel( "Used by Lockdowns" ));
-		houseGump.AddHTMLGump( 310, 210, 80, 22, false, false, HouseAOSLabel( iMulti.lockdowns.toString() ));
+		houseGump.AddHTMLGump( 310, 210, 80, 22, false, false, HouseAOSLabel( ( iMulti.aosLockdownStorage + iMulti.secureContainers ).toString() ));
 		houseGump.AddHTMLGump( 10, 230, 300, 22, false, false, HouseAOSLabel( "Used by Secure Containers" ));
-		houseGump.AddHTMLGump( 310, 230, 80, 22, false, false, HouseAOSLabel( iMulti.secureContainers.toString() ));
+		houseGump.AddHTMLGump( 310, 230, 80, 22, false, false, HouseAOSLabel( iMulti.aosSecureStorage.toString() ));
 		houseGump.AddHTMLGump( 10, 250, 300, 22, false, false, HouseAOSLabel( "Available Storage" ));
-		houseGump.AddHTMLGump( 310, 250, 80, 22, false, false, HouseAOSLabel( Math.max( iMulti.maxSecureContainers - iMulti.secureContainers, 0 ).toString() ));
+		houseGump.AddHTMLGump( 10, 270, 300, 22, false, false, HouseAOSLabel( "Used by Vendor Inventory" ));
+		houseGump.AddHTMLGump( 310, 270, 80, 22, false, false, HouseAOSLabel( iMulti.aosVendorStorage.toString() ));
+		houseGump.AddHTMLGump( 310, 250, 80, 22, false, false, HouseAOSLabel( Math.max( iMulti.aosMaxStorage - iMulti.aosStorage, 0 ).toString() ));
 		houseGump.AddHTMLGump( 10, 290, 300, 22, false, false, HouseAOSLabel( "Maximum Lockdowns" ));
 		houseGump.AddHTMLGump( 310, 290, 80, 22, false, false, HouseAOSLabel( iMulti.maxLockdowns.toString() ));
 		houseGump.AddHTMLGump( 10, 310, 300, 22, false, false, HouseAOSLabel( "Available Lockdowns" ));
 		houseGump.AddHTMLGump( 310, 310, 80, 22, false, false, HouseAOSLabel( Math.max( iMulti.maxLockdowns - iMulti.lockdowns, 0 ).toString() ));
 		houseGump.AddHTMLGump( 10, 350, 300, 22, false, false, HouseAOSLabel( "Vendor Count" ));
-		houseGump.AddHTMLGump( 310, 350, 80, 22, false, false, HouseAOSLabel( iMulti.vendors + " / " + iMulti.maxVendors ));
+		houseGump.AddHTMLGump( 310, 350, 80, 22, false, false, HouseAOSLabel( iMulti.vendors + " / " + ( iMulti.vendors + Math.floor( Math.max( iMulti.maxLockdowns - iMulti.lockdowns, 0 ) / 10 ))));
 	}
 	else if( pageName == "customize" )
 	{
 		if( isCustomizable )
-			HouseAOSAddButtonLine( houseGump, 10, 120, 70, HouseAOSLabel( "Customize This House", isOwner ));
+			HouseAOSAddButtonLine( houseGump, 10, 120, 70, HouseAOSLabel( "Customize This House", isOwner ), isOwner );
 		else
-			HouseAOSAddButtonLine( houseGump, 10, 120, 70, HouseAOSLabel( "Convert Into Customizable House", isOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 180, 2, HouseAOSLabel( "Change House Sign", isOwner && iMulti.isPublic ));
-		HouseAOSAddButtonLine( houseGump, 10, 200, 206, HouseAOSLabel( "Change House Sign Hanger", isOwner && isCustomizable ));
-		HouseAOSAddButtonLine( houseGump, 10, 220, 207, HouseAOSLabel( "Change Signpost", isOwner && isCustomizable ));
-		HouseAOSAddButtonLine( houseGump, 10, 250, 208, HouseAOSLabel( "Change Foundation Style", isOwner && isCustomizable ));
-		HouseAOSAddButtonLine( houseGump, 10, 280, 4, HouseAOSLabel( "Rename House", isCoOwner ));
+			HouseAOSAddButtonLine( houseGump, 10, 120, 70, HouseAOSLabel( "Convert Into Customizable House", isOwner ), isOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 180, 2, HouseAOSLabel( "Change House Sign", isOwner && iMulti.isPublic ), isOwner && iMulti.isPublic );
+		HouseAOSAddButtonLine( houseGump, 10, 200, 206, HouseAOSLabel( "Change House Sign Hanger", isOwner && isCustomizable ), isOwner && isCustomizable );
+		HouseAOSAddButtonLine( houseGump, 10, 220, 207, HouseAOSLabel( "Change Signpost", isOwner && isCustomizable ), isOwner && isCustomizable );
+		HouseAOSAddButtonLine( houseGump, 10, 250, 208, HouseAOSLabel( "Change Foundation Style", isOwner && isCustomizable ), isOwner && isCustomizable );
+		HouseAOSAddButtonLine( houseGump, 10, 280, 4, HouseAOSLabel( "Rename House", isCoOwner ), isCoOwner );
 	}
 	else if( pageName == "ownership" )
 	{
-		HouseAOSAddButtonLine( houseGump, 10, 130, 51, HouseAOSLabel( "Demolish House", isOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 150, 50, HouseAOSLabel( "Trade House", isOwner ));
-		HouseAOSAddButtonLine( houseGump, 10, 190, 209, HouseAOSLabel( "Make Primary", false )	);
+		HouseAOSAddButtonLine( houseGump, 10, 130, 51, HouseAOSLabel( "Demolish House", isOwner ), isOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 150, 50, HouseAOSLabel( "Trade House", isOwner ), isOwner );
+		HouseAOSAddButtonLine( houseGump, 10, 190, 209, HouseAOSLabel( "Make Primary", false ), false );
 		if( pUser.isGM )
 		{
 			if( HouseAOSBoolTag( iMulti, "Grandfathered" ))
@@ -296,6 +323,7 @@ function OpenHouseAOSPlayerListGump( pUser, listType )
 		return false;
 
 	var pLanguage = pUser.socket.language;
+	var canModify = aosMulti.AosHouseRole( pUser ) >= ( listType == "owner" ? 4 : ( listType == "friend" ? 3 : 2 ));
 	var listCount = 0;
 	var buttonBase = 0;
 	var listTitle = "";
@@ -351,7 +379,7 @@ function OpenHouseAOSPlayerListGump( pUser, listType )
 	gump.AddHTMLGump( 20, 40, 240, 22, false, false, "<CENTER>" + aosOwnerName + "</CENTER>" );
 	gump.AddGump( 70, 58, 10452 );
 	gump.AddHTMLGump( 35, 128, 190, 22, false, false, listTitle );
-	gump.AddButton( 235, 128, 5402, 5402, 1, 0, addButton );
+	if( canModify ) gump.AddButton( 235, 128, 5402, 5402, 1, 0, addButton );
 
 	var index = 0;
 	var page = 1;
@@ -384,16 +412,27 @@ function OpenHouseAOSPlayerListGump( pUser, listType )
 			}
 		}
 
-		gump.AddButton( 30, y + 2, 2710, 2711, 1, 0, buttonBase + targetList.length );
-		gump.AddHTMLGump( 55, y, 220, 22, false, false, "(" + GetDictionaryEntry( 2808, pLanguage ) + ") - " + houseChar.name );
+		if( canModify ) gump.AddButton( 30, y + 2, 2710, 2711, 1, 0, buttonBase + targetList.length );
+		gump.AddHTMLGump( 55, y, 220, 22, false, false, (canModify ? "(" + GetDictionaryEntry( 2808, pLanguage ) + ") - " : "") + houseChar.name );
 		targetList.push( houseChar );
 		y += 20;
 		index++;
 	}
 
+	pUser.SetTempTag( "AosHouseList", aosMulti.serial + ":" + buttonBase + ":" + targetList.map( function( character ) { return character.serial; } ).join( "," ));
 	gump.Send( pUser.socket );
 	gump.Free();
 	return true;
+}
+
+function AosHouseListTarget( pUser, button, base )
+{
+	var raw = pUser.GetTempTag( "AosHouseList" );
+	if( !raw ) return null;
+	var info = String( raw ).split( ":" );
+	if( Number( info[0] ) != aosMulti.serial || Number( info[1] ) != base ) return null;
+	var serial = Number( info[2].split( "," )[button - base] );
+	return serial > 0 ? CalcCharFromSer( serial ) : null;
 }
 
 function OpenHouseAOSNameGump( pUser )
@@ -571,7 +610,7 @@ function OpenHouseAOSGuestGump( pUser, iMulti, iSign, houseOwner, visitCount )
 	houseGuestGump.AddHTMLGump( 25, 137, 190, 22, false, false, "<CENTER>" + houseOwner + "</CENTER>" );
 
 	if( iMulti.isPublic )
-		houseGuestGump.AddHTMLGump( 25, 170, 190, 42, false, false, "<CENTER><BASEFONT COLOR=#00FF00>" + GetDictionaryEntry( 2811, pLanguage ) + "</BASEFONT><BR>" + visitCount.toString() + " " + GetDictionaryEntry( 2812, pLanguage ) + "</CENTER>" );
+		houseGuestGump.AddHTMLGump( 25, 170, 190, 42, false, false, "<CENTER><BASEFONT COLOR=#00FF00>" + GetDictionaryEntry( 2811, pLanguage ) + "</BASEFONT><BR>" + HouseAOSDisplayValue( aosVisitCount ) + " " + GetDictionaryEntry( 2812, pLanguage ) + "</CENTER>" );
 	else
 		houseGuestGump.AddHTMLGump( 25, 170, 190, 42, false, false, "<CENTER><BASEFONT COLOR=#FF0000>" + GetDictionaryEntry( 2810, pLanguage ) + "</BASEFONT></CENTER>" );
 
@@ -598,10 +637,84 @@ function HouseAOSConfirmActionGump( pUser, confirmString, confirmButtonID )
 	confirmGump.Free();
 }
 
+function AosAccessTargetValid( pUser, house, item )
+{
+	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ) ||
+		!ValidateObject( pUser ) || !ValidateObject( house ) || !ValidateObject( item ) || !item.isItem ||
+		house.AosHouseRole( pUser ) < 4 || item.multi != house || !pUser.InRange( item, 12 ))
+		return false;
+	if( item.type == 12 || item.type == 13 )
+		return !!item.GetTag( "DoorType" ) || item.more == house.serial;
+	return house.IsSecureContainer( item ) && item.movable != 2 && item.type != 87;
+}
+
+function OpenAosHouseAccessGump( pUser, house, item )
+{
+	if( !AosAccessTargetValid( pUser, house, item ))
+	{
+		if( ValidateObject( pUser ) && pUser.socket ) pUser.socket.SysMessage( "Select a house door or secured container within reach." );
+		return false;
+	}
+	if( house.isPublic && item.GetTag( "DoorType" ) == "front" )
+	{
+		pUser.socket.SysMessage( "The front door of a public house must remain accessible." );
+		return false;
+	}
+	pUser.socket.tempObj = item;
+	pUser.socket.tempObj2 = house;
+	var level = parseInt( item.GetTag( "AosHouseAccess" ), 10 );
+	if( !( level >= 1 && level <= 4 )) level = item.type == 13 && item.GetTag( "DoorType" ) != "front" ? 3 : ( item.type == 12 || item.type == 13 ) ? 1 : 4;
+	var gump = new Gump;
+	gump.AddPage( 0 );
+	gump.AddBackground( 0, 0, 300, 215, 5054 );
+	gump.AddHTMLGump( 20, 15, 260, 25, false, false, HouseAOSLabel( "Set access level", true ));
+	var text = [ "Anyone with house access", "Friends", "Co-owners", "Owner only" ];
+	for( var i = 0; i < text.length; ++i )
+		HouseAOSAddButtonLine( gump, 20, 45 + i * 30, 2901 + i, HouseAOSLabel( text[i], i + 1 == level ));
+	gump.AddButton( 20, 180, 4017, 4019, 1, 0, 0 );
+	gump.AddText( 55, 180, 0x481, "Cancel" );
+	gump.Send( pUser.socket );
+	gump.Free();
+	return true;
+}
+
+function onCallback0( pSocket, item )
+{
+	var house = pSocket.tempObj2;
+	if( pSocket.GetWord( 1 ) == 0 ) OpenAosHouseAccessGump( pSocket.currentChar, house, item );
+}
+
+function SetAosHouseAccess( pSocket, level )
+{
+	var item = pSocket.tempObj;
+	var house = pSocket.tempObj2;
+	pSocket.tempObj = null;
+	pSocket.tempObj2 = null;
+	if( !AosAccessTargetValid( pSocket.currentChar, house, item ) || level < 1 || level > 4 ) return;
+	if( house.isPublic && item.GetTag( "DoorType" ) == "front" ) return;
+	if(( item.type == 12 || item.type == 13 ) && item.isDoorOpen && level > 1 && !TriggerEvent( 4500, "CloseDoor", item ))
+	{
+		pSocket.SysMessage( "Close the door before restricting access." );
+		return;
+	}
+	item.SetTag( "AosHouseAccess", level );
+	if( item.type == 12 || item.type == 13 )
+	{
+		item.type = level > 1 || !house.isPublic ? 13 : 12;
+		// Door closing uses the normal obstruction-checked path above.
+	}
+	pSocket.SysMessage( "House access level updated." );
+}
+
 function onGumpPress( pSocket, pButton, gumpData )
 {
 	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ))
 		return;
+	if( pSocket != null && pButton >= 2901 && pButton <= 2904 )
+	{
+		SetAosHouseAccess( pSocket, pButton - 2900 );
+		return;
+	}
 	if( pButton == 0 || pSocket == null || !HouseAOSRestoreContext( pSocket ))
 		return;
 
@@ -628,6 +741,13 @@ function onGumpPress( pSocket, pButton, gumpData )
 			return;
 		case 205:
 			OpenHouseAOSGump( pUser, aosMulti, aosSign, aosOwnerName, aosVisitCount, "ownership" );
+			return;
+		case 2890:
+			if( HouseAOSCanOwn( pUser, aosMulti ))
+			{
+				pSocket.tempObj2 = aosMulti;
+				pSocket.CustomTarget( 0, "Select a door or secured container to set access." );
+			}
 			return;
 		case 206:
 			if( HouseAOSCanOwn( pUser, aosMulti ) && HouseAOSIsCustomFoundation( aosMulti ))
@@ -696,23 +816,24 @@ function onGumpPress( pSocket, pButton, gumpData )
 				OpenHouseAOSPlayerListGump( pUser, "banned" );
 			break;
 		case 11:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				TriggerEvent( houseCommandScriptID, "AddOwner", pSocket, aosMulti );
 			break;
 		case 12:
-			if( HouseAOSCanManage( pUser, aosMulti ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				TriggerEvent( houseCommandScriptID, "RemoveOwnerTrigger", pSocket, aosMulti );
 			break;
 		case 13:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				HouseAOSConfirmActionGump( pUser, GetDictionaryEntry( 1946, pSocket.language ), 14 );
 			else
 				pSocket.SysMessage( GetDictionaryEntry( 1947, pSocket.language ));
 			break;
 		case 14:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 			{
 				aosMulti.ClearOwnerList();
+				TriggerEvent( houseCommandScriptID, "AosEjectUnauthorized", aosMulti );
 				pSocket.SysMessage( GetDictionaryEntry( 1948, pSocket.language ));
 			}
 			break;
@@ -725,15 +846,16 @@ function onGumpPress( pSocket, pButton, gumpData )
 				TriggerEvent( houseCommandScriptID, "RemoveFriendTrigger", pSocket, aosMulti );
 			break;
 		case 23:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				HouseAOSConfirmActionGump( pUser, GetDictionaryEntry( 1949, pSocket.language ), 24 );
 			else
 				pSocket.SysMessage( GetDictionaryEntry( 1950, pSocket.language ));
 			break;
 		case 24:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 			{
 				aosMulti.ClearFriendList();
+				TriggerEvent( houseCommandScriptID, "AosEjectUnauthorized", aosMulti );
 				pSocket.SysMessage( GetDictionaryEntry( 1951, pSocket.language ));
 			}
 			break;
@@ -750,11 +872,11 @@ function onGumpPress( pSocket, pButton, gumpData )
 				TriggerEvent( houseCommandScriptID, "UnbanPlayerTrigger", pSocket, aosMulti );
 			break;
 		case 62:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				HouseAOSConfirmActionGump( pUser, "Are you sure you want to clear the ban list?", 63 );
 			break;
 		case 63:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				aosMulti.ClearBanList();
 			break;
 		case 40:
@@ -762,27 +884,28 @@ function onGumpPress( pSocket, pButton, gumpData )
 				OpenHouseAOSPlayerListGump( pUser, "guest" );
 			break;
 		case 41:
-			if( HouseAOSCanManage( pUser, aosMulti ))
+			if( HouseAOSCanAccessFriends( pUser, aosMulti ))
 				TriggerEvent( houseCommandScriptID, "AddGuest", pSocket, aosMulti );
 			else
 				pSocket.SysMessage( GetDictionaryEntry( 1859, pSocket.language ));
 			break;
 		case 42:
-			if( HouseAOSCanManage( pUser, aosMulti ))
+			if( HouseAOSCanAccessFriends( pUser, aosMulti ))
 				TriggerEvent( houseCommandScriptID, "RemoveGuestTrigger", pSocket, aosMulti );
 			else
 				pSocket.SysMessage( GetDictionaryEntry( 1867, pSocket.language ));
 			break;
 		case 43:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 				HouseAOSConfirmActionGump( pUser, GetDictionaryEntry( 1952, pSocket.language ), 44 );
 			else
 				pSocket.SysMessage( GetDictionaryEntry( 1953, pSocket.language ));
 			break;
 		case 44:
-			if( pUser.isGM || aosMulti.IsOwner( pUser ))
+			if( HouseAOSCanOwn( pUser, aosMulti ))
 			{
 				aosMulti.ClearGuestList();
+				TriggerEvent( houseCommandScriptID, "AosEjectUnauthorized", aosMulti );
 				pSocket.SysMessage( GetDictionaryEntry( 1954, pSocket.language ));
 			}
 			break;
@@ -852,6 +975,16 @@ function onGumpPress( pSocket, pButton, gumpData )
 		case 70:
 			if( HouseAOSCanOwn( pUser, aosMulti ))
 			{
+				// Deed-built houses have no recorded purchase price; initialize from the same catalog before conversion or customization.
+				if( !aosMulti.GetTag( "customHousePriceInitialized" ))
+				{
+					var baseValue = HouseAOSValue( aosMulti );
+					if( Number.isFinite( baseValue ) && baseValue > 0 )
+					{
+						aosMulti.SetTag( "customHousePrice", baseValue );
+						aosMulti.SetTag( "customHousePriceInitialized", 1 );
+					}
+				}
 				if( !HouseBeginCustomize( pUser, aosMulti ))
 					pSocket.SysMessage( "Unable to enter house customization mode." );
 			}
@@ -860,14 +993,14 @@ function onGumpPress( pSocket, pButton, gumpData )
 			break;
 	}
 
-	if( pButton >= 100 && pButton <= 250 && ( pUser.isGM || aosMulti.IsOwner( pUser )))
-		TriggerEvent( houseCommandScriptID, "RemoveOwner", pSocket, aosCoOwnerList[( pButton - 100 )], aosMulti );
+	if( pButton >= 100 && pButton <= 250 && ( HouseAOSCanOwn( pUser, aosMulti )))
+		TriggerEvent( houseCommandScriptID, "RemoveOwner", pSocket, AosHouseListTarget( pUser, pButton, 100 ), aosMulti );
 	else if( pButton >= 300 && pButton <= 450 && HouseAOSCanManage( pUser, aosMulti ))
-		TriggerEvent( houseCommandScriptID, "RemoveFriend", pSocket, aosFriendList[( pButton - 300 )], aosMulti );
+		TriggerEvent( houseCommandScriptID, "RemoveFriend", pSocket, AosHouseListTarget( pUser, pButton, 300 ), aosMulti );
 	else if( pButton >= 500 && pButton <= 650 && HouseAOSCanAccessFriends( pUser, aosMulti ))
-		TriggerEvent( houseCommandScriptID, "UnbanPlayer", pSocket, aosBanList[( pButton - 500 )], aosMulti );
-	else if( pButton >= 700 && pButton <= 750 && HouseAOSCanManage( pUser, aosMulti ))
-		TriggerEvent( houseCommandScriptID, "RemoveGuest", pSocket, aosGuestList[( pButton - 700 )], aosMulti );
+		TriggerEvent( houseCommandScriptID, "UnbanPlayer", pSocket, AosHouseListTarget( pUser, pButton, 500 ), aosMulti );
+	else if( pButton >= 700 && pButton <= 750 && HouseAOSCanAccessFriends( pUser, aosMulti ))
+		TriggerEvent( houseCommandScriptID, "RemoveGuest", pSocket, AosHouseListTarget( pUser, pButton, 700 ), aosMulti );
 	else if( pButton >= 800 && pButton < 800 + aosHangerIds.length && HouseAOSCanOwn( pUser, aosMulti ))
 	{
 		if( HouseSetCustomizationFixture( pUser, aosMulti, 0, aosHangerIds[( pButton - 800 )] ))

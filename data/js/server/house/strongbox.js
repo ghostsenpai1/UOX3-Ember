@@ -10,7 +10,7 @@ function onUseChecked( pUser, iUsed )
 	var iMulti = iUsed.multi;
 	if( ValidateObject( iMulti ))
 	{
-		if(( ValidateObject( iUsed.owner ) && iUsed.owner == pUser ) || ( ValidateObject( iMulti.owner ) && iMulti.owner == pUser ))
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? ( iMulti.AosHouseRole( pUser ) >= 4 || ( iMulti.AosHouseRole( pUser ) >= 3 && iUsed.owner == pUser )) : (( ValidateObject( iUsed.owner ) && iUsed.owner == pUser ) || ( ValidateObject( iMulti.owner ) && iMulti.owner == pUser )))
 		{
 			// Allow access, execute regular hardcoded container code
 			return true;
@@ -35,9 +35,20 @@ function onDropItemOnItem( iDropped, pDropper, iDroppedOn )
 	var iMulti = iDroppedOn.multi;
 	if( ValidateObject( iMulti ))
 	{
-		if(( !ValidateObject( iDroppedOn.owner ) || iDroppedOn.owner != pDropper ) && ( !ValidateObject( iMulti.owner ) || iMulti.owner != pDropper ))
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? !( iMulti.AosHouseRole( pDropper ) >= 4 || ( iMulti.AosHouseRole( pDropper ) >= 3 && iDroppedOn.owner == pDropper )) : (( !ValidateObject( iDroppedOn.owner ) || iDroppedOn.owner != pDropper ) && ( !ValidateObject( iMulti.owner ) || iMulti.owner != pDropper )))
 		{
 			// Don't allow anyone other than owner of strongbox or owner of multi to drop items in container
+			return 0;
+		}
+	}
+
+	if( ValidateObject( iMulti ) && EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+	{
+		var sourceRoot = FindRootContainer( iDropped, 0 );
+		var sameBox = iDropped.container == iDroppedOn || sourceRoot == iDroppedOn;
+		if( !sameBox && iMulti.aosStorage + 1 + iDropped.totalItemCount > iMulti.aosMaxStorage )
+		{
+			pDropper.SysMessage( "This action would exceed the house storage limit." );
 			return 0;
 		}
 	}

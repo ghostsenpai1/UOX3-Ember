@@ -427,6 +427,14 @@ function onSpeechInput( pUser, pItem, pSpeech, pSpeechID )
 function ChangeLockStatus( pUser, myTarget )
 {
 	var pSock = pUser.socket;
+	var house = myTarget.multi;
+	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+		ValidateObject( house ) && !house.IsBoat() && (( myTarget.type == 12 || myTarget.type == 13 ) &&
+		( myTarget.GetTag( "DoorType" ) || myTarget.more == house.serial ) || house.IsSecureContainer( myTarget )))
+	{
+		pSock.SysMessage( "Use the house security menu to change access instead of a key." );
+		return;
+	}
 	switch( myTarget.type )
 	{
 		case 1: // Unlocked container

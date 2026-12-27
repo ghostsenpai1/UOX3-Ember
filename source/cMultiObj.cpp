@@ -27,6 +27,8 @@
 #include "CJSEngine.h"
 #include "PartySystem.h"
 #include "regions.h"
+#include "cServerDefinitions.h"
+#include "ssection.h"
 #include <classes.h>
 #include <CPacketSend.h>
 #include <algorithm>
@@ -36,6 +38,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include <tuple>
 #include "mapstuff.h"
 #include "osunique.hpp"
 const UI16	DEFMULTI_MAXLOCKDOWNS	= 256;
@@ -407,6 +410,8 @@ void CMultiObj::RemoveFromMulti( CBaseObject *toRemove )
 //o------------------------------------------------------------------------------------------------o
 size_t CMultiObj::GetLockdownCount( void ) const
 {
+	if( UsesAosStorage() )
+		return GetAosLockdownStorage() + GetSecureContainerCount() + GetVendorCount() * 10;
 	return lockedList.size();
 }
 
@@ -418,8 +423,175 @@ size_t CMultiObj::GetLockdownCount( void ) const
 //o------------------------------------------------------------------------------------------------o
 UI16 CMultiObj::GetMaxLockdowns( void ) const
 {
-	return maxLockdowns;
+	return UsesAosStorage() ? GetAosMaxLockdowns() : maxLockdowns;
 }
+
+// AoS capacity and shared storage. Keep the legacy limits independent.
+bool CMultiObj::UsesAosStorage() const
+{
+	return GetObjType() == OT_MULTI && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
+}
+
+SI32 CMultiObj::GetAosHouseRole( CChar *character ) const
+{
+	if( !ValidateObject( character )) return -1;
+	if( character->IsGM() || IsOwner( character )) return 4;
+	auto primary = GetOwnerObj();
+	if( ValidateObject( primary ) && !character->IsNpc() && !primary->IsNpc() &&
+		character->GetAccountNum() != 0xFFFF && character->GetAccountNum() == primary->GetAccountNum() )
+		return 4;
+	// AoS bans apply to the account, not just the specific character.
+	for( const auto &entry : housePrivList )
+	{
+		if( entry.second == HOUSEPRIV_BANNED && ValidateObject( entry.first ) &&
+			( entry.first == character || ( !character->IsNpc() && !entry.first->IsNpc() &&
+			character->GetAccountNum() != 0xFFFF && entry.first->GetAccountNum() == character->GetAccountNum() )))
+			return -1;
+	}
+	if( IsOnOwnerList( character )) return 3;
+	if( IsOnFriendList( character )) return 2;
+	if( IsOnGuestList( character )) return 1;
+	return 0;
+}
+
+bool CMultiObj::CanAccessAosSecure( CChar *character, CItem *item ) const
+{
+	if( !UsesAosStorage() ) return true;
+	const auto role = GetAosHouseRole( character );
+	if( role == 4 ) return true;
+	if( role < 0 || ( role == 0 && !GetPublicStatus() )) return false;
+	for( auto current = item; ValidateObject( current ); )
+	{
+		if( std::find( secureContainerList.begin(), secureContainerList.end(), current ) != secureContainerList.end() )
+		{
+			// Strongboxes have their own individual ownership.
+			if( current->GetMovable() == 2 && ( current->GetId() == 0x09A8 || current->GetId() == 0x0E80 ))
+				return current->GetOwnerObj() == character;
+			const auto tag = current->GetTag( "AosHouseAccess" );
+			const auto level = tag.m_ObjectType == TAGMAP_TYPE_INT && tag.m_IntValue >= 1 && tag.m_IntValue <= 4 ? tag.m_IntValue : 4;
+			return level == 1 || role >= level;
+		}
+		auto parent = current->GetCont();
+		if( !ValidateObject( parent ) || !parent->CanBeObjType( OT_ITEM )) break;
+		current = static_cast<CItem *>( parent );
+	}
+	return true;
+}
+
+UI16 CMultiObj::GetAosMaxStorage() const
+{
+	if( aosMaxStorage != 0xFFFF )
+		return aosMaxStorage;
+	if( GetId() >= 0x53EC && GetId() <= 0x547B )
+	{
+		auto section = FileLookup->FindEntry( "HOUSE " + std::to_string( 10000 + GetId() - 0x53EC ), house_def );
+		if( section != nullptr )
+			for( const auto &entry : section->collection() )
+				if( oldstrutil::upper( entry->tag ) == "AOSMAXSTORAGE" )
+					return static_cast<UI16>( std::stoul( entry->data, nullptr, 0 ));
+	}
+	switch( GetId() )
+	{
+		case 0x4064: return 425;
+		case 0x4066: return 425;
+		case 0x4068: return 425;
+		case 0x406A: return 425;
+		case 0x406C: return 425;
+		case 0x406E: return 425;
+		case 0x4070: return 0;
+		case 0x4072: return 0;
+		case 0x4074: return 1370;
+		case 0x4076: return 1370;
+		case 0x4078: return 1370;
+		case 0x407A: return 2119;
+		case 0x407C: return 2625;
+		case 0x407E: return 4076;
+		case 0x408C: return 1370;
+		case 0x4BB8: return 500;
+		case 0x4098: return 580;
+		case 0x40A2: return 425;
+		case 0x40A0: return 425;
+		case 0x409E: return 1100;
+		case 0x409C: return 850;
+		case 0x409A: return 1100;
+		case 0x4096: return 1370;
+		default: return maxLockdowns;
+	}
+}
+
+UI16 CMultiObj::GetAosMaxLockdowns() const
+{
+	return aosMaxLockdowns != 0xFFFF ? aosMaxLockdowns : GetAosMaxStorage() / 2;
+}
+
+int CMultiObj::AosStorageKind( CItem *item ) const
+{
+	for( CBaseObject *obj = item; ValidateObject( obj ); )
+	{
+		if( obj->CanBeObjType( OT_CHAR ))
+			return std::find( vendorList.begin(), vendorList.end(), static_cast<CChar *>( obj )) != vendorList.end() ? 3 : 0;
+		if( !obj->CanBeObjType( OT_ITEM ))
+			break;
+		auto cont = static_cast<CItem *>( obj );
+		if( std::find( secureContainerList.begin(), secureContainerList.end(), cont ) != secureContainerList.end() )
+			return 2;
+		if( std::find( lockedList.begin(), lockedList.end(), cont ) != lockedList.end() )
+			return 1;
+		obj = cont->GetCont();
+	}
+	return 0;
+}
+
+size_t CMultiObj::GetAosLockdownStorage() const
+{
+	size_t count = 0;
+	for( auto item : lockedList )
+	{
+		if( !ValidateObject( item ) || std::find( secureContainerList.begin(), secureContainerList.end(), item ) != secureContainerList.end() ) continue;
+		auto parent = item->GetCont();
+		if( ValidateObject( parent ) && parent->CanBeObjType( OT_ITEM ) && AosStorageKind( static_cast<CItem *>( parent )) != 0 )
+			continue;
+		count += 1 + GetTotalItemCount( item );
+	}
+	return count;
+}
+
+size_t CMultiObj::GetAosSecureStorage() const
+{
+	size_t count = 0;
+	for( auto item : secureContainerList )
+		if( ValidateObject( item ) && item->GetType() != IT_TRASHCONT )
+			count += GetTotalItemCount( item );
+	return count;
+}
+
+size_t CMultiObj::GetAosVendorStorage() const
+{
+	size_t count = 0;
+	for( auto vendor : vendorList )
+		if( ValidateObject( vendor ))
+			count += GetTotalItemCount( vendor->GetPackItem() );
+	return count;
+}
+
+size_t CMultiObj::GetAosStorage() const
+{
+	return GetAosLockdownStorage() + GetSecureContainerCount() + GetAosSecureStorage() + GetAosVendorStorage();
+}
+
+bool CMultiObj::CanAddAosStorage( CItem *destination, CItem *item ) const
+{
+	if( !UsesAosStorage() || !ValidateObject( destination ) || !ValidateObject( item ))
+		return true;
+	const int target = AosStorageKind( destination );
+	if( target == 0 ) return true;
+	const int source = AosStorageKind( item );
+	const size_t amount = 1 + GetTotalItemCount( item );
+	return ( source != 0 || GetAosStorage() + amount <= GetAosMaxStorage() ) &&
+		( target != 1 || source == 1 || GetLockdownCount() + amount <= GetMaxLockdowns() );
+}
+
+
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CMultiObj::GetTrashContainerCount()
@@ -585,7 +757,12 @@ UI16 CMultiObj::GetMaxOwners( void ) const
 //o------------------------------------------------------------------------------------------------o
 auto CMultiObj::LockDownItem( CItem *toLock ) -> void
 {
-	if( lockedList.size() < maxLockdowns )
+	if( !ValidateObject( toLock )) return;
+	const size_t amount = 1 + GetTotalItemCount( toLock );
+	const int kind = AosStorageKind( toLock );
+	if( restoringHouseStorage || ( UsesAosStorage() ?
+		( kind != 2 && kind != 3 && ( kind == 1 || ( GetLockdownCount() + amount <= GetMaxLockdowns() && GetAosStorage() + amount <= GetAosMaxStorage() ))) :
+		lockedList.size() < maxLockdowns ))
 	{
 		auto iter = std::find_if( lockedList.begin(), lockedList.end(), [toLock]( CItem *entry )
 		{
@@ -596,6 +773,11 @@ auto CMultiObj::LockDownItem( CItem *toLock ) -> void
 			toLock->LockDown( this );
 			toLock->Dirty( UT_UPDATE );
 			lockedList.push_back( toLock );
+			if( UsesAosStorage() && !restoringHouseStorage )
+			{
+				for( auto child : toLock->GetContainsList()->collection() )
+					if( ValidateObject( child )) LockDownItem( child );
+			}
 
 		}
 	}
@@ -619,6 +801,11 @@ auto CMultiObj::ReleaseItem( CItem *toRemove ) -> void
 		lockedList.erase( iter );
 		toRemove->SetMovable( 1 ); // Default to "always movable" for released items
 		toRemove->SetDecayTime( cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_DECAYINHOUSE ));
+		if( UsesAosStorage() )
+		{
+			for( auto child : toRemove->GetContainsList()->collection() )
+				if( ValidateObject( child )) ReleaseItem( child );
+		}
 	}
 }
 
@@ -666,7 +853,7 @@ auto CMultiObj::RemoveTrashContainer( CItem *toRemove ) -> void
 //o------------------------------------------------------------------------------------------------o
 void CMultiObj::AddVendor( CChar *toAdd )
 {
-	if( vendorList.size() < maxVendors )
+	if( restoringHouseStorage || ( UsesAosStorage() ? GetLockdownCount() + 10 <= GetMaxLockdowns() : vendorList.size() < maxVendors ))
 	{
 		auto iter = std::find_if( vendorList.begin(), vendorList.end(), [toAdd]( CChar *entry )
 		{
@@ -810,7 +997,11 @@ auto CMultiObj::IsSecureContainer( CItem *toCheck ) -> bool
 //o------------------------------------------------------------------------------------------------o
 void CMultiObj::SecureContainer( CItem *toSecure )
 {
-	if( secureContainerList.size() < maxSecureContainers )
+	if( !ValidateObject( toSecure )) return;
+	if( restoringHouseStorage || ( UsesAosStorage() ?
+		( AosStorageKind( toSecure ) == 0 && toSecure->GetCont() == nullptr &&
+		GetLockdownCount() + 1 <= GetMaxLockdowns() && GetAosStorage() + 1 + GetTotalItemCount( toSecure ) <= GetAosMaxStorage() ) :
+		secureContainerList.size() < maxSecureContainers ))
 	{
 		auto iter = std::find_if( secureContainerList.begin(), secureContainerList.end(), [toSecure]( CItem *entry )
 		{
@@ -819,9 +1010,10 @@ void CMultiObj::SecureContainer( CItem *toSecure )
 		if( iter == secureContainerList.end() )
 		{
 			secureContainerList.push_back( toSecure );
-			if( toSecure->GetType() != 87 ) // Don't lock down trash containers
+			if( toSecure->GetType() != 87 && !( UsesAosStorage() && toSecure->GetMovable() == 2 &&
+				( toSecure->GetId() == 0x09A8 || toSecure->GetId() == 0x0E80 ))) // Trash barrels and existing strongboxes keep their movable state.
 			{
-				toSecure->LockDown();
+				toSecure->LockDown( UsesAosStorage() ? this : nullptr );
 			}
 			toSecure->Dirty( UT_UPDATE );
 		}
@@ -1061,6 +1253,8 @@ bool CMultiObj::DumpBody( std::ostream &outStream ) const
 	});
 
 	outStream << "MaxLockdowns=" + std::to_string( maxLockdowns ) + newLine;
+	outStream << "AosMaxStorage=" + std::to_string( aosMaxStorage ) + newLine;
+	outStream << "AosMaxLockdowns=" + std::to_string( aosMaxLockdowns ) + newLine;
 	outStream << "MaxSecureContainers=" + std::to_string( maxSecureContainers ) + newLine;
 
 	for( auto &vendor:vendorList )
@@ -1097,6 +1291,15 @@ bool CMultiObj::HandleLine( std::string &UTag, std::string &data )
 	{
 		switch(( UTag.data()[0] ))
 		{
+			case 'A':
+				if( UTag == "AOSMAXSTORAGE" || UTag == "AOSMAXLOCKDOWNS" )
+				{
+					const auto value = static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 ));
+					if( UTag == "AOSMAXSTORAGE" ) aosMaxStorage = value;
+					else aosMaxLockdowns = value;
+					rValue = true;
+				}
+				break;
 			case 'B':
 				if( UTag == "BANNED" )
 				{
@@ -1266,11 +1469,13 @@ void CMultiObj::PostLoadProcessing( void )
 	ResolveObjects( pendingOwners, CalcCharObjFromSer, &CMultiObj::AddAsOwner );
 	ResolveObjects( pendingFriends, CalcCharObjFromSer, &CMultiObj::AddAsFriend );
 	ResolveObjects( pendingGuests, CalcCharObjFromSer, &CMultiObj::AddAsGuest );
+	restoringHouseStorage = true;
 	ResolveObjects( pendingVendors, CalcCharObjFromSer, &CMultiObj::AddVendor );
 
 	// Process deferred item-based lists
 	ResolveObjects( pendingLockedItems, CalcItemObjFromSer, &CMultiObj::LockDownItem );
 	ResolveObjects( pendingSecureContainers, CalcItemObjFromSer, &CMultiObj::SecureContainer );
+	restoringHouseStorage = false;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1762,7 +1967,7 @@ static bool HC_IsTeleporterComponentTile( UI16 id );
 static bool HC_IsFixtureComponentTile( UI16 id );
 static bool HC_IsPlaceableComponentTile( UI16 id );
 static bool HC_OpenComponentFile( const std::string &fileName, std::ifstream &input, std::string &resolvedPath );
-static void HC_LoadComponentIdsFromFile( std::unordered_set<UI16> &components, const std::string &componentFileName, size_t firstIndex, size_t lastIndex );
+static void HC_LoadComponentIdsFromFile( std::unordered_set<UI16> &components, const std::string &componentFileName, size_t firstIndex, size_t lastIndex, bool enforceEra = true );
 static bool HC_CanPlaceDesignTile( const HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );
 static bool HC_HasRequiredSupport( const HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );
 static bool HC_HasFloorOverlayAt( const std::vector<HouseTileEntry> &tiles, SI08 x, SI08 y, SI08 z );
@@ -1802,11 +2007,14 @@ static bool IsCustomFoundationSignFixture( CItem *i );
 void HC_InitializeFoundation( CChar *owner, CMultiObj *house, UI32 purchasePrice )
 {
     if( !ValidateObject( owner ) || !ValidateObject( house ) ||
-        cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || !IsCustomFoundationId( house->GetId() ))
+        cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS )
         return;
-    HC_SetIntTag( house, "customFoundation", 1 );
+    // Record the purchase price for all AoS houses, including pre-built houses.
     if( purchasePrice > 0 )
         HC_SetStoredHousePrice( house, static_cast<SI32>( purchasePrice ));
+    if( !IsCustomFoundationId( house->GetId() ))
+        return;
+    HC_SetIntTag( house, "customFoundation", 1 );
     HC_EnsureFoundationStepItems( owner, house, house );
     HC_EnsureFoundationSignFixtures( owner, house, house );
 }
@@ -1827,7 +2035,7 @@ bool HC_StartSession( CSocket *sock, SERIAL houseSerial )
 
     CMultiObj *mMulti = FindMulti( houseItem );
     if( !ValidateObject( mMulti ) || mMulti->GetSerial() != houseSerial || mMulti->CanBeObjType( OT_BOAT ) ||
-        !mMulti->IsOwner( chr ) || chr->WorldNumber() != houseItem->WorldNumber() ||
+        mMulti->GetAosHouseRole( chr ) < 4 || chr->WorldNumber() != houseItem->WorldNumber() ||
         chr->GetInstanceId() != houseItem->GetInstanceId() || !ObjInRange( chr, houseItem, 24 ))
         return false;
 
@@ -2084,10 +2292,46 @@ static bool HC_CanPlaceDesignTile( const HouseCustomSession &s, UI16 id, SI08 x,
     return true;
 }
 
+// Roof offsets are independent of normal wall/floor heights. Each editable
+// level supports six offsets, from -3 through +12 in three-unit increments.
+static bool HC_ValidRoofPosition( const HouseCustomSession &s, SI08 x, SI08 y, SI08 z )
+{
+    if( x < s.minX || x > s.maxX || y < s.minY || y > s.maxY )
+        return false;
+
+    for( UI08 floor = 0; floor < MaxDesignLevels( &s ); ++floor )
+    {
+        const SI16 offsetZ = static_cast<SI16>( z ) - FloorToDesignZ( floor );
+        if( offsetZ >= -3 && offsetZ <= 12 && offsetZ % 3 == 0 )
+            return true;
+    }
+    return false;
+}
+
+static bool HC_InsertRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
+{
+    if( !Map->IsValidTile( id ) || !HC_IsRoofComponentTile( id ) || !HC_ValidRoofPosition( s, x, y, z ))
+        return false;
+
+    const UI08 level = HC_DesignZToFloor( s, z );
+    for( auto it = s.tiles.begin(); it != s.tiles.end(); )
+    {
+        if( it->x == x && it->y == y && HC_DesignZToFloor( s, it->z ) == level && HC_IsRoofComponentTile( it->id ))
+            it = s.tiles.erase( it );
+        else
+            ++it;
+    }
+    s.tiles.push_back( { id, x, y, z } );
+    return true;
+}
+
 bool HC_CanPlaceTile( const HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
 {
     if( !HC_IsPlaceableComponentTile( id ))
         return false;
+
+    if( HC_IsRoofComponentTile( id ))
+        return Map->IsValidTile( id ) && HC_ValidRoofPosition( s, x, y, z );
 
     const bool exteriorStepLocation = ( Map->IsValidTile( id ) && HC_IsExteriorStepLocation( s, x, y, z ));
     if( !HC_CanPlaceDesignTile( s, id, x, y, z ) && !exteriorStepLocation )
@@ -2100,6 +2344,9 @@ bool HC_AddTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
 {
     if( !HC_CanPlaceTile( s, id, x, y, z ))
         return false;
+
+    if( HC_IsRoofComponentTile( id ))
+        return HC_InsertRoofTile( s, id, x, y, z );
 
     HouseTileEntry e;
     e.id = id;
@@ -2120,7 +2367,7 @@ bool HC_AddTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
         {
             const CTile &oldTile = Map->SeekTile( it->id );
             const bool oldHasHeight = ( oldTile.Height() > 0 );
-            const bool oldIsRoof = oldTile.CheckFlag( TF_ROOF );
+            const bool oldIsRoof = HC_IsRoofComponentTile( it->id ) || oldTile.CheckFlag( TF_ROOF );
             if( oldHasHeight == newHasHeight && oldIsRoof == newIsRoof )
             {
                 it = s.tiles.erase( it );
@@ -2150,12 +2397,11 @@ static UI08 HC_DesignZToFloor( const HouseCustomSession &s, SI08 z )
     return static_cast<UI08>( floor );
 }
 
-bool HC_AddRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 relativeZ )
+bool HC_AddRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 relativeZ, bool isGM )
 {
-    if( !Map->IsValidTile( id ) || !HC_IsRoofComponentTile( id ))
-        return false;
-
-    if( x < s.minX || x > s.maxX || y < s.minY || y > s.maxY )
+    // RunUO permits GMs to test roof pieces before SE without unlocking
+    // the expansion's components for normal players.
+    if( ( !isGM && !HC_IsPlaceableComponentTile( id )) || s.floor >= MaxDesignLevels( &s ))
         return false;
 
     if( relativeZ < -3 || relativeZ > 12 || ( relativeZ % 3 ) != 0 )
@@ -2163,21 +2409,7 @@ bool HC_AddRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 relati
 
     const SI08 z = static_cast<SI08>( SessionDesignZ( &s ) + relativeZ );
 
-    for( auto it = s.tiles.begin(); it != s.tiles.end(); )
-    {
-        if( it->x == x && it->y == y && HC_DesignZToFloor( s, it->z ) == s.floor && HC_IsRoofComponentTile( it->id ))
-            it = s.tiles.erase( it );
-        else
-            ++it;
-    }
-
-    HouseTileEntry e;
-    e.id = id;
-    e.x = x;
-    e.y = y;
-    e.z = z;
-    s.tiles.push_back( e );
-    return true;
+    return HC_InsertRoofTile( s, id, x, y, z );
 }
 
 bool HC_AddStairs( HouseCustomSession &s, UI16 multiId, SI08 x, SI08 y, SI08 z )
@@ -2327,11 +2559,11 @@ bool HC_DeleteRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
     if( !HC_IsRoofComponentTile( id ))
         return false;
 
-    const SI08 absoluteZ = ( z >= -3 && z <= 12 ) ? static_cast<SI08>( SessionDesignZ( &s ) + z ) : z;
-
+    // The normal delete packet uses the component's absolute design Z. Match
+    // that first, before falling back to clients that send a relative offset.
     for( auto it = s.tiles.begin(); it != s.tiles.end(); )
     {
-        if( it->id == id && it->x == x && it->y == y && ( it->z == z || it->z == absoluteZ ))
+        if( it->id == id && it->x == x && it->y == y && it->z == z )
         {
             it = s.tiles.erase( it );
             return true;
@@ -2339,6 +2571,19 @@ bool HC_DeleteRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
         else
         {
             ++it;
+        }
+    }
+
+    if( z >= -3 && z <= 12 && z % 3 == 0 )
+    {
+        const SI08 absoluteZ = static_cast<SI08>( SessionDesignZ( &s ) + z );
+        for( auto it = s.tiles.begin(); it != s.tiles.end(); ++it )
+        {
+            if( it->id == id && it->x == x && it->y == y && it->z == absoluteZ )
+            {
+                s.tiles.erase( it );
+                return true;
+            }
         }
     }
 
@@ -2495,6 +2740,8 @@ static bool HC_ConvertToCustomFoundation( CSocket *sock, CItem *houseItem, CMult
                     if( correctedFoundationId != mMulti->GetId() && Map->MultiExists( correctedFoundationMultiNum ))
                     {
                         mMulti->SetId( correctedFoundationId );
+                        mMulti->SetAosMaxStorage( 0xFFFF );
+                        mMulti->SetAosMaxLockdowns( 0xFFFF );
                         mMulti->ShouldSave( true );
                         mMulti->Update( sock );
                     }
@@ -2553,6 +2800,8 @@ static bool HC_ConvertToCustomFoundation( CSocket *sock, CItem *houseItem, CMult
     mMulti->SetTag( "customFoundationOriginalId", convertedTag );
 
     mMulti->SetId( foundationId );
+    mMulti->SetAosMaxStorage( 0xFFFF );
+    mMulti->SetAosMaxLockdowns( 0xFFFF );
     mMulti->ShouldSave( true );
     mMulti->Update( sock );
     return true;
@@ -2878,7 +3127,7 @@ bool HC_RequestCommitConfirm( CSocket *sock )
         return false;
 
     CMultiObj *mMulti = FindMulti( houseItem );
-    if( !ValidateObject( mMulti ) || !mMulti->IsOwner( chr ))
+    if( !ValidateObject( mMulti ) || mMulti->GetAosHouseRole( chr ) < 4)
         return false;
 
     HC_SanitizeDesignTiles( *s );
@@ -3140,6 +3389,23 @@ static void HC_RebuildCustomHouseFixtures( CChar *chr, CItem *houseItem, CMultiO
     if( !ValidateObject( houseItem ) || !ValidateObject( mMulti ))
         return;
 
+    std::map<std::tuple<SI16, SI16, SI08, UI16>, TAGMAPOBJECT> doorAccess;
+    for( auto item : mMulti->GetItemsInMultiList()->collection() )
+    {
+        if( !ValidateObject( item ) || !IsCustomHouseFixture( item ) ||
+            ( item->GetType() != IT_DOOR && item->GetType() != IT_LOCKEDDOOR )) continue;
+        const auto access = item->GetTag( "AosHouseAccess" );
+        if( access.m_ObjectType != TAGMAP_TYPE_INT || access.m_IntValue < 1 || access.m_IntValue > 4 ) continue;
+        SI16 x = item->GetX(), y = item->GetY();
+        UI16 art = item->GetId();
+        if( item->IsDoorOpen() )
+        {
+            x -= item->GetTag( "DOOR_X" ).m_IntValue;
+            y -= item->GetTag( "DOOR_Y" ).m_IntValue;
+            art -= item->GetTag( "DOOR_ID" ).m_IntValue;
+        }
+        doorAccess.emplace( std::make_tuple( x, y, item->GetZ(), art ), access );
+    }
     HC_DeleteCustomHouseFixtures( mMulti );
 
     const SI16 baseX = houseItem->GetX();
@@ -3179,6 +3445,12 @@ static void HC_RebuildCustomHouseFixtures( CChar *chr, CItem *houseItem, CMultiO
         {
             fixture->SetType( IT_DOOR );
             HC_SetStringTag( fixture, "DoorType", "interior" );
+            auto previous = doorAccess.find( std::make_tuple( worldX, worldY, worldZ, tile.id ));
+            if( previous != doorAccess.end() )
+            {
+                fixture->SetTag( "AosHouseAccess", previous->second );
+                if( previous->second.m_IntValue > 1 ) fixture->SetType( IT_LOCKEDDOOR );
+            }
         }
         else if( HC_IsTeleporterComponentTile( tile.id ))
         {
@@ -3626,7 +3898,7 @@ bool HC_SetCustomizationFixture( CSocket *sock, CItem *houseItem, UI08 action, U
         return false;
 
     CMultiObj *mMulti = FindMulti( houseItem );
-    if( !ValidateObject( mMulti ) || mMulti->GetSerial() != houseItem->GetSerial() || !mMulti->IsOwner( chr ) ||
+    if( !ValidateObject( mMulti ) || mMulti->GetSerial() != houseItem->GetSerial() || mMulti->GetAosHouseRole( chr ) < 4 ||
         chr->WorldNumber() != houseItem->WorldNumber() || chr->GetInstanceId() != houseItem->GetInstanceId() ||
         !ObjInRange( chr, houseItem, 24 ))
         return false;
@@ -3955,7 +4227,9 @@ static bool HC_IsFloorComponentTile( UI16 id )
 static std::unordered_set<UI16> HC_LoadRoofComponents()
 {
     std::unordered_set<UI16> components;
-    HC_LoadComponentIdsFromFile( components, "roof.txt", 3, 18 );
+    // Recognize all roof art, even when its era is unavailable for new placement.
+    // Existing designs must still load, save, and allow roof removal.
+    HC_LoadComponentIdsFromFile( components, "roof.txt", 3, 18, false );
     return components;
 }
 
@@ -3996,7 +4270,7 @@ static bool HC_IsFixtureComponentTile( UI16 id )
     return HC_IsDoorComponentTile( id ) || HC_IsTeleporterComponentTile( id );
 }
 
-static void HC_LoadComponentIdsFromFile( std::unordered_set<UI16> &components, const std::string &componentFileName, size_t firstIndex, size_t lastIndex )
+static void HC_LoadComponentIdsFromFile( std::unordered_set<UI16> &components, const std::string &componentFileName, size_t firstIndex, size_t lastIndex, bool enforceEra )
 {
     std::ifstream input;
     std::string fileName;
@@ -4018,7 +4292,7 @@ static void HC_LoadComponentIdsFromFile( std::unordered_set<UI16> &components, c
         if( tokens.size() <= lastIndex )
             continue;
 
-        if( !HC_ComponentEraAllowed( tokens, componentFileName == "stairs.txt" ? 14 : lastIndex + 1 ))
+        if( enforceEra && !HC_ComponentEraAllowed( tokens, componentFileName == "stairs.txt" ? 14 : lastIndex + 1 ))
             continue;
 
         for( size_t index = firstIndex; index <= lastIndex; ++index )
@@ -4175,6 +4449,9 @@ static bool HC_CanBuildAt( const HouseCustomSession &s, SI08 x, SI08 y, SI08 z )
 
 static bool HC_HasRequiredSupport( const HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z )
 {
+    if( HC_IsRoofComponentTile( id ))
+        return HC_ValidRoofPosition( s, x, y, z );
+
     if( HC_IsStairComponentTile( id ) || ( Map->IsValidTile( id ) && HC_IsExteriorStepLocation( s, x, y, z )))
         return true;
 
@@ -4345,6 +4622,16 @@ static bool HC_SanitizeDesignTiles( HouseCustomSession &s )
 
     for( const auto &tile : pending )
     {
+        // Roofs must survive commit at the exact Z at which the player placed
+        // them, including offsets below the first or above the highest floor.
+        if( HC_IsRoofComponentTile( tile.id ))
+        {
+            const size_t oldCount = s.tiles.size();
+            if( !HC_InsertRoofTile( s, tile.id, tile.x, tile.y, tile.z ) || s.tiles.size() != oldCount + 1 )
+                changed = true;
+            continue;
+        }
+
         if( HC_IsStairComponentTile( tile.id ) || HC_IsExteriorStepTile( tile.id ) ||
             ( Map->IsValidTile( tile.id ) && HC_IsExteriorStepLocation( s, tile.x, tile.y, tile.z )))
         {
@@ -4499,7 +4786,7 @@ bool HC_CommitSession( CSocket *sock )
     if( !ValidateObject( mMulti ))
         return false;
 
-    if( !mMulti->IsOwner( chr ))
+    if( mMulti->GetAosHouseRole( chr ) < 4)
     {
         return false;
     }

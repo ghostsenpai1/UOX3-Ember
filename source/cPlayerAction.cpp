@@ -198,6 +198,7 @@ auto AutoStack( CSocket *mSock, CItem *iToStack, CItem *iPack ) ->CItem *
 }
 
 auto FindNearbyChars( SI16 x, SI16 y, UI08 worldNumber, UI16 instanceId, UI16 distance ) -> std::vector<CChar *>;
+static CMultiObj *AosStorageHouse( CItem *item );
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CPIGetItem::Handle()
 //o------------------------------------------------------------------------------------------------o
@@ -380,6 +381,17 @@ bool CPIGetItem::Handle( void )
 		return true;
 	}
 
+	if( iCont != nullptr && !ourChar->IsGM() )
+	{
+		auto house = AosStorageHouse( i );
+		if( ValidateObject( house ) && house->AosStorageKind( i ) == 2 && !house->CanAccessAosSecure( ourChar, i ))
+		{
+			tSock->SysMessage( 774 );
+			Bounce( tSock, i );
+			return true;
+		}
+	}
+
 	if( x->GetMultiObj() != nullptr )
 	{
 		if(( tSock->PickupSpot() == PL_OTHERPACK || tSock->PickupSpot() == PL_GROUND ) && ( x->GetMultiObj() != ourChar->GetMultiObj() || x->IsLockedDown() ))
@@ -531,6 +543,13 @@ bool CPIGetItem::Handle( void )
 		
 		if( amount < i->GetAmount() )
 		{
+			auto house = AosStorageHouse( i );
+			if( ValidateObject( house ) && house->AosStorageKind( i ) != 0 && house->GetAosStorage() >= house->GetAosMaxStorage() )
+			{
+				tSock->SysMessage( "This action would exceed the house storage limit." );
+				Bounce( tSock, i );
+				return true;
+			}
 			CItem *c = i->Dupe();
 			if( c != nullptr )
 			{
@@ -1144,6 +1163,52 @@ bool DropOnNPC( CSocket *mSock, CChar *mChar, CChar *targNPC, CItem *i )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Called when an item is dropped on an a character
 //o------------------------------------------------------------------------------------------------o
+static CMultiObj *AosStorageHouse( CItem *item )
+{
+	if( !ValidateObject( item ) || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS )
+		return nullptr;
+	auto root = FindRootContainer( item );
+	if( !ValidateObject( root )) root = item;
+	auto owner = FindItemOwner( root );
+	auto house = ValidateObject( owner ) && owner->GetNpcAiType() == AI_PLAYERVENDOR ? owner->GetMultiObj() : root->GetMultiObj();
+	if( !ValidateObject( house ) && !ValidateObject( owner )) house = FindMulti( root );
+	return ValidateObject( house ) && house->UsesAosStorage() ? house : nullptr;
+}
+
+static bool CheckAosHouseDrop( CSocket &sock, CChar &character, CItem &destination, CItem &item, bool autoStack = false )
+{
+	auto house = AosStorageHouse( &destination );
+	if( !ValidateObject( house ))
+		return true;
+	const int kind = house->AosStorageKind( &destination );
+	if( kind != 1 && kind != 2 && kind != 3 ) return true;
+	const bool access = kind == 3 || ( kind == 2 ? house->CanAccessAosSecure( &character, &destination ) :
+		house->GetAosHouseRole( &character ) >= 3 );
+	bool fits = house->CanAddAosStorage( &destination, &item );
+	if( access && !fits && autoStack && item.IsPileable() )
+	{
+		UI32 room = 0;
+		for( auto stack : destination.GetContainsList()->collection() )
+		{
+			if( ValidateObject( stack ) && stack != &item && stack->IsPileable() && stack->GetAmount() < MAX_STACK &&
+				stack->GetId() == item.GetId() && stack->GetColour() == item.GetColour() &&
+				stack->GetTempVar( CITV_MORE ) == item.GetTempVar( CITV_MORE ) &&
+				stack->GetTempVar( CITV_MOREX ) == item.GetTempVar( CITV_MOREX ) &&
+				stack->GetTempVar( CITV_MOREY ) == item.GetTempVar( CITV_MOREY ) &&
+				stack->GetTempVar( CITV_MOREZ ) == item.GetTempVar( CITV_MOREZ ) &&
+				stack->GetBuyValue() == item.GetBuyValue() && stack->GetSellValue() == item.GetSellValue() )
+				room += MAX_STACK - stack->GetAmount();
+			if( room >= item.GetAmount() ) { fits = true; break; }
+		}
+	}
+	if( access && fits ) return true;
+	if( sock.PickupSpot() == PL_OTHERPACK || sock.PickupSpot() == PL_GROUND )
+		Weight->SubtractItemWeight( &character, &item );
+	sock.SysMessage( access ? "This action would exceed the house storage or lockdown limit." : "You cannot access that house container." );
+	Bounce( &sock, &item );
+	return false;
+}
+
 bool DropOnChar( CSocket *mSock, CChar *targChar, CItem *i )
 {
 	CChar *mChar = mSock->CurrcharObj();
@@ -1153,6 +1218,9 @@ bool DropOnChar( CSocket *mSock, CChar *targChar, CItem *i )
 	CItem *packItem = targChar->GetPackItem();
 	if( ValidateObject( packItem ))
 	{
+		if( targChar->GetNpcAiType() == AI_PLAYERVENDOR && !CheckAosHouseDrop( *mSock, *mChar, *packItem, *i, true ))
+			return false;
+
 		// Can character's backpack hold any more items?
 		if( mSock->PickupSpot() != PL_OWNPACK && ( GetTotalItemCount( packItem ) >= packItem->GetMaxItems() ||
 			GetTotalItemCount( packItem ) + std::max( static_cast<UI32>( 1 ), 1 + GetTotalItemCount( i )) > packItem->GetMaxItems() ))
@@ -1505,6 +1573,12 @@ void DropOnTradeWindow( CSocket& mSock, CChar& mChar, CItem& tradeWindowOne, CIt
 bool ValidateLockdownAccess( CChar *mChar, CSocket *mSock, CItem *itemToCheck, bool checkFriend )
 {
 	CMultiObj *iMulti = itemToCheck->GetMultiObj();
+	if( ValidateObject( iMulti ) && iMulti->UsesAosStorage() )
+	{
+		const auto kind = iMulti->AosStorageKind( itemToCheck );
+		if( kind == 2 ) return iMulti->CanAccessAosSecure( mChar, itemToCheck );
+		if( kind == 1 ) return iMulti->GetAosHouseRole( mChar ) >= 2;
+	}
 	if( ValidateObject( iMulti ) && !iMulti->IsOwner( mChar ) && !iMulti->IsOnOwnerList( mChar ) 
 		&& ( checkFriend && !iMulti->IsOnFriendList( mChar )))
 	{
@@ -1611,6 +1685,17 @@ void DropOnSpellBook( CSocket& mSock, CChar& mChar, CItem& spellBook, CItem& iDr
 //o------------------------------------------------------------------------------------------------o
 bool DropOnStack( CSocket& mSock, CChar& mChar, CItem& droppedOn, CItem& iDropped, bool &stackDeleted )
 {
+	// A direct stack merge adds no item slot, but cannot bypass secure access.
+	auto house = AosStorageHouse( &droppedOn );
+	if( ValidateObject( house ) && (( house->AosStorageKind( &droppedOn ) == 2 && !house->CanAccessAosSecure( &mChar, &droppedOn )) ||
+		( house->AosStorageKind( &droppedOn ) == 1 && house->GetAosHouseRole( &mChar ) < 3 )))
+	{
+		if( mSock.PickupSpot() == PL_OTHERPACK || mSock.PickupSpot() == PL_GROUND )
+			Weight->SubtractItemWeight( &mChar, &iDropped );
+		mSock.SysMessage( 774 );
+		Bounce( &mSock, &iDropped );
+		return false;
+	}
 	// Check if player is allowed to drop item on a locked down stack of items
 	if( droppedOn.IsLockedDown() && !ValidateLockdownAccess( &mChar, &mSock, &droppedOn, true ))
 	{
@@ -1812,6 +1897,9 @@ bool DropOnContainer( CSocket& mSock, CChar& mChar, CItem& droppedOn, CItem& iDr
 		}
 	}
 
+	if( !CheckAosHouseDrop( mSock, mChar, droppedOn, iDropped, mSock.GetByte( 5 ) == 0xFF ))
+		return false;
+
 	// Check if container can hold more items
 	if( iDropped.GetContSerial() != droppedOn.GetSerial() && ( mSock.PickupSpot() != PL_OWNPACK && ( GetTotalItemCount( &droppedOn ) >= droppedOn.GetMaxItems() ||
 		GetTotalItemCount( &droppedOn ) + std::max( static_cast<UI32>( 1 ), 1 + GetTotalItemCount( &iDropped )) > droppedOn.GetMaxItems() )))
@@ -1843,6 +1931,12 @@ bool DropOnContainer( CSocket& mSock, CChar& mChar, CItem& droppedOn, CItem& iDr
 		iDropped.SetY( y );
 		iDropped.SetZ( 9 );
 		iDropped.SetGridLocation( gridLoc );
+		auto house = AosStorageHouse( &droppedOn );
+		if( ValidateObject( house ) && house->AosStorageKind( &droppedOn ) == 1 )
+		{
+			house->LockDownItem( &iDropped );
+			iDropped.SetOwner( &mChar );
+		}
 
 		// Only send tooltip if server feature for tooltips is enabled
 		if( cwmWorldState->ServerData()->GetServerFeature( SF_BIT_AOS ))
@@ -1855,6 +1949,12 @@ bool DropOnContainer( CSocket& mSock, CChar& mChar, CItem& droppedOn, CItem& iDr
 	else // Drop directly on a container, placing it randomly inside
 	{
 		[[maybe_unused]] UI16 amountLeft = HandleAutoStack( &iDropped, &droppedOn, &mSock, &mChar );
+		auto house = AosStorageHouse( &droppedOn );
+		if( ValidateObject( &iDropped ) && iDropped.GetCont() == &droppedOn && ValidateObject( house ) && house->AosStorageKind( &droppedOn ) == 1 )
+		{
+			house->LockDownItem( &iDropped );
+			iDropped.SetOwner( &mChar );
+		}
 
 		// Only send tooltip if server feature for tooltips is enabled
 		if( cwmWorldState->ServerData()->GetServerFeature( SF_BIT_AOS ))
@@ -2050,6 +2150,10 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 	}
 	else
 	{
+		auto destination = nCont->GetCont();
+		if( ValidateObject( destination ) && destination->CanBeObjType( OT_ITEM ) &&
+			!CheckAosHouseDrop( *mSock, *mChar, *static_cast<CItem *>( destination ), *nItem ))
+			return;
 		if( nCont->GetType() == IT_SPAWNCONT || nCont->GetType() == IT_UNLOCKABLESPAWNCONT ) // - Unlocked item spawner or unlockable item spawner
 		{
 			nItem->SetCont( nCont );
@@ -2823,7 +2927,9 @@ bool HandleDoubleClickTypes( CSocket *mSock, CChar *mChar, CItem *iUsed, ItemTyp
 
 					if( baseContMultiObj == nullptr || mChar->GetMultiObj() == baseContMultiObj )
 					{
-						if( baseContMultiObj && baseContMultiObj->IsSecureContainer( static_cast<CItem *>( baseCont )) && !mChar->GetMultiObj()->IsOnOwnerList( mChar ))
+						if( baseContMultiObj && baseContMultiObj->IsSecureContainer( static_cast<CItem *>( baseCont )) &&
+							( baseContMultiObj->UsesAosStorage() ? !baseContMultiObj->CanAccessAosSecure( mChar, iUsed ) :
+							!mChar->GetMultiObj()->IsOnOwnerList( mChar )))
 						{
 							mSock->SysMessage( 9011 ); // That container is secure. You cannot use this unless you are the owner.
 							return true;
@@ -3710,6 +3816,13 @@ bool CPIDblClick::Handle( void )
 	CItem *iUsed = CalcItemObjFromSer( objectId );
 	if( !ValidateObject( iUsed ))
 		return true;
+
+	auto house = AosStorageHouse( iUsed );
+	if( ValidateObject( house ) && house->AosStorageKind( iUsed ) == 2 && !house->CanAccessAosSecure( ourChar, iUsed ))
+	{
+		tSock->SysMessage( 9011 );
+		return true;
+	}
 
 	ItemTypes iType		= FindItemType( iUsed );
 	bool scriptExecuted = false;

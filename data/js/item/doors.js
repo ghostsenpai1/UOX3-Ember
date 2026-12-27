@@ -28,7 +28,22 @@ function onUseChecked( pUser, iUsed )
 		}
 	}
 
-	if( iUsed.type == 13 ) // Locked
+	var house = iUsed.multi;
+	var aosDoor = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+		ValidateObject( house ) && !house.IsBoat() && ( iUsed.GetTag( "DoorType" ) || iUsed.more == house.serial );
+	if( aosDoor )
+	{
+		var role = house.AosHouseRole( pUser );
+		var level = parseInt( iUsed.GetTag( "AosHouseAccess" ), 10 );
+		if( !( level >= 1 && level <= 4 )) level = iUsed.type == 13 && iUsed.GetTag( "DoorType" ) != "front" ? 3 : 1;
+		if( house.isPublic && iUsed.GetTag( "DoorType" ) == "front" ) level = 1;
+		if( role < 0 || ( role == 0 && !house.isPublic ) || ( level > 1 && role < level ))
+		{
+			if( socket ) socket.SysMessage( GetDictionaryEntry( 406, socket.language ));
+			return false;
+		}
+	}
+	else if( iUsed.type == 13 ) // Locked
 	{
 		if( !FindKey( pUser, iUsed ))
 		{

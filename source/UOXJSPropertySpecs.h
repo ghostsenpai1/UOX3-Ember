@@ -678,6 +678,12 @@ DECL_GET_SET( CItem, maxhp )
 DECL_GET_SET( CItem, maxinterval )
 DECL_GET_SET( CItem, maxItems )
 DECL_GET_SET( CItem, maxLockdowns )
+DECL_GET_SET( CItem, aosMaxStorage )
+DECL_GET_SET( CItem, aosMaxLockdowns )
+DECL_GET_SET( CItem, aosStorage )
+DECL_GET_SET( CItem, aosLockdownStorage )
+DECL_GET_SET( CItem, aosSecureStorage )
+DECL_GET_SET( CItem, aosVendorStorage )
 DECL_GET_SET( CItem, maxOwners )
 DECL_GET_SET( CItem, maxRange )
 DECL_GET_SET( CItem, maxSecureContainers )
@@ -1545,6 +1551,12 @@ inline JSPropertySpec CItemProps[] =
   // The Following vars are specific to cMultiObj objects
   UX_PSGS( CItem, lockdowns,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, maxLockdowns,        JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosMaxStorage, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosMaxLockdowns, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosStorage, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosLockdownStorage, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosSecureStorage, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosVendorStorage, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, trashContainers,     JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, maxTrashContainers,  JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, secureContainers,    JSPROP_ENUMANDPERM ),

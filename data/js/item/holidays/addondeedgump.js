@@ -132,7 +132,12 @@ function onCallback0( socket, myTarget )
 			}
 			addonitem.SetTag( "addon", 1 );
 			addonitem.container = null;
-			iMulti.LockDownItem( addonitem );
+			if( !iMulti.LockDownItem( addonitem ))
+			{
+				addonitem.Delete();
+				socket.SysMessage( GetDictionaryEntry( 1895, socket.language ));
+				return false;
+			}
 			iUsed.Delete();
 		}
 		else

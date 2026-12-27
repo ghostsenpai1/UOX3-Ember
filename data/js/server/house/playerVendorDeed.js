@@ -25,7 +25,7 @@ function onUseChecked( pUser, iUsed )
 		}
 
 		// Make sure player has access to actually placing a player vendor in the house
-		if( !iMulti.IsOwner( pUser ))
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? iMulti.AosHouseRole( pUser ) < 4 : !iMulti.IsOwner( pUser ))
 		{
 			// Only the house owner can place player vendors in a house!
 			pSocket.SysMessage( GetDictionaryEntry( 2858, pSocket.language )); // Only the house owner can place player vendors in a house!
@@ -33,7 +33,7 @@ function onUseChecked( pUser, iUsed )
 		}
 
 		// Check that the house hasn't reached cap for number of player vendors
-		if( iMulti.vendors >= iMulti.maxVendors )
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? iMulti.lockdowns + 10 > iMulti.maxLockdowns : iMulti.vendors >= iMulti.maxVendors )
 		{
 			// You cannot place any more player vendors in this house!
 			pSocket.SysMessage( GetDictionaryEntry( 2859, pSocket.language )); // You cannot place any more player vendors in this house!
@@ -79,7 +79,12 @@ function onUseChecked( pUser, iUsed )
 			npcVendor.owner = pUser;
 
 			// Add the player vendor to the house's list of vendors
-			iMulti.AddVendor( npcVendor );
+			if( !iMulti.AddVendor( npcVendor ))
+			{
+				npcVendor.Delete();
+				pSocket.SysMessage( GetDictionaryEntry( 2859, pSocket.language ));
+				return false;
+			}
 			npcVendor.SetTag( "VendorBankAccount",0 );
 			npcVendor.AddScriptTrigger( 3110 );
 			npcVendor.StartTimer( 60000, 90, 3110 );

@@ -160,6 +160,20 @@ function onCallback0( socket, ourObj )
 		ourObj.aosNightSight = nVal;
 		okMsg( socket, ourObj );
 		break;
+	case "AOSMAXSTORAGE":
+		if( ourObj.isMulti && Number.isInteger( nVal ) && nVal >= 0 && nVal < 65535 )
+		{
+			ourObj.aosMaxStorage = nVal;
+			okMsg( socket, ourObj );
+		}
+		break;
+	case "AOSMAXLOCKDOWNS":
+		if( ourObj.isMulti && Number.isInteger( nVal ) && nVal >= 0 && nVal < 65535 )
+		{
+			ourObj.aosMaxLockdowns = nVal;
+			okMsg( socket, ourObj );
+		}
+		break;
 	case "AOSLOWERMANACOST":
 		ourObj.aosLowerManaCost = nVal;
 		okMsg( socket, ourObj );

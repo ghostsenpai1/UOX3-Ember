@@ -8076,6 +8076,44 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 			tempEntry.sortOrder = 50;
 			FinalizeData( tempEntry, totalStringLen );
 		}
+
+		// AoS house signs display the current house condition, not a separate item decay timer.
+		if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+		{
+			auto house = cItem.GetMultiObj();
+			if( !ValidateObject( house ) || house->GetObjType() != OT_MULTI )
+			{
+				auto linkedHouse = CalcItemObjFromSer( cItem.GetTempVar( CITV_MORE ));
+				house = ValidateObject( linkedHouse ) && linkedHouse->GetObjType() == OT_MULTI ?
+					static_cast<CMultiObj *>( linkedHouse ) : nullptr;
+			}
+			if( ValidateObject( house ) && house->GetObjType() == OT_MULTI )
+			{
+				const auto stage = house->GetTag( "decayStage" ).m_IntValue;
+				if( house->GetTag( "Grandfathered" ).m_IntValue != 0 )
+				{
+					tempEntry.stringNum = 1050045; // ~1_PREFIX~~2_NAME~~3_SUFFIX~
+					tempEntry.ourText = " \tGrandfathered - No Decay\t ";
+					tempEntry.sortOrder = 55;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				else if( !cwmWorldState->ServerData()->HouseDecay() )
+				{
+					tempEntry.stringNum = 1050045; // ~1_PREFIX~~2_NAME~~3_SUFFIX~
+					tempEntry.ourText = " \tDecay disabled\t ";
+					tempEntry.sortOrder = 55;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				else if( stage >= 0 && stage <= 6 )
+				{
+					tempEntry.stringNum = 1062028; // Condition: This structure is ~1_DECAY~
+					// An uninitialized decay stage belongs to a new house.
+					tempEntry.ourText = "#" + std::to_string( 1043009 + std::max<SI32>( 1, stage ));
+					tempEntry.sortOrder = 55;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+			}
+		}
 	}
 	else if( !cItem.IsCorpse() && cItem.GetType() != IT_POTION && oldstrutil::lower( cItem.GetSectionId() ) != "potionkeg" && cItem.GetName2() != "#" && cItem.GetName2() != "" )
 	{

@@ -6173,6 +6173,19 @@ bool CMulti_IsOnOwnerList( JSContext *cx, unsigned argc, JS::Value* vp )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns true if pChar is the actual owner of the multi
 //o------------------------------------------------------------------------------------------------o
+bool CMulti_AosHouseRole( JSContext *cx, unsigned argc, JS::Value* vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	auto obj = getThis( cx, args );
+	args.rval().setInt32( -1 );
+	if( argc != 1 ) return true;
+	auto house = JS::GetMaybePtrFromReservedSlot<CMultiObj>( obj, 0 );
+	if( !ValidateObject( house ) || house->GetObjType() != OT_MULTI ) return true;
+	auto character = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	if( ValidateObject( character ) ) args.rval().setInt32( house->GetAosHouseRole( character ) );
+	return true;
+}
+
 bool CMulti_IsOwner( JSContext *cx, unsigned argc, JS::Value* vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);
@@ -10256,7 +10269,7 @@ bool CMulti_SecureContainer( JSContext *cx, unsigned argc, JS::Value* vp )
 	}
 
 	multiObject->SecureContainer( itemToSecure );
-	args.rval().setBoolean( true );
+	args.rval().setBoolean( multiObject->IsSecureContainer( itemToSecure ));
 	return true;
 }
 
@@ -10385,7 +10398,7 @@ bool CMulti_LockDownItem( JSContext *cx, unsigned argc, JS::Value* vp )
 	}
 
 	multiObject->LockDownItem( itemToLockDown );
-	args.rval().setBoolean( true );
+	args.rval().setBoolean( itemToLockDown->IsLockedDown() );
 	return true;
 }
 
@@ -10556,8 +10569,9 @@ bool CMulti_AddVendor( JSContext *cx, unsigned argc, JS::Value* vp )
 		return false;
 	}
 
+	const auto oldCount = multiObject->GetVendorCount();
 	multiObject->AddVendor( vendorToAdd );
-	args.rval().setBoolean( true );
+	args.rval().setBoolean( multiObject->GetVendorCount() > oldCount );
 	return true;
 }
 

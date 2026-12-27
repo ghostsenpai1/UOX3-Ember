@@ -595,6 +595,8 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 	UI16 houseId		= 0;
 	// Use default values matching a small house if no tags present
 	UI16 maxLockdowns = 425;
+	UI16 aosMaxStorage = 0xFFFF;
+	UI16 aosMaxLockdowns = 0xFFFF;
 	UI16 maxSecureContainers = 3;
 	UI16 maxFriends = 50;
 	UI16 maxGuests = 50;
@@ -699,6 +701,14 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		else if( UTag == "MAXGUESTS" )
 		{
 			maxGuests = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
+		}
+		else if( UTag == "AOSMAXSTORAGE" )
+		{
+			aosMaxStorage = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
+		}
+		else if( UTag == "AOSMAXLOCKDOWNS" )
+		{
+			aosMaxLockdowns = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
 		}
 		else if( UTag == "MAXLOCKDOWNS" )
 		{
@@ -905,6 +915,8 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		house->SetMaxFriends( maxFriends );
 		house->SetMaxGuests( maxGuests );
 		house->SetMaxLockdowns( maxLockdowns );
+	house->SetAosMaxStorage( aosMaxStorage );
+	house->SetAosMaxLockdowns( aosMaxLockdowns );
 		house->SetMaxTrashContainers( maxTrashContainers );
 		house->SetMaxSecureContainers( maxSecureContainers );
 		house->SetMaxOwners( maxOwners );
@@ -991,11 +1003,8 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		CMultiObj *mMulti = FindMulti( fakeHouse );
 		if( checkLocation && ValidateObject( mMulti ))
 		{
-			if( mMulti->GetLockdownCount() < mMulti->GetMaxLockdowns() )
-			{
-				mMulti->LockDownItem( fakeHouse );
-			}
-			else
+			mMulti->LockDownItem( fakeHouse );
+			if( !fakeHouse->IsLockedDown() )
 			{
 				if( mSock )
 				{

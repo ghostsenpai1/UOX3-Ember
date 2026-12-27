@@ -218,6 +218,22 @@ void CBaseObject::SetTag( std::string tagname, TAGMAPOBJECT tagval )
 	if( CanBeObjType( OT_CHAR ) && ( tagname == "AosReactiveArmor" || tagname == "AosMagicReflection" || tagname == "AosProtection" || tagname == "AosCurse" ))
 		static_cast<CChar *>( this )->Dirty( UT_STATWINDOW );
 	TAGMAP2_ITERATOR I = tags.find( tagname );
+	// The condition displayed on a house sign is derived from the multi's tags.
+	// Queue a sign update when the condition changes, including refreshes and staff changes.
+	if( GetObjType() == OT_MULTI && IsPostLoaded() &&
+		cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+		( tagname == "decayStage" || tagname == "Grandfathered" ) &&
+		( I == tags.end() ? !tagval.m_Destroy : ( tagval.m_Destroy ||
+			I->second.m_ObjectType != tagval.m_ObjectType || I->second.m_IntValue != tagval.m_IntValue ||
+			I->second.m_StringValue != tagval.m_StringValue )))
+	{
+		auto sign = CalcItemObjFromSer( static_cast<CItem *>( this )->GetTempVar( CITV_MORE ));
+		if( ValidateObject( sign ) && sign->GetType() == IT_HOUSESIGN &&
+			( sign->GetTempVar( CITV_MORE ) == GetSerial() || sign->GetMultiObj() == this ))
+		{
+			sign->Dirty( UT_UPDATE );
+		}
+	}
 	if( I != tags.end() )
 	{
 		// Check to see if this object needs to be destroyed

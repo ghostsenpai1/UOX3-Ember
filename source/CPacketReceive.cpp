@@ -6578,7 +6578,15 @@ bool CPIAOSCommand::Handle( void )
 			if( z16 < -128 ) z16 = -128;
 			if( z16 > 127 )  z16 = 127;
 
-			if( HC_AddRoofTile( *s, itemID, ( SI08 )x16, ( SI08 )y16, ( SI08 )z16 ))
+			CChar *customizer = tSock->CurrcharObj();
+			const bool isGM = ValidateObject( customizer ) && customizer->IsGM();
+			if( !isGM && cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_SE )
+			{
+				tSock->SysMessage( "Sloped roofs require the Samurai Empire ruleset." );
+				HC_SendDesignState( tSock, *s );
+				return true;
+			}
+			if( HC_AddRoofTile( *s, itemID, ( SI08 )x16, ( SI08 )y16, ( SI08 )z16, isGM ))
 				HC_BumpRevision( *s );
 
 			HC_SendDesignState( tSock, *s );

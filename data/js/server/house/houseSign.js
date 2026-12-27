@@ -91,7 +91,7 @@ function onUseUnChecked( pUser, iUsed )
 			// TODO - OR, if option is enabled, simply check if player is holding a KEY
 			// This key-based option would do away with lists of owners/co-owners. Keyholder is owner!
 			// If multiple people hold key to house - well, multiple people own the house.
-			if( pUser.isGM || iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum ) || iMulti.IsOnFriendList( pUser ))
+			if( UseAOSHouseGump() ? iMulti.AosHouseRole( pUser ) >= 2 : ( pUser.isGM || iMulti.IsOnOwnerList( pUser ) || ( coOwnHousesOnSameAccount && ValidateObject( iMulti.owner ) && iMulti.owner.accountNum == pUser.accountNum ) || iMulti.IsOnFriendList( pUser )))
 			{
 				// Store serial of sign in multi's MORE property
 				if( iMulti.more == 0 )

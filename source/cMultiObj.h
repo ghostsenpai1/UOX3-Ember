@@ -20,6 +20,9 @@ protected:
 
 	std::vector<CItem *>	lockedList;
 	UI16					maxLockdowns;
+	UI16 aosMaxStorage = 0xFFFF;
+	UI16 aosMaxLockdowns = 0xFFFF;
+	bool restoringHouseStorage = false;
 
 	std::vector<CItem *>	secureContainerList;
 	UI16					maxSecureContainers;
@@ -94,6 +97,21 @@ public:
 	size_t				GetLockdownCount( void ) const;
 	UI16				GetMaxLockdowns( void ) const;
 	void				SetMaxLockdowns( UI16 newValue );
+	bool UsesAosStorage() const;
+	// AoS house roles: banned=-1, visitor=0, guest=1, friend=2, co-owner=3, owner=4.
+	SI32 GetAosHouseRole( CChar *character ) const;
+	bool CanAccessAosSecure( CChar *character, CItem *item ) const;
+	UI16 GetAosMaxStorage() const;
+	UI16 GetAosMaxLockdowns() const;
+	void SetAosMaxStorage( UI16 value ) { aosMaxStorage = value; }
+	void SetAosMaxLockdowns( UI16 value ) { aosMaxLockdowns = value; }
+	size_t GetAosLockdownStorage() const;
+	size_t GetAosSecureStorage() const;
+	size_t GetAosVendorStorage() const;
+	size_t GetAosStorage() const;
+	// 0 = uncounted, 1 = lockdown, 2 = secure, 3 = vendor.
+	int AosStorageKind( CItem *item ) const;
+	bool CanAddAosStorage( CItem *destination, CItem *item ) const;
 	void				LockDownItem( CItem *toLock );
 	void				ReleaseItem( CItem *toRemove );
 
@@ -256,7 +274,7 @@ void HC_BumpRevision( HouseCustomSession &s );
 bool HC_CanPlaceTile( const HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );
 bool HC_AddTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );
 bool HC_AddStairs( HouseCustomSession &s, UI16 multiId, SI08 x, SI08 y, SI08 z );
-bool HC_AddRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 relativeZ );
+bool HC_AddRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 relativeZ, bool isGM = false );
 bool HC_RemoveTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );
 bool HC_DeleteComponent( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );
 bool HC_DeleteRoofTile( HouseCustomSession &s, UI16 id, SI08 x, SI08 y, SI08 z );

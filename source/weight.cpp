@@ -455,6 +455,11 @@ bool CWeight::CheckPackWeight( CChar *ourChar, CItem *pack, CItem *item )
 	if( !ValidateObject( pack ))
 		return true;
 
+	// AoS secure containers are limited by item storage rather than their own weight.
+	auto house = pack->GetMultiObj();
+	if( ValidateObject( house ) && house->UsesAosStorage() && house->IsSecureContainer( pack ))
+		return true;
+
 	if( pack->GetContSerial() < BASEITEMSERIAL ) // If the pack's container is a character, (it's his root pack), we don't have a container weight limit
 		return CheckCharWeight( ourChar, static_cast<CChar *>( pack->GetCont() ), item );
 

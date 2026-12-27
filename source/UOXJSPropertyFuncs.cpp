@@ -632,6 +632,10 @@ ITEM_SPAWNER_GET( maxinterval, setInt32, GetInterval( 1 ) )
 #undef ITEM_SPAWNER_GET
 
 FDCLS( CItem, lockdowns ) { return true; }
+FDCLS( CItem, aosStorage ) { return true; }
+FDCLS( CItem, aosLockdownStorage ) { return true; }
+FDCLS( CItem, aosSecureStorage ) { return true; }
+FDCLS( CItem, aosVendorStorage ) { return true; }
 FDCLS( CItem, trashContainers ) { return true; }
 FDCLS( CItem, secureContainers ) { return true; }
 FDCLS( CItem, friends ) { return true; }
@@ -650,7 +654,23 @@ FDCLS( CItem, attr )                                                      \
 	if( item->GetObjType() == OT_MULTI ) static_cast<CMultiObj *>( item )->accessor( static_cast<valueType>( value )); \
 	return true;                                                             \
 }
-ITEM_MULTI_INT_SET( maxLockdowns, UI16, SetMaxLockdowns )
+FDCLS( CItem, maxLockdowns )
+{
+	FNARGS
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 );
+	int32_t value = 0;
+	if( !JS::ToInt32( cx, args.get( 0 ), &value )) return false;
+	if( item->GetObjType() == OT_MULTI )
+	{
+		auto house = static_cast<CMultiObj *>( item );
+		auto limit = static_cast<UI16>( std::clamp<int32_t>( value, 0, 65534 ));
+		if( house->UsesAosStorage() ) house->SetAosMaxLockdowns( limit );
+		else house->SetMaxLockdowns( limit );
+	}
+	return true;
+}
+ITEM_MULTI_INT_SET( aosMaxStorage, UI16, SetAosMaxStorage )
+ITEM_MULTI_INT_SET( aosMaxLockdowns, UI16, SetAosMaxLockdowns )
 ITEM_MULTI_INT_SET( maxTrashContainers, UI16, SetMaxTrashContainers )
 ITEM_MULTI_INT_SET( maxSecureContainers, UI16, SetMaxSecureContainers )
 ITEM_MULTI_INT_SET( maxFriends, UI16, SetMaxFriends )
@@ -678,6 +698,12 @@ FDCLG( CItem, attr )                                                    \
 	return true;                                                          \
 }
 ITEM_MULTI_GET( lockdowns, setInt32, GetLockdownCount() )
+ITEM_MULTI_GET( aosMaxStorage, setInt32, GetAosMaxStorage() )
+ITEM_MULTI_GET( aosMaxLockdowns, setInt32, GetAosMaxLockdowns() )
+ITEM_MULTI_GET( aosStorage, setInt32, GetAosStorage() )
+ITEM_MULTI_GET( aosLockdownStorage, setInt32, GetAosLockdownStorage() )
+ITEM_MULTI_GET( aosSecureStorage, setInt32, GetAosSecureStorage() )
+ITEM_MULTI_GET( aosVendorStorage, setInt32, GetAosVendorStorage() )
 ITEM_MULTI_GET( maxLockdowns, setInt32, GetMaxLockdowns() )
 ITEM_MULTI_GET( trashContainers, setInt32, GetTrashContainerCount() )
 ITEM_MULTI_GET( maxTrashContainers, setInt32, GetMaxTrashContainers() )

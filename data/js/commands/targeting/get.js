@@ -106,6 +106,24 @@ function onCallback0( socket, ourObj )
 	case "NIGHTSIGHT":
 		socket.SysMessage( ourObj.aosNightSight );
 		break;
+	case "AOSMAXSTORAGE":
+		if( ourObj.isMulti ) socket.SysMessage( ourObj.aosMaxStorage );
+		break;
+	case "AOSMAXLOCKDOWNS":
+		if( ourObj.isMulti ) socket.SysMessage( ourObj.aosMaxLockdowns );
+		break;
+	case "AOSSTORAGE":
+		if( ourObj.isMulti ) socket.SysMessage( ourObj.aosStorage );
+		break;
+	case "AOSLOCKDOWNSTORAGE":
+		if( ourObj.isMulti ) socket.SysMessage( ourObj.aosLockdownStorage );
+		break;
+	case "AOSSECURESTORAGE":
+		if( ourObj.isMulti ) socket.SysMessage( ourObj.aosSecureStorage );
+		break;
+	case "AOSVENDORSTORAGE":
+		if( ourObj.isMulti ) socket.SysMessage( ourObj.aosVendorStorage );
+		break;
 	case "AOSLOWERMANACOST":
 		socket.SysMessage( ourObj.aosLowerManaCost );
 		break;

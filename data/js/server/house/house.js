@@ -110,8 +110,12 @@ function onEntrance( iMulti, charEntering, objType )
 	// Only run the following checks for non-GM/non-Counselor characters
 	if( !charEntering.isGM && !charEntering.isCounselor )
 	{
+		// AoS access is account-aware and independent of legacy keys and INI entry rules.
+		var aosHousing = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+		var accessChar = ValidateObject( charEntering.owner ) ? charEntering.owner : charEntering;
+		var role = aosHousing ? iMulti.AosHouseRole( accessChar ) : 0;
 		// Prevent banned players from entering a building
-		if( iMulti.IsOnBanList( charEntering ))
+		if( aosHousing ? role < 0 : iMulti.IsOnBanList( charEntering ))
 		{
 			// Prevent banned players from entering. Eject them right back out again!
 			PreventMultiAccess( iMulti, charEntering, 0, 1639 ); // You are banned from that location
@@ -125,7 +129,12 @@ function onEntrance( iMulti, charEntering, objType )
 			// If the character has an owner, check the owner's access instead
 			charToCheck = charEntering.owner;
 		}
-		if( !ValidateObject( iMulti.owner ) || ( charToCheck != iMulti.owner ))
+		if( aosHousing && !iMulti.isPublic && role < 1 )
+		{
+			PreventMultiAccess( iMulti, charEntering, 1, 1817 );
+			return false;
+		}
+		if( !aosHousing && ( !ValidateObject( iMulti.owner ) || ( charToCheck != iMulti.owner )))
 		{
 			if( !iMulti.isPublic && protectPrivateHouses
 				&& ( !iMulti.IsOnOwnerList( charToCheck ) && !iMulti.IsOnFriendList( charToCheck ) && !iMulti.IsOnGuestList( charToCheck )
@@ -138,7 +147,7 @@ function onEntrance( iMulti, charEntering, objType )
 		}
 
 		// Update visitor count for players entering a public building (don't count owners, or friends of owners)
-		if( iMulti.isPublic && !charEntering.npc && !iMulti.IsOnOwnerList( charEntering ) && !iMulti.IsOnFriendList( charEntering ))
+		if( iMulti.isPublic && !charEntering.npc && ( aosHousing ? role < 2 : ( !iMulti.IsOnOwnerList( charEntering ) && !iMulti.IsOnFriendList( charEntering ))))
 		{
 			// Has more than 24 hours passed since the visitorTracker was last cleared? If so, clear it now
 			var lastPurgeTime = parseInt( iMulti.GetTag( "lastPurge" ));
@@ -184,6 +193,13 @@ function onEntrance( iMulti, charEntering, objType )
 /** @type { ( iMulti: Multi, cPlayer: Character ) => boolean } */
 function onMultiLogout( iMulti, cPlayer )
 {
+	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+	{
+		var role = iMulti.AosHouseRole( cPlayer );
+		if( role >= 2 ) return true;
+		PreventMultiAccess( iMulti, cPlayer, 2, 0 );
+		return false;
+	}
 	// Always validate owner logging out of their own house
 	// Returning true makes core UOX3 go through with the "safe/instant logout" code portion
 	if( ValidateObject( iMulti.owner ))
