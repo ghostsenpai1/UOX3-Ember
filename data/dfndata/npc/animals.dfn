@@ -944,7 +944,6 @@ GET=base_animals
 NAME=#//crane
 ID=0x0fe
 ORIGIN=se
-BACKPACK
 NPCWANDER=4
 FX2=30
 CARVE=2

@@ -708,9 +708,15 @@ ORIGIN=se
 
 [yamandon]
 {
+GETUO=yamandon_se
 GETT2A=yamandon_se
+GETUOR=yamandon_se
+GETTD=yamandon_se
 GETLBR=yamandon_se
 GETAOS=yamandon_se
 GETSE=yamandon_se
+GETML=yamandon_se
+GETSA=yamandon_se
+GETHS=yamandon_se
 GETTOL=yamandon_se
 }

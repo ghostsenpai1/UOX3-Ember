@@ -1935,7 +1935,7 @@ void CBaseObject::SetAosLootPack( const std::string &value )
 void CBaseObject::SetAosSlayerGroup( SI32 value )
 {
 	aosSlayerGroup = static_cast<SI16>( std::clamp<SI32>( value, 0, 27 ));
-	UpdateRegion();
+	UpdateAosMagicAttribute();
 }
 SI16 CBaseObject::GetAosEnhancePotions() const
 {
