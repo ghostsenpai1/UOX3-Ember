@@ -666,6 +666,13 @@ function DoStealing( pSock, itemOwner, itemToSteal, randomItem )
 	if( !ValidateObject( pThief ))
 		return;
 
+	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+        GetServerSetting( "ItemInsuranceEnabled" ) && itemToSteal.insured )
+    {
+        pSock.SysMessage( GetDictionaryEntry( 874, pSock.language ));
+        return;
+    }
+
 	var itemCont = itemToSteal.container;
 	if( !ValidateObject( itemCont ) && itemToSteal.stealable != 2 )
 	{

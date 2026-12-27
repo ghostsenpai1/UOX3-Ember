@@ -18,6 +18,7 @@
 #include "StringUtility.hpp"
 #include "cServerData.h"
 #include "ObjectFactory.h"
+#include "weight.h"
 #include <algorithm>
 
 using namespace std::string_literals;
@@ -1628,11 +1629,224 @@ CItem *CreateCorpseItem( CChar& mChar, CChar *killer, UI08 fallDirection )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Moves Items from Character to Corpse
 //o------------------------------------------------------------------------------------------------o
-auto MoveItemsToCorpse( CChar &mChar, CItem *iCorpse ) -> void
+// Insurance is a paid item policy, separate from permanent newbie/blessed status.
+bool ItemInsuranceActive()
+{
+    auto settings = cwmWorldState->ServerData();
+    return settings->ExpansionCoreShardEra() >= ER_AOS && settings->ItemInsuranceEnabled();
+}
+
+static bool InsurancePossession( CChar *chr, CItem *item )
+{
+    if( !ValidateObject( chr ) || !ValidateObject( item ) || item->IsHeldOnCursor() ) return false;
+    auto pack = chr->GetPackItem();
+    if( item == pack ) return false;
+    for( auto current = item; ValidateObject( current ); )
+    {
+        auto parent = current->GetCont();
+        if( parent == pack && ValidateObject( pack )) return true;
+        if( parent == chr )
+        {
+            const auto layer = current->GetLayer();
+            return current == item && layer >= IL_RIGHTHAND && layer <= IL_INNERLEGGINGS &&
+                layer != IL_HAIR && layer != IL_FACIALHAIR && layer != IL_FACE && layer != IL_PACKITEM;
+        }
+        if( !ValidateObject( parent ) || !parent->CanBeObjType( OT_ITEM ) ||
+            parent == current || static_cast<CItem *>( parent )->GetType() == IT_TRADEWINDOW ) return false;
+        current = static_cast<CItem *>( parent );
+    }
+    return false;
+}
+
+struct InsuranceCurrency
+{
+    CItem *item;
+    UI32 value;
+    bool check;
+};
+
+static void CollectInsuranceCurrency( CItem *container, std::vector<InsuranceCurrency> &funds )
+{
+    for( auto item : container->GetContainsList()->collection() )
+    {
+        if( !ValidateObject( item ) || item->IsHeldOnCursor() ) continue;
+        if( item->GetId() == 0x0EED && item->GetColour() == 0 )
+            funds.push_back({ item, item->GetAmount(), false });
+        else if( item->GetId() == 0x14F0 && item->GetColour() == 0x34 && item->GetAmount() == 1 )
+        {
+            const auto scripts = item->GetScriptTriggers();
+            const auto value = item->GetTag( "CheckSize" );
+            if( std::find( scripts.begin(), scripts.end(), 5015 ) != scripts.end() &&
+                value.m_ObjectType == TAGMAP_TYPE_INT && value.m_IntValue > 0 )
+                funds.push_back({ item, static_cast<UI32>( value.m_IntValue ), true });
+        }
+        else if( item->GetType() == IT_CONTAINER || item->GetType() == IT_LOCKEDCONTAINER )
+            CollectInsuranceCurrency( item, funds );
+    }
+}
+
+static bool WithdrawInsuranceGold( CChar *chr, UI32 amount )
+{
+    if( amount == 0 ) return true;
+    auto bank = chr->GetItemAtLayer( IL_BANKBOX );
+    if( !ValidateObject( bank )) return false;
+    std::vector<InsuranceCurrency> funds;
+    CollectInsuranceCurrency( bank, funds );
+    UI64 balance = 0;
+    for( const auto &fund : funds ) balance += fund.value;
+    if( balance < amount ) return false;
+    // Spend coins first, then reduce an existing bank check without creating change piles.
+    std::stable_partition( funds.begin(), funds.end(), []( const InsuranceCurrency &fund ){ return !fund.check; });
+    for( const auto &fund : funds )
+    {
+        const auto used = std::min( amount, fund.value );
+        if( used == fund.value ) fund.item->Delete();
+        else if( fund.check )
+        {
+            auto tag = fund.item->GetTag( "CheckSize" );
+            tag.m_IntValue = static_cast<SI32>( fund.value - used );
+            fund.item->SetTag( "CheckSize", tag );
+            fund.item->UpdateRegion();
+            fund.item->Dirty( UT_UPDATE );
+        }
+        else fund.item->IncAmount( -static_cast<SI32>( used ));
+        amount -= used;
+        if( amount == 0 ) return true;
+    }
+    return false;
+}
+
+bool ToggleItemInsurance( CChar *chr, CItem *item )
+{
+    if( !ItemInsuranceActive() || !ValidateObject( chr ) || chr->IsNpc() || chr->IsDead() || chr->GetSocket() == nullptr )
+        return false;
+    auto sock = chr->GetSocket();
+    if( !InsurancePossession( chr, item ))
+    {
+        sock->SysMessage( "You can only insure items equipped or in your backpack." );
+        return false;
+    }
+    if( item->IsInsured() )
+    {
+        item->SetInsured( false ); // Keep the unused premium, as in the original prepaid policy.
+        sock->SysMessage( "Item insurance cancelled." );
+        return true;
+    }
+    // Script 8003 owns the shard's item eligibility policy.
+    auto insuranceScript = JSMapping->GetScript( static_cast<UI16>( 8003 ));
+    const bool eligible = insuranceScript != nullptr && insuranceScript->OnInsuranceEligible( chr, item );
+    // A custom script may change objects or disconnect the player.
+    if( !ItemInsuranceActive() || !ValidateObject( chr ) || chr->GetSocket() != sock ||
+        chr->IsDead() || !InsurancePossession( chr, item ) || item->IsInsured() )
+        return false;
+    if( !eligible )
+    {
+        sock->SysMessage( "That item cannot be insured." );
+        return false;
+    }
+    if( !item->IsInsurancePaid() )
+    {
+        const auto cost = cwmWorldState->ServerData()->ItemInsuranceCost();
+        if( !WithdrawInsuranceGold( chr, cost ))
+        {
+            sock->SysMessage( "You do not have enough gold in your bank to insure that item." );
+            return false;
+        }
+        item->SetInsurancePaid( true );
+        sock->SysMessage( oldstrutil::format( "%u gold has been withdrawn from your bank box.", cost ));
+    }
+    item->SetInsured( true );
+    sock->SysMessage( "Item insured." );
+    return true;
+}
+
+static void CollectInsuredContents( CItem *container, std::vector<CItem *> &insuredItems )
+{
+    for( auto item : container->GetContainsList()->collection() )
+    {
+        if( !ValidateObject( item )) continue;
+        if( item->IsInsured() ) insuredItems.push_back( item );
+        if( item->GetContainsList()->Num() != 0 ) CollectInsuredContents( item, insuredItems );
+    }
+}
+
+static UI32 DepositInsuranceReward( CChar *recipient, UI32 reward )
+{
+    if( !ValidateObject( recipient ) || reward == 0 ) return 0;
+    auto bank = recipient->GetItemAtLayer( IL_BANKBOX );
+    if( !ValidateObject( bank )) return 0;
+    UI32 deposited = 0;
+    // Fill existing gold stacks first, including when the bank has no free item slots.
+    for( auto item : bank->GetContainsList()->collection() )
+    {
+        if( deposited == reward ) break;
+        if( !ValidateObject( item ) || item->GetId() != 0x0EED || item->GetColour() != 0 ||
+            item->GetAmount() >= MAX_STACK ) continue;
+        const auto amount = std::min<UI32>( reward - deposited, MAX_STACK - item->GetAmount() );
+        item->IncAmount( static_cast<UI16>( amount ));
+        deposited += amount;
+    }
+    while( deposited < reward && GetTotalItemCount( bank ) < bank->GetMaxItems() )
+    {
+        const auto amount = static_cast<UI16>( std::min<UI32>( reward - deposited, MAX_STACK ));
+        auto gold = Items->CreateScriptItem( nullptr, recipient, "0x0EED", amount, OT_ITEM, false );
+        if( !ValidateObject( gold )) break;
+        if( !gold->SetCont( bank )) { gold->Delete(); break; }
+        gold->PlaceInPack();
+        deposited += amount;
+    }
+    return deposited;
+}
+
+static std::vector<CItem *> ProcessDeathInsurance( CChar &chr, CChar *killer, CItem *pack )
+{
+    std::vector<CItem *> protectedItems;
+    if( !ItemInsuranceActive() || chr.IsNpc() || !ValidateObject( pack )) return protectedItems;
+    if( ValidateObject( killer ) && killer->IsNpc() ) killer = killer->GetOwnerObj();
+    if( !ValidateObject( killer ) || killer->IsNpc() || killer == &chr ) killer = nullptr;
+
+    std::vector<CItem *> candidates;
+    CollectInsuredContents( pack, candidates );
+    for( auto item = chr.FirstItem(); !chr.FinishedItems(); item = chr.NextItem() )
+        if( ValidateObject( item ) && item->IsInsured() && InsurancePossession( &chr, item )) candidates.push_back( item );
+
+    auto settings = cwmWorldState->ServerData();
+    UI32 lostRenewals = 0;
+    UI64 paid = 0, awarded = 0;
+    for( auto item : candidates )
+    {
+        if( !ValidateObject( item ) || !item->IsInsured() || !item->IsInsurancePaid() ) continue;
+        // Preserve this death's prepaid protection even if the next renewal fails.
+        if( item->GetCont() != pack )
+        {
+            if( !item->SetCont( pack )) continue;
+            item->PlaceInPack();
+        }
+        protectedItems.push_back( item );
+        const auto cost = killer == nullptr ? settings->ItemInsuranceCost() : settings->ItemInsurancePvpCost();
+        const bool renew = chr.AutoRenewInsurance() && WithdrawInsuranceGold( &chr, cost );
+        if( renew ) paid += cost;
+        else if( chr.AutoRenewInsurance() ) ++lostRenewals;
+        item->SetInsured( renew );
+        item->SetInsurancePaid( renew );
+        if( killer != nullptr ) awarded += DepositInsuranceReward( killer, settings->ItemInsurancePvpReward() );
+    }
+    if( auto sock = chr.GetSocket(); sock != nullptr )
+    {
+        if( paid ) sock->SysMessage( oldstrutil::format( "%llu gold withdrawn to renew item insurance.", static_cast<unsigned long long>( paid )));
+        if( lostRenewals ) sock->SysMessage( oldstrutil::format( "%u item insurance policies could not be renewed.", lostRenewals ));
+    }
+    if( killer != nullptr && awarded && killer->GetSocket() != nullptr )
+        killer->GetSocket()->SysMessage( oldstrutil::format( "%llu gold deposited as an insurance award.", static_cast<unsigned long long>( awarded )));
+    return protectedItems;
+}
+
+auto MoveItemsToCorpse( CChar &mChar, CItem *iCorpse, CChar *killer ) -> void
 {
 	CItem *packItem		= mChar.GetPackItem();
 	CItem *dupeItem		= nullptr;
 	bool packIsValid	= ValidateObject( packItem );
+    const auto protectedItems = ProcessDeathInsurance( mChar, killer, packItem );
 	for( CItem *j = mChar.FirstItem(); !mChar.FinishedItems(); j = mChar.NextItem() )
 	{
 		if( !ValidateObject( j ))
@@ -1673,7 +1887,8 @@ auto MoveItemsToCorpse( CChar &mChar, CItem *iCorpse ) -> void
 						if( ValidateObject( k ))
 						{
 							// If the character dying is a pack animal, drop everything they're carrying - including newbie items and spellbooks
-							if(( cwmWorldState->creatures[mChar.GetId()].IsPackAnimal() ) || ( !k->IsNewbie() && !k->IsSpellBook() ))
+							if( std::find( protectedItems.begin(), protectedItems.end(), k ) == protectedItems.end() &&
+                                (( cwmWorldState->creatures[mChar.GetId()].IsPackAnimal() ) || ( !k->IsNewbie() && !k->IsSpellBook() )))
 							{
 								// Store a reference to the item we want to move...
 								moveItems.push_back( k );
@@ -1718,6 +1933,7 @@ auto MoveItemsToCorpse( CChar &mChar, CItem *iCorpse ) -> void
 }
 
 void KillTrades( CChar *i );
+void Bounce( CSocket *bouncer, CItem *bouncing, UI08 mode );
 //o------------------------------------------------------------------------------------------------o
 //|	Function    -	HandleDeath()
 //o------------------------------------------------------------------------------------------------o
@@ -1739,6 +1955,13 @@ void HandleDeath( CChar *mChar, CChar *attacker )
 
 	if( pSock != nullptr )
 	{
+        if( ItemInsuranceActive() && ValidateObject( pSock->GetCursorItem() ))
+        {
+            auto held = pSock->GetCursorItem();
+            if( pSock->PickupSpot() == PL_OTHERPACK || pSock->PickupSpot() == PL_GROUND )
+                Weight->SubtractItemWeight( mChar, held );
+            Bounce( pSock, held, 5 );
+        }
 		KillTrades( mChar );
 	}
 
@@ -1755,7 +1978,7 @@ void HandleDeath( CChar *mChar, CChar *attacker )
 	if( iCorpse != nullptr )
 	{
 		// Move items on player to corpse (special exceptions for Young players)
-		MoveItemsToCorpse(( *mChar ), iCorpse );
+		MoveItemsToCorpse(( *mChar ), iCorpse, attacker );
 
 		if( cwmWorldState->ServerData()->DeathAnimationStatus() )
 		{

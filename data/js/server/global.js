@@ -381,6 +381,11 @@ function onContextMenuRequest( socket, targObj )
 
 function onContextMenuSelect( socket, targObj, popupEntry )
 {
+    if( popupEntry == 0x6220 || popupEntry == 0x6221 )
+    {
+        TriggerEvent( 8003, "InsuranceContextMenu", socket, targObj, popupEntry );
+        return false;
+    }
     if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
         TriggerEvent( 15010, "SelectGetVendorMenu", socket, targObj, popupEntry ))
         return false;

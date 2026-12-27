@@ -201,6 +201,7 @@ protected:
 	NPCValues_st	*	mNPC;
 	PlayerValues_st	*	mPlayer;
 
+	bool autoRenewInsurance = false;
 	std::bitset<64>	bools;	// lots of flags
 	SI08		fontType;	// Speech font to use
 	UI16		maxHP;
@@ -518,6 +519,8 @@ public:
 	void			WalkDir( SI08 newDir );
 
 	CItem *		GetPackItem( void );
+    bool AutoRenewInsurance() const { return autoRenewInsurance; }
+    void SetAutoRenewInsurance( bool value ) { autoRenewInsurance = value; UpdateRegion(); }
 	CChar *		GetTarg( void ) const;
 	CChar *		GetAttacker( void ) const;
 	UI16		GetAdvObj( void ) const;

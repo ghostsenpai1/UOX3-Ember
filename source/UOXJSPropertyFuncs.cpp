@@ -1089,10 +1089,16 @@ ITEM_WEATHER_DAMAGE_SET( damageSnow, SNOW )
 #undef ITEM_WEATHER_DAMAGE_SET
 
 IMPL_GET_OBJ( CItem, isNewbie,        CItem, setBoolean, IsNewbie() )
+IMPL_GET_OBJ( CItem, insured, CItem, setBoolean, IsInsured() )
+IMPL_GET_OBJ( CItem, insurancePaid, CItem, setBoolean, IsInsurancePaid() )
+FDCLS( CItem, insured ) { return true; }
+FDCLS( CItem, insurancePaid ) { return true; }
 IMPL_GET_OBJ( CItem, isDispellable,   CItem, setBoolean, IsDispellable() )
 IMPL_GET_OBJ( CItem, madeWith,        CItem, setInt32,   GetMadeWith() )
 IMPL_GET_OBJ( CItem, entryMadeFrom,   CItem, setInt32,   EntryMadeFrom() )
 IMPL_GET_OBJ( CItem, isPileable,      CItem, setBoolean, IsPileable() )
+IMPL_GET_OBJ( CItem, isSpellBook,     CItem, setBoolean, IsSpellBook() )
+FDCLS( CItem, isSpellBook ) { return true; }
 IMPL_GET_OBJ( CItem, isMarkedByMaker, CItem, setBoolean, IsMarkedByMaker() )
 IMPL_GET_OBJ( CItem, isDyeable,       CItem, setBoolean, IsDyeable() )
 IMPL_GET_OBJ( CItem, isDamageable,    CItem, setBoolean, IsDamageable() )
@@ -1938,6 +1944,8 @@ IMPL_GET_OBJ( CCharacter, noNeedReags, CChar, setBoolean, NoNeedReags() )
 IMPL_GET_OBJ( CCharacter, orgID, CChar, setInt32, GetOrgId() )
 IMPL_GET_OBJ( CCharacter, orgSkin, CChar, setInt32, GetOrgSkin() )
 IMPL_GET_OBJ( CCharacter, isShop, CChar, setBoolean, IsShop() )
+IMPL_GET_OBJ( CCharacter, autoRenewInsurance, CChar, setBoolean, AutoRenewInsurance() )
+FDCLS( CCharacter, autoRenewInsurance ) { FNARGS auto chr = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( ValidateObject( chr ) && !chr->IsNpc() && !chr->IsDead() && ItemInsuranceActive() ) chr->SetAutoRenewInsurance( JS::ToBoolean( args.get( 0 ))); return true; }
 IMPL_GET_OBJ( CCharacter, maxLoyalty, CChar, setInt32, GetMaxLoyalty() )
 IMPL_GET_OBJ( CCharacter, loyalty, CChar, setInt32, GetLoyalty() )
 IMPL_GET_OBJ( CCharacter, accountNum, CChar, setInt32, GetAccountNum() )

@@ -3503,6 +3503,7 @@ bool CChar::DumpHeader( std::ostream &outStream ) const
 bool CChar::DumpBody( std::ostream &outStream ) const
 {
 	CBaseObject::DumpBody( outStream );	// Make the default save of BaseObject members now
+    if( autoRenewInsurance ) outStream << "AutoRenewInsurance=1\n";
 
 	const char newLine = '\n';
 
@@ -4663,6 +4664,7 @@ void CChar::StopSpell( void )
 //o------------------------------------------------------------------------------------------------o
 bool CChar::HandleLine( std::string &UTag, std::string &data )
 {
+    if( UTag == "AUTORENEWINSURANCE" ) { autoRenewInsurance = oldstrutil::value<SI32>( data ) != 0; return true; }
 	bool rValue = CBaseObject::HandleLine( UTag, data );
 	if( !rValue )
 	{

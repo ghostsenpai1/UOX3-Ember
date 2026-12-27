@@ -80,6 +80,7 @@ bool CChar_TurnToward( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_CheckSkill( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_AddSkill( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_FindItemLayer( JSContext *cx, unsigned argc, JS::Value *vp );
+bool CChar_ToggleItemInsurance( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_SpeechInput( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_CastSpell( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_MagicEffect( JSContext *cx, unsigned argc, JS::Value *vp );
@@ -433,6 +434,7 @@ inline JSFunctionSpec CChar_Methods[] =
 	JS_FN( "PopUpTarget",		CMisc_PopUpTarget,		1, 0 ),
 	JS_FN( "InRange",			CBase_InRange,			2, 0 ),
 	JS_FN( "FindItemLayer",		CChar_FindItemLayer,	1, 0 ),
+    JS_FN( "ToggleItemInsurance", CChar_ToggleItemInsurance, 1, 0 ),
 	JS_FN( "StartTimer",			CBase_StartTimer,		2, 0 ),
 	JS_FN( "CheckSkill",			CChar_CheckSkill,		4, 0 ),
 	JS_FN( "SpeechInput",		CChar_SpeechInput,		1, 0 ),

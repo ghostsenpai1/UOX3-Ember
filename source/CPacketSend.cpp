@@ -7951,6 +7951,13 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 		tempEntry.sortOrder = 20;
 		FinalizeData( tempEntry, totalStringLen );
 	}
+	if( ItemInsuranceActive() && cItem.IsInsured() && !cItem.IsNewbie() )
+    {
+        tempEntry.stringNum = 1061682; // insured
+        tempEntry.ourText.clear();
+        tempEntry.sortOrder = 21;
+        FinalizeData( tempEntry, totalStringLen );
+    }
 	if( cItem.GetType() == IT_LOCKEDDOOR )
 	{
 		tempEntry.stringNum = 1042971; // ~1_NOTHING~
@@ -10507,6 +10514,12 @@ void CPPopupMenu::CopyData( CBaseObject& toCopy, CSocket &tSock )
 	packetLen = ( 12 + ( numEntries * 8 ));
 	pStream.ReserveSize( packetLen );
 	pStream.WriteShort( 1, packetLen );
+    // Appended to the standard menu so scripted self entries (e.g. Get Vendor) coexist.
+    if( ValidateObject( mChar ) && &toCopy == mChar && !mChar->IsNpc() && !mChar->IsDead() && ItemInsuranceActive() )
+    {
+        AppendEntry( 0x6220, 6201 ); // Toggle Item Insurance
+        AppendEntry( 0x6221, mChar->AutoRenewInsurance() ? 6202 : 6200 );
+    }
 }
 
 void CPPopupMenu::AppendEntry( UI16 entryId, UI16 cliloc )

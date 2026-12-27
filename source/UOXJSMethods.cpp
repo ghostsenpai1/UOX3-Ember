@@ -5557,6 +5557,19 @@ bool CMulti_GetTiller( JSContext *cx, unsigned argc, JS::Value* vp )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Calls up the onSpeechInput event using specified ID, with the text the user types
 //o------------------------------------------------------------------------------------------------o
+bool CChar_ToggleItemInsurance( JSContext *cx, unsigned argc, JS::Value* vp )
+{
+    auto args = JS::CallArgsFromVp( argc, vp );
+    auto obj = getThis( cx, args );
+    args.rval().setBoolean( false );
+    if( argc != 1 ) return true;
+    auto chr = JS::GetMaybePtrFromReservedSlot<CChar>( obj, 0 );
+    auto item = GetWrappedObject<CItem>( args.get( 0 ), &UOXItem_class );
+    if( ValidateObject( chr ) && ValidateObject( item ))
+        args.rval().setBoolean( ToggleItemInsurance( chr, item ));
+    return true;
+}
+
 bool CChar_SpeechInput( JSContext *cx, unsigned argc, JS::Value* vp )
 {
 	// Get our own Script ID

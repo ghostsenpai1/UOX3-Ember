@@ -434,6 +434,7 @@ DECL_GET_SET( CCharacter, isonhorse )
 DECL_GET_SET( CCharacter, isPolymorphed )
 DECL_GET_SET( CCharacter, isRunning )
 DECL_GET_SET( CCharacter, isShop )
+DECL_GET_SET( CCharacter, autoRenewInsurance )
 DECL_GET_SET( CCharacter, isSpawner )
 DECL_GET_SET( CCharacter, isUsingPotion )
 DECL_GET_SET( CCharacter, karma )
@@ -656,7 +657,10 @@ DECL_GET_SET( CItem, isLockedDown )
 DECL_GET_SET( CItem, isMarkedByMaker )
 DECL_GET_SET( CItem, isMetalType )
 DECL_GET_SET( CItem, isNewbie )
+DECL_GET_SET( CItem, insured )
+DECL_GET_SET( CItem, insurancePaid )
 DECL_GET_SET( CItem, isPileable )
+DECL_GET_SET( CItem, isSpellBook )
 DECL_GET_SET( CItem, isPublic )
 DECL_GET_SET( CItem, isShieldType )
 DECL_GET_SET( CItem, isSpawner )
@@ -1368,6 +1372,7 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSG( CCharacter, isPackAnimal, JSPROP_ENUMPERMRO ),
   UX_PSG(  CCharacter, isHuman,               JSPROP_ENUMPERMRO ),
   UX_PSGS( CCharacter, isShop,                JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, autoRenewInsurance, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, maxLoyalty,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, loyalty,               JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, loyaltyRate,           JSPROP_ENUMANDPERM ),
@@ -1473,10 +1478,13 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, tempLastTraded,      JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, tempTimer,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, isNewbie,            JSPROP_ENUMANDPERM ),
+  UX_PSG( CItem, insured, JSPROP_ENUMPERMRO ),
+  UX_PSG( CItem, insurancePaid, JSPROP_ENUMPERMRO ),
   UX_PSGS( CItem, isDispellable,       JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, madeWith,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, entryMadeFrom,       JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, isPileable,          JSPROP_ENUMANDPERM ),
+  UX_PSG( CItem, isSpellBook,          JSPROP_ENUMPERMRO ),
   UX_PSGS( CItem, isMarkedByMaker,     JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, isDyeable,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, isDamageable,        JSPROP_ENUMANDPERM ),

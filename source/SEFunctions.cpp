@@ -5845,6 +5845,10 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 423:	// PASSWORDHASHINGENABLED
 				args.rval().setBoolean( cwmWorldState->ServerData()->PasswordHashingEnabled() );
 				break;
+			case 431: args.rval().setBoolean( cwmWorldState->ServerData()->ItemInsuranceEnabled() ); break;
+			case 432: args.rval().setInt32( cwmWorldState->ServerData()->ItemInsuranceCost() ); break;
+			case 433: args.rval().setInt32( cwmWorldState->ServerData()->ItemInsurancePvpCost() ); break;
+			case 434: args.rval().setInt32( cwmWorldState->ServerData()->ItemInsurancePvpReward() ); break;
 			default:
 				ScriptError( cx, "GetServerSetting: Invalid server setting name provided" );
 				return false;

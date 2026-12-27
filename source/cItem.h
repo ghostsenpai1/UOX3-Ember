@@ -61,6 +61,7 @@ protected:
 	SI16 aosSlayer = 0, aosSlayer2 = 0;
 	SI16 lootGenerationLuck = -1; // -1: no player snapshot; -2: one-shot treasure chest already filled
 	bool lootLuckRetryUsed = false;
+    bool insured = false, insurancePaid = false;
 	UI16			restock;		// Number up to which shopkeeper should restock this item
 	SI08			movable;		// 0=Default as stored in client, 1=Always movable, 2=Never movable, 3=Owner movable.
 	TIMERVAL		tempTimer;
@@ -205,6 +206,10 @@ public:
 	auto			IsMarkedByMaker() const -> bool;
 
 	auto			IsNewbie() const -> bool;
+    bool IsInsured() const { return insured; }
+    bool IsInsurancePaid() const { return insurancePaid; }
+    void SetInsured( bool value );
+    void SetInsurancePaid( bool value ) { insurancePaid = value; UpdateRegion(); }
 	auto			IsDecayable() const -> bool;
 	auto			IsDispellable() const -> bool;
 	auto			IsDivineLocked() const -> bool;

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <cstdint>
 #include <limits>
+#include <algorithm>
 #include <optional>
 #include "IP4Address.hpp"
 #if PLATFORM != WINDOWS
@@ -445,6 +446,10 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"LOGINHANDOFFTIMEOUT", 428},
 	{"ALLOWLOCALADMINLOGIN", 429},
 	{"LOCALADMINIPS", 430},
+    {"ITEMINSURANCEENABLED", 431},
+    {"ITEMINSURANCECOST", 432},
+    {"ITEMINSURANCEPVPCOST", 433},
+    {"ITEMINSURANCEPVPREWARD", 434},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -921,6 +926,10 @@ auto CServerData::ResetDefaults() -> void
 	GargoyleMaxWeightBonus( 0 );
 
 	BuyThreshold( 2000 );
+    itemInsuranceEnabled = true;
+    itemInsuranceCost = 600;
+    itemInsurancePvpCost = 300;
+    itemInsurancePvpReward = 300;
 	GuardStatus( true );
 	ServerAnnounceSaves( true );
 	WorldAmbientSounds( 5 );
@@ -6289,6 +6298,13 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "VENDORITEMFEEAMOUNT=" << VendorItemFeeAmount() << '\n';
 		ofsOutput << "ONLYRETURNTOBANK=" << ( OnlyReturnToBank() ? 1 : 0 ) << '\n';
 		ofsOutput << "VENDORMAXFUNDS=" << VendorMaxFunds() << '\n';
+        ofsOutput << "}" << '\n';
+
+        ofsOutput << '\n' << "[iteminsurance]" << '\n' << "{" << '\n';
+        ofsOutput << "ITEMINSURANCEENABLED=" << ( ItemInsuranceEnabled() ? 1 : 0 ) << '\n';
+        ofsOutput << "ITEMINSURANCECOST=" << ItemInsuranceCost() << '\n';
+        ofsOutput << "ITEMINSURANCEPVPCOST=" << ItemInsurancePvpCost() << '\n';
+        ofsOutput << "ITEMINSURANCEPVPREWARD=" << ItemInsurancePvpReward() << '\n';
 		ofsOutput << "}" << '\n';
 
 		ofsOutput << '\n' << "[speedup]" << '\n' << "{" << '\n';
@@ -8145,7 +8161,11 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 429: // ALLOWLOCALADMINLOGIN
 			AllowLocalAdminLogin( static_cast<UI16>( std::stoul( value, nullptr, 0 )) != 0 );
 			break;
-		case 430: // LOCALADMINIPS
+		case 431: itemInsuranceEnabled = std::stoul( value, nullptr, 0 ) != 0; break;
+        case 432: itemInsuranceCost = static_cast<UI32>( std::min<UI64>( 1000000, std::stoull( value, nullptr, 0 ))); break;
+        case 433: itemInsurancePvpCost = static_cast<UI32>( std::min<UI64>( 1000000, std::stoull( value, nullptr, 0 ))); break;
+        case 434: itemInsurancePvpReward = static_cast<UI32>( std::min<UI64>( 1000000, std::stoull( value, nullptr, 0 ))); break;
+        case 430: // LOCALADMINIPS
 			if( !LocalAdminIPs( value ))
 			{
 				throw std::invalid_argument( "LOCALADMINIPS must contain exact IPv4 addresses" );

@@ -4973,11 +4973,19 @@ SI08 cScript::OnHouseCommand( CSocket *tSock, CMultiObj *objMulti, UI08 cmdId )
 	return TryParseJSVal( rval );
 }
 
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	cScript::OnCustomHouseCommitConfirm()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Allows JS to display the custom house commit confirmation gump
-//o------------------------------------------------------------------------------------------------o
+bool cScript::OnInsuranceEligible( CChar *player, CItem *item )
+{
+    if( !ValidateObject( player ) || !ValidateObject( item )) return false;
+    JS::RootedValue rval( targContext );
+    JS::RootedValueArray<2> params( targContext );
+    JS::RootedObject playerObj( targContext, JSEngine->AcquireObject( IUE_CHAR, player, runTime ));
+    JS::RootedObject itemObj( targContext, JSEngine->AcquireObject( IUE_ITEM, item, runTime ));
+    if( !playerObj || !itemObj ) return false;
+    params[0].set( JS::ObjectOrNullValue( playerObj ));
+    params[1].set( JS::ObjectOrNullValue( itemObj ));
+    return InvokeEvent( "InsuranceEligible", 2, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
+}
+
 bool cScript::OnHousePackDecoration( CItem *decoration, CItem *houseItem, CItem *crate )
 {
     if( !ValidateObject( decoration ) || !ValidateObject( houseItem ) || !ValidateObject( crate )) return false;
@@ -4989,6 +4997,11 @@ bool cScript::OnHousePackDecoration( CItem *decoration, CItem *houseItem, CItem 
     return InvokeEvent( "onHousePackDecoration", 3, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
 }
 
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::OnCustomHouseCommitConfirm()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Allows JS to display the custom house commit confirmation gump
+//o------------------------------------------------------------------------------------------------o
 bool cScript::OnCustomHouseCommitConfirm( CSocket *tSock, CChar *tChar, CItem *houseItem, SI32 oldPrice, SI32 newPrice, SI32 commitCost, UI32 bankBalance, bool isGM )
 {
 	if( tSock == nullptr || !ValidateObject( tChar ) || !ValidateObject( houseItem ))

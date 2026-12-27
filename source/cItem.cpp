@@ -2161,6 +2161,9 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 	CBaseObject::DumpBody( outStream );
 	const char newLine = '\n';
 
+	if( insured ) outStream << "Insured=1" << newLine;
+    if( insurancePaid ) outStream << "InsurancePaid=1" << newLine;
+
 	// Hexadecimal Values
 	outStream << std::hex;
 	outStream << "GridLoc=0x" << static_cast<SI16>( GetGridLocation() ) << newLine;
@@ -2247,6 +2250,8 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 //o------------------------------------------------------------------------------------------------o
 bool CItem::HandleLine( std::string &UTag, std::string &data )
 {
+    if( UTag == "INSURED" ) { insured = oldstrutil::value<SI32>( data ) != 0; return true; }
+    if( UTag == "INSURANCEPAID" ) { insurancePaid = oldstrutil::value<SI32>( data ) != 0; return true; }
 	if( UTag == "DURABILITYFRACTION" )
 	{
 		const auto values = oldstrutil::sections( data, "," );
@@ -3031,6 +3036,13 @@ auto CItem::IsNewbie() const -> bool
 {
 	return priv.test( BIT_NEWBIE );
 }
+void CItem::SetInsured( bool value )
+{
+    insured = value;
+    UpdateRegion();
+    Dirty( UT_UPDATE );
+}
+
 auto CItem::SetNewbie( bool newValue ) -> void
 {
 	priv.set( BIT_NEWBIE, newValue );

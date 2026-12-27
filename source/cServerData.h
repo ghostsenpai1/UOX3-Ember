@@ -381,6 +381,8 @@ private:
 	SI16		vendorItemFeeDivisor;			// Listed item value divisor used for vendor item fees
 	SI16		vendorItemFeeAmount;			// Fee added per divisor step
 	bool		onlyReturnToBank;				// returned vendor belongings skip player backpack entirely
+	bool        itemInsuranceEnabled = true;
+    UI32        itemInsuranceCost = 600, itemInsurancePvpCost = 300, itemInsurancePvpReward = 300;
 	UI32		vendorMaxFunds;					// Max amount of money the vendor can hold in the bank.
 
 	// SpeedUp
@@ -1489,6 +1491,10 @@ public:
 
 	auto		VendorMaxFunds( UI32 value ) -> void;
 	UI32		VendorMaxFunds() const;
+    bool ItemInsuranceEnabled() const { return itemInsuranceEnabled; }
+    UI32 ItemInsuranceCost() const { return itemInsuranceCost; }
+    UI32 ItemInsurancePvpCost() const { return itemInsurancePvpCost; }
+    UI32 ItemInsurancePvpReward() const { return itemInsurancePvpReward; }
 
 	SI16		ServerTimeDay() const;
 	UI08		ServerTimeHours() const;
