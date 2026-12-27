@@ -501,7 +501,7 @@ bool CPIDeleteCharacter::Handle( void )
 //o------------------------------------------------------------------------------------------------o
 //| Changes		-	PACKITEM now supports item,amount
 //o------------------------------------------------------------------------------------------------o
-auto AddNewbieItem( CSocket *socket, CChar *c, const char* str, COLOUR pantsColour, COLOUR shirtColour ) -> void
+auto AddNewbieItem( CSocket *socket, CChar *c, const char* str, COLOUR pantsColour, COLOUR shirtColour, bool modern = false, bool clothingFallback = false ) -> void
 {
 	auto newbieData = FileLookup->FindEntry( str, newbie_def );
 	if( newbieData == nullptr )
@@ -517,7 +517,7 @@ auto AddNewbieItem( CSocket *socket, CChar *c, const char* str, COLOUR pantsColo
 			continue;
 			
 		std::string nItemSection;
-		UI16 itemHue = 0;
+		UI16 itemHue = modern ? 0xFFFF : 0; // Preserve the DFN hue unless explicitly overridden.
 		UI16 nAmount = 1;
 		SI08 nNewbie = -1;
 		auto UTag = oldstrutil::upper( tag );
@@ -575,8 +575,11 @@ auto AddNewbieItem( CSocket *socket, CChar *c, const char* str, COLOUR pantsColo
 				continue;
 			}
 		}
+		if( nItemSection.empty() || nAmount == 0 )
+			continue;
 		n = Items->CreateScriptItem( socket, c, nItemSection.c_str(), nAmount, OT_ITEM, true, itemHue );
-		if( n != nullptr && n->GetLayer() != IL_NONE )
+		// AoS+ honors PACKITEM even when the item has an equipment layer.
+		if( n != nullptr && n->GetLayer() != IL_NONE && ( !modern || UTag == "EQUIPITEM" ))
 		{
 			bool conflictItem = true;
 			CItem *j = c->GetItemAtLayer( n->GetLayer() );
@@ -607,6 +610,12 @@ auto AddNewbieItem( CSocket *socket, CChar *c, const char* str, COLOUR pantsColo
 			}
 			if( conflictItem )
 			{
+				// Default clothes fill unused layers, rather than adding spare outfits.
+				if( clothingFallback )
+				{
+					n->Delete();
+					continue;
+				}
 				n->SetCont( c->GetPackItem() );
 			}
 			else
@@ -716,59 +725,64 @@ void CPICreateCharacter::NewbieItems( CChar *mChar )
 		CreatedItems[BANK]->SetCont( mChar );
 	}
 
-	std::vector<cSkillClass> vecSkills;
-	std::string whichsect;
-	for( UI08 sCtr = 0; sCtr < ALLSKILLS; ++sCtr )
+	const bool modern = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
+	std::string raceSuffix;
+	const char *defaultSection = nullptr;
+	switch( mChar->GetId() )
 	{
-		vecSkills.push_back( cSkillClass( sCtr, mChar->GetBaseSkill( sCtr )));
+		case 0x0190: defaultSection = "DEFAULT MALE"; break;
+		case 0x0191: defaultSection = "DEFAULT FEMALE"; break;
+		case 0x025D: defaultSection = "DEFAULT ELF MALE"; raceSuffix = " ELF"; break;
+		case 0x025E: defaultSection = "DEFAULT ELF FEMALE"; raceSuffix = " ELF"; break;
+		case 0x029A: defaultSection = "DEFAULT GARG MALE"; raceSuffix = " GARG MALE"; break;
+		case 0x029B: defaultSection = "DEFAULT GARG FEMALE"; raceSuffix = " GARG FEMALE"; break;
 	}
-
-	// Give scripted newbie items precedence over default clothing
-	std::sort( vecSkills.rbegin(), vecSkills.rend() );
-
-	UI08 numStartSkills = 3; // 0 included
-	if( cwmWorldState->ServerData()->ExtendedStartingSkills() )
+	bool usedProfession = false;
+	if( modern && profession != 0 )
 	{
-		numStartSkills = 4;
-	}
-
-	for( UI08 i = 0; i < numStartSkills; ++i )
-	{
-		if( vecSkills[i].value > 0 )
+		const auto baseSection = oldstrutil::format( "PROFESSION %i", profession );
+		auto section = baseSection + raceSuffix;
+		if( !FileLookup->FindEntry( section, newbie_def ))
+			section = baseSection;
+		if( FileLookup->FindEntry( section, newbie_def ))
 		{
-			whichsect = oldstrutil::format( "BESTSKILL %i", vecSkills[i].skill );
-			AddNewbieItem( tSock, mChar, whichsect.c_str(), 0, 0 );
+			AddNewbieItem( tSock, mChar, section.c_str(), 0, 0, true );
+			usedProfession = true;
+		}
+	}
+	// Advanced/custom characters and LBR or earlier retain skill-based starter items.
+	if( !usedProfession )
+	{
+		std::vector<cSkillClass> vecSkills;
+		std::string whichsect;
+		for( UI08 sCtr = 0; sCtr < ALLSKILLS; ++sCtr )
+		{
+			vecSkills.push_back( cSkillClass( sCtr, mChar->GetBaseSkill( sCtr )));
+		}
+
+		// Give scripted newbie items precedence over default clothing
+		std::sort( vecSkills.rbegin(), vecSkills.rend() );
+
+		UI08 numStartSkills = 3; // 0 included
+		if( cwmWorldState->ServerData()->ExtendedStartingSkills() )
+		{
+			numStartSkills = 4;
+		}
+
+		for( UI08 i = 0; i < numStartSkills; ++i )
+		{
+			if( vecSkills[i].value > 0 )
+			{
+				whichsect = oldstrutil::format( "BESTSKILL %i", vecSkills[i].skill );
+				AddNewbieItem( tSock, mChar, whichsect.c_str(), 0, 0, modern );
+			}
 		}
 	}
 
-	// Add default for all characters
-	AddNewbieItem( tSock, mChar, "DEFAULT ALL", pantsColour, shirtColour );
-
-	// Add gender/race-specific items
-	if( mChar->GetId() == 0x0190 )
-	{
-		AddNewbieItem( tSock, mChar, "DEFAULT MALE", pantsColour, shirtColour );
-	}
-	else if( mChar->GetId() == 0x0191 )
-	{
-		AddNewbieItem( tSock, mChar, "DEFAULT FEMALE", pantsColour, shirtColour );
-	}
-	else if( mChar->GetId() == 0x025D )
-	{
-		AddNewbieItem( tSock, mChar, "DEFAULT ELF MALE", pantsColour, shirtColour );
-	}
-	else if( mChar->GetId() == 0x025E )
-	{
-		AddNewbieItem( tSock, mChar, "DEFAULT ELF FEMALE", pantsColour, shirtColour );
-	}
-	else if( mChar->GetId() == 0x029A )
-	{
-		AddNewbieItem( tSock, mChar, "DEFAULT GARG MALE", pantsColour, shirtColour );
-	}
-	else if( mChar->GetId() == 0x029B )
-	{
-		AddNewbieItem( tSock, mChar, "DEFAULT GARG FEMALE", pantsColour, shirtColour );
-	}
+	AddNewbieItem( tSock, mChar, "DEFAULT ALL", pantsColour, shirtColour, modern );
+	// Gargoyle profession kits already contain body-compatible clothing/armor.
+	if( defaultSection != nullptr && !( usedProfession && ( mChar->GetId() == 0x029A || mChar->GetId() == 0x029B )))
+		AddNewbieItem( tSock, mChar, defaultSection, pantsColour, shirtColour, modern, modern );
 
 	// Give the character some gold
 	if( cwmWorldState->ServerData()->ServerStartGold() > 0 )
@@ -975,6 +989,28 @@ void CPICreateCharacter::SetNewCharSkillsStats( CChar *mChar )
 	SI32 totalstats, totalskills;
 	UI08 i;
 	R32 percheck;
+
+	// Prof.txt is client-side. Validate the profession ID before trusting its selection.
+	const auto era = cwmWorldState->ServerData()->ExpansionCoreShardEra();
+	if( profession > 7 || ( profession >= 6 && era < ER_SE ) ||
+		( profession >= 4 && era < ER_AOS ))
+		profession = 0; // Unsupported profession becomes an advanced character.
+
+	if( profession == 0 )
+	{
+		// Prevent newer skill selections in older shard eras, including forged packets.
+		for( UI08 index = 0; index < 4; ++index )
+		{
+			const auto id = skill[index];
+			if( id >= ALLSKILLS || ( id >= NECROMANCY && era < ER_AOS ) ||
+				( id >= BUSHIDO && era < ER_SE ) || ( id >= SPELLWEAVING && era < ER_ML ) ||
+				( id >= IMBUING && era < ER_SA ))
+			{
+				skill[index] = 0xFF;
+				skillValue[index] = 0;
+			}
+		}
+	}
 
 	if( profession != 0 ) //player picked a character profession during character creation
 	{
@@ -1221,13 +1257,14 @@ void CPICreateCharacter::SetNewCharSkillsStats( CChar *mChar )
 void CPICreateCharacter::SetNewCharGenderAndRace( CChar *mChar )
 {
 	UI16 pGenderId = 0x0190;
+	const auto era = cwmWorldState->ServerData()->ExpansionCoreShardEra();
 	bool gargCreation = false;
 	bool elfCreation = false;
-	if( cwmWorldState->ServerData()->GetClientFeature( CF_BIT_SA ))
+	if( era >= ER_SA && cwmWorldState->ServerData()->GetClientFeature( CF_BIT_SA ))
 	{
 		gargCreation = true;
 	}
-	if( cwmWorldState->ServerData()->GetClientFeature( CF_BIT_ML ))
+	if( era >= ER_ML && cwmWorldState->ServerData()->GetClientFeature( CF_BIT_ML ))
 	{
 		elfCreation = true;
 	}
@@ -1315,6 +1352,11 @@ void CPICreateCharacter::SetNewCharGenderAndRace( CChar *mChar )
 		}
 	}
 
+	// Use the accepted body, not the untrusted race byte, for race-dependent systems.
+	const bool isGargoyle = pGenderId == 0x029A || pGenderId == 0x029B;
+	const bool isElf = pGenderId == 0x025D || pGenderId == 0x025E;
+	mChar->SetRace( isGargoyle ? 2 : ( isElf ? 1 : 0 ));
+	mChar->SetLevitate( isGargoyle );
 	mChar->SetId( pGenderId );
 	mChar->SetOrgId( pGenderId );
 

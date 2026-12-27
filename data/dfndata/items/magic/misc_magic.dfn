@@ -206,6 +206,13 @@ get=0x2253
 get=0x2253
 }
 
+[starternecromancerspellbook]
+{
+get=0x2253
+// Corpse Skin, Curse Weapon, Evil Omen, Pain Spike, Summon Familiar.
+spells=0x91c 0x0 0x0
+}
+
 [completenecromancerspellbook]
 {
 get=0x2253

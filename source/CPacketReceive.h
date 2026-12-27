@@ -576,8 +576,8 @@ protected:
 	UI08	str;
 	UI08	dex;
 	UI08	intel;
-	UI08	skill[4];
-	UI08	skillValue[4];
+	UI08	skill[4] = { 0xFF, 0xFF, 0xFF, 0xFF };
+	UI08	skillValue[4] = { 0, 0, 0, 0 };
 	COLOUR	skinColour;
 	UI16	hairStyle;
 	COLOUR	hairColour;

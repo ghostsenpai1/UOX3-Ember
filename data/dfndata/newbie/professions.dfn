@@ -1,0 +1,251 @@
+// AoS and later: character creation profession kits.
+// IDs match the profession byte supplied by the client (Prof.txt).
+// 0 = advanced/custom, which continues to use BESTSKILL in newbie.dfn.
+// PACKITEM=section,amount,newbie flag; EQUIPITEM=section,hue,newbie flag.
+// Hue 0xffff preserves the item's DFN hue; omitted values preserve DFN defaults.
+// Race-specific sections are full replacements for the base kit.
+// Default supplies, clothing and starting gold are still granted separately.
+
+// Warrior
+[PROFESSION 1]
+{
+EQUIPITEM=0x13fe
+EQUIPITEM=0x13cc
+EQUIPITEM=0x13c6
+EQUIPITEM=0x1b7a
+PACKITEM=0x0e21,40
+}
+
+// Mage
+[PROFESSION 2]
+{
+EQUIPITEM=0x1f03,0x482
+PACKITEM=spellbook1to2,1,1
+PACKITEM=smallbagofreagents
+PACKITEM=0x0f0e,4
+}
+
+// Blacksmith
+[PROFESSION 3]
+{
+EQUIPITEM=0x153b,0x6be
+EQUIPITEM=0x13e3
+PACKITEM=0x1bf2,50
+PACKITEM=0x0f39
+PACKITEM=0x0e85
+PACKITEM=0x1eb8
+}
+
+// Necromancer (AoS+)
+[PROFESSION 4]
+{
+EQUIPITEM=0x26bb
+EQUIPITEM=necro_tunic
+EQUIPITEM=necro_sleeves
+EQUIPITEM=necro_leggings
+EQUIPITEM=necro_gloves
+EQUIPITEM=necro_gorget
+EQUIPITEM=0x170d
+PACKITEM=starternecromancerspellbook,1,1
+PACKITEM=0x0f78,30
+PACKITEM=0x0f8a,30
+PACKITEM=0x0f8e,30
+PACKITEM=0x0f7d,30
+PACKITEM=0x0f8f,30
+}
+
+// Paladin (AoS+)
+[PROFESSION 5]
+{
+EQUIPITEM=0x0f5e
+EQUIPITEM=0x13ec
+EQUIPITEM=0x13ee
+EQUIPITEM=0x13f0
+EQUIPITEM=0x1413
+EQUIPITEM=0x140a
+EQUIPITEM=0x1515,0x47e
+PACKITEM=bookofchivalry,1,1
+}
+
+// Samurai (SE+)
+[PROFESSION 6]
+{
+EQUIPITEM=0x27a8
+EQUIPITEM=0x279a,0x2c3
+EQUIPITEM=0x279c,0x2c3
+EQUIPITEM=0x2796,0x2c3
+EQUIPITEM=0x2776
+PACKITEM=bookofbushido,1,1
+PACKITEM=0x0e21,30
+}
+
+// Ninja (SE+)
+[PROFESSION 7]
+{
+EQUIPITEM=0x27ab
+EQUIPITEM=0x279b,0x455
+EQUIPITEM=0x279c,0x455
+EQUIPITEM=0x2797,0x455
+EQUIPITEM=0x2798
+PACKITEM=bookofninjitsu,1,1
+}
+
+// Warrior - gargoyle male (SA+)
+[PROFESSION 1 GARG MALE]
+{
+EQUIPITEM=glasssword
+EQUIPITEM=gargishleatherchest
+EQUIPITEM=gargishleatherleggings
+EQUIPITEM=gargishleatherarms
+PACKITEM=0x0e21,40
+}
+
+// Mage - gargoyle male (SA+)
+[PROFESSION 2 GARG MALE]
+{
+EQUIPITEM=gargishclothchest,0x482
+EQUIPITEM=gargishclothleggings,0x482
+EQUIPITEM=gargishclotharms,0x482
+PACKITEM=spellbook1to2,1,1
+PACKITEM=smallbagofreagents
+PACKITEM=0x0f0e,4
+}
+
+// Blacksmith - gargoyle male (SA+)
+[PROFESSION 3 GARG MALE]
+{
+EQUIPITEM=gargishclothchest
+EQUIPITEM=gargishclothleggings
+EQUIPITEM=gargishclotharms
+PACKITEM=0x1bf2,50
+PACKITEM=0x0f39
+PACKITEM=0x0e85
+PACKITEM=0x1eb8
+PACKITEM=0x13e3
+}
+
+// Necromancer (AoS+) - gargoyle male (SA+)
+[PROFESSION 4 GARG MALE]
+{
+EQUIPITEM=glasssword
+EQUIPITEM=gargishleatherchest,0x455
+EQUIPITEM=gargishleatherleggings,0x455
+EQUIPITEM=gargishleatherarms,0x455
+PACKITEM=starternecromancerspellbook,1,1
+PACKITEM=0x0f78,30
+PACKITEM=0x0f8a,30
+PACKITEM=0x0f8e,30
+PACKITEM=0x0f7d,30
+PACKITEM=0x0f8f,30
+}
+
+// Paladin (AoS+) - gargoyle male (SA+)
+[PROFESSION 5 GARG MALE]
+{
+EQUIPITEM=dreadsword
+EQUIPITEM=gargishplatechest
+EQUIPITEM=gargishplateleggings
+EQUIPITEM=gargishplatearms
+PACKITEM=bookofchivalry,1,1
+}
+
+// Samurai (SE+) - gargoyle male (SA+)
+[PROFESSION 6 GARG MALE]
+{
+EQUIPITEM=glasssword
+EQUIPITEM=gargishplatechest
+EQUIPITEM=gargishplateleggings
+EQUIPITEM=gargishplatearms
+PACKITEM=bookofbushido,1,1
+PACKITEM=0x0e21,30
+}
+
+// Ninja (SE+) - gargoyle male (SA+)
+[PROFESSION 7 GARG MALE]
+{
+EQUIPITEM=gargishdagger
+EQUIPITEM=gargishclothchest,0x455
+EQUIPITEM=gargishclothleggings,0x455
+EQUIPITEM=gargishclotharms,0x455
+PACKITEM=bookofninjitsu,1,1
+}
+
+// Warrior - gargoyle female (SA+)
+[PROFESSION 1 GARG FEMALE]
+{
+EQUIPITEM=glasssword
+EQUIPITEM=femalegargishleatherchest
+EQUIPITEM=femalegargishleatherleggings
+EQUIPITEM=femalegargishleatherarms
+PACKITEM=0x0e21,40
+}
+
+// Mage - gargoyle female (SA+)
+[PROFESSION 2 GARG FEMALE]
+{
+EQUIPITEM=femalegargishclothchest,0x482
+EQUIPITEM=femalegargishclothleggings,0x482
+EQUIPITEM=femalegargishclotharms,0x482
+PACKITEM=spellbook1to2,1,1
+PACKITEM=smallbagofreagents
+PACKITEM=0x0f0e,4
+}
+
+// Blacksmith - gargoyle female (SA+)
+[PROFESSION 3 GARG FEMALE]
+{
+EQUIPITEM=femalegargishclothchest
+EQUIPITEM=femalegargishclothleggings
+EQUIPITEM=femalegargishclotharms
+PACKITEM=0x1bf2,50
+PACKITEM=0x0f39
+PACKITEM=0x0e85
+PACKITEM=0x1eb8
+PACKITEM=0x13e3
+}
+
+// Necromancer (AoS+) - gargoyle female (SA+)
+[PROFESSION 4 GARG FEMALE]
+{
+EQUIPITEM=glasssword
+EQUIPITEM=femalegargishleatherchest,0x455
+EQUIPITEM=femalegargishleatherleggings,0x455
+EQUIPITEM=femalegargishleatherarms,0x455
+PACKITEM=starternecromancerspellbook,1,1
+PACKITEM=0x0f78,30
+PACKITEM=0x0f8a,30
+PACKITEM=0x0f8e,30
+PACKITEM=0x0f7d,30
+PACKITEM=0x0f8f,30
+}
+
+// Paladin (AoS+) - gargoyle female (SA+)
+[PROFESSION 5 GARG FEMALE]
+{
+EQUIPITEM=dreadsword
+EQUIPITEM=femalegargishplatechest
+EQUIPITEM=femalegargishplateleggings
+EQUIPITEM=femalegargishplatearms
+PACKITEM=bookofchivalry,1,1
+}
+
+// Samurai (SE+) - gargoyle female (SA+)
+[PROFESSION 6 GARG FEMALE]
+{
+EQUIPITEM=glasssword
+EQUIPITEM=femalegargishplatechest
+EQUIPITEM=femalegargishplateleggings
+EQUIPITEM=femalegargishplatearms
+PACKITEM=bookofbushido,1,1
+PACKITEM=0x0e21,30
+}
+
+// Ninja (SE+) - gargoyle female (SA+)
+[PROFESSION 7 GARG FEMALE]
+{
+EQUIPITEM=gargishdagger
+EQUIPITEM=femalegargishclothchest,0x455
+EQUIPITEM=femalegargishclothleggings,0x455
+EQUIPITEM=femalegargishclotharms,0x455
+PACKITEM=bookofninjitsu,1,1
+}
