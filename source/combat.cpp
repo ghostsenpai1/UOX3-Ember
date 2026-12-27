@@ -40,6 +40,48 @@ int AosResistance::EquipmentAttribute( CChar &character, AttributeGetter getter,
 	return total;
 }
 
+bool AosResistance::MagicAttributesEnabled()
+{
+	const auto serverData = cwmWorldState->ServerData();
+	return RulesEnabled( serverData->ExpansionCoreShardEra(), serverData->ExpansionArmorCalculation() );
+}
+
+int AosResistance::FasterCasting( CChar &character )
+{
+	if( !MagicAttributesEnabled() ) return 0;
+	int total = character.GetAosFasterCasting();
+	for( UI08 layer = IL_RIGHTHAND; layer <= IL_INNERLEGGINGS; ++layer )
+	{
+		if( layer == IL_HAIR || layer == IL_FACIALHAIR || layer == IL_PACKITEM ) continue;
+		if( layer == IL_TALISMAN && cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_ML ) continue;
+		if( auto item = character.GetItemAtLayer( static_cast<ItemLayers>( layer )); ValidateObject( item ))
+			total += item->GetAosFasterCasting();
+	}
+	return std::clamp( total, -32768, 2 );
+}
+
+double AosResistance::CastingDelay( CChar &character, double delay )
+{
+	if( !MagicAttributesEnabled() ) return delay;
+	const int protectionPenalty = character.GetTag( "AosProtection" ).m_IntValue > 0 ? 2 : 0;
+	return std::max( 0.25, delay - ( FasterCasting( character ) - protectionPenalty ) * 0.25 );
+}
+
+int AosResistance::FasterCastRecovery( CChar &character )
+{
+	return EquipmentAttribute( character, &CBaseObject::GetAosFasterCastRecovery, 6 );
+}
+
+bool AosResistance::AllowsSpellChanneling( const CItem &item )
+{
+	return MagicAttributesEnabled() && ( item.GetAosSpellChanneling() > 0 || item.GetType() == IT_SPELLCHANNELING );
+}
+
+bool AosResistance::MageWeaponEnabled( const CItem &item )
+{
+	return MagicAttributesEnabled() && item.GetAosMageWeapon() > 0;
+}
+
 #define SWINGAT static_cast<UI32>( 1.75 ) * 1000
 
 const UI08 BODYPERCENT = 0;
@@ -1563,6 +1605,25 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 	if( !ValidateObject( mChar ))
 		return 0;
 
+	// AoS meditation is blocked by any non-medable armor, not innate resistance
+	// or the highest defense in a body region (which may be a medable item).
+	if( excludeMedableArmor && hitLoc == 0 && AosResistance::MagicAttributesEnabled() )
+	{
+		const ItemLayers armorLayers[] = { IL_INNERSHIRT, IL_TUNIC, IL_OUTERSHIRT, IL_CLOAK, IL_ROBE,
+			IL_ARMS, IL_HELM, IL_FOOTWEAR, IL_PANTS, IL_WAIST, IL_OUTERLEGGINGS, IL_INNERLEGGINGS, IL_NECK, IL_GLOVES };
+		for( auto layer : armorLayers )
+		{
+			if( auto item = mChar->GetItemAtLayer( layer ); ValidateObject( item ) && item->GetNonMedableArmorRating() > 0 )
+				return static_cast<UI16>( item->GetNonMedableArmorRating() );
+		}
+		if( includeShield )
+		{
+			if( auto shield = GetShield( mChar ); ValidateObject( shield ))
+				return static_cast<UI16>( shield->GetNonMedableArmorRating() );
+		}
+		return 0;
+	}
+
 	SI32 total = mChar->GetResist( resistType );
 	const bool aosResistance = UsesAosResistance( resistType ) && !excludeMedableArmor;
 
@@ -3052,12 +3113,18 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 	//Attacker Skill values
 	CItem *mWeapon				= GetWeapon( &mChar );
 	const UI08 getFightSkill	= GetCombatSkill( mWeapon );
-	const UI16 attackSkill		= std::min( static_cast<SI32>( mChar.GetSkillCap( getFightSkill )), static_cast<SI32>( mChar.GetSkill( getFightSkill )));
+	// Mage weapons use the higher of their normal combat skill and effective Magery.
+	// Keep the actual weapon skill for weapon type, ammunition and damage rules.
+	const UI08 attackCheckSkill = ValidateObject( mWeapon ) && AosResistance::MageWeaponEnabled( *mWeapon ) &&
+		mChar.GetSkill( MAGERY ) > mChar.GetSkill( getFightSkill ) ? MAGERY : getFightSkill;
+	const UI16 attackSkill = std::min( mChar.GetSkillCap( attackCheckSkill ), mChar.GetSkill( attackCheckSkill ));
 
 	//Defender Skill values
 	CItem *defWeapon			= GetWeapon( ourTarg );
 	const UI08 getTargetSkill	= GetCombatSkill( defWeapon );
-	const UI16 defendSkill		= std::min( static_cast<SI32>( ourTarg->GetSkillCap( getTargetSkill )), static_cast<SI32>( ourTarg->GetSkill( getTargetSkill )));
+	const UI08 defendCheckSkill = ValidateObject( defWeapon ) && AosResistance::MageWeaponEnabled( *defWeapon ) &&
+		ourTarg->GetSkill( MAGERY ) > ourTarg->GetSkill( getTargetSkill ) ? MAGERY : getTargetSkill;
+	const UI16 defendSkill = std::min( ourTarg->GetSkillCap( defendCheckSkill ), ourTarg->GetSkill( defendCheckSkill ));
 
 	bool checkDist = ( ourDist <= 1 && abs( mChar.GetZ() - ourTarg->GetZ() ) <= 15 );
 
@@ -3191,7 +3258,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 		bool skillPassed = false;
 
 		// Do a skill check so the fight skill is increased
-		Skills->CheckSkill( &mChar, getFightSkill, 0, std::min(static_cast<SI32>( mChar.GetSkillCap( getFightSkill )), static_cast<SI32>(( getDefTactics * 1.25 ) + 100 )));
+		Skills->CheckSkill( &mChar, attackCheckSkill, 0, std::min(static_cast<SI32>( mChar.GetSkillCap( attackCheckSkill )), static_cast<SI32>(( getDefTactics * 1.25 ) + 100 )));
 
 		// Calculate Hit Chance
 		R32 hitChance = 0;
@@ -3650,6 +3717,8 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 	if( !npcAttack->GetCanAttack() || npcAttack->IsEvading() || npcAttack->IsCasting() || npcAttack->IsJSCasting() )
 		return;
 
+	if( AosResistance::MagicAttributesEnabled() && npcAttack->GetTimer( tCHAR_SPELLRECOVERYTIME ) > cwmWorldState->GetUICurrentTime() )
+		return;
 	if( npcAttack->GetTimer( tNPC_SPATIMER ) <= cwmWorldState->GetUICurrentTime() )
 	{
 		if( playerDistance <= cwmWorldState->ServerData()->CombatMaxSpellRange() )

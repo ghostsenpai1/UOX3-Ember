@@ -2238,6 +2238,16 @@ SKILLVAL CChar::GetSkill( UI08 skillToGet ) const
 			rVal			+= toAdd; // return the bonus
 		}
 	}
+	if( skillToGet == MAGERY && AosResistance::MagicAttributesEnabled() )
+	{
+		// Read the equipped weapon directly; never modify the underlying/base skill.
+		for( auto layer : { IL_RIGHTHAND, IL_LEFTHAND } )
+		{
+			auto found = itemLayers.find( layer );
+			if( found != itemLayers.end() && ValidateObject( found->second ) && AosResistance::MageWeaponEnabled( *found->second ))
+				rVal = static_cast<SKILLVAL>( std::max<int>( 0, static_cast<int>( rVal ) - ( 30 - found->second->GetAosMageWeapon() ) * 10 ));
+		}
+	}
 	if( skillToGet == MAGICRESISTANCE && AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ))
 		rVal = static_cast<SKILLVAL>( std::max<int>( 0, static_cast<int>( rVal ) - AosResistance::ProtectionResistPenalty( *this )));
 	return rVal;
@@ -3221,6 +3231,10 @@ bool CChar::WearItem( CItem *toWear )
 		else
 		{
 			itemLayers[tLayer] = toWear;
+			if( toWear->IsPostLoaded() && AosResistance::MageWeaponEnabled( *toWear ))
+			{
+				if( auto sock = GetSocket() ) sock->UpdateSkill( MAGERY );
+			}
 			if( cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS )
 				Dirty( UT_STATWINDOW );
 
@@ -3378,7 +3392,12 @@ bool CChar::TakeOffItem( ItemLayers Layer )
 			}
 		}
 
+		const bool updateMagery = ValidateObject( itemLayers[Layer] ) && AosResistance::MageWeaponEnabled( *itemLayers[Layer] );
 		itemLayers[Layer] = nullptr;
+		if( updateMagery )
+		{
+			if( auto sock = GetSocket() ) sock->UpdateSkill( MAGERY );
+		}
 		if( cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS )
 			Dirty( UT_STATWINDOW );
 		rValue = true;

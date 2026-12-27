@@ -366,6 +366,8 @@ DECL_GET_SET( CCharacter, damageIncrease )
 DECL_GET_SET( CCharacter, aosSpellDamageIncrease )
 DECL_GET_SET( CCharacter, aosLowerReagentCost )
 DECL_GET_SET( CCharacter, aosLowerManaCost )
+DECL_GET_SET( CCharacter, aosFasterCasting )
+DECL_GET_SET( CCharacter, aosFasterCastRecovery )
 DECL_GET_SET( CCharacter, dead )
 DECL_GET_SET( CCharacter, deaths )
 DECL_GET_SET( CCharacter, defenseChance )
@@ -579,6 +581,11 @@ DECL_GET_SET( CItem, damageIncrease )
 DECL_GET_SET( CItem, aosSpellDamageIncrease )
 DECL_GET_SET( CItem, aosLowerReagentCost )
 DECL_GET_SET( CItem, aosLowerManaCost )
+DECL_GET_SET( CItem, aosFasterCasting )
+DECL_GET_SET( CItem, aosFasterCastRecovery )
+DECL_GET_SET( CItem, aosSpellChanneling )
+DECL_GET_SET( CItem, aosMageWeapon )
+DECL_GET_SET( CItem, aosMageArmor )
 DECL_GET_SET( CItem, damageLight )
 DECL_GET_SET( CItem, damageLightning )
 DECL_GET_SET( CItem, damagePoison )
@@ -1262,6 +1269,8 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, aosSpellDamageIncrease, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosLowerReagentCost,    JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosLowerManaCost,       JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, aosFasterCasting, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, aosFasterCastRecovery, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hitChance,             JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, defenseChance,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aitype,                JSPROP_ENUMANDPERM ),
@@ -1442,6 +1451,11 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, aosSpellDamageIncrease, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosLowerReagentCost, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosLowerManaCost,    JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosFasterCasting, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosFasterCastRecovery, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosSpellChanneling, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosMageWeapon, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosMageArmor, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, healthLeech,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, staminaLeech,        JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, manaLeech,           JSPROP_ENUMANDPERM ),

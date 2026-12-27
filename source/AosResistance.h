@@ -8,11 +8,25 @@
 #include <sstream>
 
 class CChar;
+class CItem;
 
 namespace AosResistance
 {
 	using AttributeGetter = SI16 ( CBaseObject::* )() const;
 	int EquipmentAttribute( CChar &character, AttributeGetter getter, int cap );
+	bool MagicAttributesEnabled();
+	int FasterCasting( CChar &character );
+	int FasterCastRecovery( CChar &character );
+	bool AllowsSpellChanneling( const CItem &item );
+	bool MageWeaponEnabled( const CItem &item );
+	double CastingDelay( CChar &character, double delay );
+	inline double RecoveryDelay( CChar &character, double delay )
+	{
+		if( !MagicAttributesEnabled() ) return delay;
+		// The existing DFN default is 1 second; AoS uses a six-tick recovery.
+		if( delay == 1.0 ) delay = 1.5;
+		return std::max( 0.0, delay - FasterCastRecovery( character ) * 0.25 );
+	}
 
 	inline int SpellManaCost( CChar &caster, int mana )
 	{

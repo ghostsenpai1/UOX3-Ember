@@ -1707,6 +1707,16 @@
           "type": "number"
         },
         {
+          "name": "aosFasterCasting",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosFasterCastRecovery",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "defenseChance",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
@@ -5044,6 +5054,24 @@
         {
           "name": "manaBonus",
           "cppName": "CIP_MANABONUS",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosSpellChanneling",
+          "cppName": "CIP_AOSSPELLCHANNELING",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosMageWeapon",
+          "cppName": "CIP_AOSMAGEWEAPON",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosMageArmor",
+          "cppName": "CIP_AOSMAGEARMOR",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
         },

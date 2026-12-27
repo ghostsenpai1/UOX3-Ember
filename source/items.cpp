@@ -165,6 +165,21 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_AOSLOWERMANACOST:
 				applyTo->SetAosLowerManaCost( ndata );
 				break;
+			case DFNTAG_AOSFASTERCASTING:
+				applyTo->SetAosFasterCasting( ndata );
+				break;
+			case DFNTAG_AOSFASTERCASTRECOVERY:
+				applyTo->SetAosFasterCastRecovery( ndata );
+				break;
+			case DFNTAG_AOSSPELLCHANNELING:
+				applyTo->SetAosSpellChanneling( ndata );
+				break;
+			case DFNTAG_AOSMAGEWEAPON:
+				applyTo->SetAosMageWeapon( ndata );
+				break;
+			case DFNTAG_AOSMAGEARMOR:
+				applyTo->SetAosMageArmor( ndata );
+				break;
 			case DFNTAG_AOSSPELLDAMAGEINCREASE:
 				applyTo->SetAosSpellDamageIncrease( ndata );
 				break;

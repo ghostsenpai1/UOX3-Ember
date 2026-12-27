@@ -86,6 +86,10 @@ protected:
 	SI16				aosSpellDamageIncrease = 0;
 	SI16				aosLowerReagentCost = 0;
 	SI16				aosLowerManaCost = 0;
+	SI16				aosFasterCasting = 0;
+	SI16				aosFasterCastRecovery = 0;
+	SI16				aosSpellChanneling = 0;
+	SI16				aosMageWeapon = 0;
 	SI16				healthLeech;
 	SI16				staminaLeech;
 	SI16				manaLeech;
@@ -269,6 +273,14 @@ public:
 	virtual void			SetAosLowerReagentCost( SI32 newValue );
 	virtual SI16			GetAosLowerManaCost() const;
 	virtual void			SetAosLowerManaCost( SI32 newValue );
+	virtual SI16			GetAosFasterCasting() const;
+	virtual void			SetAosFasterCasting( SI32 newValue );
+	virtual SI16			GetAosFasterCastRecovery() const;
+	virtual void			SetAosFasterCastRecovery( SI32 newValue );
+	virtual SI16			GetAosSpellChanneling() const;
+	virtual void			SetAosSpellChanneling( SI32 newValue );
+	virtual SI16			GetAosMageWeapon() const;
+	virtual void			SetAosMageWeapon( SI32 newValue );
 
 	virtual SI16			GetLuck( void ) const;
 	virtual void			SetLuck( SI16 newValue );

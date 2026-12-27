@@ -49,6 +49,8 @@ function CompleteNpcSpellCast( caster, timerId )
 		return;
 	}
 	var spell = Spells[cast.spellNum];
+	if( TriggerEvent( 6005, "IsAosCombatEra" ))
+		caster.SetTimer( Timer.SPELLRECOVERYTIME, TriggerEvent( 6004, "GetSpellRecoveryDelay", caster, spell.recoveryDelay ) * 1000 );
 	var target = cast.targetSerial == null ? null : CalcCharFromSer( cast.targetSerial );
 	if( spell.requireTarget || spell.requireLocation )
 	{
@@ -301,8 +303,11 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	mChar.nextAct = 75;
 
 	var delay = mSpell.delay;
-	if( spellType == 0 && TriggerEvent( 6005, "IsAosCombatEra" ) && Number( mChar.GetTag( "AosProtection" )) > 0 )
-		delay += 0.5;
+	if( spellType == 0 && TriggerEvent( 6005, "IsAosCombatEra" ))
+	{
+		var protectionPenalty = Number( mChar.GetTag( "AosProtection" )) > 0 ? 2 : 0;
+		delay = Math.max( 0.25, delay - ( TriggerEvent( 6004, "GetAosFasterCasting", mChar ) - protectionPenalty ) * 0.25 );
+	}
 	if( spellType == 0 && mChar.commandlevel < GetCommandLevelVal( "CNS" ))
 	{
 		mChar.SetTimer( Timer.SPELLTIME, delay * 1000 );
@@ -361,7 +366,7 @@ function onTimer( mChar, timerID )
 	var mSock = mChar.socket;
 	if( mSock != null )
 	{
-		mChar.SetTimer( Timer.SPELLRECOVERYTIME, mSpell.recoveryDelay );
+		mChar.SetTimer( Timer.SPELLRECOVERYTIME, TriggerEvent( 6004, "GetSpellRecoveryDelay", mChar, mSpell.recoveryDelay ) * 1000 );
 	}
 
 	if( !mSpell.requireTarget )
@@ -707,7 +712,7 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 // Function to check if an equipped item allows casting
 function isSpellCastingAllowed( item )
 {
-	return item != null && ( item.type == 9 || item.type == 119 ); // type 9 = spellbook, type 119 = spell channeling item
+	return item == null || item.type == 9 || ( TriggerEvent( 6005, "IsAosCombatEra" ) && ( item.aosSpellChanneling > 0 || item.type == 119 ));
 }
 
 // Function to handle auto-unequipping blocking items in hands
@@ -718,7 +723,7 @@ function AutoUnequipAttempt( itemLHand, itemRHand, mChar )
 	var rHandBlocks = false;
 	if( itemLHand != null && !isSpellCastingAllowed( itemLHand ))
 	{
-		if( autoUnequip && mChar.pack.totalItemCount < mChar.pack.maxItems )
+		if( autoUnequip && ValidateObject( mChar.pack ) && mChar.pack.totalItemCount < mChar.pack.maxItems )
 		{
 			itemLHand.container = mChar.pack;
 		}
@@ -730,7 +735,7 @@ function AutoUnequipAttempt( itemLHand, itemRHand, mChar )
 
 	if( itemRHand != null && !isSpellCastingAllowed( itemRHand ))
 	{
-		if( autoUnequip && mChar.pack.totalItemCount < mChar.pack.maxItems )
+		if( autoUnequip && ValidateObject( mChar.pack ) && mChar.pack.totalItemCount < mChar.pack.maxItems )
 		{
 			itemRHand.container = mChar.pack;
 		}

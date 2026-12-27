@@ -18,6 +18,30 @@ function GetAosEquipmentAttribute( caster, property, cap )
 	return Math.min( cap, Math.floor( total ));
 }
 
+// Unlike other attributes, faster casting can be negative and must be summed before capping.
+function GetAosFasterCasting( caster )
+{
+	var coreEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+	if( coreEra < EraStringToNum( "aos" ) || EraStringToNum( GetServerSetting( "ArmorCalculation" )) < EraStringToNum( "aos" )) return 0;
+	var total = Number( caster.aosFasterCasting ) || 0;
+	for( var layer = 1; layer <= 24; ++layer )
+	{
+		if( layer == 11 || layer == 16 || layer == 21 ) continue;
+		if( layer == 9 && coreEra < EraStringToNum( "ml" )) continue;
+		var item = caster.FindItemLayer( layer );
+		if( ValidateObject( item )) total += Number( item.aosFasterCasting ) || 0;
+	}
+	return Math.max( -32768, Math.min( 2, total ));
+}
+
+function GetSpellRecoveryDelay( caster, delay )
+{
+	var coreEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+	if( coreEra < EraStringToNum( "aos" ) || EraStringToNum( GetServerSetting( "ArmorCalculation" )) < EraStringToNum( "aos" )) return delay;
+	if( delay == 1.0 ) delay = 1.5; // Default AoS recovery is six quarter-second ticks.
+	return Math.max( 0, delay - GetAosEquipmentAttribute( caster, "aosFasterCastRecovery", 6 ) * 0.25 );
+}
+
 function GetSpellManaCost( caster, baseMana )
 {
 	var lmc = GetAosEquipmentAttribute( caster, "aosLowerManaCost", 40 );

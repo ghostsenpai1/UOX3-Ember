@@ -2131,8 +2131,8 @@ bool CMagic::SelectSpell( CSocket *mSock, SI32 num )
 		bool rHandBlocks = true;
 
 		// Evaluate blocking for left and right hand items
-		handleItem( itemLHand, []( CItem* item ) { return item->GetType() != IT_SPELLCHANNELING; }, lHandBlocks );
-		handleItem( itemRHand, []( CItem* item ) { return !item->IsSpellBook() && item->GetType() != IT_SPELLCHANNELING; }, rHandBlocks );
+		handleItem( itemLHand, []( CItem* item ) { return !AosResistance::AllowsSpellChanneling( *item ); }, lHandBlocks );
+		handleItem( itemRHand, []( CItem* item ) { return !item->IsSpellBook() && !AosResistance::AllowsSpellChanneling( *item ); }, rHandBlocks );
 
 		if( lHandBlocks || rHandBlocks )
 		{
@@ -2230,7 +2230,7 @@ bool CMagic::SelectSpell( CSocket *mSock, SI32 num )
 	}
 	else if( type == 0 && mChar->GetCommandLevel() < CL_GM ) // if they are a gm they don't have a delay :-)
 	{
-		mChar->SetTimer( tCHAR_SPELLTIME, BuildTimeValue( static_cast<R64>( curSpellCasting.Delay() )));
+		mChar->SetTimer( tCHAR_SPELLTIME, BuildTimeValue( AosResistance::CastingDelay( *mChar, curSpellCasting.Delay() )));
 		if( !cwmWorldState->ServerData()->CastSpellsWhileMoving() )
 		{
 			mChar->SetFrozen( true );

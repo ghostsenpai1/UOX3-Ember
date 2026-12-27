@@ -44,6 +44,7 @@
 #include "books.h"
 #include "cGuild.h"
 #include "combat.h"
+#include "AosResistance.h"
 #include "msgboard.h"
 #include "townregion.h"
 #include "cWeather.hpp"
@@ -2199,7 +2200,7 @@ auto CheckPC( CSocket *mSock, CChar& mChar ) -> void
 		if( mChar.GetTimer( tCHAR_SPELLTIME ) <= cwmWorldState->GetUICurrentTime() ) // Spell is complete target it.
 		{
 			// Set the recovery time before another spell can be cast
-			mChar.SetTimer( tCHAR_SPELLRECOVERYTIME, BuildTimeValue( static_cast<R64>( Magic->spells[spellNum].RecoveryDelay() )));
+			mChar.SetTimer( tCHAR_SPELLRECOVERYTIME, BuildTimeValue( AosResistance::RecoveryDelay( mChar, Magic->spells[spellNum].RecoveryDelay() )));
 
 			if( Magic->spells[spellNum].RequireTarget() )
 			{

@@ -848,6 +848,10 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	if( aosSpellDamageIncrease != 0 ) outStream << "AosSpellDamageIncrease=" << aosSpellDamageIncrease << newLine;
 	if( aosLowerReagentCost != 0 ) outStream << "AosLowerReagentCost=" << aosLowerReagentCost << newLine;
 	if( aosLowerManaCost != 0 ) outStream << "AosLowerManaCost=" << aosLowerManaCost << newLine;
+	if( aosFasterCasting != 0 ) outStream << "AosFasterCasting=" << aosFasterCasting << newLine;
+	if( aosFasterCastRecovery != 0 ) outStream << "AosFasterCastRecovery=" << aosFasterCastRecovery << newLine;
+	if( aosSpellChanneling != 0 ) outStream << "AosSpellChanneling=" << aosSpellChanneling << newLine;
+	if( aosMageWeapon != 0 ) outStream << "AosMageWeapon=" << aosMageWeapon << newLine;
 	outStream << "Luck=" + std::to_string( temp_luck ) + newLine;
   outStream << "Tithing=" + std::to_string( temp_tithing ) + newLine;
 	outStream << "Race=" + std::to_string( race ) + newLine;
@@ -1886,6 +1890,50 @@ void CBaseObject::SetAosLowerManaCost( SI32 newValue )
 	aosLowerManaCost = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 40 ));
 	UpdateAosMagicAttribute();
 }
+SI16 CBaseObject::GetAosFasterCasting() const
+{
+	return aosFasterCasting;
+}
+void CBaseObject::SetAosFasterCasting( SI32 newValue )
+{
+	aosFasterCasting = static_cast<SI16>( std::clamp<SI32>( newValue, -20, 20 ));
+	UpdateAosMagicAttribute();
+}
+SI16 CBaseObject::GetAosFasterCastRecovery() const
+{
+	return aosFasterCastRecovery;
+}
+void CBaseObject::SetAosFasterCastRecovery( SI32 newValue )
+{
+	aosFasterCastRecovery = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 20 ));
+	UpdateAosMagicAttribute();
+}
+SI16 CBaseObject::GetAosSpellChanneling() const
+{
+	return aosSpellChanneling;
+}
+void CBaseObject::SetAosSpellChanneling( SI32 newValue )
+{
+	aosSpellChanneling = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 1 ));
+	UpdateAosMagicAttribute();
+}
+SI16 CBaseObject::GetAosMageWeapon() const
+{
+	return aosMageWeapon;
+}
+void CBaseObject::SetAosMageWeapon( SI32 newValue )
+{
+	aosMageWeapon = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 30 ));
+	UpdateAosMagicAttribute();
+	if( IsPostLoaded() && CanBeObjType( OT_ITEM ))
+	{
+		auto wearer = static_cast<CItem *>( this )->GetCont();
+		if( ValidateObject( wearer ) && wearer->CanBeObjType( OT_CHAR ))
+		{
+			if( auto sock = static_cast<CChar *>( wearer )->GetSocket() ) sock->UpdateSkill( MAGERY );
+		}
+	}
+}
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CBaseObject::GetStrength2()
@@ -2289,6 +2337,22 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 			else if( UTag == "AOSLOWERMANACOST" )
 			{
 				SetAosLowerManaCost( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSFASTERCASTING" )
+			{
+				SetAosFasterCasting( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSFASTERCASTRECOVERY" )
+			{
+				SetAosFasterCastRecovery( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSSPELLCHANNELING" )
+			{
+				SetAosSpellChanneling( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSMAGEWEAPON" )
+			{
+				SetAosMageWeapon( oldstrutil::value<SI32>( data ));
 			}
 			else if( UTag == "ATT" )
 			{
@@ -3174,6 +3238,10 @@ void CBaseObject::CopyData( CBaseObject *target )
 	target->SetAosSpellDamageIncrease( GetAosSpellDamageIncrease() );
 	target->SetAosLowerReagentCost( GetAosLowerReagentCost() );
 	target->SetAosLowerManaCost( GetAosLowerManaCost() );
+	target->SetAosFasterCasting( GetAosFasterCasting() );
+	target->SetAosFasterCastRecovery( GetAosFasterCastRecovery() );
+	target->SetAosSpellChanneling( GetAosSpellChanneling() );
+	target->SetAosMageWeapon( GetAosMageWeapon() );
 	target->SetLuck( GetLuck() );
 	target->SetKarma( karma );
 	target->SetFame( fame );

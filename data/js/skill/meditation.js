@@ -16,7 +16,7 @@ function onSkill( pUser, skillUsed, objType )
 		// Fetch skill-specific skill delay to use on failure
 		var pSkillDelay = Skills[46].skillDelay;
 
-		if(( coreShardEra <= EraStringToNum( "lbr" ) && pUser.Defense( 0, 1, false, true ) > 10 ) || ( coreShardEra > EraStringToNum( "aos" ) && pUser.Defense( 0, 1, true, true ) > 0 ))
+		if(( coreShardEra <= EraStringToNum( "lbr" ) && pUser.Defense( 0, 1, false, true ) > 10 ) || ( coreShardEra >= EraStringToNum( "aos" ) && pUser.Defense( 0, 1, false, true ) > 0 ))
 		{
 			pSock.SysMessage( GetDictionaryEntry( 967, pSock.language )); // The energies cannot be absorbed through your armour.
 			pUser.isMeditating = false;

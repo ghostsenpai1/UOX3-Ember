@@ -34,7 +34,7 @@ resistfire=18
 resistcold=17
 resistpoison=18
 resistlighting=16
-MORE=0x0 0x1 0x0 0x0 // Mage Armor
+AosMageArmor=1
 origin=aos
 }
 
@@ -65,7 +65,7 @@ resistfire=6
 resistcold=18
 resistpoison=15
 resistlighting=13
-MORE=0x0 0x1 0x0 0x0 // Mage Armor
+AosMageArmor=1
 custominttag=skillBonusID 26
 custominttag=skillBonusVal 100
 script=5043// Skill_boosting_equipment.js

@@ -66,6 +66,16 @@ function onCallback0( socket, ourObj )
 	case "AOSLOWERREAGENTCOST":
 		socket.SysMessage( ourObj.aosLowerReagentCost );
 		break;
+	case "FC":
+	case "AOSFASTERCASTING":
+	case "FASTERCASTING":
+		socket.SysMessage( ourObj.aosFasterCasting );
+		break;
+	case "FCR":
+	case "AOSFASTERCASTRECOVERY":
+	case "FASTERCASTRECOVERY":
+		socket.SysMessage( ourObj.aosFasterCastRecovery );
+		break;
 	case "AOSLOWERMANACOST":
 		socket.SysMessage( ourObj.aosLowerManaCost );
 		break;
@@ -269,6 +279,18 @@ function HandleGetItem( socket, ourItem, uKey )
 {
 	switch( uKey )
 	{
+	case "AOSSPELLCHANNELING":
+	case "SPELLCHANNELING":
+		socket.SysMessage( ourItem.aosSpellChanneling );
+		break;
+	case "AOSMAGEWEAPON":
+	case "MAGEWEAPON":
+		socket.SysMessage( ourItem.aosMageWeapon );
+		break;
+	case "AOSMAGEARMOR":
+	case "MAGEARMOR":
+		socket.SysMessage( ourItem.aosMageArmor );
+		break;
 	case "ARTIFACTRARITY":
 		socket.SysMessage( ourItem.artifactRarity );
 		break;

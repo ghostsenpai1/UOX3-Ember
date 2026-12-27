@@ -2421,8 +2421,8 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 			DamageChanceIncrease( toCopy.GetDamageIncrease() );
 			LowerReagentCost( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosLowerReagentCost, 100 )));
 			SpellDamageIncrease( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosSpellDamageIncrease, 65535 )));
-			FasterCastRecovery( 0 );
-			FasterCasting( 0 );
+			FasterCastRecovery( static_cast<UI16>( AosResistance::FasterCastRecovery( toCopy )));
+			FasterCasting( static_cast<UI16>( AosResistance::FasterCasting( toCopy )));
 			LowerManaCost( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosLowerManaCost, 40 )));
 		}
 	}
@@ -7987,6 +7987,27 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 		{
 			if( AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ))
 			{
+				if( cItem.GetAosFasterCastRecovery() != 0 )
+				{
+					tempEntry.stringNum = 1060412; // faster cast recovery
+					tempEntry.ourText = oldstrutil::number( cItem.GetAosFasterCastRecovery() );
+					tempEntry.sortOrder = 112;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				if( cItem.GetAosFasterCasting() != 0 )
+				{
+					tempEntry.stringNum = 1060413; // faster casting
+					tempEntry.ourText = oldstrutil::number( cItem.GetAosFasterCasting() );
+					tempEntry.sortOrder = 113;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				if( cItem.GetAosMageWeapon() > 0 )
+				{
+					tempEntry.stringNum = 1060438; // mage weapon -~1_val~ skill
+					tempEntry.ourText = oldstrutil::number( 30 - cItem.GetAosMageWeapon() );
+					tempEntry.sortOrder = 114;
+					FinalizeData( tempEntry, totalStringLen );
+				}
 				const SI32 lmc = cItem.GetAosLowerManaCost();
 				if( lmc > 0 )
 				{
@@ -8411,16 +8432,18 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetType() == IT_SPELLCHANNELING )
+			if( AosResistance::AllowsSpellChanneling( cItem ))
 			{
 				tempEntry.stringNum = 1060482; // spell channeling
+				tempEntry.ourText.clear();
 				tempEntry.sortOrder = 250;
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetTempVar( CITV_MORE, 2 ) == 1 )
+			if( AosResistance::MagicAttributesEnabled() && cItem.GetAosMageArmor() )
 			{
 				tempEntry.stringNum = 1060437; // mage armor
+				tempEntry.ourText.clear();
 				tempEntry.sortOrder = 255;
 				FinalizeData( tempEntry, totalStringLen );
 			}

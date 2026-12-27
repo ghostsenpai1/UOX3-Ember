@@ -1288,13 +1288,23 @@ auto CItem::SetArmourClass( ARMORCLASS newValue ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns physical resist value of armor, if it's non-medable/not a mage armor
 //o------------------------------------------------------------------------------------------------o
+SI16 CItem::GetAosMageArmor() const
+{
+	return GetTempVar( CITV_MORE, 2 ) == 1 ? 1 : 0;
+}
+void CItem::SetAosMageArmor( SI32 newValue )
+{
+	SetTempVar( CITV_MORE, 2, newValue > 0 ? 1 : 0 );
+	UpdateRegion();
+}
+
 auto CItem::GetNonMedableArmorRating() const -> R64
 {
 	auto rVal = 0;
 	// Check for mage armor property here, return 0 if found
 	// Mage armor is defined using the second part of the MORE property. If it's 1, it's a mage armor!
 	// Allows for meditation in armor pieces that are usually non-medable
-	if( GetTempVar( CITV_MORE, 2 ) == 1 )
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && cwmWorldState->ServerData()->ExpansionArmorCalculation() >= ER_AOS && GetAosMageArmor() )
 		return rVal;
 
 	// Return physical resist value if armor is not medable

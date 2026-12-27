@@ -89,6 +89,18 @@ function onCallback0( socket, ourObj )
 		ourObj.aosLowerReagentCost = nVal;
 		okMsg( socket, ourObj );
 		break;
+	case "FC":
+	case "AOSFASTERCASTING":
+	case "FASTERCASTING":
+		ourObj.aosFasterCasting = nVal;
+		okMsg( socket, ourObj );
+		break;
+	case "FCR":
+	case "AOSFASTERCASTRECOVERY":
+	case "FASTERCASTRECOVERY":
+		ourObj.aosFasterCastRecovery = nVal;
+		okMsg( socket, ourObj );
+		break;
 	case "AOSLOWERMANACOST":
 		ourObj.aosLowerManaCost = nVal;
 		okMsg( socket, ourObj );
@@ -311,6 +323,21 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 
 	switch( uKey )
 	{
+	case "AOSSPELLCHANNELING":
+	case "SPELLCHANNELING":
+		ourItem.aosSpellChanneling = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSMAGEWEAPON":
+	case "MAGEWEAPON":
+		ourItem.aosMageWeapon = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSMAGEARMOR":
+	case "MAGEARMOR":
+		ourItem.aosMageArmor = nVal;
+		okMsg( socket, ourItem );
+		break;
 	case "ARTIFACTRARITY":
 		ourItem.artifactRarity = nVal;
 		okMsg( socket, ourItem );

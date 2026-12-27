@@ -1088,6 +1088,12 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 			case DFNTAG_AOSLOWERMANACOST:
 				applyTo->SetAosLowerManaCost( ndata );
 				break;
+			case DFNTAG_AOSFASTERCASTING:
+				applyTo->SetAosFasterCasting( ndata );
+				break;
+			case DFNTAG_AOSFASTERCASTRECOVERY:
+				applyTo->SetAosFasterCastRecovery( ndata );
+				break;
 			case DFNTAG_AOSSPELLDAMAGEINCREASE:
 				applyTo->SetAosSpellDamageIncrease( ndata );
 				break;
