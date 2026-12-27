@@ -368,6 +368,7 @@ DECL_GET_SET( CCharacter, aosLowerReagentCost )
 DECL_GET_SET( CCharacter, aosLowerManaCost )
 DECL_GET_SET( CCharacter, aosFasterCasting )
 DECL_GET_SET( CCharacter, aosFasterCastRecovery )
+DECL_GET_SET( CCharacter, aosNightSight )
 DECL_GET_SET( CCharacter, dead )
 DECL_GET_SET( CCharacter, deaths )
 DECL_GET_SET( CCharacter, defenseChance )
@@ -583,9 +584,22 @@ DECL_GET_SET( CItem, aosLowerReagentCost )
 DECL_GET_SET( CItem, aosLowerManaCost )
 DECL_GET_SET( CItem, aosFasterCasting )
 DECL_GET_SET( CItem, aosFasterCastRecovery )
+DECL_GET_SET( CItem, aosNightSight )
 DECL_GET_SET( CItem, aosSpellChanneling )
 DECL_GET_SET( CItem, aosMageWeapon )
 DECL_GET_SET( CItem, aosMageArmor )
+DECL_GET_SET( CItem, aosHitMagicArrow )
+DECL_GET_SET( CItem, aosHitHarm )
+DECL_GET_SET( CItem, aosHitFireball )
+DECL_GET_SET( CItem, aosHitLightning )
+DECL_GET_SET( CItem, aosHitDispel )
+DECL_GET_SET( CItem, aosHitLowerAttack )
+DECL_GET_SET( CItem, aosHitLowerDefense )
+DECL_GET_SET( CItem, aosHitPhysicalArea )
+DECL_GET_SET( CItem, aosHitFireArea )
+DECL_GET_SET( CItem, aosHitColdArea )
+DECL_GET_SET( CItem, aosHitPoisonArea )
+DECL_GET_SET( CItem, aosHitEnergyArea )
 DECL_GET_SET( CItem, damageLight )
 DECL_GET_SET( CItem, damageLightning )
 DECL_GET_SET( CItem, damagePoison )
@@ -1271,6 +1285,7 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, aosLowerManaCost,       JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosFasterCasting, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosFasterCastRecovery, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, aosNightSight, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hitChance,             JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, defenseChance,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aitype,                JSPROP_ENUMANDPERM ),
@@ -1453,9 +1468,22 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, aosLowerManaCost,    JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosFasterCasting, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosFasterCastRecovery, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosNightSight, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosSpellChanneling, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosMageWeapon, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosMageArmor, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitMagicArrow, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitHarm, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitFireball, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitLightning, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitDispel, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitLowerAttack, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitLowerDefense, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitPhysicalArea, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitFireArea, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitColdArea, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitPoisonArea, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosHitEnergyArea, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, healthLeech,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, staminaLeech,        JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, manaLeech,           JSPROP_ENUMANDPERM ),

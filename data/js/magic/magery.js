@@ -712,7 +712,7 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 // Function to check if an equipped item allows casting
 function isSpellCastingAllowed( item )
 {
-	return item == null || item.type == 9 || ( TriggerEvent( 6005, "IsAosCombatEra" ) && ( item.aosSpellChanneling > 0 || item.type == 119 ));
+	return item == null || item.type == 9 || ( TriggerEvent( 6005, "IsAosCombatEra" ) && item.aosSpellChanneling > 0);
 }
 
 // Function to handle auto-unequipping blocking items in hands

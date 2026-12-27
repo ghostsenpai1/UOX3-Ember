@@ -3231,6 +3231,11 @@ bool CChar::WearItem( CItem *toWear )
 		else
 		{
 			itemLayers[tLayer] = toWear;
+			if( toWear->IsPostLoaded() && toWear->GetAosNightSight() > 0 && AosResistance::MagicAttributesEnabled() )
+			{
+				if( auto sock = GetSocket(); sock != nullptr && sock->LoginComplete() )
+					DoLight( sock, cwmWorldState->ServerData()->WorldLightCurrentLevel() );
+			}
 			if( toWear->IsPostLoaded() && AosResistance::MageWeaponEnabled( *toWear ))
 			{
 				if( auto sock = GetSocket() ) sock->UpdateSkill( MAGERY );
@@ -3393,7 +3398,13 @@ bool CChar::TakeOffItem( ItemLayers Layer )
 		}
 
 		const bool updateMagery = ValidateObject( itemLayers[Layer] ) && AosResistance::MageWeaponEnabled( *itemLayers[Layer] );
+		const bool updateNightSight = ValidateObject( itemLayers[Layer] ) && itemLayers[Layer]->GetAosNightSight() > 0 && AosResistance::MagicAttributesEnabled();
 		itemLayers[Layer] = nullptr;
+		if( updateNightSight )
+		{
+			if( auto sock = GetSocket(); sock != nullptr && sock->LoginComplete() )
+				DoLight( sock, cwmWorldState->ServerData()->WorldLightCurrentLevel() );
+		}
 		if( updateMagery )
 		{
 			if( auto sock = GetSocket() ) sock->UpdateSkill( MAGERY );
@@ -9512,8 +9523,9 @@ void CChar::ReactOnDamage( [[maybe_unused]] WeatherType damageType, CChar *attac
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Damage character, and keep track of attacker and damage amount
 //o------------------------------------------------------------------------------------------------o
-bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, bool doRepsys, const std::array<SI32, 5> *breakdown )
+bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, bool doRepsys, const std::array<SI32, 5> *breakdown, SI16 *damageApplied )
 {
+	if( damageApplied != nullptr ) *damageApplied = 0;
 	CSocket *mSock = GetSocket(), *attSock = nullptr, *attOwnerSock = nullptr;
 
 	if( ValidateObject( attacker ))
@@ -9584,7 +9596,10 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	}
 
 	// Apply the damage
+	const SI16 hpBeforeDamage = GetHP();
 	SetHP( hitpoints - damageValue );
+	if( damageApplied != nullptr )
+		*damageApplied = static_cast<SI16>( std::max<int>( 0, hpBeforeDamage - GetHP() ));
 
 	// Spawn blood effects
 	if( damageValue >= std::max( static_cast<SI16>( 1 ), static_cast<SI16>( floor( GetMaxHP() * 0.01 )))) // Only display blood effects if damage done is higher than 1, or 1% of max health - whichever is higher

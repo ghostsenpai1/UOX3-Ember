@@ -1020,6 +1020,17 @@ auto cEffects::CheckTempeffects() -> void
 				}
 				break;
 			}
+			case AosResistance::WeaponProcDamageEffect:
+			{
+				src = CalcCharObjFromSer( Effect->Source() );
+				if( validChar && ValidateObject( src ) && AosResistance::CanWeaponProcDamage( *src, *s ))
+				{
+					const auto element = static_cast<WeatherType>( Effect->More2() );
+					if( element == HEAT && Effect->More1() > 0 )
+						Magic->MagicDamage( s, static_cast<SI16>( Effect->More1() ), src, element );
+				}
+				break;
+			}
 			case 44: // Script-owned temporary effect
 				ScriptTempEffectCallback( Effect, true );
 				break;
@@ -1062,6 +1073,8 @@ void ReverseEffect( CTEffect *Effect )
 				break;
 			case 2: // Nightsight Potion (JS) and Spell (code)
 				s->SetFixedLight( 255 );
+				if( auto sock = s->GetSocket(); sock != nullptr && sock->LoginComplete() )
+					DoLight( sock, cwmWorldState->ServerData()->WorldLightCurrentLevel() );
 				break;
 			case 3:		s->IncDexterity2( Effect->More1() );		break; // Clumsy Spell (JS)
 			case 4:		s->IncIntelligence2( Effect->More1() );		break; // Feeblemind Spell (JS)
@@ -1124,6 +1137,8 @@ void ReverseEffect( CTEffect *Effect )
 			case 26: // Re-enable the usage of potions
 				s->SetUsingPotion( false );
 				break;
+			case AosResistance::WeaponProcDamageEffect:
+				break; // No attribute changes to reverse for a pending projectile.
 			default:
 				Console.Error( " Fallout of switch statement without default. uox3.cpp, reverseEffect()");
 				break;
@@ -1634,6 +1649,12 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 		case 26: // Temporarily disable the usage of potions
 			toAdd->ExpireTime( cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_POTION ));
 			dest->SetUsingPotion( true );
+			break;
+		case AosResistance::WeaponProcDamageEffect:
+			toAdd->More1( more1 );
+			toAdd->More2( more2 );
+			toAdd->ExpireTime( BuildTimeValue( 1.0 ));
+			toAdd->Dispellable( false );
 			break;
 		case 40: // Used by JS timers
 			toAdd->ExpireTime( BuildTimeValue(( static_cast<R64>( more1 ) + static_cast<R64>( more2 )) / 1000.0 ));

@@ -21,7 +21,6 @@ colour=0x47e
 hp=150 150
 staminaleech=48
 healthleech=22
-script=7003// leachstats.js
 origin=aos
 }
 
@@ -35,7 +34,6 @@ hitchance=20
 defensechance=-20
 damageIncrease=40
 healthleech=50
-script=7003// leachstats.js
 origin=aos
 }
 
@@ -52,7 +50,6 @@ AosSpellChanneling=1
 damageIncrease=50
 swingspeedincrease=20
 manaleech=100
-script=7003// leachstats.js
 origin=aos
 }
 
@@ -80,7 +77,6 @@ hitchance=10
 swingspeedincrease=20
 damageIncrease=50
 manaleech=100
-script=7003// leachstats.js
 origin=aos
 }
 
@@ -94,7 +90,6 @@ hitchance=10
 swingspeedincrease=20
 damageIncrease=50
 manaleech=100
-script=7003// leachstats.js
 origin=aos
 }
 
@@ -108,6 +103,5 @@ hitchance=10
 swingspeedincrease=20
 damageIncrease=50
 manaleech=100
-script=7003// leachstats.js
 origin=aos
 }

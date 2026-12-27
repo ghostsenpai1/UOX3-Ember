@@ -14,6 +14,25 @@ enum CITempVars
 	CITV_COUNT
 };
 
+enum class AosHitProperty : size_t
+{
+	MagicArrow,
+	Harm,
+	Fireball,
+	Lightning,
+	Dispel,
+	LowerAttack,
+	LowerDefense,
+	PhysicalArea,
+	FireArea,
+	ColdArea,
+	PoisonArea,
+	EnergyArea,
+	Count
+};
+
+using AosHitProperties = std::array<SI16, static_cast<size_t>( AosHitProperty::Count )>;
+
 class CItem : public CBaseObject
 {
 protected:
@@ -35,6 +54,7 @@ protected:
 	// Vars: LODAMAGE, HIDAMAGE, ATT, DEF, HP, MAXHP
 	SI08			rank;			// for rank system, this value is the LEVEL of the item from 1 to 10.  Simply multiply t he rank*10 and calculate the MALUS this item has from the original.
 	ARMORCLASS		armorClass;
+	AosHitProperties aosHitProperties{};
 	UI16			restock;		// Number up to which shopkeeper should restock this item
 	SI08			movable;		// 0=Default as stored in client, 1=Always movable, 2=Never movable, 3=Owner movable.
 	TIMERVAL		tempTimer;
@@ -265,6 +285,33 @@ public:
 	auto			GetNonMedableArmorRating() const -> R64;
 	SI16			GetAosMageArmor() const;
 	void			SetAosMageArmor( SI32 newValue );
+	const AosHitProperties &GetAosHitProperties() const { return aosHitProperties; }
+	SI16 GetAosHitProperty( AosHitProperty property ) const;
+	void SetAosHitProperty( AosHitProperty property, SI32 value );
+	SI16 GetAosHitMagicArrow() const { return GetAosHitProperty( AosHitProperty::MagicArrow ); }
+	void SetAosHitMagicArrow( SI32 value ) { SetAosHitProperty( AosHitProperty::MagicArrow, value ); }
+	SI16 GetAosHitHarm() const { return GetAosHitProperty( AosHitProperty::Harm ); }
+	void SetAosHitHarm( SI32 value ) { SetAosHitProperty( AosHitProperty::Harm, value ); }
+	SI16 GetAosHitFireball() const { return GetAosHitProperty( AosHitProperty::Fireball ); }
+	void SetAosHitFireball( SI32 value ) { SetAosHitProperty( AosHitProperty::Fireball, value ); }
+	SI16 GetAosHitLightning() const { return GetAosHitProperty( AosHitProperty::Lightning ); }
+	void SetAosHitLightning( SI32 value ) { SetAosHitProperty( AosHitProperty::Lightning, value ); }
+	SI16 GetAosHitDispel() const { return GetAosHitProperty( AosHitProperty::Dispel ); }
+	void SetAosHitDispel( SI32 value ) { SetAosHitProperty( AosHitProperty::Dispel, value ); }
+	SI16 GetAosHitLowerAttack() const { return GetAosHitProperty( AosHitProperty::LowerAttack ); }
+	void SetAosHitLowerAttack( SI32 value ) { SetAosHitProperty( AosHitProperty::LowerAttack, value ); }
+	SI16 GetAosHitLowerDefense() const { return GetAosHitProperty( AosHitProperty::LowerDefense ); }
+	void SetAosHitLowerDefense( SI32 value ) { SetAosHitProperty( AosHitProperty::LowerDefense, value ); }
+	SI16 GetAosHitPhysicalArea() const { return GetAosHitProperty( AosHitProperty::PhysicalArea ); }
+	void SetAosHitPhysicalArea( SI32 value ) { SetAosHitProperty( AosHitProperty::PhysicalArea, value ); }
+	SI16 GetAosHitFireArea() const { return GetAosHitProperty( AosHitProperty::FireArea ); }
+	void SetAosHitFireArea( SI32 value ) { SetAosHitProperty( AosHitProperty::FireArea, value ); }
+	SI16 GetAosHitColdArea() const { return GetAosHitProperty( AosHitProperty::ColdArea ); }
+	void SetAosHitColdArea( SI32 value ) { SetAosHitProperty( AosHitProperty::ColdArea, value ); }
+	SI16 GetAosHitPoisonArea() const { return GetAosHitProperty( AosHitProperty::PoisonArea ); }
+	void SetAosHitPoisonArea( SI32 value ) { SetAosHitProperty( AosHitProperty::PoisonArea, value ); }
+	SI16 GetAosHitEnergyArea() const { return GetAosHitProperty( AosHitProperty::EnergyArea ); }
+	void SetAosHitEnergyArea( SI32 value ) { SetAosHitProperty( AosHitProperty::EnergyArea, value ); }
 
 	auto			GetRank() const -> SI08;
 	auto			SetRank( SI08 newValue ) -> void;

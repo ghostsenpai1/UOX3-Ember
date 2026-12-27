@@ -15,6 +15,10 @@ namespace AosResistance
 	using AttributeGetter = SI16 ( CBaseObject::* )() const;
 	int EquipmentAttribute( CChar &character, AttributeGetter getter, int cap );
 	bool MagicAttributesEnabled();
+	inline constexpr UI08 WeaponProcDamageEffect = 45;
+	bool CanWeaponProcDamage( CChar &attacker, CChar &target );
+	int HitLowerAttackPenalty( CChar &character );
+	int HitLowerDefensePenalty( CChar &character );
 	int FasterCasting( CChar &character );
 	int FasterCastRecovery( CChar &character );
 	bool AllowsSpellChanneling( const CItem &item );

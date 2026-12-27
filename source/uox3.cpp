@@ -1889,6 +1889,15 @@ auto GenericCheck( CSocket *mSock, CChar& mChar, bool checkFieldEffects, bool do
 		}
 	}
 
+	for( auto timer : { tCHAR_AOSLOWERATTACK, tCHAR_AOSLOWERDEFENSE } )
+	{
+		if( mChar.GetTimer( timer ) != 0 && mChar.GetTimer( timer ) <= cwmWorldState->GetUICurrentTime() )
+		{
+			mChar.SetTimer( timer, 0 );
+			mChar.Dirty( UT_STATWINDOW );
+		}
+	}
+
 	if( mChar.GetVisible() == VT_INVISIBLE && mChar.GetTimer( tCHAR_INVIS ) <= cwmWorldState->GetUICurrentTime() )
 	{
 		mChar.ExposeToView();
@@ -3780,9 +3789,10 @@ auto DoLight( CSocket *s, UI08 level ) -> void
 		mChar->SetWeathDamage( BuildTimeValue( static_cast<R64>( Races->Secs( mChar->GetRace(), LIGHT ))), LIGHT );
 	}
 
-	if( mChar->GetFixedLight() != 255 )
+	const bool nightSight = AosResistance::EquipmentAttribute( *mChar, &CBaseObject::GetAosNightSight, 1 ) > 0;
+	if( nightSight || mChar->GetFixedLight() != 255 )
 	{
-		toSend.Level( mChar->GetFixedLight() );
+		toSend.Level( nightSight ? std::min<UI08>( mChar->GetFixedLight(), static_cast<UI08>( cwmWorldState->ServerData()->WorldLightBrightLevel() )) : mChar->GetFixedLight() );
 		s->Send( &toSend );
 		Weather->DoPlayerStuff( s, mChar );
 		return;

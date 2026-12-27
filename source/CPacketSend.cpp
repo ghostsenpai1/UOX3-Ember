@@ -2414,9 +2414,9 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 			PoisonResistCap( Combat->GetResistanceCap( &toCopy, POISON ));
 			EnergyResistCap( Combat->GetResistanceCap( &toCopy, LIGHTNING ));
 
-			DefenseChanceIncrease( toCopy.GetDefenseChance() );
+			DefenseChanceIncrease( static_cast<UI16>( std::max<int>( 0, toCopy.GetDefenseChance() - AosResistance::HitLowerDefensePenalty( toCopy ))));
 			DefenseChanceIncreaseCap( cwmWorldState->ServerData()->DefenseChanceIncreaseCap() );
-			HitChanceIncrease( toCopy.GetHitChance() );
+			HitChanceIncrease( static_cast<UI16>( std::max<int>( 0, toCopy.GetHitChance() - AosResistance::HitLowerAttackPenalty( toCopy ))));
 			SwingSpeedIncrease( toCopy.GetSwingSpeedIncrease() );
 			DamageChanceIncrease( toCopy.GetDamageIncrease() );
 			LowerReagentCost( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosLowerReagentCost, 100 )));
@@ -8008,6 +8008,13 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 					tempEntry.sortOrder = 114;
 					FinalizeData( tempEntry, totalStringLen );
 				}
+				if( cItem.GetAosNightSight() > 0 )
+				{
+					tempEntry.stringNum = 1060441; // night sight
+					tempEntry.ourText.clear();
+					tempEntry.sortOrder = 119;
+					FinalizeData( tempEntry, totalStringLen );
+				}
 				const SI32 lmc = cItem.GetAosLowerManaCost();
 				if( lmc > 0 )
 				{
@@ -8408,7 +8415,7 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetManaLeech() > 0 )
+			if( AosResistance::MagicAttributesEnabled() && cItem.GetManaLeech() > 0 )
 			{
 				tempEntry.stringNum = 1060427; // hit mana leech ~1_val~%
 				tempEntry.ourText = oldstrutil::number( cItem.GetManaLeech() );
@@ -8416,7 +8423,7 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetStaminaLeech() > 0 )
+			if( AosResistance::MagicAttributesEnabled() && cItem.GetStaminaLeech() > 0 )
 			{
 				tempEntry.stringNum = 1060430; // hit stamina leech ~1_val~%
 				tempEntry.ourText = oldstrutil::number( cItem.GetStaminaLeech() );
@@ -8424,12 +8431,26 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetHealthLeech() > 0 )
+			if( AosResistance::MagicAttributesEnabled() && cItem.GetHealthLeech() > 0 )
 			{
 				tempEntry.stringNum = 1060422; // hit life leech ~1_val~%
 				tempEntry.ourText = oldstrutil::number( cItem.GetHealthLeech() );
 				tempEntry.sortOrder = 245;
 				FinalizeData( tempEntry, totalStringLen );
+			}
+
+			if( AosResistance::MagicAttributesEnabled() )
+			{
+				const auto &hitProperties = cItem.GetAosHitProperties();
+				constexpr std::array<UI32, static_cast<size_t>( AosHitProperty::Count )> clilocs = { 1060426, 1060421, 1060420, 1060423, 1060417, 1060424, 1060425, 1060428, 1060419, 1060416, 1060429, 1060418 };
+				for( size_t index = 0; index < hitProperties.size(); ++index )
+				{
+					if( hitProperties[index] <= 0 ) continue;
+					tempEntry.stringNum = clilocs[index];
+					tempEntry.ourText = oldstrutil::number( hitProperties[index] );
+					tempEntry.sortOrder = 246;
+					FinalizeData( tempEntry, totalStringLen );
+				}
 			}
 
 			if( AosResistance::AllowsSpellChanneling( cItem ))

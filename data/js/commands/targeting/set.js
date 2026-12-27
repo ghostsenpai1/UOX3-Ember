@@ -101,6 +101,11 @@ function onCallback0( socket, ourObj )
 		ourObj.aosFasterCastRecovery = nVal;
 		okMsg( socket, ourObj );
 		break;
+	case "AOSNIGHTSIGHT":
+	case "NIGHTSIGHT":
+		ourObj.aosNightSight = nVal;
+		okMsg( socket, ourObj );
+		break;
 	case "AOSLOWERMANACOST":
 		ourObj.aosLowerManaCost = nVal;
 		okMsg( socket, ourObj );
@@ -333,6 +338,66 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.aosMageWeapon = nVal;
 		okMsg( socket, ourItem );
 		break;
+	case "AOSHITMAGICARROW":
+	case "HITMAGICARROW":
+		ourItem.aosHitMagicArrow = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITHARM":
+	case "HITHARM":
+		ourItem.aosHitHarm = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITFIREBALL":
+	case "HITFIREBALL":
+		ourItem.aosHitFireball = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITLIGHTNING":
+	case "HITLIGHTNING":
+		ourItem.aosHitLightning = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITDISPEL":
+	case "HITDISPEL":
+		ourItem.aosHitDispel = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITLOWERATTACK":
+	case "HITLOWERATTACK":
+		ourItem.aosHitLowerAttack = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITLOWERDEFENSE":
+	case "HITLOWERDEFENSE":
+		ourItem.aosHitLowerDefense = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITPHYSICALAREA":
+	case "HITPHYSICALAREA":
+		ourItem.aosHitPhysicalArea = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITFIREAREA":
+	case "HITFIREAREA":
+		ourItem.aosHitFireArea = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITCOLDAREA":
+	case "HITCOLDAREA":
+		ourItem.aosHitColdArea = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITPOISONAREA":
+	case "HITPOISONAREA":
+		ourItem.aosHitPoisonArea = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSHITENERGYAREA":
+	case "HITENERGYAREA":
+		ourItem.aosHitEnergyArea = nVal;
+		okMsg( socket, ourItem );
+		break;
 	case "AOSMAGEARMOR":
 	case "MAGEARMOR":
 		ourItem.aosMageArmor = nVal;
@@ -537,6 +602,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.lowerStatReq = nVal;
 		okMsg( socket, ourItem );
 		break;
+	case "HITLIFELEECH":
 	case "HEALTHLEECH":
 		ourItem.healthLeech = nVal;
 		okMsg( socket, ourItem );
@@ -545,6 +611,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.healthBonus = nVal;
 		okMsg( socket, ourItem );
 		break;
+	case "HITMANALEECH":
 	case "MANALEECH":
 		ourItem.manaLeech = nVal;
 		okMsg( socket, ourItem );
@@ -553,6 +620,7 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.manaBonus = nVal;
 		okMsg( socket, ourItem );
 		break;
+	case "HITSTAMINALEECH":
 	case "STAMINALEECH":
 		ourItem.staminaLeech = nVal;
 		okMsg( socket, ourItem );

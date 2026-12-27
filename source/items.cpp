@@ -168,6 +168,45 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_AOSFASTERCASTING:
 				applyTo->SetAosFasterCasting( ndata );
 				break;
+			case DFNTAG_AOSHITMAGICARROW:
+				applyTo->SetAosHitMagicArrow( ndata );
+				break;
+			case DFNTAG_AOSHITHARM:
+				applyTo->SetAosHitHarm( ndata );
+				break;
+			case DFNTAG_AOSHITFIREBALL:
+				applyTo->SetAosHitFireball( ndata );
+				break;
+			case DFNTAG_AOSHITLIGHTNING:
+				applyTo->SetAosHitLightning( ndata );
+				break;
+			case DFNTAG_AOSHITDISPEL:
+				applyTo->SetAosHitDispel( ndata );
+				break;
+			case DFNTAG_AOSHITLOWERATTACK:
+				applyTo->SetAosHitLowerAttack( ndata );
+				break;
+			case DFNTAG_AOSHITLOWERDEFENSE:
+				applyTo->SetAosHitLowerDefense( ndata );
+				break;
+			case DFNTAG_AOSHITPHYSICALAREA:
+				applyTo->SetAosHitPhysicalArea( ndata );
+				break;
+			case DFNTAG_AOSHITFIREAREA:
+				applyTo->SetAosHitFireArea( ndata );
+				break;
+			case DFNTAG_AOSHITCOLDAREA:
+				applyTo->SetAosHitColdArea( ndata );
+				break;
+			case DFNTAG_AOSHITPOISONAREA:
+				applyTo->SetAosHitPoisonArea( ndata );
+				break;
+			case DFNTAG_AOSHITENERGYAREA:
+				applyTo->SetAosHitEnergyArea( ndata );
+				break;
+			case DFNTAG_AOSNIGHTSIGHT:
+				applyTo->SetAosNightSight( ndata );
+				break;
 			case DFNTAG_AOSFASTERCASTRECOVERY:
 				applyTo->SetAosFasterCastRecovery( ndata );
 				break;

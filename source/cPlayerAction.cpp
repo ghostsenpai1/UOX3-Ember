@@ -2898,8 +2898,6 @@ bool HandleDoubleClickTypes( CSocket *mSock, CChar *mChar, CItem *iUsed, ItemTyp
 		case IT_LOCKEDSPAWNCONT: // locked spawn container
 			mSock->SysMessage( 1428 ); // This item is locked.
 			return true;
-		case IT_SPELLCHANNELING: //  Spell Channeling
-			return true;
 		case IT_MAP: // Map
 		{
 			CPMapMessage m1;
@@ -3436,7 +3434,6 @@ void InitTagToItemType( void )
 	tagToItemType["CLOCK"]					= IT_CLOCK;
 	tagToItemType["SEXTANT"]				= IT_SEXTANT;
 	tagToItemType["HAIRDYE"]				= IT_HAIRDYE;
-	tagToItemType["SPELLCHANNELING"]		= IT_SPELLCHANNELING;
 	tagToItemType["SHIELD"]					= IT_SHIELD;
 }
 

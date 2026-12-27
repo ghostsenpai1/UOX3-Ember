@@ -1717,6 +1717,11 @@
           "type": "number"
         },
         {
+          "name": "aosNightSight",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "defenseChance",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
@@ -5070,6 +5075,78 @@
           "type": "number"
         },
         {
+          "name": "aosHitMagicArrow",
+          "cppName": "CIP_AOSHITMAGICARROW",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitHarm",
+          "cppName": "CIP_AOSHITHARM",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitFireball",
+          "cppName": "CIP_AOSHITFIREBALL",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitLightning",
+          "cppName": "CIP_AOSHITLIGHTNING",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitDispel",
+          "cppName": "CIP_AOSHITDISPEL",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitLowerAttack",
+          "cppName": "CIP_AOSHITLOWERATTACK",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitLowerDefense",
+          "cppName": "CIP_AOSHITLOWERDEFENSE",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitPhysicalArea",
+          "cppName": "CIP_AOSHITPHYSICALAREA",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitFireArea",
+          "cppName": "CIP_AOSHITFIREAREA",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitColdArea",
+          "cppName": "CIP_AOSHITCOLDAREA",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitPoisonArea",
+          "cppName": "CIP_AOSHITPOISONAREA",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosHitEnergyArea",
+          "cppName": "CIP_AOSHITENERGYAREA",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "aosMageArmor",
           "cppName": "CIP_AOSMAGEARMOR",
           "cppType": "JSPROP_ENUMANDPERM",
@@ -6116,7 +6193,6 @@
         { "label": "IT_ZEROKILLSGATE", "value": 111 },
         { "label": "IT_PLANK", "value": 117 },
         { "label": "IT_FIREWORKSWAND", "value": 118 },
-        { "label": "IT_SPELLCHANNELING", "value": 119 },
         { "label": "IT_ESCORTNPCSPAWNER", "value": 125 },
         { "label": "IT_RENAMEDEED", "value": 186 },
         { "label": "IT_LEATHERREPAIRTOOL", "value": 190 },

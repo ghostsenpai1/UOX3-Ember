@@ -90,6 +90,7 @@ protected:
 	SI16				aosFasterCastRecovery = 0;
 	SI16				aosSpellChanneling = 0;
 	SI16				aosMageWeapon = 0;
+	SI16				aosNightSight = 0;
 	SI16				healthLeech;
 	SI16				staminaLeech;
 	SI16				manaLeech;
@@ -281,6 +282,8 @@ public:
 	virtual void			SetAosSpellChanneling( SI32 newValue );
 	virtual SI16			GetAosMageWeapon() const;
 	virtual void			SetAosMageWeapon( SI32 newValue );
+	virtual SI16			GetAosNightSight() const;
+	virtual void			SetAosNightSight( SI32 newValue );
 
 	virtual SI16			GetLuck( void ) const;
 	virtual void			SetLuck( SI16 newValue );

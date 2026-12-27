@@ -53,6 +53,7 @@
 #include "StringUtility.hpp"
 #include "osunique.hpp"
 #include <charconv>
+#include <algorithm>
 
 const UI32 BIT_MAKERSMARK	=	0;
 const UI32 BIT_DOOROPEN		=	1;
@@ -1288,6 +1289,17 @@ auto CItem::SetArmourClass( ARMORCLASS newValue ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns physical resist value of armor, if it's non-medable/not a mage armor
 //o------------------------------------------------------------------------------------------------o
+SI16 CItem::GetAosHitProperty( AosHitProperty property ) const
+{
+	return aosHitProperties[static_cast<size_t>( property )];
+}
+
+void CItem::SetAosHitProperty( AosHitProperty property, SI32 value )
+{
+	aosHitProperties[static_cast<size_t>( property )] = static_cast<SI16>( std::clamp<SI32>( value, 0, 100 ));
+	UpdateRegion();
+}
+
 SI16 CItem::GetAosMageArmor() const
 {
 	return GetTempVar( CITV_MORE, 2 ) == 1 ? 1 : 0;
@@ -1870,6 +1882,7 @@ auto CItem::CopyData( CItem *target ) -> void
 	target->SetHealthLeech( GetHealthLeech() );
 	target->SetStaminaLeech( GetStaminaLeech() );
 	target->SetManaLeech( GetManaLeech() );
+	target->aosHitProperties = aosHitProperties;
 	target->SetTitle( GetTitle() );
 	target->SetType( GetType() );
 	target->SetBuyValue( GetBuyValue() );
@@ -1967,6 +1980,18 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 	// Decimal / String Values
 	outStream << std::dec;
 	outStream << "Name2=" << GetName2() << newLine;
+	if( GetAosHitMagicArrow() > 0 ) outStream << "AosHitMagicArrow=" << GetAosHitMagicArrow() << newLine;
+	if( GetAosHitHarm() > 0 ) outStream << "AosHitHarm=" << GetAosHitHarm() << newLine;
+	if( GetAosHitFireball() > 0 ) outStream << "AosHitFireball=" << GetAosHitFireball() << newLine;
+	if( GetAosHitLightning() > 0 ) outStream << "AosHitLightning=" << GetAosHitLightning() << newLine;
+	if( GetAosHitDispel() > 0 ) outStream << "AosHitDispel=" << GetAosHitDispel() << newLine;
+	if( GetAosHitLowerAttack() > 0 ) outStream << "AosHitLowerAttack=" << GetAosHitLowerAttack() << newLine;
+	if( GetAosHitLowerDefense() > 0 ) outStream << "AosHitLowerDefense=" << GetAosHitLowerDefense() << newLine;
+	if( GetAosHitPhysicalArea() > 0 ) outStream << "AosHitPhysicalArea=" << GetAosHitPhysicalArea() << newLine;
+	if( GetAosHitFireArea() > 0 ) outStream << "AosHitFireArea=" << GetAosHitFireArea() << newLine;
+	if( GetAosHitColdArea() > 0 ) outStream << "AosHitColdArea=" << GetAosHitColdArea() << newLine;
+	if( GetAosHitPoisonArea() > 0 ) outStream << "AosHitPoisonArea=" << GetAosHitPoisonArea() << newLine;
+	if( GetAosHitEnergyArea() > 0 ) outStream << "AosHitEnergyArea=" << GetAosHitEnergyArea() << newLine;
 	outStream << "Desc=" << GetDesc() << newLine;
 	outStream << "Event=" << GetEvent() << newLine;
 	outStream << "Type=" + std::to_string( GetType() ) + newLine;
@@ -2046,6 +2071,66 @@ bool CItem::HandleLine( std::string &UTag, std::string &data )
 						SetAmmoFXHue(( 0 ));
 						SetAmmoFXRender(( 0 ));
 					}
+					rValue = true;
+				}
+				else if( UTag == "AOSHITMAGICARROW" )
+				{
+					SetAosHitMagicArrow( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITHARM" )
+				{
+					SetAosHitHarm( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITFIREBALL" )
+				{
+					SetAosHitFireball( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITLIGHTNING" )
+				{
+					SetAosHitLightning( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITDISPEL" )
+				{
+					SetAosHitDispel( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITLOWERATTACK" )
+				{
+					SetAosHitLowerAttack( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITLOWERDEFENSE" )
+				{
+					SetAosHitLowerDefense( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITPHYSICALAREA" )
+				{
+					SetAosHitPhysicalArea( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITFIREAREA" )
+				{
+					SetAosHitFireArea( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITCOLDAREA" )
+				{
+					SetAosHitColdArea( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITPOISONAREA" )
+				{
+					SetAosHitPoisonArea( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSHITENERGYAREA" )
+				{
+					SetAosHitEnergyArea( oldstrutil::value<SI32>( data ));
 					rValue = true;
 				}
 				else if( UTag == "AMOUNT" )

@@ -76,6 +76,10 @@ function onCallback0( socket, ourObj )
 	case "FASTERCASTRECOVERY":
 		socket.SysMessage( ourObj.aosFasterCastRecovery );
 		break;
+	case "AOSNIGHTSIGHT":
+	case "NIGHTSIGHT":
+		socket.SysMessage( ourObj.aosNightSight );
+		break;
 	case "AOSLOWERMANACOST":
 		socket.SysMessage( ourObj.aosLowerManaCost );
 		break;
@@ -287,6 +291,54 @@ function HandleGetItem( socket, ourItem, uKey )
 	case "MAGEWEAPON":
 		socket.SysMessage( ourItem.aosMageWeapon );
 		break;
+	case "AOSHITMAGICARROW":
+	case "HITMAGICARROW":
+		socket.SysMessage( ourItem.aosHitMagicArrow );
+		break;
+	case "AOSHITHARM":
+	case "HITHARM":
+		socket.SysMessage( ourItem.aosHitHarm );
+		break;
+	case "AOSHITFIREBALL":
+	case "HITFIREBALL":
+		socket.SysMessage( ourItem.aosHitFireball );
+		break;
+	case "AOSHITLIGHTNING":
+	case "HITLIGHTNING":
+		socket.SysMessage( ourItem.aosHitLightning );
+		break;
+	case "AOSHITDISPEL":
+	case "HITDISPEL":
+		socket.SysMessage( ourItem.aosHitDispel );
+		break;
+	case "AOSHITLOWERATTACK":
+	case "HITLOWERATTACK":
+		socket.SysMessage( ourItem.aosHitLowerAttack );
+		break;
+	case "AOSHITLOWERDEFENSE":
+	case "HITLOWERDEFENSE":
+		socket.SysMessage( ourItem.aosHitLowerDefense );
+		break;
+	case "AOSHITPHYSICALAREA":
+	case "HITPHYSICALAREA":
+		socket.SysMessage( ourItem.aosHitPhysicalArea );
+		break;
+	case "AOSHITFIREAREA":
+	case "HITFIREAREA":
+		socket.SysMessage( ourItem.aosHitFireArea );
+		break;
+	case "AOSHITCOLDAREA":
+	case "HITCOLDAREA":
+		socket.SysMessage( ourItem.aosHitColdArea );
+		break;
+	case "AOSHITPOISONAREA":
+	case "HITPOISONAREA":
+		socket.SysMessage( ourItem.aosHitPoisonArea );
+		break;
+	case "AOSHITENERGYAREA":
+	case "HITENERGYAREA":
+		socket.SysMessage( ourItem.aosHitEnergyArea );
+		break;
 	case "AOSMAGEARMOR":
 	case "MAGEARMOR":
 		socket.SysMessage( ourItem.aosMageArmor );
@@ -400,18 +452,21 @@ function HandleGetItem( socket, ourItem, uKey )
 	case "LOWERSTATREQ":
 		socket.SysMessage( ourItem.lowerStatReq );
 		break;
+	case "HITLIFELEECH":
 	case "HEALTHLEECH":
 		socket.SysMessage( ourItem.healthLeech );
 		break;
 	case "HEALTHBONUS":
 		socket.SysMessage( ourItem.healthBonus );
 		break;
+	case "HITMANALEECH":
 	case "MANALEECH":
 		socket.SysMessage( ourItem.manaLeech );
 		break;
 	case "MANABONUS":
 		socket.SysMessage( ourItem.manaBonus );
 		break;
+	case "HITSTAMINALEECH":
 	case "STAMINALEECH":
 		socket.SysMessage( ourItem.staminaLeech );
 		break;

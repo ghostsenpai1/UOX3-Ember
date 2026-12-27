@@ -15,6 +15,7 @@
 #include "movement.h"
 #include "cScript.h"
 #include "CJSMapping.h"
+#include "PartySystem.h"
 #include <algorithm>
 
 #undef DBGFILE
@@ -74,12 +75,36 @@ int AosResistance::FasterCastRecovery( CChar &character )
 
 bool AosResistance::AllowsSpellChanneling( const CItem &item )
 {
-	return MagicAttributesEnabled() && ( item.GetAosSpellChanneling() > 0 || item.GetType() == IT_SPELLCHANNELING );
+	return MagicAttributesEnabled() && item.GetAosSpellChanneling() > 0;
 }
 
 bool AosResistance::MageWeaponEnabled( const CItem &item )
 {
 	return MagicAttributesEnabled() && item.GetAosMageWeapon() > 0;
+}
+
+bool AosResistance::CanWeaponProcDamage( CChar &attacker, CChar &target )
+{
+	if( !MagicAttributesEnabled() || !ValidateObject( &attacker ) || !ValidateObject( &target ) ||
+		&attacker == &target || attacker.IsDead() || target.IsDead() || target.GetHP() <= 0 ||
+		target.IsInvulnerable() || attacker.WorldNumber() != target.WorldNumber() ||
+		attacker.GetInstanceId() != target.GetInstanceId() || ( !target.IsNpc() && !IsOnline( target )))
+		return false;
+	const auto attackerRegion = attacker.GetRegion();
+	const auto targetRegion = target.GetRegion();
+	return attackerRegion != nullptr && targetRegion != nullptr &&
+		!attackerRegion->IsSafeZone() && !targetRegion->IsSafeZone() &&
+		attackerRegion->CanCastAggressive() && targetRegion->CanCastAggressive();
+}
+
+int AosResistance::HitLowerAttackPenalty( CChar &character )
+{
+	return MagicAttributesEnabled() && cwmWorldState->ServerData()->ExpansionCombatHitChance() >= ER_AOS && character.GetTimer( tCHAR_AOSLOWERATTACK ) > cwmWorldState->GetUICurrentTime() ? 25 : 0;
+}
+
+int AosResistance::HitLowerDefensePenalty( CChar &character )
+{
+	return MagicAttributesEnabled() && cwmWorldState->ServerData()->ExpansionCombatHitChance() >= ER_AOS && character.GetTimer( tCHAR_AOSLOWERDEFENSE ) > cwmWorldState->GetUICurrentTime() ? 25 : 0;
 }
 
 #define SWINGAT static_cast<UI32>( 1.75 ) * 1000
@@ -3107,8 +3132,172 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Handles combat related stuff during combat loop
 //o------------------------------------------------------------------------------------------------o
+namespace
+{
+	bool RollWeaponProc( const AosHitProperties &properties, AosHitProperty property )
+	{
+		const int chance = properties[static_cast<size_t>( property )];
+		return chance > 0 && RandomNum( 1, 100 ) <= chance;
+	}
+
+	bool CanSplashWeaponHit( CChar &attacker, CChar &candidate )
+	{
+		if( !AosResistance::CanWeaponProcDamage( attacker, candidate ) || candidate.GetNpcAiType() == AI_GUARD )
+			return false;
+		const auto owner = attacker.GetOwnerObj();
+		const auto candidateOwner = candidate.GetOwnerObj();
+		if( candidateOwner == &attacker || owner == &candidate ||
+			( ValidateObject( owner ) && owner == candidateOwner ))
+			return false;
+
+		CChar *attackerPrincipal = ValidateObject( owner ) ? owner : &attacker;
+		CChar *candidatePrincipal = ValidateObject( candidateOwner ) ? candidateOwner : &candidate;
+		if( attackerPrincipal == candidatePrincipal ) return false;
+		if( auto party = PartyFactory::GetSingleton().Get( attackerPrincipal ); party != nullptr && party->HasMember( candidatePrincipal ))
+			return false;
+		const auto relation = GuildSys->Compare( attackerPrincipal, candidatePrincipal );
+		if( relation == GR_ALLY || relation == GR_SAME ) return false;
+		if( attacker.IsNpc() && candidate.IsNpc() && attacker.GetNPCFlag() == candidate.GetNPCFlag() )
+			return false;
+		// Indirect weapon damage must not initiate an attack on innocent bystanders.
+		if( WillResultInCriminal( attackerPrincipal, candidatePrincipal )) return false;
+		if( candidatePrincipal->IsInnocent() && relation != GR_WAR &&
+			!candidatePrincipal->CheckAggressorFlag( attackerPrincipal->GetSerial() ) &&
+			!attackerPrincipal->CheckAggressorFlag( candidatePrincipal->GetSerial() ))
+			return false;
+		if( cwmWorldState->ServerData()->YoungPlayerSystem() &&
+			( ( !candidatePrincipal->IsNpc() && candidatePrincipal->GetAccount().wFlags.test( AB_FLAGS_YOUNG )) ||
+			( !attackerPrincipal->IsNpc() && !candidatePrincipal->IsNpc() && attackerPrincipal->GetAccount().wFlags.test( AB_FLAGS_YOUNG )) ))
+			return false;
+		return true;
+	}
+
+	void ApplyWeaponHitProperties( CChar &attacker, SERIAL targetSerial, SI16 x, SI16 y, SI08 z,
+		UI08 world, UI16 instance, const AosHitProperties &properties, SI16 damage )
+	{
+		if( damage <= 0 || !ValidateObject( &attacker ) || attacker.IsDead() ||
+			!AosResistance::MagicAttributesEnabled() || attacker.WorldNumber() != world || attacker.GetInstanceId() != instance )
+			return;
+
+		// Proc dice are independent of the caster's actual Eval Int and mana.
+		const auto damageRoll = [&]( int base, int sides, CChar &target )
+		{
+			const int inscription = attacker.GetSkill( INSCRIPTION );
+			const int sdi = AosResistance::EquipmentAttribute( attacker, &CBaseObject::GetAosSpellDamageIncrease, 32767 );
+			const int bonus = ( inscription + 1000 * ( inscription / 1000 )) / 200 + attacker.GetIntelligence() / 10 +
+				( !attacker.IsNpc() && !target.IsNpc() ? std::min( 15, sdi ) : sdi );
+			return static_cast<SI16>( std::clamp<int>( ( base + RandomNum( 1, sides )) * ( 100 + bonus ) * 102 / 10000, 1, 32767 ));
+		};
+		const auto spellProc = [&]( AosHitProperty property, int spell, int base, int sides, WeatherType element, bool projectile )
+		{
+			auto target = CalcCharObjFromSer( targetSerial );
+			if( !ValidateObject( target ) || !AosResistance::CanWeaponProcDamage( attacker, *target ) || !RollWeaponProc( properties, property )) return;
+			SI16 amount = damageRoll( base, sides, *target );
+			if( property == AosHitProperty::Harm )
+			{
+				const int distance = GetDist( &attacker, target );
+				if( distance > 2 ) amount /= 4;
+				else if( distance > 1 ) amount /= 2;
+			}
+			Magic->PlaySound( projectile ? &attacker : target, spell );
+			if( projectile )
+			{
+				Magic->DoMoveEffect( spell, target, &attacker );
+				Effects->TempEffect( &attacker, target, AosResistance::WeaponProcDamageEffect, amount, static_cast<UI16>( element ), 0 );
+			}
+			else
+			{
+				if( property == AosHitProperty::Lightning ) Effects->Bolteffect( target );
+				else Magic->DoStaticEffect( target, spell );
+				Magic->MagicDamage( target, amount, &attacker, element );
+			}
+		};
+
+		// Debuffs use independent, non-stacking timers; leave stored equipment bonuses intact.
+		if( auto target = CalcCharObjFromSer( targetSerial ); ValidateObject( target ) && AosResistance::CanWeaponProcDamage( attacker, *target ))
+		{
+			const auto lower = [&]( AosHitProperty property, cC_TID timer, double duration )
+			{
+				if( cwmWorldState->ServerData()->ExpansionCombatHitChance() < ER_AOS || !RollWeaponProc( properties, property ) || target->GetTimer( timer ) > cwmWorldState->GetUICurrentTime() ) return;
+				target->SetTimer( timer, BuildTimeValue( duration ));
+				target->Dirty( UT_STATWINDOW );
+				Effects->PlayStaticAnimation( target, 0x37BE, 9, 6 );
+			};
+			lower( AosHitProperty::LowerAttack, tCHAR_AOSLOWERATTACK, 10.0 );
+			lower( AosHitProperty::LowerDefense, tCHAR_AOSLOWERDEFENSE, 8.0 );
+		}
+
+		spellProc( AosHitProperty::MagicArrow, 5, 10, 4, HEAT, true );
+		spellProc( AosHitProperty::Harm, 12, 17, 5, COLD, false );
+		spellProc( AosHitProperty::Fireball, 18, 19, 5, HEAT, true );
+		spellProc( AosHitProperty::Lightning, 30, 23, 4, LIGHTNING, false );
+
+		if( auto target = CalcCharObjFromSer( targetSerial ); ValidateObject( target ) && AosResistance::CanWeaponProcDamage( attacker, *target ) &&
+			target->IsNpc() && target->IsDispellable() && target->GetTimer( tNPC_SUMMONTIME ) > 0 && target->GetNpcAiType() != AI_GUARD &&
+			RollWeaponProc( properties, AosHitProperty::Dispel ))
+		{
+			if( !Magic->CheckResist( &attacker, target, 6 ))
+			{
+				Magic->PlaySound( target, 41 );
+				Magic->DoStaticEffect( target, 41 );
+				target->Delete();
+			}
+		}
+
+		// Splash procs originate at the impact point, exclude the original target, and
+		// use half the confirmed melee damage before the secondary target's resistance.
+		constexpr std::array<AosHitProperty, 5> areaProperties = { AosHitProperty::PhysicalArea, AosHitProperty::FireArea,
+			AosHitProperty::ColdArea, AosHitProperty::PoisonArea, AosHitProperty::EnergyArea };
+		std::array<bool, 5> areaRolls{};
+		for( size_t index = 0; index < areaRolls.size(); ++index )
+			areaRolls[index] = RollWeaponProc( properties, areaProperties[index] );
+		if( damage < 2 || std::none_of( areaRolls.begin(), areaRolls.end(), []( bool active ){ return active; } )) return;
+
+		std::vector<SERIAL> nearby;
+		for( auto region : MapRegion->PopulateList( x, y, world ))
+		{
+			if( region == nullptr ) continue;
+			for( auto candidate : region->GetCharList()->collection() )
+			{
+				if( !ValidateObject( candidate ) || candidate->GetSerial() == targetSerial || candidate->GetInstanceId() != instance ||
+					std::max( std::abs( candidate->GetX() - x ), std::abs( candidate->GetY() - y )) > 5 ||
+					std::abs( candidate->GetZ() - z ) > 16 || !CanSplashWeaponHit( attacker, *candidate )) continue;
+				if( !LineOfSight( attacker.GetSocket(), &attacker, candidate->GetX(), candidate->GetY(), candidate->GetZ(),
+					WALLS_CHIMNEYS + DOORS + FLOORS_FLAT_ROOFING, false )) continue;
+				nearby.push_back( candidate->GetSerial() );
+			}
+		}
+		std::sort( nearby.begin(), nearby.end() );
+		nearby.erase( std::unique( nearby.begin(), nearby.end() ), nearby.end() );
+		for( size_t index = 0; index < areaRolls.size(); ++index )
+		{
+			if( !areaRolls[index] ) continue;
+			for( SERIAL serial : nearby )
+			{
+				auto candidate = CalcCharObjFromSer( serial );
+				if( !ValidateObject( candidate ) || !CanSplashWeaponHit( attacker, *candidate )) continue;
+				// Use the existing spell visuals for each element, not a second melee attack.
+				constexpr std::array<int, 5> visualSpells = { 57, 18, 12, 20, 30 };
+				if( index == 4 ) Effects->Bolteffect( candidate );
+				else if( Magic->spells[visualSpells[index]].StaticEffect().Effect() != INVALIDID )
+					Magic->DoStaticEffect( candidate, visualSpells[index] );
+				else Effects->PlayStaticAnimation( candidate, 0x37BE, 9, 6 );
+				Magic->PlaySound( candidate, visualSpells[index] );
+				Magic->MagicDamage( candidate, damage / 2, &attacker, AosResistance::DamageTypes[index] );
+			}
+		}
+	}
+}
+
 bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 {
+	AosHitProperties pendingHitProperties{};
+	SI16 procDamage = 0;
+	const SERIAL procTarget = ourTarg->GetSerial();
+	const SI16 procX = ourTarg->GetX(), procY = ourTarg->GetY();
+	const SI08 procZ = ourTarg->GetZ();
+	const UI08 procWorld = ourTarg->WorldNumber();
+	const UI16 procInstance = ourTarg->GetInstanceId();
 	const UI16 ourDist			= GetDist( &mChar, ourTarg );
 	//Attacker Skill values
 	CItem *mWeapon				= GetWeapon( &mChar );
@@ -3310,8 +3499,8 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				defDefenseChanceBonus = mChar.GetDefenseChance();
 
 				// Clamp to ensure valid bonus ranges (e.g., no multiplier below 1)
-				R32 effectiveAttHitChanceBonus = std::max(-99.0f, std::min( attHitChanceBonus, maxAttHitChanceBonus )); // Cap at -99 and maxAttHitChanceBonus
-				R32 effectiveDefDefenseChanceBonus = std::max(-99.0f, std::min( defDefenseChanceBonus, 45.0f )); // Cap at -99 and 45
+				R32 effectiveAttHitChanceBonus = std::max(-99.0f, std::min( attHitChanceBonus, maxAttHitChanceBonus ) - AosResistance::HitLowerAttackPenalty( mChar )); // Cap at -99 and maxAttHitChanceBonus
+				R32 effectiveDefDefenseChanceBonus = std::max(-99.0f, std::min( defDefenseChanceBonus, 45.0f ) - AosResistance::HitLowerDefensePenalty( *ourTarg )); // Cap at -99 and 45
 
 				// Calculate the attacker's hit chance and defender's defense chance
 				R32 attackerHitChance = ( static_cast<R32>( attackSkill / 10 ) + 20 ) * ( 100 + effectiveAttHitChanceBonus );
@@ -3517,6 +3706,12 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			const UI08 hitLoc = CalculateHitLoc();
 			std::array<SI32, 5> damageBreakdown{};
 			const bool aosHit = UsesAosResistance( PHYSICAL );
+			// Capture weapon properties before damage calculation can break the weapon.
+			const bool leechWeapon = aosHit && ValidateObject( mWeapon ) && getFightSkill != WRESTLING;
+			const int lifeLeech = leechWeapon ? mWeapon->GetHealthLeech() : 0;
+			const int staminaLeech = leechWeapon ? mWeapon->GetStaminaLeech() : 0;
+			const int manaLeech = leechWeapon ? mWeapon->GetManaLeech() : 0;
+			if( leechWeapon ) pendingHitProperties = mWeapon->GetAosHitProperties();
 			UI16 ourDamage = CalcDamage( &mChar, ourTarg, getFightSkill, hitLoc, aosHit ? &damageBreakdown : nullptr );
 			WeatherType hitType = PHYSICAL;
 			if( aosHit )
@@ -3557,7 +3752,25 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				}
 				else
 				{
-					[[maybe_unused]] bool retVal = ourTarg->Damage( ourDamage, hitType, &mChar, true, aosHit ? &damageBreakdown : nullptr );
+					SI16 damageApplied = 0;
+					if( ourTarg->Damage( ourDamage, hitType, &mChar, true, aosHit ? &damageBreakdown : nullptr, &damageApplied ) &&
+						damageApplied > 0 && leechWeapon && ValidateObject( &mChar ) && !mChar.IsDead() )
+					{
+						procDamage = damageApplied;
+						// Original AoS leeches roll independently; the amount is based on damage actually inflicted.
+						const auto leechAmount = [damageApplied]( int chance, int percent, int missing )
+						{
+							if( chance <= 0 || missing <= 0 || RandomNum( 1, 100 ) > std::min( chance, 100 )) return 0;
+							return std::min( missing, damageApplied * percent / 100 );
+						};
+						const int life = leechAmount( lifeLeech, 30, mChar.GetMaxHP() - mChar.GetHP() );
+						const int stam = leechAmount( staminaLeech, 100, mChar.GetMaxStam() - mChar.GetStamina() );
+						const int mana = leechAmount( manaLeech, 40, mChar.GetMaxMana() - mChar.GetMana() );
+						if( life > 0 ) mChar.SetHP( static_cast<SI16>( mChar.GetHP() + life ));
+						if( stam > 0 ) mChar.SetStamina( static_cast<SI16>( mChar.GetStamina() + stam ));
+						if( mana > 0 ) mChar.SetMana( static_cast<SI16>( mChar.GetMana() + mana ));
+						if( life > 0 || stam > 0 || mana > 0 ) Effects->PlaySound( &mChar, 0x044D );
+					}
 				}
 			}
 			if( cwmWorldState->creatures[mChar.GetId()].IsHuman() || ValidateObject( mWeapon ))
@@ -3591,6 +3804,9 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			mChar.UpdateAggressorFlagTimestamp( ourTarg->GetSerial() );
 		}
 	}
+
+	if( procDamage > 0 && std::any_of( pendingHitProperties.begin(), pendingHitProperties.end(), []( SI16 chance ){ return chance > 0; } ))
+		ApplyWeaponHitProperties( mChar, procTarget, procX, procY, procZ, procWorld, procInstance, pendingHitProperties, procDamage );
 
 	return true;
 }

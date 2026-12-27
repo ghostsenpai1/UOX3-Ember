@@ -27,6 +27,7 @@
 #include "ObjectFactory.h"
 #include "weight.h"
 #include "Dictionary.h"
+#include "AosResistance.h"
 #include <algorithm>
 #include <bitset>
 
@@ -852,6 +853,7 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	if( aosFasterCastRecovery != 0 ) outStream << "AosFasterCastRecovery=" << aosFasterCastRecovery << newLine;
 	if( aosSpellChanneling != 0 ) outStream << "AosSpellChanneling=" << aosSpellChanneling << newLine;
 	if( aosMageWeapon != 0 ) outStream << "AosMageWeapon=" << aosMageWeapon << newLine;
+	if( aosNightSight != 0 ) outStream << "AosNightSight=" << aosNightSight << newLine;
 	outStream << "Luck=" + std::to_string( temp_luck ) + newLine;
   outStream << "Tithing=" + std::to_string( temp_tithing ) + newLine;
 	outStream << "Race=" + std::to_string( race ) + newLine;
@@ -1917,6 +1919,25 @@ void CBaseObject::SetAosSpellChanneling( SI32 newValue )
 	aosSpellChanneling = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 1 ));
 	UpdateAosMagicAttribute();
 }
+SI16 CBaseObject::GetAosNightSight() const
+{
+	return aosNightSight;
+}
+void CBaseObject::SetAosNightSight( SI32 newValue )
+{
+	const SI16 value = newValue > 0 ? 1 : 0;
+	if( aosNightSight == value ) return;
+	aosNightSight = value;
+	UpdateAosMagicAttribute();
+	if( !IsPostLoaded() || !AosResistance::MagicAttributesEnabled() ) return;
+	CBaseObject *wearer = CanBeObjType( OT_ITEM ) ? static_cast<CItem *>( this )->GetCont() : this;
+	if( ValidateObject( wearer ) && wearer->CanBeObjType( OT_CHAR ))
+	{
+		if( auto sock = static_cast<CChar *>( wearer )->GetSocket(); sock != nullptr && sock->LoginComplete() )
+			DoLight( sock, cwmWorldState->ServerData()->WorldLightCurrentLevel() );
+	}
+}
+
 SI16 CBaseObject::GetAosMageWeapon() const
 {
 	return aosMageWeapon;
@@ -2349,6 +2370,10 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 			else if( UTag == "AOSSPELLCHANNELING" )
 			{
 				SetAosSpellChanneling( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSNIGHTSIGHT" )
+			{
+				SetAosNightSight( oldstrutil::value<SI32>( data ));
 			}
 			else if( UTag == "AOSMAGEWEAPON" )
 			{
@@ -3242,6 +3267,7 @@ void CBaseObject::CopyData( CBaseObject *target )
 	target->SetAosFasterCastRecovery( GetAosFasterCastRecovery() );
 	target->SetAosSpellChanneling( GetAosSpellChanneling() );
 	target->SetAosMageWeapon( GetAosMageWeapon() );
+	target->SetAosNightSight( GetAosNightSight() );
 	target->SetLuck( GetLuck() );
 	target->SetKarma( karma );
 	target->SetFame( fame );
