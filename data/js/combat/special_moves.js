@@ -28,10 +28,17 @@ function onSpecialMove( pUser, abilityID )
 	return true;
 }
 
-function checkSkillRequirement( pUser, requiredSkillLevel, requiredSkill, skillMessage, abilityID ) 
+function checkSkillRequirement( pUser, requiredSkillLevel, requiredSkill, skillMessage, abilityID, weaponItem )
 {
 	var pSock = pUser.socket;
-	if( pUser.skills[requiredSkill] < requiredSkillLevel )
+	var skillValue = pUser.skills[requiredSkill];
+	// UBWS substitutes melee skills for special-move requirements; Mage Weapon does not.
+	if( weaponItem != null && ValidateObject( weaponItem ) && weaponItem.aosUseBestWeaponSkill > 0 &&
+		( requiredSkill == 40 || requiredSkill == 41 || requiredSkill == 42 ) && TriggerEvent( 6005, "IsAosCombatEra" ))
+	{
+		skillValue = Math.max( pUser.skills[40], pUser.skills[41], pUser.skills[42] );
+	}
+	if( skillValue < requiredSkillLevel )
 	{
 		pSock.SysMessage( GetDictionaryEntry( 19201, pSock.language), skillMessage); // You need %i weapon skill to perform that attack
 
@@ -192,11 +199,11 @@ function checkRequiredSkill( pUser, abilityID )
 
 			if( abilityID == weapon.primary )
 			{
-				return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID );
+				return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID, itemRHand );
 			}
 			else if( abilityID == weapon.secondary )
 			{
-				return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID );
+				return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID, itemRHand );
 			}
 		}
 	}
@@ -209,11 +216,11 @@ function checkRequiredSkill( pUser, abilityID )
 
 			if(  abilityID == weapon.primary )
 			{
-				return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID );
+				return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID, itemLHand );
 			}
 			else if( abilityID == weapon.secondary )
 			{
-				return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID );
+				return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID, itemLHand );
 			}
 		}
 	}

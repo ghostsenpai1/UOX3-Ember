@@ -9523,7 +9523,7 @@ void CChar::ReactOnDamage( [[maybe_unused]] WeatherType damageType, CChar *attac
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Damage character, and keep track of attacker and damage amount
 //o------------------------------------------------------------------------------------------------o
-bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, bool doRepsys, const std::array<SI32, 5> *breakdown, SI16 *damageApplied )
+bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, bool doRepsys, const std::array<SI32, 5> *breakdown, SI16 *damageApplied, bool allowReflection )
 {
 	if( damageApplied != nullptr ) *damageApplied = 0;
 	CSocket *mSock = GetSocket(), *attSock = nullptr, *attOwnerSock = nullptr;
@@ -9598,8 +9598,8 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	// Apply the damage
 	const SI16 hpBeforeDamage = GetHP();
 	SetHP( hitpoints - damageValue );
-	if( damageApplied != nullptr )
-		*damageApplied = static_cast<SI16>( std::max<int>( 0, hpBeforeDamage - GetHP() ));
+	const SI16 appliedDamage = static_cast<SI16>( std::max<int>( 0, hpBeforeDamage - GetHP() ));
+	if( damageApplied != nullptr ) *damageApplied = appliedDamage;
 
 	// Spawn blood effects
 	if( damageValue >= std::max( static_cast<SI16>( 1 ), static_cast<SI16>( floor( GetMaxHP() * 0.01 )))) // Only display blood effects if damage done is higher than 1, or 1% of max health - whichever is higher
@@ -9695,9 +9695,36 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		damageDealt.Sort( DTEgreater );
 	}
 
-	if( GetHP() <= 0 )
+	// Reflect only the physical portion of damage actually inflicted; never reduce
+	// the original damage or permit two reflect-equipped characters to bounce it.
+	if( allowReflection && appliedDamage > 0 && damageValue > 0 && AosResistance::MagicAttributesEnabled() &&
+		ValidateObject( attacker ) && attacker != this && !attacker->IsDead() && attacker->GetHP() > 0 &&
+		!attacker->IsInvulnerable() && attacker->WorldNumber() == WorldNumber() &&
+		attacker->GetInstanceId() == GetInstanceId() && GetRegion() != nullptr && attacker->GetRegion() != nullptr &&
+		!GetRegion()->IsSafeZone() && !attacker->GetRegion()->IsSafeZone() )
 	{
-		Die( attacker, doRepsys );
+		const int physical = breakdown != nullptr ? std::clamp<int>( (*breakdown)[0], 0, damageValue ) :
+			( damageType == PHYSICAL ? damageValue : 0 );
+		if( physical > 0 )
+		{
+			const int percent = AosResistance::EquipmentAttribute( *this, &CBaseObject::GetAosReflectPhysicalDamage, 105 );
+			const int physicalApplied = physical * appliedDamage / damageValue;
+			const int reflected = physicalApplied * percent / 100;
+			if( reflected > 0 )
+			{
+				const int resistance = Combat->CalcDef( attacker, 0, false, PHYSICAL, false, true );
+				const int amount = reflected * ( 100 - std::clamp( resistance, 0, 100 )) / 100;
+				if( amount > 0 )
+				{
+					attacker->Damage( static_cast<SI16>( std::min( amount, 32767 )), PHYSICAL, this, false, nullptr, nullptr, false );
+				}
+			}
+		}
+	}
+
+	if( ValidateObject( this ) && GetHP() <= 0 )
+	{
+		Die( ValidateObject( attacker ) ? attacker : nullptr, doRepsys );
 	}
 
 	return true;

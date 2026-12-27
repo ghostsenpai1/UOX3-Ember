@@ -204,6 +204,18 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_AOSHITENERGYAREA:
 				applyTo->SetAosHitEnergyArea( ndata );
 				break;
+			case DFNTAG_AOSREFLECTPHYSICALDAMAGE:
+				applyTo->SetAosReflectPhysicalDamage( ndata );
+				break;
+			case DFNTAG_AOSENHANCEPOTIONS:
+				applyTo->SetAosEnhancePotions( ndata );
+				break;
+			case DFNTAG_AOSSELFREPAIR:
+				applyTo->SetAosSelfRepair( ndata );
+				break;
+			case DFNTAG_AOSUSEBESTWEAPONSKILL:
+				applyTo->SetAosUseBestWeaponSkill( ndata );
+				break;
 			case DFNTAG_AOSNIGHTSIGHT:
 				applyTo->SetAosNightSight( ndata );
 				break;

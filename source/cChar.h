@@ -706,7 +706,7 @@ public:
 
 	FlagColors		FlagColour( CChar *toCompare );
 	void			Heal( SI16 healValue, CChar *healer = nullptr );
-	bool			Damage( SI16 damageValue, WeatherType damageType, CChar *attacker = nullptr, bool doRepsys = false, const std::array<SI32, 5> *breakdown = nullptr, SI16 *damageApplied = nullptr );
+	bool			Damage( SI16 damageValue, WeatherType damageType, CChar *attacker = nullptr, bool doRepsys = false, const std::array<SI32, 5> *breakdown = nullptr, SI16 *damageApplied = nullptr, bool allowReflection = true );
 	SI16			GetKarma( void ) const;
 	void			ReactOnDamage( WeatherType damageType, CChar *attacker = nullptr );
 	void			Die( CChar *attacker, bool doRepsys );

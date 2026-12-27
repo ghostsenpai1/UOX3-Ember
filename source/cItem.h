@@ -55,6 +55,8 @@ protected:
 	SI08			rank;			// for rank system, this value is the LEVEL of the item from 1 to 10.  Simply multiply t he rank*10 and calculate the MALUS this item has from the original.
 	ARMORCLASS		armorClass;
 	AosHitProperties aosHitProperties{};
+	SI16			aosSelfRepair = 0;
+	SI16			aosUseBestWeaponSkill = 0;
 	UI16			restock;		// Number up to which shopkeeper should restock this item
 	SI08			movable;		// 0=Default as stored in client, 1=Always movable, 2=Never movable, 3=Owner movable.
 	TIMERVAL		tempTimer;
@@ -285,6 +287,11 @@ public:
 	auto			GetNonMedableArmorRating() const -> R64;
 	SI16			GetAosMageArmor() const;
 	void			SetAosMageArmor( SI32 newValue );
+	SI16			GetAosSelfRepair() const;
+	void			SetAosSelfRepair( SI32 newValue );
+	SI16			GetAosUseBestWeaponSkill() const;
+	void			SetAosUseBestWeaponSkill( SI32 newValue );
+	void			ApplyCombatWear( SI16 durabilityChange );
 	const AosHitProperties &GetAosHitProperties() const { return aosHitProperties; }
 	SI16 GetAosHitProperty( AosHitProperty property ) const;
 	void SetAosHitProperty( AosHitProperty property, SI32 value );

@@ -1219,6 +1219,37 @@ UI08 CHandleCombat::GetCombatSkill( CItem *wItem )
 	}
 }
 
+bool CHandleCombat::CanUseBestWeaponSkill( CItem *weapon )
+{
+	if( !AosResistance::MagicAttributesEnabled() || !ValidateObject( weapon ) || weapon->GetAosUseBestWeaponSkill() == 0 )
+		return false;
+	const UI08 skill = GetCombatSkill( weapon );
+	return skill == SWORDSMANSHIP || skill == FENCING || skill == MACEFIGHTING;
+}
+
+UI08 CHandleCombat::GetEffectiveWeaponSkill( CChar &character, CItem *weapon )
+{
+	UI08 skill = GetCombatSkill( weapon );
+	if( CanUseBestWeaponSkill( weapon ))
+	{
+		// Keep the weapon's actual type for damage, ammunition, range and animations.
+		const auto effectiveValue = [&character]( UI08 candidate )
+		{
+			return std::min( character.GetSkillCap( candidate ), character.GetSkill( candidate ));
+		};
+		for( const UI08 candidate : { static_cast<UI08>( SWORDSMANSHIP ), static_cast<UI08>( FENCING ), static_cast<UI08>( MACEFIGHTING ) } )
+		{
+			if( effectiveValue( candidate ) > effectiveValue( skill ) ) skill = candidate;
+		}
+	}
+	else if( ValidateObject( weapon ) && AosResistance::MageWeaponEnabled( *weapon ) &&
+		character.GetSkill( MAGERY ) > character.GetSkill( skill ))
+	{
+		skill = MAGERY;
+	}
+	return skill;
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CHandleCombat::CalcAttackPower()
 //o------------------------------------------------------------------------------------------------o
@@ -1272,7 +1303,7 @@ SI16 CHandleCombat::CalcAttackPower( CChar *p, bool doDamage )
 					weaponDamageMax = cwmWorldState->ServerData()->CombatWeaponDamageMax();
 
 					weaponDamage -= static_cast<UI08>( RandomNum( static_cast<UI16>( weaponDamageMin ), static_cast<UI16>( weaponDamageMax )));
-					weapon->IncHP( weaponDamage );
+					weapon->ApplyCombatWear( weaponDamage );
 				}
 
 				// If weapon hp has reached 0, destroy it
@@ -1710,7 +1741,7 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 			armorDamageMax = cwmWorldState->ServerData()->CombatArmorDamageMax();
 
 			armorDamage -= static_cast<UI08>( RandomNum( static_cast<UI16>( armorDamageMin ), static_cast<UI16>( armorDamageMax )));
-			defendItem->IncHP( armorDamage );
+			defendItem->ApplyCombatWear( armorDamage );
 
 			if( defendItem->GetHP() <= 0 )
 			{
@@ -2761,7 +2792,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 						// Apply damage to shield from parrying action?
 						if( cwmWorldState->ServerData()->CombatParryDamageChance() >= RandomNum( 1, 100 )) // 20% chance by default
 						{
-							shield->IncHP( shieldDamage );
+							shield->ApplyCombatWear( shieldDamage );
 						}
 					}
 					else if( serverData->ExpansionShieldParry() < ER_AOS )
@@ -2783,7 +2814,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 						// Apply damage to shield from parrying action?
 						if( cwmWorldState->ServerData()->CombatParryDamageChance() >= RandomNum( 1, 100 )) // 20% chance by default
 						{
-							shield->IncHP( shieldDamage );
+							shield->ApplyCombatWear( shieldDamage );
 						}
 					}
 					else if( serverData->ExpansionShieldParry() >= ER_AOS )
@@ -2809,8 +2840,12 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 
 							if( damageShield )
 							{
-								shield->IncHP( shieldDamage );
+								shield->ApplyCombatWear( shieldDamage );
 							}
+						}
+						else if( AosResistance::MagicAttributesEnabled() && serverData->CombatParryDamageChance() >= RandomNum( 1, 100 ))
+						{
+							shield->ApplyCombatWear( shieldDamage );
 						}
 					}
 					/*else
@@ -2822,7 +2857,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 						// Apply damage to shield from parrying action?
 						if( cwmWorldState->ServerData()->CombatParryDamageChance() >= RandomNum( 1, 100 )) // 20% chance by default
 						{
-							shield->IncHP( shieldDamage );
+							shield->ApplyCombatWear( shieldDamage );
 						}
 					}*/
 
@@ -2911,7 +2946,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 							// Apply damage to weapon from parrying action?
 							if( damageWeapon )
 							{
-								mWeapon->IncHP( -1 );
+								mWeapon->ApplyCombatWear( -1 );
 							}
 						}
 						else
@@ -2919,7 +2954,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 							// Apply damage to weapon from parrying action?
 							if( !RandomNum( 0, 5 )) // 16.6% chance of weapon damage when parrying
 							{
-								mWeapon->IncHP( -1 );
+								mWeapon->ApplyCombatWear( -1 );
 							}
 						}
 
@@ -3302,17 +3337,13 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 	//Attacker Skill values
 	CItem *mWeapon				= GetWeapon( &mChar );
 	const UI08 getFightSkill	= GetCombatSkill( mWeapon );
-	// Mage weapons use the higher of their normal combat skill and effective Magery.
-	// Keep the actual weapon skill for weapon type, ammunition and damage rules.
-	const UI08 attackCheckSkill = ValidateObject( mWeapon ) && AosResistance::MageWeaponEnabled( *mWeapon ) &&
-		mChar.GetSkill( MAGERY ) > mChar.GetSkill( getFightSkill ) ? MAGERY : getFightSkill;
+	// Effective skill is only for accuracy, defense and training.
+	const UI08 attackCheckSkill = GetEffectiveWeaponSkill( mChar, mWeapon );
 	const UI16 attackSkill = std::min( mChar.GetSkillCap( attackCheckSkill ), mChar.GetSkill( attackCheckSkill ));
 
 	//Defender Skill values
 	CItem *defWeapon			= GetWeapon( ourTarg );
-	const UI08 getTargetSkill	= GetCombatSkill( defWeapon );
-	const UI08 defendCheckSkill = ValidateObject( defWeapon ) && AosResistance::MageWeaponEnabled( *defWeapon ) &&
-		ourTarg->GetSkill( MAGERY ) > ourTarg->GetSkill( getTargetSkill ) ? MAGERY : getTargetSkill;
+	const UI08 defendCheckSkill = GetEffectiveWeaponSkill( *ourTarg, defWeapon );
 	const UI16 defendSkill = std::min( ourTarg->GetSkillCap( defendCheckSkill ), ourTarg->GetSkill( defendCheckSkill ));
 
 	bool checkDist = ( ourDist <= 1 && abs( mChar.GetZ() - ourTarg->GetZ() ) <= 15 );
@@ -3773,6 +3804,9 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 					}
 				}
 			}
+			// A lethal reflected hit can end the attack before follow-up effects.
+			if( !ValidateObject( &mChar ) || mChar.IsDead() || mChar.GetHP() <= 0 )
+				return true;
 			if( cwmWorldState->creatures[mChar.GetId()].IsHuman() || ValidateObject( mWeapon ))
 			{
 				PlayHitSoundEffect( &mChar, mWeapon );

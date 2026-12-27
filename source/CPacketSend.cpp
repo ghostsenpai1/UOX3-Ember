@@ -8008,6 +8008,34 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 					tempEntry.sortOrder = 114;
 					FinalizeData( tempEntry, totalStringLen );
 				}
+				if( cItem.GetAosReflectPhysicalDamage() > 0 )
+				{
+					tempEntry.stringNum = 1060442;
+					tempEntry.ourText = oldstrutil::number( cItem.GetAosReflectPhysicalDamage() );
+					tempEntry.sortOrder = 119;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				if( cItem.GetAosEnhancePotions() > 0 )
+				{
+					tempEntry.stringNum = 1060411;
+					tempEntry.ourText = oldstrutil::number( cItem.GetAosEnhancePotions() );
+					tempEntry.sortOrder = 119;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				if( cItem.GetAosSelfRepair() > 0 )
+				{
+					tempEntry.stringNum = 1060450;
+					tempEntry.ourText = oldstrutil::number( cItem.GetAosSelfRepair() );
+					tempEntry.sortOrder = 119;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				if( cItem.GetAosUseBestWeaponSkill() > 0 && Combat->CanUseBestWeaponSkill( &cItem ) )
+				{
+					tempEntry.stringNum = 1060400;
+					tempEntry.ourText.clear();
+					tempEntry.sortOrder = 119;
+					FinalizeData( tempEntry, totalStringLen );
+				}
 				if( cItem.GetAosNightSight() > 0 )
 				{
 					tempEntry.stringNum = 1060441; // night sight

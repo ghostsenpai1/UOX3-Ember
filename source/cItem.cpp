@@ -54,6 +54,7 @@
 #include "osunique.hpp"
 #include <charconv>
 #include <algorithm>
+#include "AosResistance.h"
 
 const UI32 BIT_MAKERSMARK	=	0;
 const UI32 BIT_DOOROPEN		=	1;
@@ -1289,6 +1290,40 @@ auto CItem::SetArmourClass( ARMORCLASS newValue ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns physical resist value of armor, if it's non-medable/not a mage armor
 //o------------------------------------------------------------------------------------------------o
+SI16 CItem::GetAosSelfRepair() const
+{
+	return aosSelfRepair;
+}
+void CItem::SetAosSelfRepair( SI32 newValue )
+{
+	aosSelfRepair = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 5 ));
+	UpdateRegion();
+}
+
+SI16 CItem::GetAosUseBestWeaponSkill() const
+{
+	return aosUseBestWeaponSkill;
+}
+void CItem::SetAosUseBestWeaponSkill( SI32 newValue )
+{
+	aosUseBestWeaponSkill = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 1 ));
+	UpdateRegion();
+}
+
+void CItem::ApplyCombatWear( SI16 durabilityChange )
+{
+	if( durabilityChange >= 0 ) return;
+	// Early AoS self-repair substitutes a two-point repair for an ordinary wear event,
+	// with a 10% chance per level. It never increases maximum durability.
+	if( AosResistance::MagicAttributesEnabled() && aosSelfRepair > 0 && GetHP() > 0 && GetMaxHP() > 0 &&
+		RandomNum( 1, 10 ) <= aosSelfRepair )
+	{
+		SetHP( static_cast<SI16>( std::min<int>( std::min<int>( GetMaxHP(), 32767 ), GetHP() + 2 )));
+		return;
+	}
+	IncHP( durabilityChange );
+}
+
 SI16 CItem::GetAosHitProperty( AosHitProperty property ) const
 {
 	return aosHitProperties[static_cast<size_t>( property )];
@@ -1883,6 +1918,8 @@ auto CItem::CopyData( CItem *target ) -> void
 	target->SetStaminaLeech( GetStaminaLeech() );
 	target->SetManaLeech( GetManaLeech() );
 	target->aosHitProperties = aosHitProperties;
+	target->SetAosSelfRepair( GetAosSelfRepair() );
+	target->SetAosUseBestWeaponSkill( GetAosUseBestWeaponSkill() );
 	target->SetTitle( GetTitle() );
 	target->SetType( GetType() );
 	target->SetBuyValue( GetBuyValue() );
@@ -1992,6 +2029,8 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 	if( GetAosHitColdArea() > 0 ) outStream << "AosHitColdArea=" << GetAosHitColdArea() << newLine;
 	if( GetAosHitPoisonArea() > 0 ) outStream << "AosHitPoisonArea=" << GetAosHitPoisonArea() << newLine;
 	if( GetAosHitEnergyArea() > 0 ) outStream << "AosHitEnergyArea=" << GetAosHitEnergyArea() << newLine;
+	if( GetAosSelfRepair() > 0 ) outStream << "AosSelfRepair=" << GetAosSelfRepair() << newLine;
+	if( GetAosUseBestWeaponSkill() > 0 ) outStream << "AosUseBestWeaponSkill=" << GetAosUseBestWeaponSkill() << newLine;
 	outStream << "Desc=" << GetDesc() << newLine;
 	outStream << "Event=" << GetEvent() << newLine;
 	outStream << "Type=" + std::to_string( GetType() ) + newLine;
@@ -2126,6 +2165,16 @@ bool CItem::HandleLine( std::string &UTag, std::string &data )
 				else if( UTag == "AOSHITPOISONAREA" )
 				{
 					SetAosHitPoisonArea( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSSELFREPAIR" )
+				{
+					SetAosSelfRepair( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSUSEBESTWEAPONSKILL" )
+				{
+					SetAosUseBestWeaponSkill( oldstrutil::value<SI32>( data ));
 					rValue = true;
 				}
 				else if( UTag == "AOSHITENERGYAREA" )

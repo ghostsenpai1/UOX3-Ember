@@ -76,6 +76,14 @@ function onCallback0( socket, ourObj )
 	case "FASTERCASTRECOVERY":
 		socket.SysMessage( ourObj.aosFasterCastRecovery );
 		break;
+	case "AOSREFLECTPHYSICALDAMAGE":
+	case "REFLECTPHYSICALDAMAGE":
+		socket.SysMessage( ourObj.aosReflectPhysicalDamage );
+		break;
+	case "AOSENHANCEPOTIONS":
+	case "ENHANCEPOTIONS":
+		socket.SysMessage( ourObj.aosEnhancePotions );
+		break;
 	case "AOSNIGHTSIGHT":
 	case "NIGHTSIGHT":
 		socket.SysMessage( ourObj.aosNightSight );
@@ -290,6 +298,14 @@ function HandleGetItem( socket, ourItem, uKey )
 	case "AOSMAGEWEAPON":
 	case "MAGEWEAPON":
 		socket.SysMessage( ourItem.aosMageWeapon );
+		break;
+	case "AOSSELFREPAIR":
+	case "SELFREPAIR":
+		socket.SysMessage( ourItem.aosSelfRepair );
+		break;
+	case "AOSUSEBESTWEAPONSKILL":
+	case "USEBESTWEAPONSKILL":
+		socket.SysMessage( ourItem.aosUseBestWeaponSkill );
 		break;
 	case "AOSHITMAGICARROW":
 	case "HITMAGICARROW":

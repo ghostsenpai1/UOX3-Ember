@@ -101,6 +101,16 @@ function onCallback0( socket, ourObj )
 		ourObj.aosFasterCastRecovery = nVal;
 		okMsg( socket, ourObj );
 		break;
+	case "AOSREFLECTPHYSICALDAMAGE":
+	case "REFLECTPHYSICALDAMAGE":
+		ourObj.aosReflectPhysicalDamage = nVal;
+		okMsg( socket, ourObj );
+		break;
+	case "AOSENHANCEPOTIONS":
+	case "ENHANCEPOTIONS":
+		ourObj.aosEnhancePotions = nVal;
+		okMsg( socket, ourObj );
+		break;
 	case "AOSNIGHTSIGHT":
 	case "NIGHTSIGHT":
 		ourObj.aosNightSight = nVal;
@@ -336,6 +346,16 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 	case "AOSMAGEWEAPON":
 	case "MAGEWEAPON":
 		ourItem.aosMageWeapon = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSSELFREPAIR":
+	case "SELFREPAIR":
+		ourItem.aosSelfRepair = nVal;
+		okMsg( socket, ourItem );
+		break;
+	case "AOSUSEBESTWEAPONSKILL":
+	case "USEBESTWEAPONSKILL":
+		ourItem.aosUseBestWeaponSkill = nVal;
 		okMsg( socket, ourItem );
 		break;
 	case "AOSHITMAGICARROW":

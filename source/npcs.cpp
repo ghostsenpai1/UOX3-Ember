@@ -1091,6 +1091,12 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 			case DFNTAG_AOSFASTERCASTING:
 				applyTo->SetAosFasterCasting( ndata );
 				break;
+			case DFNTAG_AOSREFLECTPHYSICALDAMAGE:
+				applyTo->SetAosReflectPhysicalDamage( ndata );
+				break;
+			case DFNTAG_AOSENHANCEPOTIONS:
+				applyTo->SetAosEnhancePotions( ndata );
+				break;
 			case DFNTAG_AOSNIGHTSIGHT:
 				applyTo->SetAosNightSight( ndata );
 				break;

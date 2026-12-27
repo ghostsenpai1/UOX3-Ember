@@ -1717,6 +1717,16 @@
           "type": "number"
         },
         {
+          "name": "aosReflectPhysicalDamage",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosEnhancePotions",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "aosNightSight",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
@@ -5071,6 +5081,18 @@
         {
           "name": "aosMageWeapon",
           "cppName": "CIP_AOSMAGEWEAPON",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosSelfRepair",
+          "cppName": "CIP_AOSSELFREPAIR",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosUseBestWeaponSkill",
+          "cppName": "CIP_AOSUSEBESTWEAPONSKILL",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
         },

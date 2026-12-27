@@ -10,6 +10,23 @@ const alchemyBonusModifier = parseInt( GetServerSetting( "AlchemyBonusModifier" 
 const randomizePotionCountdown = false; // If true, add/remove +1/-1 seconds to explosion potion countdowns
 const reqFreeHands = true;
 
+function GetPotionEnhancement( pUser )
+{
+	return TriggerEvent( 6004, "GetAosEquipmentAttribute", pUser, "aosEnhancePotions", 50 );
+}
+
+function ScalePotionValue( amount, enhancement )
+{
+	return Math.floor( amount * ( 100 + enhancement ) / 100 );
+}
+
+function RollExplosionPotionDamage( potion, alchemyBonus )
+{
+	// The equipped bonus is recorded when the potion is lit, not when it detonates.
+	var enhancement = TriggerEvent( 6005, "IsAosCombatEra" ) ? Math.max( 0, Math.min( 50, potion.more1 )) : 0;
+	return RandomNumber( ScalePotionValue( potion.lodamage, enhancement ), ScalePotionValue( potion.hidamage, enhancement )) + alchemyBonus;
+}
+
 /** @type { ( user: Character, iUsing: Item ) => boolean } */
 function onUseChecked( pUser, iUsed )
 {
@@ -46,6 +63,7 @@ function onUseChecked( pUser, iUsed )
 			pSocket.SysMessage( GetDictionaryEntry( 774, pSocket.language )); //That is locked down and you cannot use it
 			return false;
 		}
+		var potionEnhancement = GetPotionEnhancement( pUser );
 		switch( iUsed.morey )
 		{
 			case 1:		// Agility Potion
@@ -55,11 +73,11 @@ function onUseChecked( pUser, iUsed )
 				switch( iUsed.morez )
 				{
 					case 1:
-						DoTempEffect( 0, pUser, pUser, 6, RandomNumber( 6, 15 ), 0, 0 );
+						DoTempEffect( 0, pUser, pUser, 6, ScalePotionValue( RandomNumber( 6, 15 ), potionEnhancement ), 0, 0 );
 						pSocket.SysMessage( GetDictionaryEntry( 1608, pSocket.language )); //You feel more agile!
 						break;
 					case 2:
-						DoTempEffect( 0, pUser, pUser, 6, RandomNumber( 11, 30 ), 0, 0 );
+						DoTempEffect( 0, pUser, pUser, 6, ScalePotionValue( RandomNumber( 11, 30 ), potionEnhancement ), 0, 0 );
 						pSocket.SysMessage( GetDictionaryEntry( 1609, pSocket.language )); //You feel much more agile!
 						break;
 					default:
@@ -76,22 +94,22 @@ function onUseChecked( pUser, iUsed )
 					switch( iUsed.morez )
 					{
 						case 1:
-							if( ( pPoison == 1 && chanceToCure < 81 ) || ( pPoison == 2 && chanceToCure < 41 ) ||
-							    ( pPoison == 3 && chanceToCure < 21 ) || ( pPoison == 4 && chanceToCure < 6 ))
+							if( ( pPoison == 1 && chanceToCure <= Math.min( 100, ScalePotionValue( 80, potionEnhancement )) ) || ( pPoison == 2 && chanceToCure <= Math.min( 100, ScalePotionValue( 40, potionEnhancement )) ) ||
+							    ( pPoison == 3 && chanceToCure <= Math.min( 100, ScalePotionValue( 20, potionEnhancement )) ) || ( pPoison == 4 && chanceToCure <= Math.min( 100, ScalePotionValue( 5, potionEnhancement )) ))
 							{
 								pUser.SetPoisoned( 0, 0 );
 							}
 							break;
 						case 2:
-							if( pPoison == 1 || ( pPoison == 2 && chanceToCure < 81 ) ||
-							  ( pPoison == 3 && chanceToCure < 41 ) || ( pPoison == 4 && chanceToCure < 21 ))
+							if( pPoison == 1 || ( pPoison == 2 && chanceToCure <= Math.min( 100, ScalePotionValue( 80, potionEnhancement )) ) ||
+							  ( pPoison == 3 && chanceToCure <= Math.min( 100, ScalePotionValue( 40, potionEnhancement )) ) || ( pPoison == 4 && chanceToCure <= Math.min( 100, ScalePotionValue( 20, potionEnhancement )) ))
 							{
 								pUser.SetPoisoned( 0, 0 );
 							}
 							break;
 						case 3:
-							if( pPoison == 1 || pPoison == 2  || ( pPoison == 3 && chanceToCure < 81 ) ||
-							  ( pPoison == 4 && chanceToCure < 61 ))
+							if( pPoison == 1 || pPoison == 2  || ( pPoison == 3 && chanceToCure <= Math.min( 100, ScalePotionValue( 80, potionEnhancement )) ) ||
+							  ( pPoison == 4 && chanceToCure <= Math.min( 100, ScalePotionValue( 60, potionEnhancement )) ))
 							{
 								pUser.SetPoisoned( 0, 0 );
 							}
@@ -147,6 +165,7 @@ function onUseChecked( pUser, iUsed )
 					// Store potion on socket and player serial on potion, for later!
 					pSocket.tempObj = iUsed;
 					iUsed.more = pUser.serial;
+					iUsed.more1 = potionEnhancement;
 
 					// Set radius of explosion
 					iUsed.morex = pUser.skills.alchemy / 250;
@@ -188,15 +207,15 @@ function onUseChecked( pUser, iUsed )
 					switch( iUsed.morez )
 					{
 						case 1:
-							pUser.health = ( pUser.health + RandomNumber( 3, 10 ));
+							pUser.health = ( pUser.health + ScalePotionValue( RandomNumber( 3, 10 ), potionEnhancement ));
 							pSocket.SysMessage( GetDictionaryEntry( 1349, pSocket.language )); // You feel a little better!
 							break;
 						case 2:
-							pUser.health = ( pUser.health + RandomNumber( 6, 20 ));
+							pUser.health = ( pUser.health + ScalePotionValue( RandomNumber( 6, 20 ), potionEnhancement ));
 							pSocket.SysMessage( GetDictionaryEntry( 1350, pSocket.language )); // You feel better!
 							break;
 						case 3:
-							pUser.health = ( pUser.health + RandomNumber( 9, 30 ));
+							pUser.health = ( pUser.health + ScalePotionValue( RandomNumber( 9, 30 ), potionEnhancement ));
 							pSocket.SysMessage( GetDictionaryEntry( 1351, pSocket.language )); // You feel much better!
 							break;
 						default:
@@ -234,11 +253,11 @@ function onUseChecked( pUser, iUsed )
 				switch( iUsed.morez )
 				{
 					case 1:
-						pUser.stamina = (pUser.stamina + 20 + RandomNumber( 1, 10 ));
+						pUser.stamina = (pUser.stamina + ScalePotionValue( 20 + RandomNumber( 1, 10 ), potionEnhancement ));
 						pSocket.SysMessage( GetDictionaryEntry( 1353, pSocket.language )); //You feel more energetic!
 						break;
 					case 2:
-						pUser.stamina = (pUser.stamina + 40 + RandomNumber( 1, 30 ));
+						pUser.stamina = (pUser.stamina + ScalePotionValue( 40 + RandomNumber( 1, 30 ), potionEnhancement ));
 						pSocket.SysMessage( GetDictionaryEntry( 1354, pSocket.language )); //You feel much more energetic!
 						break;
 					default:
@@ -253,11 +272,11 @@ function onUseChecked( pUser, iUsed )
 				switch( iUsed.morez )
 				{
 					case 1:
-						DoTempEffect( 0, pUser, pUser, 8, ( 5 + RandomNumber( 1, 10 )), 0, 0 );
+						DoTempEffect( 0, pUser, pUser, 8, ScalePotionValue( 5 + RandomNumber( 1, 10 ), potionEnhancement ), 0, 0 );
 						pSocket.SysMessage( GetDictionaryEntry( 1355, pSocket.language )); //You feel stronger!
 						break;
 					case 2:
-						DoTempEffect( 0, pUser, pUser, 8, ( 10 + RandomNumber( 1, 20 )), 0, 0 );
+						DoTempEffect( 0, pUser, pUser, 8, ScalePotionValue( 10 + RandomNumber( 1, 20 ), potionEnhancement ), 0, 0 );
 						pSocket.SysMessage( GetDictionaryEntry( 1356, pSocket.language )); //You feel much stronger!
 						break;
 					default:
@@ -544,7 +563,7 @@ function onTimer( timerObj, timerID )
 				}
 
 				// Deal damage to player holding the potion
-				packOwner.Damage( RandomNumber( timerObj.lodamage, timerObj.hidamage ) + alchemyBonus, 5 );
+				packOwner.Damage( RollExplosionPotionDamage( timerObj, alchemyBonus ), 5 );
 			}
 		}
 	  	timerObj.Delete();
@@ -627,7 +646,7 @@ function ApplyExplosionDamage( timerObj, targetChar )
 		}
 
 		// Deal damage, and do criminal check for source character!
-		targetChar.Damage( RandomNumber( timerObj.lodamage, timerObj.hidamage ) + alchemyBonus, 5, sourceChar, true );
+		targetChar.Damage( RollExplosionPotionDamage( timerObj, alchemyBonus ), 5, sourceChar, true );
 
 		// If target is an NPC, make them attack the person who threw the potion!
 		if( targetChar.npc && targetChar.target == null && targetChar.atWar == false )
@@ -640,7 +659,7 @@ function ApplyExplosionDamage( timerObj, targetChar )
 	else
 	{
 		// Source character not found - apply damage on general basis
-		targetChar.Damage( RandomNumber( timerObj.lodamage, timerObj.hidamage ), 5 );
+		targetChar.Damage( RollExplosionPotionDamage( timerObj, 0 ), 5 );
 	}
 }
 

@@ -63,6 +63,8 @@ public:
 	SI16	CalcLowDamage( CChar *p );
 	SI16	CalcHighDamage( CChar *p );
 	UI08	GetCombatSkill( CItem *wItem );
+	bool	CanUseBestWeaponSkill( CItem *weapon );
+	UI08	GetEffectiveWeaponSkill( CChar &character, CItem *weapon );
 	UI08	GetBowType( CItem *bItem );
 	UI08	GetWeaponType( CItem *i );
 

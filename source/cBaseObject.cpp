@@ -854,6 +854,8 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	if( aosSpellChanneling != 0 ) outStream << "AosSpellChanneling=" << aosSpellChanneling << newLine;
 	if( aosMageWeapon != 0 ) outStream << "AosMageWeapon=" << aosMageWeapon << newLine;
 	if( aosNightSight != 0 ) outStream << "AosNightSight=" << aosNightSight << newLine;
+	if( aosReflectPhysicalDamage != 0 ) outStream << "AosReflectPhysicalDamage=" << aosReflectPhysicalDamage << newLine;
+	if( aosEnhancePotions != 0 ) outStream << "AosEnhancePotions=" << aosEnhancePotions << newLine;
 	outStream << "Luck=" + std::to_string( temp_luck ) + newLine;
   outStream << "Tithing=" + std::to_string( temp_tithing ) + newLine;
 	outStream << "Race=" + std::to_string( race ) + newLine;
@@ -1919,6 +1921,26 @@ void CBaseObject::SetAosSpellChanneling( SI32 newValue )
 	aosSpellChanneling = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 1 ));
 	UpdateAosMagicAttribute();
 }
+SI16 CBaseObject::GetAosReflectPhysicalDamage() const
+{
+	return aosReflectPhysicalDamage;
+}
+void CBaseObject::SetAosReflectPhysicalDamage( SI32 newValue )
+{
+	aosReflectPhysicalDamage = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 105 ));
+	UpdateAosMagicAttribute();
+}
+
+SI16 CBaseObject::GetAosEnhancePotions() const
+{
+	return aosEnhancePotions;
+}
+void CBaseObject::SetAosEnhancePotions( SI32 newValue )
+{
+	aosEnhancePotions = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 50 ));
+	UpdateAosMagicAttribute();
+}
+
 SI16 CBaseObject::GetAosNightSight() const
 {
 	return aosNightSight;
@@ -2370,6 +2392,14 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 			else if( UTag == "AOSSPELLCHANNELING" )
 			{
 				SetAosSpellChanneling( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSREFLECTPHYSICALDAMAGE" )
+			{
+				SetAosReflectPhysicalDamage( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSENHANCEPOTIONS" )
+			{
+				SetAosEnhancePotions( oldstrutil::value<SI32>( data ));
 			}
 			else if( UTag == "AOSNIGHTSIGHT" )
 			{
@@ -3268,6 +3298,8 @@ void CBaseObject::CopyData( CBaseObject *target )
 	target->SetAosSpellChanneling( GetAosSpellChanneling() );
 	target->SetAosMageWeapon( GetAosMageWeapon() );
 	target->SetAosNightSight( GetAosNightSight() );
+	target->SetAosReflectPhysicalDamage( GetAosReflectPhysicalDamage() );
+	target->SetAosEnhancePotions( GetAosEnhancePotions() );
 	target->SetLuck( GetLuck() );
 	target->SetKarma( karma );
 	target->SetFame( fame );
