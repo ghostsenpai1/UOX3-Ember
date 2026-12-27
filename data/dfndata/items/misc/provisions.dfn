@@ -47,3 +47,17 @@ decay=1
 good=49
 script=5012
 }
+
+[houseplacementtool]
+{
+GET=base_item
+NAME=a house placement tool
+ID=0x14F6
+WEIGHT=300
+VALUE=75 37
+RESTOCK=20
+NEWBIE=1
+DECAY=1
+SCRIPT=5090
+ORIGIN=aos
+}

@@ -645,6 +645,19 @@ auto CCharStuff::LoadShopList( const std::string& list, CChar *c ) -> void
 		cdata = sec->cdata;
 		ndata = sec->ndata;
 		odata = sec->odata;
+		// Optional minimum shard era on shop-list entries, e.g. item,MINERA:aos.
+		if( tag == DFNTAG_RSHOPITEM || tag == DFNTAG_SELLITEM || tag == DFNTAG_SHOPITEM )
+		{
+			const auto eraPos = oldstrutil::upper( cdata ).find( ",MINERA:" );
+			if( eraPos != std::string::npos )
+			{
+				retItem = nullptr;
+				const auto era = cwmWorldState->ServerData()->EraStringToEnum( oldstrutil::trim( cdata.substr( eraPos + 8 )) );
+				if( cwmWorldState->ServerData()->ExpansionCoreShardEra() < era )
+					continue;
+				cdata = oldstrutil::trim( cdata.substr( 0, eraPos ));
+			}
+		}
 		switch( tag )
 		{
 			case DFNTAG_RSHOPITEM:

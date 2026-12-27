@@ -1,0 +1,823 @@
+// Redeeds for AoS custom foundations. These use normal house-deed placement.
+[customfoundationdeed_base]
+{
+ID=0x14F0
+SCRIPT=15003
+ORIGIN=aos
+}
+
+[foundationdeed_7x7]
+{
+GET=customfoundationdeed_base
+NAME=7x7 foundation deed
+MOREX=10000
+VALUE=30500
+}
+
+[foundationdeed_7x8]
+{
+GET=customfoundationdeed_base
+NAME=7x8 foundation deed
+MOREX=10001
+VALUE=34500
+}
+
+[foundationdeed_7x9]
+{
+GET=customfoundationdeed_base
+NAME=7x9 foundation deed
+MOREX=10002
+VALUE=38500
+}
+
+[foundationdeed_7x10]
+{
+GET=customfoundationdeed_base
+NAME=7x10 foundation deed
+MOREX=10003
+VALUE=42500
+}
+
+[foundationdeed_7x11]
+{
+GET=customfoundationdeed_base
+NAME=7x11 foundation deed
+MOREX=10004
+VALUE=46500
+}
+
+[foundationdeed_7x12]
+{
+GET=customfoundationdeed_base
+NAME=7x12 foundation deed
+MOREX=10005
+VALUE=50500
+}
+
+[foundationdeed_8x7]
+{
+GET=customfoundationdeed_base
+NAME=8x7 foundation deed
+MOREX=10012
+VALUE=34500
+}
+
+[foundationdeed_8x8]
+{
+GET=customfoundationdeed_base
+NAME=8x8 foundation deed
+MOREX=10013
+VALUE=39000
+}
+
+[foundationdeed_8x9]
+{
+GET=customfoundationdeed_base
+NAME=8x9 foundation deed
+MOREX=10014
+VALUE=43500
+}
+
+[foundationdeed_8x10]
+{
+GET=customfoundationdeed_base
+NAME=8x10 foundation deed
+MOREX=10015
+VALUE=48000
+}
+
+[foundationdeed_8x11]
+{
+GET=customfoundationdeed_base
+NAME=8x11 foundation deed
+MOREX=10016
+VALUE=52500
+}
+
+[foundationdeed_8x12]
+{
+GET=customfoundationdeed_base
+NAME=8x12 foundation deed
+MOREX=10017
+VALUE=57000
+}
+
+[foundationdeed_8x13]
+{
+GET=customfoundationdeed_base
+NAME=8x13 foundation deed
+MOREX=10018
+VALUE=61500
+}
+
+[foundationdeed_9x7]
+{
+GET=customfoundationdeed_base
+NAME=9x7 foundation deed
+MOREX=10024
+VALUE=38500
+}
+
+[foundationdeed_9x8]
+{
+GET=customfoundationdeed_base
+NAME=9x8 foundation deed
+MOREX=10025
+VALUE=43500
+}
+
+[foundationdeed_9x9]
+{
+GET=customfoundationdeed_base
+NAME=9x9 foundation deed
+MOREX=10026
+VALUE=48500
+}
+
+[foundationdeed_9x10]
+{
+GET=customfoundationdeed_base
+NAME=9x10 foundation deed
+MOREX=10027
+VALUE=53500
+}
+
+[foundationdeed_9x11]
+{
+GET=customfoundationdeed_base
+NAME=9x11 foundation deed
+MOREX=10028
+VALUE=58500
+}
+
+[foundationdeed_9x12]
+{
+GET=customfoundationdeed_base
+NAME=9x12 foundation deed
+MOREX=10029
+VALUE=63500
+}
+
+[foundationdeed_9x13]
+{
+GET=customfoundationdeed_base
+NAME=9x13 foundation deed
+MOREX=10030
+VALUE=68500
+}
+
+[foundationdeed_10x7]
+{
+GET=customfoundationdeed_base
+NAME=10x7 foundation deed
+MOREX=10036
+VALUE=42500
+}
+
+[foundationdeed_10x8]
+{
+GET=customfoundationdeed_base
+NAME=10x8 foundation deed
+MOREX=10037
+VALUE=48000
+}
+
+[foundationdeed_10x9]
+{
+GET=customfoundationdeed_base
+NAME=10x9 foundation deed
+MOREX=10038
+VALUE=53500
+}
+
+[foundationdeed_10x10]
+{
+GET=customfoundationdeed_base
+NAME=10x10 foundation deed
+MOREX=10039
+VALUE=59000
+}
+
+[foundationdeed_10x11]
+{
+GET=customfoundationdeed_base
+NAME=10x11 foundation deed
+MOREX=10040
+VALUE=64500
+}
+
+[foundationdeed_10x12]
+{
+GET=customfoundationdeed_base
+NAME=10x12 foundation deed
+MOREX=10041
+VALUE=70000
+}
+
+[foundationdeed_10x13]
+{
+GET=customfoundationdeed_base
+NAME=10x13 foundation deed
+MOREX=10042
+VALUE=75500
+}
+
+[foundationdeed_11x7]
+{
+GET=customfoundationdeed_base
+NAME=11x7 foundation deed
+MOREX=10048
+VALUE=46500
+}
+
+[foundationdeed_11x8]
+{
+GET=customfoundationdeed_base
+NAME=11x8 foundation deed
+MOREX=10049
+VALUE=52500
+}
+
+[foundationdeed_11x9]
+{
+GET=customfoundationdeed_base
+NAME=11x9 foundation deed
+MOREX=10050
+VALUE=58500
+}
+
+[foundationdeed_11x10]
+{
+GET=customfoundationdeed_base
+NAME=11x10 foundation deed
+MOREX=10051
+VALUE=64500
+}
+
+[foundationdeed_11x11]
+{
+GET=customfoundationdeed_base
+NAME=11x11 foundation deed
+MOREX=10052
+VALUE=70500
+}
+
+[foundationdeed_11x12]
+{
+GET=customfoundationdeed_base
+NAME=11x12 foundation deed
+MOREX=10053
+VALUE=76500
+}
+
+[foundationdeed_11x13]
+{
+GET=customfoundationdeed_base
+NAME=11x13 foundation deed
+MOREX=10054
+VALUE=82500
+}
+
+[foundationdeed_12x7]
+{
+GET=customfoundationdeed_base
+NAME=12x7 foundation deed
+MOREX=10060
+VALUE=50500
+}
+
+[foundationdeed_12x8]
+{
+GET=customfoundationdeed_base
+NAME=12x8 foundation deed
+MOREX=10061
+VALUE=57000
+}
+
+[foundationdeed_12x9]
+{
+GET=customfoundationdeed_base
+NAME=12x9 foundation deed
+MOREX=10062
+VALUE=63500
+}
+
+[foundationdeed_12x10]
+{
+GET=customfoundationdeed_base
+NAME=12x10 foundation deed
+MOREX=10063
+VALUE=70000
+}
+
+[foundationdeed_12x11]
+{
+GET=customfoundationdeed_base
+NAME=12x11 foundation deed
+MOREX=10064
+VALUE=76500
+}
+
+[foundationdeed_12x12]
+{
+GET=customfoundationdeed_base
+NAME=12x12 foundation deed
+MOREX=10065
+VALUE=83000
+}
+
+[foundationdeed_12x13]
+{
+GET=customfoundationdeed_base
+NAME=12x13 foundation deed
+MOREX=10066
+VALUE=89500
+}
+
+[foundationdeed_13x8]
+{
+GET=customfoundationdeed_base
+NAME=13x8 foundation deed
+MOREX=10073
+VALUE=61500
+}
+
+[foundationdeed_13x9]
+{
+GET=customfoundationdeed_base
+NAME=13x9 foundation deed
+MOREX=10074
+VALUE=68500
+}
+
+[foundationdeed_13x10]
+{
+GET=customfoundationdeed_base
+NAME=13x10 foundation deed
+MOREX=10075
+VALUE=75500
+}
+
+[foundationdeed_13x11]
+{
+GET=customfoundationdeed_base
+NAME=13x11 foundation deed
+MOREX=10076
+VALUE=82500
+}
+
+[foundationdeed_13x12]
+{
+GET=customfoundationdeed_base
+NAME=13x12 foundation deed
+MOREX=10077
+VALUE=89500
+}
+
+[foundationdeed_13x13]
+{
+GET=customfoundationdeed_base
+NAME=13x13 foundation deed
+MOREX=10078
+VALUE=96500
+}
+
+[foundationdeed_9x14]
+{
+GET=customfoundationdeed_base
+NAME=9x14 foundation deed
+MOREX=10031
+VALUE=73500
+}
+
+[foundationdeed_10x14]
+{
+GET=customfoundationdeed_base
+NAME=10x14 foundation deed
+MOREX=10043
+VALUE=81000
+}
+
+[foundationdeed_10x15]
+{
+GET=customfoundationdeed_base
+NAME=10x15 foundation deed
+MOREX=10044
+VALUE=86500
+}
+
+[foundationdeed_11x14]
+{
+GET=customfoundationdeed_base
+NAME=11x14 foundation deed
+MOREX=10055
+VALUE=88500
+}
+
+[foundationdeed_11x15]
+{
+GET=customfoundationdeed_base
+NAME=11x15 foundation deed
+MOREX=10056
+VALUE=94500
+}
+
+[foundationdeed_11x16]
+{
+GET=customfoundationdeed_base
+NAME=11x16 foundation deed
+MOREX=10057
+VALUE=100500
+}
+
+[foundationdeed_12x14]
+{
+GET=customfoundationdeed_base
+NAME=12x14 foundation deed
+MOREX=10067
+VALUE=96000
+}
+
+[foundationdeed_12x15]
+{
+GET=customfoundationdeed_base
+NAME=12x15 foundation deed
+MOREX=10068
+VALUE=102500
+}
+
+[foundationdeed_12x16]
+{
+GET=customfoundationdeed_base
+NAME=12x16 foundation deed
+MOREX=10069
+VALUE=109000
+}
+
+[foundationdeed_12x17]
+{
+GET=customfoundationdeed_base
+NAME=12x17 foundation deed
+MOREX=10070
+VALUE=115500
+}
+
+[foundationdeed_13x14]
+{
+GET=customfoundationdeed_base
+NAME=13x14 foundation deed
+MOREX=10079
+VALUE=103500
+}
+
+[foundationdeed_13x15]
+{
+GET=customfoundationdeed_base
+NAME=13x15 foundation deed
+MOREX=10080
+VALUE=110500
+}
+
+[foundationdeed_13x16]
+{
+GET=customfoundationdeed_base
+NAME=13x16 foundation deed
+MOREX=10081
+VALUE=117500
+}
+
+[foundationdeed_13x17]
+{
+GET=customfoundationdeed_base
+NAME=13x17 foundation deed
+MOREX=10082
+VALUE=124500
+}
+
+[foundationdeed_13x18]
+{
+GET=customfoundationdeed_base
+NAME=13x18 foundation deed
+MOREX=10083
+VALUE=131500
+}
+
+[foundationdeed_14x9]
+{
+GET=customfoundationdeed_base
+NAME=14x9 foundation deed
+MOREX=10086
+VALUE=73500
+}
+
+[foundationdeed_14x10]
+{
+GET=customfoundationdeed_base
+NAME=14x10 foundation deed
+MOREX=10087
+VALUE=81000
+}
+
+[foundationdeed_14x11]
+{
+GET=customfoundationdeed_base
+NAME=14x11 foundation deed
+MOREX=10088
+VALUE=88500
+}
+
+[foundationdeed_14x12]
+{
+GET=customfoundationdeed_base
+NAME=14x12 foundation deed
+MOREX=10089
+VALUE=96000
+}
+
+[foundationdeed_14x13]
+{
+GET=customfoundationdeed_base
+NAME=14x13 foundation deed
+MOREX=10090
+VALUE=103500
+}
+
+[foundationdeed_14x14]
+{
+GET=customfoundationdeed_base
+NAME=14x14 foundation deed
+MOREX=10091
+VALUE=111000
+}
+
+[foundationdeed_14x15]
+{
+GET=customfoundationdeed_base
+NAME=14x15 foundation deed
+MOREX=10092
+VALUE=118500
+}
+
+[foundationdeed_14x16]
+{
+GET=customfoundationdeed_base
+NAME=14x16 foundation deed
+MOREX=10093
+VALUE=126000
+}
+
+[foundationdeed_14x17]
+{
+GET=customfoundationdeed_base
+NAME=14x17 foundation deed
+MOREX=10094
+VALUE=133500
+}
+
+[foundationdeed_14x18]
+{
+GET=customfoundationdeed_base
+NAME=14x18 foundation deed
+MOREX=10095
+VALUE=141000
+}
+
+[foundationdeed_15x10]
+{
+GET=customfoundationdeed_base
+NAME=15x10 foundation deed
+MOREX=10099
+VALUE=86500
+}
+
+[foundationdeed_15x11]
+{
+GET=customfoundationdeed_base
+NAME=15x11 foundation deed
+MOREX=10100
+VALUE=94500
+}
+
+[foundationdeed_15x12]
+{
+GET=customfoundationdeed_base
+NAME=15x12 foundation deed
+MOREX=10101
+VALUE=102500
+}
+
+[foundationdeed_15x13]
+{
+GET=customfoundationdeed_base
+NAME=15x13 foundation deed
+MOREX=10102
+VALUE=110500
+}
+
+[foundationdeed_15x14]
+{
+GET=customfoundationdeed_base
+NAME=15x14 foundation deed
+MOREX=10103
+VALUE=118500
+}
+
+[foundationdeed_15x15]
+{
+GET=customfoundationdeed_base
+NAME=15x15 foundation deed
+MOREX=10104
+VALUE=126500
+}
+
+[foundationdeed_15x16]
+{
+GET=customfoundationdeed_base
+NAME=15x16 foundation deed
+MOREX=10105
+VALUE=134500
+}
+
+[foundationdeed_15x17]
+{
+GET=customfoundationdeed_base
+NAME=15x17 foundation deed
+MOREX=10106
+VALUE=142500
+}
+
+[foundationdeed_15x18]
+{
+GET=customfoundationdeed_base
+NAME=15x18 foundation deed
+MOREX=10107
+VALUE=150500
+}
+
+[foundationdeed_16x11]
+{
+GET=customfoundationdeed_base
+NAME=16x11 foundation deed
+MOREX=10112
+VALUE=100500
+}
+
+[foundationdeed_16x12]
+{
+GET=customfoundationdeed_base
+NAME=16x12 foundation deed
+MOREX=10113
+VALUE=109000
+}
+
+[foundationdeed_16x13]
+{
+GET=customfoundationdeed_base
+NAME=16x13 foundation deed
+MOREX=10114
+VALUE=117500
+}
+
+[foundationdeed_16x14]
+{
+GET=customfoundationdeed_base
+NAME=16x14 foundation deed
+MOREX=10115
+VALUE=126000
+}
+
+[foundationdeed_16x15]
+{
+GET=customfoundationdeed_base
+NAME=16x15 foundation deed
+MOREX=10116
+VALUE=134500
+}
+
+[foundationdeed_16x16]
+{
+GET=customfoundationdeed_base
+NAME=16x16 foundation deed
+MOREX=10117
+VALUE=143000
+}
+
+[foundationdeed_16x17]
+{
+GET=customfoundationdeed_base
+NAME=16x17 foundation deed
+MOREX=10118
+VALUE=151500
+}
+
+[foundationdeed_16x18]
+{
+GET=customfoundationdeed_base
+NAME=16x18 foundation deed
+MOREX=10119
+VALUE=160000
+}
+
+[foundationdeed_17x12]
+{
+GET=customfoundationdeed_base
+NAME=17x12 foundation deed
+MOREX=10125
+VALUE=115500
+}
+
+[foundationdeed_17x13]
+{
+GET=customfoundationdeed_base
+NAME=17x13 foundation deed
+MOREX=10126
+VALUE=124500
+}
+
+[foundationdeed_17x14]
+{
+GET=customfoundationdeed_base
+NAME=17x14 foundation deed
+MOREX=10127
+VALUE=133500
+}
+
+[foundationdeed_17x15]
+{
+GET=customfoundationdeed_base
+NAME=17x15 foundation deed
+MOREX=10128
+VALUE=142500
+}
+
+[foundationdeed_17x16]
+{
+GET=customfoundationdeed_base
+NAME=17x16 foundation deed
+MOREX=10129
+VALUE=151500
+}
+
+[foundationdeed_17x17]
+{
+GET=customfoundationdeed_base
+NAME=17x17 foundation deed
+MOREX=10130
+VALUE=160500
+}
+
+[foundationdeed_17x18]
+{
+GET=customfoundationdeed_base
+NAME=17x18 foundation deed
+MOREX=10131
+VALUE=169500
+}
+
+[foundationdeed_18x13]
+{
+GET=customfoundationdeed_base
+NAME=18x13 foundation deed
+MOREX=10138
+VALUE=131500
+}
+
+[foundationdeed_18x14]
+{
+GET=customfoundationdeed_base
+NAME=18x14 foundation deed
+MOREX=10139
+VALUE=141000
+}
+
+[foundationdeed_18x15]
+{
+GET=customfoundationdeed_base
+NAME=18x15 foundation deed
+MOREX=10140
+VALUE=150500
+}
+
+[foundationdeed_18x16]
+{
+GET=customfoundationdeed_base
+NAME=18x16 foundation deed
+MOREX=10141
+VALUE=160000
+}
+
+[foundationdeed_18x17]
+{
+GET=customfoundationdeed_base
+NAME=18x17 foundation deed
+MOREX=10142
+VALUE=169500
+}
+
+[foundationdeed_18x18]
+{
+GET=customfoundationdeed_base
+NAME=18x18 foundation deed
+MOREX=10143
+VALUE=179000
+}

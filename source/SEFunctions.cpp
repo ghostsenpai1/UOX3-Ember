@@ -1500,7 +1500,7 @@ bool SE_CreateBlankItem( JSContext *cx, unsigned int argc, JS::Value *vp )
 	return true;
 }
 
-CMultiObj * BuildHouse( CSocket *s, UI16 houseEntry, bool checkLocation = true, SI16 xLoc = -1, SI16 yLoc = -1, SI08 zLoc = -1, UI08 worldNumber = 0, UI16 instanceId = 0 );
+CMultiObj * BuildHouse( CSocket *s, UI16 houseEntry, bool checkLocation = true, SI16 xLoc = -1, SI16 yLoc = -1, SI08 zLoc = 127, UI08 worldNumber = 0, UI16 instanceId = 0, UI32 purchasePrice = 0 );
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	SE_CreateHouse()
 //o------------------------------------------------------------------------------------------------o
@@ -1564,6 +1564,29 @@ bool SE_CreateHouse( JSContext *cx, unsigned int argc, JS::Value *vp )
 		args.rval().setNull();
 	}
 
+	return true;
+}
+
+// Player purchase path: unlike CreateHouse, this uses the requesting character's
+// active placement target and always applies the normal house-placement checks.
+bool SE_PurchaseHouse( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	args.rval().setNull();
+	if( argc != 3 || !args[1].isInt32() || !args[2].isInt32() )
+		return true;
+	CChar *chr = GetWrappedObject<CChar>( args[0], &UOXChar_class );
+	const SI32 houseEntry = args[1].toInt32();
+	const SI32 cost = args[2].toInt32();
+	if( !ValidateObject( chr ) || chr->GetSocket() == nullptr || houseEntry <= 0 || houseEntry > 0xFFFF || cost <= 0 )
+		return true;
+	CMultiObj *house = BuildHouse( chr->GetSocket(), static_cast<UI16>( houseEntry ), true, -1, -1, 127,
+		chr->WorldNumber(), chr->GetInstanceId(), static_cast<UI32>( cost ));
+	if( ValidateObject( house ))
+	{
+		JS::RootedObject result( cx, JSEngine->AcquireObject( IUE_ITEM, house, JSEngine->FindActiveRuntime( JS_GetRuntime( cx ))));
+		args.rval().setObjectOrNull( result );
+	}
 	return true;
 }
 
@@ -6062,5 +6085,253 @@ bool SE_INVALIDCOLOUR( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp( argc, vp );
 	args.rval().setNumber( INVALIDCOLOUR );
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function    -   SE_HouseBeginCustomize( pChar, pMulti )
+//o------------------------------------------------------------------------------------------------o
+//| Purpose     -   Puts client into house customization mode and initializes server session
+//|                Sends: 0xBF/0x20 begin, then 0xBF/0x1D revision, then 0xD8 design
+//o------------------------------------------------------------------------------------------------o
+bool SE_HouseBeginCustomize( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+    auto args = JS::CallArgsFromVp( argc, vp );
+
+    if( argc != 2 )
+    {
+        ScriptError( cx, "HouseBeginCustomize: needs 2 arguments (pChar, pMulti)!" );
+        return false;
+    }
+
+    CChar *pChar = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+    if( !ValidateObject( pChar ))
+    {
+        ScriptError( cx, "HouseBeginCustomize: Invalid character" );
+        return false;
+    }
+
+    CItem *pMulti = GetWrappedObject<CItem>( args.get( 1 ), &UOXItem_class );
+    if( !ValidateObject( pMulti ))
+    {
+        ScriptError( cx, "HouseBeginCustomize: Invalid multi" );
+        return false;
+    }
+
+    CSocket *sock = pChar->GetSocket();
+    if( sock == nullptr )
+    {
+        ScriptError( cx, "HouseBeginCustomize: Character has no socket" );
+        return false;
+    }
+
+    const SERIAL houseSerial = pMulti->GetSerial();
+
+	// Start session first so classic houses can be converted to foundation multis before the client enters customization mode.
+	if( !HC_StartSession( sock, houseSerial ) )
+	{
+		args.rval().setBoolean( false );
+		return true;
+	}
+
+	// Put client into customization mode
+	CPHouseCustomization beginCustomization( houseSerial, true );
+	sock->Send( &beginCustomization );
+	if( CMultiObj *mMultiObj = FindMulti( pMulti ); ValidateObject( mMultiObj ))
+		HC_HideCustomHouseFixtures( sock, mMultiObj );
+
+	HouseCustomSession *s = HC_GetSession( sock );
+	if( s == nullptr || s->houseSerial != houseSerial )
+	{
+		args.rval().setBoolean( false );
+		return true;
+	}
+
+	HC_SendDesignState( sock, *s );
+
+    args.rval().setBoolean( true );
+    return true;
+}
+
+
+//o------------------------------------------------------------------------------------------------o
+//| Function	- 	SE_HouseEndCustomize( pChar, pMulti )
+//o------------------------------------------------------------------------------------------------o
+//| Purpose		- 	Exits house customization mode (0xBF sub 0x20 end)
+//o------------------------------------------------------------------------------------------------o
+bool SE_HouseEndCustomize( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+
+	if( argc != 2 )
+	{
+		ScriptError( cx, "HouseEndCustomize: needs 2 arguments (pChar, pMulti)!" );
+		return false;
+	}
+
+	CChar *pChar = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	if( !ValidateObject( pChar ))
+	{
+		ScriptError( cx, "HouseEndCustomize: Invalid character" );
+		return false;
+	}
+
+	CItem *pMulti = GetWrappedObject<CItem>( args.get( 1 ), &UOXItem_class );
+	if( !ValidateObject( pMulti ))
+	{
+		ScriptError( cx, "HouseEndCustomize: Invalid multi" );
+		return false;
+	}
+
+	CSocket *sock = pChar->GetSocket();
+	if( sock == nullptr )
+	{
+		ScriptError( cx, "HouseEndCustomize: Character has no socket" );
+		return false;
+	}
+
+    SERIAL houseSerial = pMulti->GetSerial();
+	if( !HC_IsSessionForHouse( sock, houseSerial ))
+	{
+		args.rval().setBoolean( false );
+		return true;
+	}
+
+    // End customize mode
+    CPHouseCustomization endPkt( houseSerial, false );
+    sock->Send( &endPkt );
+	HC_CancelSession( sock );
+
+	args.rval().setBoolean( true );
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function	- 	SE_HouseCommitCustomize( pChar )
+//o------------------------------------------------------------------------------------------------o
+//| Purpose		- 	Commits the active custom house design after JS confirmation
+//o------------------------------------------------------------------------------------------------o
+bool SE_HouseCommitCustomize( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+
+	if( argc != 1 )
+	{
+		ScriptError( cx, "HouseCommitCustomize: needs 1 argument (pChar)!" );
+		return false;
+	}
+
+	CChar *pChar = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	if( !ValidateObject( pChar ))
+	{
+		ScriptError( cx, "HouseCommitCustomize: Invalid character" );
+		return false;
+	}
+
+	CSocket *sock = pChar->GetSocket();
+	if( sock == nullptr )
+	{
+		ScriptError( cx, "HouseCommitCustomize: Character has no socket" );
+		return false;
+	}
+
+	HouseCustomSession *s = HC_GetSession( sock );
+	if( s == nullptr )
+	{
+		args.rval().setBoolean( false );
+		return true;
+	}
+
+	const bool committed = HC_CommitSession( sock );
+	if( !committed )
+		HC_SendDesignState( sock, *s );
+
+	args.rval().setBoolean( committed );
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function	- 	SE_HouseSetCustomizationFixture( pChar, pMulti, action, value )
+//o------------------------------------------------------------------------------------------------o
+//| Purpose		- 	Changes custom house sign hanger, signpost or foundation style.
+//o------------------------------------------------------------------------------------------------o
+bool SE_HouseSetCustomizationFixture( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+
+	if( argc != 4 )
+	{
+		ScriptError( cx, "HouseSetCustomizationFixture: needs 4 arguments (pChar, pMulti, action, value)!" );
+		return false;
+	}
+
+	CChar *pChar = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	if( !ValidateObject( pChar ))
+	{
+		ScriptError( cx, "HouseSetCustomizationFixture: Invalid character" );
+		return false;
+	}
+
+	CItem *pMulti = GetWrappedObject<CItem>( args.get( 1 ), &UOXItem_class );
+	if( !ValidateObject( pMulti ))
+	{
+		ScriptError( cx, "HouseSetCustomizationFixture: Invalid multi" );
+		return false;
+	}
+
+	CSocket *sock = pChar->GetSocket();
+	if( sock == nullptr )
+	{
+		ScriptError( cx, "HouseSetCustomizationFixture: Character has no socket" );
+		return false;
+	}
+
+	args.rval().setBoolean( HC_SetCustomizationFixture( sock, pMulti,
+		static_cast<UI08>( args.get( 2 ).toInt32() ), static_cast<UI16>( args.get( 3 ).toInt32() )));
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//| Function	- 	SE_HouseSendDesignRevision( pChar, pMulti, revision )
+//o------------------------------------------------------------------------------------------------o
+//| Purpose		- 	Sends 0xBF sub 0x1D revision packet to client
+//o------------------------------------------------------------------------------------------------o
+bool SE_HouseSendDesignRevision( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+
+	if( argc != 3 )
+	{
+		ScriptError( cx, "HouseSendDesignRevision: needs 3 arguments (pChar, pMulti, revision)!" );
+		return false;
+	}
+
+	CChar *pChar = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	if( !ValidateObject( pChar ))
+	{
+		ScriptError( cx, "HouseSendDesignRevision: Invalid character" );
+		return false;
+	}
+
+	CItem *pMulti = GetWrappedObject<CItem>( args.get( 1 ), &UOXItem_class );
+	if( !ValidateObject( pMulti ))
+	{
+		ScriptError( cx, "HouseSendDesignRevision: Invalid multi" );
+		return false;
+	}
+
+	UI32 revision = static_cast<UI32>( args.get( 2 ).toInt32() );
+
+	CSocket *sock = pChar->GetSocket();
+	if( sock == nullptr )
+	{
+		ScriptError( cx, "HouseSendDesignRevision: Character has no socket" );
+		return false;
+	}
+
+	CPHouseDesignStateGeneral revPkt( pMulti->GetSerial(), revision );
+	sock->Send( &revPkt );
+
+	args.rval().setBoolean( true );
 	return true;
 }

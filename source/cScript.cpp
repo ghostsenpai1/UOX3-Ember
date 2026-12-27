@@ -119,6 +119,7 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "CreateDFNItem",				SE_CreateDFNItem,			3, JSPROP_ENUMERATE ),
 	JS_FN( "CreateBlankItem",			SE_CreateBlankItem,			8, JSPROP_ENUMERATE ),
 	JS_FN( "CreateHouse",				SE_CreateHouse,				8, JSPROP_ENUMERATE ),
+	JS_FN( "PurchaseHouse",              SE_PurchaseHouse,           3, JSPROP_ENUMERATE ),
 	JS_FN( "CreateBaseMulti",			SE_CreateBaseMulti,			8, JSPROP_ENUMERATE ),
 	JS_FN( "SpawnNPC",					SE_SpawnNPC,				6, JSPROP_ENUMERATE ),
 	JS_FN( "GetPackOwner",				SE_GetPackOwner,			2, JSPROP_ENUMERATE ),
@@ -191,6 +192,11 @@ static JSFunctionSpec my_functions[] =
 
 	JS_FN( "RegisterSkill",				SE_RegisterSkill,			2, JSPROP_ENUMERATE ),
 	JS_FN( "RegisterPacket",				SE_RegisterPacket,			2, JSPROP_ENUMERATE ),
+	JS_FN( "HouseBeginCustomize",		SE_HouseBeginCustomize,		2, JSPROP_ENUMERATE ),
+	JS_FN( "HouseEndCustomize",			SE_HouseEndCustomize,		2, JSPROP_ENUMERATE ),
+	JS_FN( "HouseSendDesignRevision",	SE_HouseSendDesignRevision,	3, JSPROP_ENUMERATE ),
+	JS_FN( "HouseCommitCustomize",		SE_HouseCommitCustomize,		1, JSPROP_ENUMERATE ),
+	JS_FN( "HouseSetCustomizationFixture", SE_HouseSetCustomizationFixture, 4, JSPROP_ENUMERATE ),
 	JS_FN( "ReloadJSFile",				SE_ReloadJSFile,			1, JSPROP_ENUMERATE ),
 
 	JS_FN( "ValidateObject",				SE_ValidateObject,			1, JSPROP_ENUMERATE ),
@@ -4965,6 +4971,34 @@ SI08 cScript::OnHouseCommand( CSocket *tSock, CMultiObj *objMulti, UI08 cmdId )
 	}
 
 	return TryParseJSVal( rval );
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::OnCustomHouseCommitConfirm()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Allows JS to display the custom house commit confirmation gump
+//o------------------------------------------------------------------------------------------------o
+bool cScript::OnCustomHouseCommitConfirm( CSocket *tSock, CChar *tChar, CItem *houseItem, SI32 oldPrice, SI32 newPrice, SI32 commitCost, UI32 bankBalance, bool isGM )
+{
+	if( tSock == nullptr || !ValidateObject( tChar ) || !ValidateObject( houseItem ))
+		return false;
+
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<8> params( targContext );
+	JS::RootedObject sockObj( targContext, JSEngine->AcquireObject( IUE_SOCK, tSock, runTime ));
+	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, tChar, runTime ));
+	JS::RootedObject houseObj( targContext, JSEngine->AcquireObject( IUE_ITEM, houseItem, runTime ));
+
+	params[0].set( JS::ObjectOrNullValue( sockObj ));
+	params[1].set( JS::ObjectOrNullValue( charObj ));
+	params[2].set( JS::ObjectOrNullValue( houseObj ));
+	params[3].set( JS::Int32Value( oldPrice ));
+	params[4].set( JS::Int32Value( newPrice ));
+	params[5].set( JS::Int32Value( commitCost ));
+	params[6].set( JS::Int32Value( static_cast<SI32>( bankBalance )));
+	params[7].set( JS::BooleanValue( isGM ));
+
+	return InvokeEvent( "onConfirm", 8, params.begin(), rval.address() );
 }
 
 //o------------------------------------------------------------------------------------------------o

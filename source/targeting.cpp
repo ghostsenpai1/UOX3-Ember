@@ -255,7 +255,7 @@ void HandleGuildTarget( CSocket *s )
 	}
 }
 
-CMultiObj * BuildHouse( CSocket *s, UI16 houseEntry, bool checkLocation = true, SI16 xLoc = -1, SI16 yLoc = -1, SI08 zLoc = 127, UI08 worldNumber = 0, UI16 instanceId = 0 );
+CMultiObj * BuildHouse( CSocket *s, UI16 houseEntry, bool checkLocation = true, SI16 xLoc = -1, SI16 yLoc = -1, SI08 zLoc = 127, UI08 worldNumber = 0, UI16 instanceId = 0, UI32 purchasePrice = 0 );
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	BuildHouseTarget()
 //o------------------------------------------------------------------------------------------------o

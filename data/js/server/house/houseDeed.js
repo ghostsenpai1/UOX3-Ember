@@ -18,6 +18,12 @@ function onUseChecked( pUser, iUsed )
 {
 	if( iUsed.morex == 0 )
 		return false;
+	// Foundation redeeds must obey the same era restriction as purchased plots.
+	if( iUsed.morex >= 10000 && iUsed.morex <= 10143 && EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ))
+	{
+		pUser.socket.SysMessage( "Custom foundations require the Age of Shadows ruleset." );
+		return false;
+	}
 
 	var pSocket = pUser.socket;
 

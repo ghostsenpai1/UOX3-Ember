@@ -404,6 +404,7 @@
 
 5080=item/buildingcraftables.js
 5081=item/buildingcraftables_doors.js
+5090=item/houseplacementtool.js
 
 5300=item/etherealstatuettes.js
 5301=npc/pets/dismountetherealmount.js
@@ -541,6 +542,8 @@
 15005=server/house/strongbox.js
 15006=server/house/playerVendorDeed.js
 15007=server/house/houseAddonUse.js
+15008=server/house/customHouseCommitConfirm.js
+15009=server/house/houseAOS.js
 }
 
 //-------------------------------------------

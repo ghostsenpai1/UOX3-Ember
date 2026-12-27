@@ -617,6 +617,19 @@
       "returns": "Multi"
     },
     {
+      "name": "PurchaseHouse",
+      "cppName": "SE_PurchaseHouse",
+      "params": {
+        "num": 3,
+        "list": [
+          { "name": "buyer", "type": "Character", "required": true },
+          { "name": "houseId", "type": "number", "required": true },
+          { "name": "cost", "type": "number", "required": true }
+        ]
+      },
+      "returns": "Multi | null"
+    },
+    {
       "name": "CreateBaseMulti",
       "cppName": "SE_CreateBaseMulti",
       "params": {

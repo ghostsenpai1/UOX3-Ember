@@ -786,6 +786,20 @@ public:
 	virtual void	Log( std::ostream &outStream, bool fullHeader = true ) override;
 };
 
+class CPIHouseDesignDetailRequest : public CPInputBuffer
+{
+public:
+	virtual ~CPIHouseDesignDetailRequest()
+	{
+	}
+	CPIHouseDesignDetailRequest();
+	CPIHouseDesignDetailRequest( CSocket *s );
+
+	virtual void Receive( void ) override;
+	virtual bool Handle( void ) override;
+	virtual void Log( std::ostream &outStream, bool fullHeader = true ) override;
+};
+
 class CPIPartyCommand : public CPInputBuffer
 {
 public:

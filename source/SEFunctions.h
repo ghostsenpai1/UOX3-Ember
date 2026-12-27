@@ -37,6 +37,7 @@ bool SE_DoStaticEffect( JSContext *cx, unsigned argc, JS::Value *vp );		// Does 
 bool SE_CreateBlankItem( JSContext *cx, unsigned argc, JS::Value *vp );		// Create an item							***
 bool SE_CreateDFNItem( JSContext *cx, unsigned argc, JS::Value *vp );		// Create an item							***
 bool SE_CreateHouse( JSContext *cx, unsigned argc, JS::Value *vp );			// Create a house from houses.dfn			***
+bool SE_PurchaseHouse( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_CreateBaseMulti( JSContext *cx, unsigned argc, JS::Value *vp );		// Create a raw multi based on multi ID		***
 
 // Speech related functions (7)
@@ -77,6 +78,13 @@ bool SE_DisableSpell( JSContext *cx, unsigned argc, JS::Value *vp );		//								
 
 bool SE_RegisterSkill( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_RegisterPacket( JSContext *cx, unsigned argc, JS::Value *vp );
+
+// House Customization (Custom Housing) helpers
+bool SE_HouseBeginCustomize( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_HouseEndCustomize( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_HouseSendDesignRevision( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_HouseCommitCustomize( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_HouseSetCustomizationFixture( JSContext *cx, unsigned argc, JS::Value *vp );
 
 bool SE_GetHour( JSContext *cx, unsigned argc, JS::Value *vp );					//										***
 bool SE_GetMinute( JSContext *cx, unsigned argc, JS::Value *vp );				//										***

@@ -73,11 +73,11 @@ void CreateHouseKey( CSocket *mSock, CChar *mChar, CMultiObj *house, UI16 houseI
 	if( houseId >= 0x4000 )
 	{
 		std::string scriptName;
-		if(( houseId % 256 ) >= 0x70 && ( houseId % 256 ) <= 0x73 ) // It's a tent
+		if( houseId >= 0x4070 && houseId <= 0x4073 ) // It's a tent
 		{
 			scriptName = "tent_key";
 		}
-		else if(( houseId % 256 ) <= 0x18 ) // It's a boat
+		else if( house->CanBeObjType( OT_BOAT )) // It's a boat
 		{
 			scriptName = "boat_key";
 		}
@@ -518,7 +518,7 @@ UI16 AddRandomColor( const std::string& colorlist );
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Called when player attempts to place a tent/house/boat
 //o------------------------------------------------------------------------------------------------o
-CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = true, SI16 xLoc = -1, SI16 yLoc = -1, SI08 zLoc = 127, UI08 worldNumber = 0, UI16 instanceId = 0 )
+CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = true, SI16 xLoc = -1, SI16 yLoc = -1, SI08 zLoc = 127, UI08 worldNumber = 0, UI16 instanceId = 0, UI32 purchasePrice = 0 )
 {
 	if( mSock && mSock->GetDWord( 11 ) == INVALIDSERIAL )
 		return nullptr;
@@ -538,6 +538,26 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		{
 			worldNumber = mChar->WorldNumber();
 			instanceId = mChar->GetInstanceId();
+		}
+		if( purchasePrice > 0 )
+		{
+			auto *rules = cwmWorldState->ServerData();
+			if( rules->ExpansionCoreShardEra() < ER_AOS || mChar->IsDead() )
+				return nullptr;
+			if( !mChar->IsGM() )
+			{
+				if( mChar->CountHousesOwned( false ) >= rules->MaxHousesOwnable() ||
+					( !rules->CanOwnAndCoOwnHouses() && mChar->CountHousesOwned( true ) > 0 ))
+				{
+					mSock->SysMessage( "You are not eligible to purchase another house." );
+					return nullptr;
+				}
+				if( GetBankCount( mChar, 0x0EED ) < purchasePrice )
+				{
+					mSock->SysMessage( "You do not have enough gold in your bank box." );
+					return nullptr;
+				}
+			}
 		}
 	}
 	else
@@ -797,6 +817,10 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 	}
 
 	const bool isMulti = ( houseId >= 0x4000 );
+	if( houseId >= 0x53EC && houseId <= 0x547B && cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS )
+		return nullptr;
+	if( purchasePrice > 0 && ( !mSock || !isMulti || isBoat || !Map->MultiExists( static_cast<UI16>( houseId - 0x4000 ))))
+		return nullptr;
 	if( !isMulti )
 	{
 		// Trying to place a house addon, let's subtract the tileHeight of the targeted tile so it doesn't mess with placement rules
@@ -814,7 +838,7 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 	CItem *fakeHouse = nullptr;
 	if( isMulti )
 	{
-		if(( houseId % 256 ) > 20 )
+		if( !isBoat )
 		{
 			if( ValidateObject( mChar ))
 			{
@@ -829,7 +853,7 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		{
 			// Assign name of boat deed/model ship to newly created boat
 			temp = "";
-			if( ValidateObject( mChar ))
+			if( ValidateObject( mChar ) && ValidateObject( mChar->GetSpeechItem() ))
 			{
 				temp = mChar->GetSpeechItem()->GetTitle();
 			}
@@ -843,6 +867,26 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		if( house == nullptr )
 		{
 			return nullptr;
+		}
+		// The location and multi creation succeeded. Only now withdraw payment,
+		// before assigning ownership, moving objects, or generating fixtures.
+		if( purchasePrice > 0 && !mChar->IsGM() )
+		{
+			if( GetBankCount( mChar, 0x0EED ) < purchasePrice )
+			{
+				house->Delete();
+				return nullptr;
+			}
+			const UI32 remaining = DeleteBankItem( mChar, purchasePrice, 0x0EED );
+			if( remaining != 0 )
+			{
+				// If a resource deletion callback interrupted payment, restore the
+				// amount actually withdrawn and discard the unowned house.
+				if( remaining < purchasePrice && !HC_DepositGoldToBank( mSock, mChar, purchasePrice - remaining ))
+					Console.Error( "House purchase refund failed; bank balance requires attention." );
+				house->Delete();
+				return nullptr;
+			}
 		}
 
 		house->SetLocation( x, y, z );
@@ -1007,8 +1051,11 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 
 	if( ValidateObject( mChar ))
 	{
-		mChar->GetSpeechItem()->Delete();
-		mChar->SetSpeechItem( nullptr );
+		if( purchasePrice == 0 && ValidateObject( mChar->GetSpeechItem() ))
+		{
+			mChar->GetSpeechItem()->Delete();
+			mChar->SetSpeechItem( nullptr );
+		}
 		CreateHouseKey( mSock, mChar, house, houseId );
 	}
 
@@ -1020,6 +1067,8 @@ CMultiObj * BuildHouse( CSocket *mSock, UI16 houseEntry, bool checkLocation = tr
 		}
 		CreateHouseItems( mChar, houseItems, fakeHouse, houseId, x, y, z, worldNumber );
 	}
+	if( ValidateObject( house ) && ValidateObject( mChar ) && !isBoat )
+		HC_InitializeFoundation( mChar, house, purchasePrice );
 
 	if( ValidateObject( mChar ) && ( isMulti || isBoat ))
 	{
