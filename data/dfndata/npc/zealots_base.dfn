@@ -14,7 +14,7 @@ ORIGIN=TD
 RACE=30
 }
 
-[zealot_knight_male]
+[base_zealot_knight_male]
 {
 GET=base_zealot
 TITLE=the Knight
@@ -37,26 +37,25 @@ COLOR=0x835
 EQUIPITEM=vikingsword
 COLOR=0x835
 EQUIPITEM=boots
-STR=351 400
-DEX=151 165
-INT=76 100
-HP=728 800
-FAME=10000
-KARMA=-10000
-ANATOMY=1200 1300
-MAGICRESISTANCE=900 1000
-PARRYING=900 1000
-SWORDSMANSHIP=1200 1300
-TACTICS=900 1000
-WRESTLING=700 800
-TOPEACE=108 5
-TOPROV=2000
-DEF=20
-DAMAGE=6 34
 SCRIPT=3227//Transform into Bone Knight on death
 }
 
-[zealot_knight_female]
+[zealot_knight_male]
+{
+GETUO=zealot_knight_male_lbr
+GETT2A=zealot_knight_male_lbr
+GETUOR=zealot_knight_male_lbr
+GETTD=zealot_knight_male_lbr
+GETLBR=zealot_knight_male_lbr
+GETAOS=zealot_knight_male_aos
+GETSE=zealot_knight_male_aos
+GETML=zealot_knight_male_aos
+GETSA=zealot_knight_male_aos
+GETHS=zealot_knight_male_aos
+GETTOL=zealot_knight_male_aos
+}
+
+[base_zealot_knight_female]
 {
 GET=base_zealot
 TITLE=the Knight
@@ -77,24 +76,22 @@ COLOR=0x835
 EQUIPITEM=vikingsword
 COLOR=0x835
 EQUIPITEM=boots
-STR=111 120
-DEX=71 80
-INT=121 130
-HP=278 365
-MANA=227 265
-FAME=10000
-KARMA=-10000
-ANATOMY=1200 1300
-MAGICRESISTANCE=900 1000
-PARRYING=900 1000
-SWORDSMANSHIP=1200 1300
-TACTICS=900 1000
-WRESTLING=700 800
-TOPEACE=108 5
-TOPROV=2000
-DEF=20
-DAMAGE=6 34
 SCRIPT=3227//Transform into Bone Knight on death
+}
+
+[zealot_knight_female]
+{
+GETUO=zealot_knight_female_lbr
+GETT2A=zealot_knight_female_lbr
+GETUOR=zealot_knight_female_lbr
+GETTD=zealot_knight_female_lbr
+GETLBR=zealot_knight_female_lbr
+GETAOS=zealot_knight_female_aos
+GETSE=zealot_knight_female_aos
+GETML=zealot_knight_female_aos
+GETSA=zealot_knight_female_aos
+GETHS=zealot_knight_female_aos
+GETTOL=zealot_knight_female_aos
 }
 
 [zealot_knight]
@@ -102,7 +99,7 @@ SCRIPT=3227//Transform into Bone Knight on death
 GET=zealot_knight_male zealot_knight_female
 }
 
-[zealot_summoner_male]
+[base_zealot_summoner_male]
 {
 GET=base_zealot
 TITLE=the Summoner
@@ -119,28 +116,25 @@ COLOR=0x599
 EQUIPITEM=shortpants
 COLOR=0x96F
 EQUIPITEM=listobject8
-STR=111 120
-DEX=71 80
-INT=121 130
-HP=278 365
-MANA=227 265
-FAME=1000
-KARMA=-2000
-EVALUATINGINTEL=950 1000
-MAGERY=950 1000
-MAGICRESISTANCE=800 900
-MEDITATION=900 1000
-PARRYING=750 830
-WRESTLING=800 900
-TACTICS=900 1000
-TOPEACE=720 5
-TOPROV=720
-DEF=20
-DAMAGE=3 15
 SCRIPT=3227//Transform into Bone Magi on death
 }
 
-[zealot_summoner_female]
+[zealot_summoner_male]
+{
+GETUO=zealot_summoner_male_lbr
+GETT2A=zealot_summoner_male_lbr
+GETUOR=zealot_summoner_male_lbr
+GETTD=zealot_summoner_male_lbr
+GETLBR=zealot_summoner_male_lbr
+GETAOS=zealot_summoner_male_aos
+GETSE=zealot_summoner_male_aos
+GETML=zealot_summoner_male_aos
+GETSA=zealot_summoner_male_aos
+GETHS=zealot_summoner_male_aos
+GETTOL=zealot_summoner_male_aos
+}
+
+[base_zealot_summoner_female]
 {
 GET=base_zealot
 TITLE=the Summoner
@@ -157,25 +151,22 @@ COLOR=0x599
 EQUIPITEM=shortpants
 COLOR=0x96F
 EQUIPITEM=listobject8
-STR=111 120
-DEX=71 80
-INT=121 130
-HP=278 365
-MANA=227 265
-FAME=1000
-KARMA=-2000
-EVALUATINGINTEL=950 1000
-MAGERY=950 1000
-MAGICRESISTANCE=800 900
-MEDITATION=900 1000
-PARRYING=750 830
-WRESTLING=800 900
-TACTICS=900 1000
-TOPEACE=720 5
-TOPROV=720
-DEF=20
-DAMAGE=3 15
 SCRIPT=3227//Transform into Bone Magi on death
+}
+
+[zealot_summoner_female]
+{
+GETUO=zealot_summoner_female_lbr
+GETT2A=zealot_summoner_female_lbr
+GETUOR=zealot_summoner_female_lbr
+GETTD=zealot_summoner_female_lbr
+GETLBR=zealot_summoner_female_lbr
+GETAOS=zealot_summoner_female_aos
+GETSE=zealot_summoner_female_aos
+GETML=zealot_summoner_female_aos
+GETSA=zealot_summoner_female_aos
+GETHS=zealot_summoner_female_aos
+GETTOL=zealot_summoner_female_aos
 }
 
 [zealot_summoner]

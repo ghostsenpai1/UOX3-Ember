@@ -1,0 +1,18 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[killerpumpkin_aos]
+{
+GET=base_killerpumpkin
+STR=200 350
+DEX=121 125
+INT=200 250
+KARMA=-5000
+FAME=5000
+MAGICRESISTANCE=200 300
+TACTICS=200 300
+WRESTLING=200 300
+DAMAGE=10 15
+DEF=20
+TOPROV=1145
+TOPEACE=1145 5
+}

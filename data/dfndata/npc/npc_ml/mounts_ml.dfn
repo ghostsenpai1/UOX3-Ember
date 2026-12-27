@@ -1,0 +1,63 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[reptalon_ml]
+{
+GET=base_reptalon
+STR=1000 1025
+DEX=150 160
+INT=250 290
+FAME=20000
+KARMA=-20000
+MAGICRESISTANCE=770
+TACTICS=1030
+WRESTLING=1020
+DAMAGE=12 37
+DEF=25
+TOPROV=1250
+TOPEACE=1250 5
+TOTAME=1011
+CONTROLSLOTS=4
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[cusidhe_ml]
+{
+GET=base_cusidhe
+STR=1200 1225
+DEX=150 170
+INT=250 290
+HPMAX=1000 1200
+FAME=20000
+KARMA=-20000
+ANATOMY=655 694
+HEALING=722 989
+MAGICRESISTANCE=750 900
+TACTICS=900 990
+WRESTLING=900 970
+MAGERY=1309 1530
+DAMAGE=12 37
+DEF=25
+TOPROV=1269
+TOPEACE=1269 5
+TOTAME=1020
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[chargerofthefallen_ml]
+{
+GET=base_chargerofthefallen
+STR=576 900
+DEX=391 620
+INT=291 300
+HPMAX=1226 2240
+FAME=20000
+KARMA=-20000
+WRESTLING=1200 2000
+TACTICS=1200 2000
+MAGICRESISTANCE=1000 2200
+POISONING=1000 2200
+DAMAGE=61 80
+TOPROV=1250
+TOPEACE=1250 5
+TOTAME=1199
+}

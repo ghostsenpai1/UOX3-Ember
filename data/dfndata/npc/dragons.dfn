@@ -1,4 +1,4 @@
-[graydragon]
+[base_graydragon]
 {
 AosLootPack=FILTHYRICH
 NAME=#//a dragon
@@ -12,37 +12,33 @@ LOOT=lowlevelscrolls,2
 LOOT=midlevelscrolls,4
 LOOT=highlevelscrolls,6
 LOOT=TreasureMapLvl4Loot
-STR=796 825
-DEX=86 105
-INT=436 475
-KARMA=-15000
-FAME=15000
-ANATOMY=990
-MAGERY=300 400
-MAGICRESISTANCE=990 1000
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=900 930
-DAMAGE=9 29
-DEF=30
-SPATTACK=7
-SPADELAY=4
 NPCAI=2
 NPCWANDER=4
 FX2=20
-TOPROV=1050
-TOPEACE=1050 5
-TOTAME=939
 TAMEDHUNGER=600 30
 FOOD=meat
 CARVE=57
 RACE=12
 FLAG=NEUTRAL
-CONTROLSLOTS=3
 RUNS
 SCRIPT=3300
 SCRIPT=3507
 AosSlayerGroup=DragonSlaying
+}
+
+[graydragon]
+{
+GETUO=graydragon_lbr
+GETT2A=graydragon_lbr
+GETUOR=graydragon_lbr
+GETTD=graydragon_lbr
+GETLBR=graydragon_lbr
+GETAOS=graydragon_aos
+GETSE=graydragon_aos
+GETML=graydragon_aos
+GETSA=graydragon_aos
+GETHS=graydragon_aos
+GETTOL=graydragon_aos
 }
 
 [reddragon]
@@ -58,7 +54,7 @@ AosSlayerGroup=DragonSlaying
 GET=graydragon reddragon
 }
 
-[graydrake]
+[base_graydrake]
 {
 NAME=#//a drake
 ID=0x003c
@@ -69,34 +65,32 @@ LOOT=randomgems,5
 LOOT=lowlevelscrolls,2
 LOOT=midlevelscrolls,2
 LOOT=TreasureMapLvl2Loot
-STR=401 430
-DEX=133 152
-INT=101 140
-KARMA=-5500
-FAME=5500
-MAGICRESISTANCE=650 800
-PARRYING=650 800
-TACTICS=650 900
-WRESTLING=651 800
-DAMAGE=4 24
-DEF=23
-SPATTACK=6
-SPADELAY=5
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=806
-TOPEACE=806 5
-TOTAME=843
 TAMEDHUNGER=600 30
 FOOD=carnivore
 CARVE=58
 RACE=12
 FLAG=NEUTRAL
-CONTROLSLOTS=2
 RUNS
 SCRIPT=3300
 AosSlayerGroup=DragonSlaying
+}
+
+[graydrake]
+{
+GETUO=graydrake_lbr
+GETT2A=graydrake_lbr
+GETUOR=graydrake_lbr
+GETTD=graydrake_lbr
+GETLBR=graydrake_lbr
+GETAOS=graydrake_aos
+GETSE=graydrake_aos
+GETML=graydrake_aos
+GETSA=graydrake_aos
+GETHS=graydrake_aos
+GETTOL=graydrake_aos
 }
 
 [reddrake]
@@ -112,7 +106,7 @@ AosSlayerGroup=DragonSlaying
 GET=graydrake reddrake
 }
 
-[shadowwyrm]
+[base_shadowwyrm]
 {
 NAME=#//a shadow wyrm
 ID=0x006a
@@ -122,41 +116,36 @@ GOLD=1200 2000
 LOOT=randomgems,10
 LOOT=midlevelscrolls,6
 LOOT=TreasureMapLvl5Loot
-STR=900 1000
-DEX=68 200
-INT=488 620
-KARMA=-22500
-FAME=22500
-EVALUATINGINTEL=510 1000
-MAGERY=800 1000
-MAGICRESISTANCE=1000 1300
-MEDITATION=530 750
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=980 1000
-POISONSTRENGTH=4
 POISONCHANCE=5
-DAMAGE=11 53
-DEF=35
 NPCAI=2
 NPCWANDER=4
 FX2=20
-SPATTACK=8
-SPADELAY=3
-TOPROV=1249
-TOPEACE=1249 5
 CARVE=51
 RACE=12
 FLAG=NEUTRAL
 FOOD=carnivore
-CONTROLSLOTS=5
 ORIGIN=uor
 SCRIPT=3300
 SCRIPT=3507
 AosSlayerGroup=DragonSlaying
 }
 
-[whitewyrm]
+[shadowwyrm]
+{
+GETUO=shadowwyrm_lbr
+GETT2A=shadowwyrm_lbr
+GETUOR=shadowwyrm_lbr
+GETTD=shadowwyrm_lbr
+GETLBR=shadowwyrm_lbr
+GETAOS=shadowwyrm_aos
+GETSE=shadowwyrm_aos
+GETML=shadowwyrm_aos
+GETSA=shadowwyrm_aos
+GETHS=shadowwyrm_aos
+GETTOL=shadowwyrm_aos
+}
+
+[base_whitewyrm]
 {
 NAME=#//a white wyrm
 ID=0x0031
@@ -166,38 +155,34 @@ GOLD=600 1400
 LOOT=randomgems,8
 LOOT=midlevelscrolls,3
 LOOT=TreasureMapLvl4Loot
-STR=721 760
-DEX=101 130
-INT=386 425
-KARMA=-18000
-FAME=18000
-ANATOMY=1010
-MAGERY=990 1000
-MAGICRESISTANCE=990 1000
-PARRYING=700 900
-TACTICS=980 1000
-WRESTLING=900 1000
-DAMAGE=9 33
-DEF=32
 NPCAI=2
 NPCWANDER=4
 FX2=20
-SPATTACK=7
-SPADELAY=4
-TOPROV=1003
-TOPEACE=1003 5
-TOTAME=963
 TAMEDHUNGER=600 30
 FOOD=carnivore
 CARVE=51
 RACE=12
 FLAG=NEUTRAL
-CONTROLSLOTS=3
 ORIGIN=t2a
 AosSlayerGroup=DragonSlaying
 }
 
-[ancientwyrm]
+[whitewyrm]
+{
+GETUO=whitewyrm_lbr
+GETT2A=whitewyrm_lbr
+GETUOR=whitewyrm_lbr
+GETTD=whitewyrm_lbr
+GETLBR=whitewyrm_lbr
+GETAOS=whitewyrm_aos
+GETSE=whitewyrm_aos
+GETML=whitewyrm_aos
+GETSA=whitewyrm_aos
+GETHS=whitewyrm_aos
+GETTOL=whitewyrm_aos
+}
+
+[base_ancientwyrm]
 {
 NAME=#//an ancient wyrm
 ID=0x002e
@@ -208,27 +193,9 @@ LOOT=randomgems,5
 LOOT=midlevelscrolls,6
 LOOT=highlevelscrolls,2
 LOOT=TreasureMapLvl5Loot
-STR=1100 1200
-DEX=86 175
-INT=686 775
-KARMA=-22500
-FAME=22500
-EVALUATINGINTEL=510 1000
-MAGERY=800 1000
-MAGICRESISTANCE=1010 1500
-MEDITATION=530 750
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=980 1000
-DAMAGE=11 53
-DEF=35
 NPCAI=2
 NPCWANDER=4
 FX2=20
-SPATTACK=8
-SPADELAY=4
-TOPROV=1314
-TOPEACE=1314 5
 CARVE=51
 RACE=12
 FLAG=EVIL
@@ -237,7 +204,22 @@ SCRIPT=3507
 AosSlayerGroup=DragonSlaying
 }
 
-[wyvern]
+[ancientwyrm]
+{
+GETUO=ancientwyrm_lbr
+GETT2A=ancientwyrm_lbr
+GETUOR=ancientwyrm_lbr
+GETTD=ancientwyrm_lbr
+GETLBR=ancientwyrm_lbr
+GETAOS=ancientwyrm_aos
+GETSE=ancientwyrm_aos
+GETML=ancientwyrm_aos
+GETSA=ancientwyrm_aos
+GETHS=ancientwyrm_aos
+GETTOL=ancientwyrm_aos
+}
+
+[base_wyvern]
 {
 NAME=#//a wyvern
 ID=0x003e
@@ -248,24 +230,9 @@ LOOT=midlevelscrolls
 LOOT=midlevelscrolls
 LOOT=midlevelscrolls
 LOOT=TreasureMapLvl2Loot
-STR=202 240
-DEX=153 172
-INT=51 90
-KARMA=-4000
-FAME=4000
-MAGICRESISTANCE=650 800
-PARRYING=650 800
-TACTICS=650 900
-WRESTLING=650 800
-POISONING=600 800
-POISONSTRENGTH=4
-DAMAGE=3 24
-DEF=20
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=782
-TOPEACE=782 5
 CARVE=96
 RACE=12
 FLAG=NEUTRAL
@@ -273,7 +240,22 @@ ORIGIN=t2a
 AosSlayerGroup=DragonSlaying
 }
 
-[serpentinedragon]
+[wyvern]
+{
+GETUO=wyvern_lbr
+GETT2A=wyvern_lbr
+GETUOR=wyvern_lbr
+GETTD=wyvern_lbr
+GETLBR=wyvern_lbr
+GETAOS=wyvern_aos
+GETSE=wyvern_aos
+GETML=wyvern_aos
+GETSA=wyvern_aos
+GETHS=wyvern_aos
+GETTOL=wyvern_aos
+}
+
+[base_serpentinedragon]
 {
 NAME=#//a serpentine dragon
 ID=0x0067
@@ -284,27 +266,8 @@ LOOT=randomgems,7
 LOOT=lowlevelscrolls,2
 LOOT=midlevelscrolls,4
 LOOT=highlevelscrolls,2
-STR=111 140
-DEX=201 220
-INT=1001 1040
-HPMAX=800
-KARMA=-15000
-FAME=15000
-EVALUATINGINTEL=1000
-MAGERY=1100 1200
-MAGICRESISTANCE=1000
-MEDITATION=1000
-PARRYING=550 950
-TACTICS=500 600
-WRESTLING=300 1000
-DAMAGE=5 12
-DEF=18
 NPCWANDER=4
 FX2=20
-SPATTACK=8
-SPADELAY=4
-TOPROV=1288
-TOPEACE=1288 5
 CARVE=51
 RACE=12
 FLAG=NEUTRAL
@@ -314,7 +277,22 @@ SCRIPT=3507
 AosSlayerGroup=DragonSlaying
 }
 
-[skeletaldragon]
+[serpentinedragon]
+{
+GETUO=serpentinedragon_lbr
+GETT2A=serpentinedragon_lbr
+GETUOR=serpentinedragon_lbr
+GETTD=serpentinedragon_lbr
+GETLBR=serpentinedragon_lbr
+GETAOS=serpentinedragon_aos
+GETSE=serpentinedragon_aos
+GETML=serpentinedragon_aos
+GETSA=serpentinedragon_aos
+GETHS=serpentinedragon_aos
+GETTOL=serpentinedragon_aos
+}
+
+[base_skeletaldragon]
 {
 AosLootPack=ULTRARICH
 NAME=#//a skeletal dragon
@@ -325,34 +303,31 @@ GOLD=1500 2000
 LOOT=randomgems,6
 LOOT=midlevelscrolls,6
 LOOT=highlevelscrolls,3
-STR=900 1000
-DEX=68 200
-INT=488 620
-KARMA=-22500
-FAME=22500
-EVALUATINGINTEL=510 1000
-MAGERY=800 1000
-MAGICRESISTANCE=1000 1300
-MEDITATION=530 750
-PARRYING=550 950
-TACTICS=980 600
-WRESTLING=980 1000
-DAMAGE=11 53
-DEF=40
 NPCWANDER=4
 FX2=20
 NPCAI=2
-SPATTACK=8
-SPADELAY=5
-TOPEACE=1183 5
 FLEEAT=-1
 CARVE=51
 RACE=12
 FLAG=NEUTRAL
-CONTROLSLOTS=3
 ORIGIN=td
 SCRIPT=3300
 SCRIPT=3507
 AosSlayerGroup=Silver
+}
+
+[skeletaldragon]
+{
+GETUO=skeletaldragon_lbr
+GETT2A=skeletaldragon_lbr
+GETUOR=skeletaldragon_lbr
+GETTD=skeletaldragon_lbr
+GETLBR=skeletaldragon_lbr
+GETAOS=skeletaldragon_aos
+GETSE=skeletaldragon_aos
+GETML=skeletaldragon_aos
+GETSA=skeletaldragon_aos
+GETHS=skeletaldragon_aos
+GETTOL=skeletaldragon_aos
 }
 

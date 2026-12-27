@@ -1,0 +1,19 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember SE stats; shared by subsequent eras until an override is available.
+[serado_se]
+{
+GET=base_serado
+STR=1000
+DEX=150
+INT=300
+HPMAX=9000
+KARMA=-22500
+FAME=22500
+MAGICRESISTANCE=1200
+TACTICS=1200
+WRESTLING=700
+POISONING=1500
+POISONSTRENGTH=4
+DAMAGE=98 119
+DEF=20
+}

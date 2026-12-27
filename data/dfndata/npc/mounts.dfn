@@ -20,38 +20,37 @@ CONTROLSLOTS=1
 
 //------------------------------------------------------------------------------------------------//
 
-[horse]
+[base_horse]
 {
 NAME=#//a horse
 ID=0x00E4
 DIRECTION=RND
 BACKPACK
-STR=22 98
-DEX=56 75
-INT=6 10
-MANA=0
-KARMA=300
-FAME=300
-MAGICRESISTANCE=250 300
-PARRYING=350 450
-TACTICS=290 440
-WRESTLING=290 440
-DAMAGE=3 4
-DEF=9
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
-TOPROV=265
-TOPEACE=265 5
-TOTAME=291
 TAMEDHUNGER=600 30
 RUNS
 CARVE=26
 RACE=9
 FOOD=horse
-CONTROLSLOTS=1
+}
+
+[horse]
+{
+GETUO=horse_lbr
+GETT2A=horse_lbr
+GETUOR=horse_lbr
+GETTD=horse_lbr
+GETLBR=horse_lbr
+GETAOS=horse_aos
+GETSE=horse_aos
+GETML=horse_aos
+GETSA=horse_aos
+GETHS=horse_aos
+GETTOL=horse_aos
 }
 
 [brownhorse]
@@ -84,28 +83,29 @@ SKIN=0x4001
 ORIGIN=t2a
 }
 
-[llama]
+[base_llama]
 {
 GET=horse
 NAME=#//a llama
 ID=0x00dc
 BACKPACK
-STR=21 49
-DEX=36 55
-INT=16 30
-KARMA=300
-FAME=300
-MAGICRESISTANCE=150 200
-PARRYING=350 450
-TACTICS=190 290
-WRESTLING=190 290
-DAMAGE=2 6
-DEF=8
-TOTAME=351
-TOPROV=170
-TOPEACE=170 5
 CARVE=30
 RACE=9
+}
+
+[llama]
+{
+GETUO=llama_lbr
+GETT2A=llama_lbr
+GETUOR=llama_lbr
+GETTD=llama_lbr
+GETLBR=llama_lbr
+GETAOS=llama_aos
+GETSE=llama_aos
+GETML=llama_aos
+GETSA=llama_aos
+GETHS=llama_aos
+GETTOL=llama_aos
 }
 
 [ethereallama]
@@ -117,29 +117,14 @@ SKIN=0x4001
 ORIGIN=t2a
 }
 
-[frenziedostard]
+[base_frenziedostard]
 {
 GET=horse
 NAME=#//a frenzied ostard
 ID=0x00DB
 SKINLIST=41
 BACKPACK
-STR=94 170
-DEX=96 115
-INT=6 10
-MANAMAX=0
-KARMA=-1500
-FAME=1500
-MAGICRESISTANCE=750 800
-PARRYING=750 850
-TACTICS=790 940
-WRESTLING=790 940
-DAMAGE=8 20
-DEF=15
 NPCAI=2
-TOTAME=771
-TOPROV=562
-TOPEACE=562 5
 FLEEAT=-1
 FOOD=ostard
 CARVE=11
@@ -148,28 +133,55 @@ FLAG=NEUTRAL
 ORIGIN=t2a
 }
 
-[forestostard]
+[frenziedostard]
+{
+GETUO=frenziedostard_lbr
+GETT2A=frenziedostard_lbr
+GETUOR=frenziedostard_lbr
+GETTD=frenziedostard_lbr
+GETLBR=frenziedostard_lbr
+GETAOS=frenziedostard_aos
+GETSE=frenziedostard_aos
+GETML=frenziedostard_aos
+GETSA=frenziedostard_aos
+GETHS=frenziedostard_aos
+GETTOL=frenziedostard_aos
+}
+
+[base_forestostard]
 {
 GET=horse
 NAME=#//a forest ostard
 ID=0x00da
 SKINLIST=40
 BACKPACK
-STR=94 170
-DEX=56 75
-INT=6 10
-MANAMAX=0
-FAME=450
-HIDING=150 300
-MAGICRESISTANCE=270 320
-PARRYING=250 350
-TACTICS=290 440
-WRESTLING=290 440
-DAMAGE=7 15
-DEF=9
-TOTAME=291
-TOPROV=316
-TOPEACE=316 5
+FOOD=horse
+CARVE=11
+RACE=9
+ORIGIN=t2a
+}
+
+[forestostard]
+{
+GETUO=forestostard_lbr
+GETT2A=forestostard_lbr
+GETUOR=forestostard_lbr
+GETTD=forestostard_lbr
+GETLBR=forestostard_lbr
+GETAOS=forestostard_aos
+GETSE=forestostard_aos
+GETML=forestostard_aos
+GETSA=forestostard_aos
+GETHS=forestostard_aos
+GETTOL=forestostard_aos
+}
+
+[base_desertostard]
+{
+GET=horse
+NAME=#//a desert ostard
+ID=0x00d2
+BACKPACK
 FOOD=horse
 CARVE=11
 RACE=9
@@ -178,28 +190,17 @@ ORIGIN=t2a
 
 [desertostard]
 {
-GET=horse
-NAME=#//a desert ostard
-ID=0x00d2
-BACKPACK
-STR=94 170
-DEX=56 75
-INT=6 10
-MANAMAX=0
-FAME=450
-MAGICRESISTANCE=250 300
-PARRYING=350 450
-TACTICS=250 400
-WRESTLING=290 440
-DAMAGE=4 12
-DEF=10
-TOTAME=291
-TOPROV=323
-TOPEACE=323 5
-FOOD=horse
-CARVE=11
-RACE=9
-ORIGIN=t2a
+GETUO=desertostard_lbr
+GETT2A=desertostard_lbr
+GETUOR=desertostard_lbr
+GETTD=desertostard_lbr
+GETLBR=desertostard_lbr
+GETAOS=desertostard_aos
+GETSE=desertostard_aos
+GETML=desertostard_aos
+GETSA=desertostard_aos
+GETHS=desertostard_aos
+GETTOL=desertostard_aos
 }
 
 [etherealostard]
@@ -211,7 +212,7 @@ SKIN=0x4001
 ORIGIN=t2a
 }
 
-[nightmare]
+[base_nightmare]
 {
 GET=horse
 NAME=#//a nightmare
@@ -222,31 +223,28 @@ LOOT=0x0f8c,3 5
 LOOT=randomgems,5
 LOOT=randompotions,5
 LOOT=midlevelscrolls,5
-STR=496 525
-DEX=86 105
-INT=86 125
-KARMA=-14000
-FAME=14000
-MAGERY=100 500
-MAGICRESISTANCE=850 1000
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=810 930
-DAMAGE=9 29
-DEF=30
-SPATTACK=7
-SPADELAY=7
 NPCAI=2
-TOTAME=951
-TOPROV=852
-TOPEACE=852 5
 FOOD=meat
 CARVE=75
 RACE=9
 FLAG=NEUTRAL
-CONTROLSLOTS=2
 ORIGIN=t2a
 SCRIPT=3507
+}
+
+[nightmare]
+{
+GETUO=nightmare_lbr
+GETT2A=nightmare_lbr
+GETUOR=nightmare_lbr
+GETTD=nightmare_lbr
+GETLBR=nightmare_lbr
+GETAOS=nightmare_aos
+GETSE=nightmare_aos
+GETML=nightmare_aos
+GETSA=nightmare_aos
+GETHS=nightmare_aos
+GETTOL=nightmare_aos
 }
 
 [darknightmare]
@@ -270,7 +268,7 @@ NAME=#//a nightmare
 ID=0x00b3
 }
 
-[unicorn]
+[base_unicorn]
 {
 GET=horse
 NAME=#//a unicorn
@@ -281,32 +279,27 @@ LOOT=randompotions,3
 LOOT=randomgems,3
 LOOT=lowlevelscrolls,1
 LOOT=midlevelscrolls,2
-STR=296 325
-DEX=96 115
-INT=186 255
-KARMA=9000
-FAME=9000
-EVALUATINGINTEL=800 900
-MAGERY=600 800
-MAGICRESISTANCE=750 900
-MEDITATION=500 600
-PARRYING=650 750
-TACTICS=200 230
-WRESTLING=810 930
-DAMAGE=9 29
-DEF=30
-SPATTACK=7
-SPADELAY=7
-TOTAME=951
-TOPROV=862
-TOPEACE=862 5
 RACE=9
-CONTROLSLOTS=2
 NPCAI=5
 ORIGIN=td
 SCRIPT=3106
 SCRIPT=3300
 AosSlayerGroup=Fey
+}
+
+[unicorn]
+{
+GETUO=unicorn_lbr
+GETT2A=unicorn_lbr
+GETUOR=unicorn_lbr
+GETTD=unicorn_lbr
+GETLBR=unicorn_lbr
+GETAOS=unicorn_aos
+GETSE=unicorn_aos
+GETML=unicorn_aos
+GETSA=unicorn_aos
+GETHS=unicorn_aos
+GETTOL=unicorn_aos
 }
 
 [etherealunicorn]
@@ -319,7 +312,7 @@ CONTROLSLOTS=1
 ORIGIN=aos
 }
 
-[kirin]
+[base_kirin]
 {
 GET=horse
 NAME=#//a ki-rin
@@ -330,27 +323,7 @@ LOOT=randompotions,3
 LOOT=randomgems,3
 LOOT=lowlevelscrolls,1
 LOOT=midlevelscrolls,2
-STR=296 325
-DEX=86 105
-INT=186 255
-KARMA=9000
-FAME=9000
-EVALUATINGINTEL=800 900
-MEDITATION=900 1000
-MAGERY=600 800
-MAGICRESISTANCE=850 1000
-PARRYING=550 650
-TACTICS=200 230
-WRESTLING=810 930
-DAMAGE=9 29
-DEF=30
-SPATTACK=6
-SPADELAY=7
-TOTAME=951
-TOPROV=847
-TOPEACE=847 5
 RACE=9
-CONTROLSLOTS=2
 NPCAI=5
 ORIGIN=td
 SCRIPT=3106
@@ -358,27 +331,42 @@ SCRIPT=3300
 AosSlayerGroup=Fey
 }
 
-[warhorse1]
+[kirin]
+{
+GETUO=kirin_lbr
+GETT2A=kirin_lbr
+GETUOR=kirin_lbr
+GETTD=kirin_lbr
+GETLBR=kirin_lbr
+GETAOS=kirin_aos
+GETSE=kirin_aos
+GETML=kirin_aos
+GETSA=kirin_aos
+GETHS=kirin_aos
+GETTOL=kirin_aos
+}
+
+[base_warhorse1]
 { //True Britannian Warhorse
 GET=horse
 NAME=#//a war horse
 ID=0x0076
-STR=400 400
-DEX=125 125
-INT=51 55
-MANAMAX=0
-FAME=300
-KARMA=300
-MAGICRESISTANCE=250 300
-PARRYING=350 450
-TACTICS=290 440
-WRESTLING=290 440
-DAMAGE=5 8
-DEF=25
-TOPROV=657
-TOPEACE=657 5
-TOTAME=291
 ORIGIN=uor
+}
+
+[warhorse1]
+{
+GETUO=warhorse1_lbr
+GETT2A=warhorse1_lbr
+GETUOR=warhorse1_lbr
+GETTD=warhorse1_lbr
+GETLBR=warhorse1_lbr
+GETAOS=warhorse1_aos
+GETSE=warhorse1_aos
+GETML=warhorse1_aos
+GETSA=warhorse1_aos
+GETHS=warhorse1_aos
+GETTOL=warhorse1_aos
 }
 
 [warhorse2]
@@ -399,121 +387,116 @@ GET=warhorse1
 ID=0x0079
 }
 
-[darksteed]
+[base_darksteed]
 {
 GET=horse
 NAME=#//a dark steed
 ID=0x0072
-STR=496 525
-DEX=86 105
-INT=86 125
-KARMA=-14000
-FAME=14000
-MAGERY=100 500
-MAGICRESISTANCE=850 1000
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=810 930
-DAMAGE=9 29
-DEF=30
-SPATTACK=4
-SPADELAY=7
 NPCAI=2
-TOTAME=990
-TOPROV=852
-TOPEACE=852 5
 FOOD=meat
 CARVE=75
 RACE=9
 FLAG=NEUTRAL
-CONTROLSLOTS=2
+ORIGIN=t2a
+SCRIPT=3507
+}
+
+[darksteed]
+{
+GETUO=darksteed_lbr
+GETT2A=darksteed_lbr
+GETUOR=darksteed_lbr
+GETTD=darksteed_lbr
+GETLBR=darksteed_lbr
+GETAOS=darksteed_aos
+GETSE=darksteed_aos
+GETML=darksteed_aos
+GETSA=darksteed_aos
+GETHS=darksteed_aos
+GETTOL=darksteed_aos
+}
+
+[base_silversteed]
+{
+GET=horse
+NAME=#//a silver steed
+ID=0x0075
+NPCAI=5
+FOOD=meat
+CARVE=75
+RACE=9
+FLAG=NEUTRAL
 ORIGIN=t2a
 SCRIPT=3507
 }
 
 [silversteed]
 {
-GET=horse
-NAME=#//a silver steed
-ID=0x0075
-STR=496 525
-DEX=86 105
-INT=86 125
-KARMA=14000
-FAME=14000
-MAGERY=100 500
-MAGICRESISTANCE=850 1000
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=810 930
-DAMAGE=9 29
-DEF=30
-SPATTACK=4
-SPADELAY=7
-NPCAI=5
-TOTAME=990
-TOPROV=852
-TOPEACE=852 5
-FOOD=meat
-CARVE=75
-RACE=9
-FLAG=NEUTRAL
-CONTROLSLOTS=2
-ORIGIN=t2a
-SCRIPT=3507
+GETUO=silversteed_lbr
+GETT2A=silversteed_lbr
+GETUOR=silversteed_lbr
+GETTD=silversteed_lbr
+GETLBR=silversteed_lbr
+GETAOS=silversteed_aos
+GETSE=silversteed_aos
+GETML=silversteed_aos
+GETSA=silversteed_aos
+GETHS=silversteed_aos
+GETTOL=silversteed_aos
 }
 
-[skeletalmount]
+[base_skeletalmount]
 {
 GET=horse
 NAME=#//a skeletal steed
 ID=0x0319
-STR=201 210
-DEX=101 110
-INT=101 115
-KARMA=-10000
-FAME=10000
-MAGICRESISTANCE=850 1000
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=810 930
-DAMAGE=9 29
-DEF=30
 NPCAI=2
-TOTAME=990
-TOPROV=784
-TOPEACE=784 5
 FOOD=meat
 CARVE=75
 RACE=9
 FLAG=NEUTRAL
-CONTROLSLOTS=2
+ORIGIN=aos
+}
+
+[skeletalmount]
+{
+GETUO=skeletalmount_aos
+GETT2A=skeletalmount_aos
+GETUOR=skeletalmount_aos
+GETTD=skeletalmount_aos
+GETLBR=skeletalmount_aos
+GETAOS=skeletalmount_aos
+GETSE=skeletalmount_aos
+GETML=skeletalmount_aos
+GETSA=skeletalmount_aos
+GETHS=skeletalmount_aos
+GETTOL=skeletalmount_aos
+}
+
+[base_giantbeetle]
+{
+GET=horse
+NAME=#//a giant beetle
+ID=0x0317
+FOOD=meat
+NPCAI=2
+FLAG=NEUTRAL
 ORIGIN=aos
 }
 
 [giantbeetle]
 {
-GET=horse
-NAME=#//a giant beetle
-ID=0x0317
-STR=300 300
-DEX=100 100
-INT=500 500
-FAME=4000
-KARMA=-4000
-WRESTLING=1000
-TACTICS=1000
-MAGICRESISTANCE=800
-DAMAGE=10 32
-DEF=30
-TOPROV=881
-TOPEACE=881 5
-TOTAME=291
-FOOD=meat
-NPCAI=2
-FLAG=NEUTRAL
-CONTROLSLOTS=3
-ORIGIN=aos
+GETUO=giantbeetle_aos
+GETT2A=giantbeetle_aos
+GETUOR=giantbeetle_aos
+GETTD=giantbeetle_aos
+GETLBR=giantbeetle_aos
+GETAOS=giantbeetle_aos
+GETSE=giantbeetle_aos
+GETML=giantbeetle_aos
+GETSA=giantbeetle_aos
+GETHS=giantbeetle_aos
+GETTOL=giantbeetle_aos
 }
 
 [etherealgiantbeetle]
@@ -525,25 +508,30 @@ SKIN=0x4001
 CONTROLSLOTS=1
 }
 
-[firebeetle]
+[base_firebeetle]
 {
 GET=giantbeetle
 NAME=#//a fire beetle
 ID=0x00a9
-STR=150 300
-DEX=66 100
-INT=500
-ANATOMY=0 1000
-MAGICRESISTANCE=300 900
-TACTICS=400 1000
-WRESTLING=400 1000
-TOPROV=840
-TOPEACE=840 5
-TOTAME=939
 ORIGIN=se
 }
 
-[firesteed]
+[firebeetle]
+{
+GETUO=firebeetle_se
+GETT2A=firebeetle_se
+GETUOR=firebeetle_se
+GETTD=firebeetle_se
+GETLBR=firebeetle_se
+GETAOS=firebeetle_se
+GETSE=firebeetle_se
+GETML=firebeetle_se
+GETSA=firebeetle_se
+GETHS=firebeetle_se
+GETTOL=firebeetle_se
+}
+
+[base_firesteed]
 {
 GET=horse
 NAME=#//a fire steed
@@ -551,48 +539,47 @@ ID=0x00be
 GOLD=200 250
 LOOT=0x0f8c,100 250
 LOOT=randomgems,20
-STR=496 525
-DEX=86 105
-INT=86 125
-KARMA=-14000
-FAME=14000
-MAGERY=100 500
-MAGICRESISTANCE=850 1000
-PARRYING=550 950
-TACTICS=980 1000
-WRESTLING=810 1000
-DAMAGE=9 29
-DEF=30
-TOPROV=786
-TOPEACE=736 5
-TOTAME=1060
-CONTROLSLOTS=2
 ORIGIN=aos
 SCRIPT=3507
 }
 
-[ridgeback]
+[firesteed]
+{
+GETUO=firesteed_aos
+GETT2A=firesteed_aos
+GETUOR=firesteed_aos
+GETTD=firesteed_aos
+GETLBR=firesteed_aos
+GETAOS=firesteed_aos
+GETSE=firesteed_aos
+GETML=firesteed_aos
+GETSA=firesteed_aos
+GETHS=firesteed_aos
+GETTOL=firesteed_aos
+}
+
+[base_ridgeback]
 {
 GET=horse
 NAME=#//a ridgeback
 ID=0x00BB
-STR=58 100
-DEX=56 75
-INT=16 30
-FAME=300
-KARMA=0
-MAGICRESISTANCE=250 400
-PARRYING=250 300
-TACTICS=290 440
-WRESTLING=350 450
-DAMAGE=3 5
-DEF=9
-TOPROV=291
-TOPEACE=291 5
-TOTAME=831
 CARVE=40
-CONTROLSLOTS=1
 ORIGIN=td
+}
+
+[ridgeback]
+{
+GETUO=ridgeback_lbr
+GETT2A=ridgeback_lbr
+GETUOR=ridgeback_lbr
+GETTD=ridgeback_lbr
+GETLBR=ridgeback_lbr
+GETAOS=ridgeback_aos
+GETSE=ridgeback_aos
+GETML=ridgeback_aos
+GETSA=ridgeback_aos
+GETHS=ridgeback_aos
+GETTOL=ridgeback_aos
 }
 
 [savageridgeback]
@@ -612,39 +599,53 @@ SKIN=0x4001
 ORIGIN=aos
 }
 
-[swampdragon]
+[base_swampdragon]
 {
 GET=horse
 NAME=#//a swamp dragon
 ID=0x031a
 SKIN=0x851
 LOOT=randomgems,5
-FAME=2000
-KARMA=-2000
-STR=209 296
-DEX=66 85
-INT=61 100
-ANATOMY=450 550
-MAGICRESISTANCE=450 550
-TACTICS=450 550
-WRESTLING=510 600
-DAMAGE=3 4
-DEF=40
-TOPROV=417
-TOPEACE=417 5
-TOTAME=939
 CARVE=47
 FOOD=meat
-CONTROLSLOTS=1
 ORIGIN=lbr
 }
 
-[armoredswampdragon]
+[swampdragon]
+{
+GETUO=swampdragon_lbr
+GETT2A=swampdragon_lbr
+GETUOR=swampdragon_lbr
+GETTD=swampdragon_lbr
+GETLBR=swampdragon_lbr
+GETAOS=swampdragon_aos
+GETSE=swampdragon_aos
+GETML=swampdragon_aos
+GETSA=swampdragon_aos
+GETHS=swampdragon_aos
+GETTOL=swampdragon_aos
+}
+
+[base_armoredswampdragon]
 {
 GET=swampdragon
 NAME=#//an armoured swamp dragon
 ID=0x031f
-DEF=60
+}
+
+[armoredswampdragon]
+{
+GETUO=armoredswampdragon_lbr
+GETT2A=armoredswampdragon_lbr
+GETUOR=armoredswampdragon_lbr
+GETTD=armoredswampdragon_lbr
+GETLBR=armoredswampdragon_lbr
+GETAOS=armoredswampdragon_aos
+GETSE=armoredswampdragon_aos
+GETML=armoredswampdragon_aos
+GETSA=armoredswampdragon_aos
+GETHS=armoredswampdragon_aos
+GETTOL=armoredswampdragon_aos
 }
 
 [etherealswampdragon]
@@ -656,29 +657,30 @@ SKIN=0x4001
 ORIGIN=aos
 }
 
-[reptalon]
+[base_reptalon]
 {
 GET=horse
 NAME=#//a reptalon
 ID=0x0114
 GOLD=1000 1250
-STR=1000 1025
-DEX=150 160
-INT=250 290
-FAME=20000
-KARMA=-20000
-MAGICRESISTANCE=770
-TACTICS=1030
-WRESTLING=1020
-DAMAGE=12 37
-DEF=25
-TOPROV=1250
-TOPEACE=1250 5
-TOTAME=1011
-CONTROLSLOTS=4
 ORIGIN=ml
 SCRIPT=3300
 SCRIPT=3507
+}
+
+[reptalon]
+{
+GETUO=reptalon_ml
+GETT2A=reptalon_ml
+GETUOR=reptalon_ml
+GETTD=reptalon_ml
+GETLBR=reptalon_ml
+GETAOS=reptalon_ml
+GETSE=reptalon_ml
+GETML=reptalon_ml
+GETSA=reptalon_ml
+GETHS=reptalon_ml
+GETTOL=reptalon_ml
 }
 
 [etherealreptalon]
@@ -690,30 +692,28 @@ SKIN=0x4001
 CONTROLSLOTS=1
 }
 
-[cusidhe]
+[base_cusidhe]
 {
 GET=horse
 NAME=#//a cu sidhe
 ID=0x0115
-STR=1200 1225
-DEX=150 170
-INT=250 290
-HPMAX=1000 1200
-FAME=20000
-KARMA=-20000
-ANATOMY=655 694
-HEALING=722 989
-MAGICRESISTANCE=750 900
-TACTICS=900 990
-WRESTLING=900 970
-MAGERY=1309 1530
-DAMAGE=12 37
-DEF=25
-TOPROV=1269
-TOPEACE=1269 5
-TOTAME=1020
 ORIGIN=ml
 SCRIPT=3106
+}
+
+[cusidhe]
+{
+GETUO=cusidhe_ml
+GETT2A=cusidhe_ml
+GETUOR=cusidhe_ml
+GETTD=cusidhe_ml
+GETLBR=cusidhe_ml
+GETAOS=cusidhe_ml
+GETSE=cusidhe_ml
+GETML=cusidhe_ml
+GETSA=cusidhe_ml
+GETHS=cusidhe_ml
+GETTOL=cusidhe_ml
 }
 
 [etherealcusidhe]
@@ -724,31 +724,32 @@ ID=0x0115
 SKIN=0x4001
 }
 
-[chargerofthefallen]
+[base_chargerofthefallen]
 {
 GET=horse
 NAME=#//Charger of the Fallen
 ID=0x011c
-STR=576 900
-DEX=391 620
-INT=291 300
-HPMAX=1226 2240
-FAME=20000
-KARMA=-20000
-WRESTLING=1200 2000
-TACTICS=1200 2000
-MAGICRESISTANCE=1000 2200
-POISONING=1000 2200
-DAMAGE=61 80
-TOPROV=1250
-TOPEACE=1250 5
-TOTAME=1199
 ORIGIN=ml
+}
+
+[chargerofthefallen]
+{
+GETUO=chargerofthefallen_ml
+GETT2A=chargerofthefallen_ml
+GETUOR=chargerofthefallen_ml
+GETTD=chargerofthefallen_ml
+GETLBR=chargerofthefallen_ml
+GETAOS=chargerofthefallen_ml
+GETSE=chargerofthefallen_ml
+GETML=chargerofthefallen_ml
+GETSA=chargerofthefallen_ml
+GETHS=chargerofthefallen_ml
+GETTOL=chargerofthefallen_ml
 }
 
 [etherealkirin]
 {
-GET=ki-rin
+GET=kirin
 NAME=an ethereal ki-rin
 ID=0x00BF
 SKIN=0x4001

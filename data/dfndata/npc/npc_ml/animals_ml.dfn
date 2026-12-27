@@ -1,0 +1,37 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[squirrel_ml]
+{
+GET=base_squirrel
+STR=44 50
+DEX=35
+INT=5
+MAGICRESISTANCE=40
+PARRYING=40
+TACTICS=40
+WRESTLING=40
+DAMAGE=1 2
+TOPROV=150
+TOPEACE=150 5
+TOTAME=0
+CONTROLSLOTS=1
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[ferret_ml]
+{
+GET=base_ferret
+STR=41 48
+DEX=55
+INT=75
+MAGICRESISTANCE=40
+PARRYING=40
+TACTICS=40
+WRESTLING=40
+DAMAGE=7 9
+DEF=1
+TOPROV=150
+TOPEACE=150 5
+TOTAME=0
+CONTROLSLOTS=1
+}

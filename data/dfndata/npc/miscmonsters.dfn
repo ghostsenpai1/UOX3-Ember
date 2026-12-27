@@ -8,7 +8,7 @@ NPCAI=2
 FLAG=NEUTRAL
 }
 
-[succubus]
+[base_succubus]
 {
 NAME=#//a succubus
 NAMELIST=11
@@ -18,25 +18,8 @@ BACKPACK
 GOLD=1200 2000
 LOOT=randomgems,4
 LOOT=midlevelscrolls,3
-STR=488 620
-DEX=121 170
-INT=498 657
-FAME=24000
-KARMA=-24000
-EVALUATINGINTEL=900 1000
-MAGERY=990 1000
-MAGICRESISTANCE=1010 1500
-MEDITATION=900 1000
-TACTICS=800 900
-WRESTLING=800 900
-DAMAGE=9 37
-DEF=40
-SPATTACK=7
-SPADELAY=7
 NPCWANDER=4
 FX2=20
-TOPROV=1072
-TOPEACE=1072 5
 RACE=18
 FLAG=NEUTRAL
 NPCAI=2
@@ -45,7 +28,22 @@ SCRIPT=3300// Random Magic Items
 SCRIPT=3508// Life Drain Aura
 }
 
-[pixie]
+[succubus]
+{
+GETUO=succubus_lbr
+GETT2A=succubus_lbr
+GETUOR=succubus_lbr
+GETTD=succubus_lbr
+GETLBR=succubus_lbr
+GETAOS=succubus_aos
+GETSE=succubus_aos
+GETML=succubus_aos
+GETSA=succubus_aos
+GETHS=succubus_aos
+GETTOL=succubus_aos
+}
+
+[base_pixie]
 {
 NAME=#//a pixie
 NAMELIST=11
@@ -55,26 +53,8 @@ BACKPACK
 LOOT=randomgems,2
 LOOT=lowlevelscroll
 LOOT=pixieLoot
-STR=21 30
-DEX=300 400
-INT=200 250
-FAME=7000
-KARMA=7000
-EVALUATINGINTEL=900 1000
-MAGERY=900 1000
-MAGICRESISTANCE=1010 1500
-MEDITATION=900 1000
-PARRYING=100 200
-TACTICS=100 200
-WRESTLING=100 130
-DAMAGE=6 15
-DEF=50
-SPATTACK=7
-SPADELAY=7
 NPCWANDER=4
 FX2=20
-TOPROV=834
-TOPEACE=834 5
 NPCAI=10
 RACE=19
 FLAG=NEUTRAL
@@ -83,7 +63,22 @@ SCRIPT=3509// Pixie onDeath Spells
 AosSlayerGroup=Fey
 }
 
-[centaur]
+[pixie]
+{
+GETUO=pixie_lbr
+GETT2A=pixie_lbr
+GETUOR=pixie_lbr
+GETTD=pixie_lbr
+GETLBR=pixie_lbr
+GETAOS=pixie_aos
+GETSE=pixie_aos
+GETML=pixie_aos
+GETSA=pixie_aos
+GETHS=pixie_aos
+GETTOL=pixie_aos
+}
+
+[base_centaur]
 {
 NAME=#//a centaur
 NAMELIST=10
@@ -93,22 +88,8 @@ BACKPACK
 GOLD=250 300
 EQUIPITEM=0x13b1
 PACKITEM=0x0f3f,50 100
-STR=202 300
-DEX=104 260
-INT=91 100
-FAME=6500
-ANATOMY=950 1150
-ARCHERY=950 1000
-MAGICRESISTANCE=500 800
-PARRYING=900 1000
-TACTICS=900 1000
-WRESTLING=950 1000
-DAMAGE=8 29
-DEF=25
 NPCWANDER=4
 FX2=20
-TOPROV=797
-TOPEACE=797 5
 RACE=19
 FLAG=NEUTRAL
 ORIGIN=td
@@ -116,7 +97,22 @@ SCRIPT=3300// Magic Items
 AosSlayerGroup=Fey
 }
 
-[ethwarrior]
+[centaur]
+{
+GETUO=centaur_lbr
+GETT2A=centaur_lbr
+GETUOR=centaur_lbr
+GETTD=centaur_lbr
+GETLBR=centaur_lbr
+GETAOS=centaur_aos
+GETSE=centaur_aos
+GETML=centaur_aos
+GETSA=centaur_aos
+GETHS=centaur_aos
+GETTOL=centaur_aos
+}
+
+[base_ethwarrior]
 {
 NAME=#//an ethereal warrior
 NAMELIST=9
@@ -126,26 +122,8 @@ BACKPACK
 GOLD=250 300
 LOOT=randomgems,2
 CARVE=97
-STR=586 785
-DEX=177 255
-INT=351 450
-KARMA=7000
-FAME=7000
-ANATOMY=500 750
-EVALUATINGINTEL=900 1000
-MAGERY=991 1000
-MAGICRESISTANCE=900 1000
-MEDITATION=900 1000
-TACTICS=900 1000
-WRESTLING=980 1000
-DAMAGE=12 20
-DEF=42 60
-SPATTACK=8
-SPADELAY=5
 NPCWANDER=4
 FX2=20
-TOPROV=1076
-TOPEACE=1076 5
 RACE=19
 NPCAI=5
 FLAG=INNOCENT
@@ -154,7 +132,22 @@ SCRIPT=3205// ethereal warrior AI
 SCRIPT=3300// Magic Items
 }
 
-[efreet]
+[ethwarrior]
+{
+GETUO=ethwarrior_lbr
+GETT2A=ethwarrior_lbr
+GETUOR=ethwarrior_lbr
+GETTD=ethwarrior_lbr
+GETLBR=ethwarrior_lbr
+GETAOS=ethwarrior_aos
+GETSE=ethwarrior_aos
+GETML=ethwarrior_aos
+GETSA=ethwarrior_aos
+GETHS=ethwarrior_aos
+GETTOL=ethwarrior_aos
+}
+
+[base_efreet]
 {
 NAME=#//an efreet
 ID=0x0083
@@ -166,26 +159,9 @@ LOOT=randompotions,5
 LOOT=randomgems,5
 LOOT=daemonbonearmor
 LOOT=TreasureMapLvl3Loot
-STR=326 355
-DEX=266 285
-INT=171 195
-KARMA=-10000
-FAME=10000
-EVALUATINGINTEL=600 750
-MAGERY=600 750
-MAGICRESISTANCE=600 750
-PARRYING=650 750
-TACTICS=600 800
-WRESTLING=600 800
-DAMAGE=8 16
-DEF=28
-SPATTACK=7
-SPADELAY=6
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=850
-TOPEACE=850 5
 RACE=18
 FLAG=NEUTRAL
 WALKINGSPEED=0.4
@@ -194,7 +170,22 @@ SCRIPT=3300// Magic Items
 AosSlayerGroup=FlameDousing
 }
 
-[hellcat]
+[efreet]
+{
+GETUO=efreet_lbr
+GETT2A=efreet_lbr
+GETUOR=efreet_lbr
+GETTD=efreet_lbr
+GETLBR=efreet_lbr
+GETAOS=efreet_aos
+GETSE=efreet_aos
+GETML=efreet_aos
+GETSA=efreet_aos
+GETHS=efreet_aos
+GETTOL=efreet_aos
+}
+
+[base_hellcat]
 {
 NAME=3127//a hellcat
 ID=0xC9
@@ -202,35 +193,35 @@ SKINLIST=1
 DIRECTION=RND
 BACKPACK
 GOLD=0 50
-STR=60 100
-DEX=70 150
-INT=13 85
-KARMA=-1000
-FAME=1000
-MAGICRESISTANCE=450 600
-PARRYING=230 680
-TACTICS=400 550
-WRESTLING=300 400
-DAMAGE=3 15
-DEF=15
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=502
-TOPEACE=502 5
-TOTAME=711
 TAMEDHUNGER=600 30
 FOOD=meat
 RUNS
 CARVE=67
 RACE=8
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 ORIGIN=t2a
 SCRIPT=3507// Fire Breath
 }
 
-[largehellcat]
+[hellcat]
+{
+GETUO=hellcat_lbr
+GETT2A=hellcat_lbr
+GETUOR=hellcat_lbr
+GETTD=hellcat_lbr
+GETLBR=hellcat_lbr
+GETAOS=hellcat_aos
+GETSE=hellcat_aos
+GETML=hellcat_aos
+GETSA=hellcat_aos
+GETHS=hellcat_aos
+GETTOL=hellcat_aos
+}
+
+[base_largehellcat]
 {
 NAME=5107//a predator hellcat
 ID=0x007f
@@ -238,35 +229,35 @@ SKINLIST=1
 DIRECTION=RND
 BACKPACK
 GOLD=50 100
-STR=161 185
-DEX=96 115
-INT=76 100
-KARMA=-2500
-FAME=2500
-MAGICRESISTANCE=750 900
-PARRYING=550 650
-TACTICS=500 650
-WRESTLING=500 650
-DAMAGE=2 20
-DEF=15
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=712
-TOPEACE=712 5
-TOTAME=891
 TAMEDHUNGER=600 30
 FOOD=meat
 RUNS
 CARVE=67
 RACE=8
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 ORIGIN=t2a
 SCRIPT=3507// Fire Breath
 }
 
-[hellhound]
+[largehellcat]
+{
+GETUO=largehellcat_lbr
+GETT2A=largehellcat_lbr
+GETUOR=largehellcat_lbr
+GETTD=largehellcat_lbr
+GETLBR=largehellcat_lbr
+GETAOS=largehellcat_aos
+GETSE=largehellcat_aos
+GETML=largehellcat_aos
+GETSA=largehellcat_aos
+GETHS=largehellcat_aos
+GETTOL=largehellcat_aos
+}
+
+[base_hellhound]
 {
 NAME=#//a hell hound
 ID=0x0062
@@ -275,23 +266,9 @@ DIRECTION=RND
 BACKPACK
 PACKITEM=0x0f8c,5
 GOLD=0 150
-STR=102 150
-DEX=81 105
-INT=36 60
-KARMA=-3400
-FAME=3400
-MAGICRESISTANCE=580 750
-PARRYING=630 750
-TACTICS=500 700
-WRESTLING=600 800
-DAMAGE=6 22
-DEF=15
 NPCWANDER=4
 FX2=30
 FLEEAT=-1
-TOPROV=628
-TOPEACE=628 5
-TOTAME=855
 TAMEDHUNGER=600 30
 FOOD=meat
 RUNS
@@ -299,13 +276,27 @@ CARVE=65
 RACE=8
 NPCAI=2
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 ORIGIN=t2a
 SCRIPT=3206// Pack AI
 SCRIPT=3507// Fire Breath
 }
 
-[stoneharpy]
+[hellhound]
+{
+GETUO=hellhound_lbr
+GETT2A=hellhound_lbr
+GETUOR=hellhound_lbr
+GETTD=hellhound_lbr
+GETLBR=hellhound_lbr
+GETAOS=hellhound_aos
+GETSE=hellhound_aos
+GETML=hellhound_aos
+GETSA=hellhound_aos
+GETHS=hellhound_aos
+GETTOL=hellhound_aos
+}
+
+[base_stoneharpy]
 {
 NAME=#//a stone harpy
 ID=0x0049
@@ -314,29 +305,31 @@ DIRECTION=RND
 BACKPACK
 GOLD=400 500
 LOOT=randomgems,3
-STR=296 320
-DEX=86 110
-INT=51 75
-KARMA=-4500
-FAME=4500
-MAGICRESISTANCE=500 650
-PARRYING=750 900
-TACTICS=700 1000
-WRESTLING=700 1000
-DAMAGE=3 21
-DEF=25
 NPCWANDER=4
 RUNS
 NPCAI=2
-TOPROV=703
-TOPEACE=703 5
 CARVE=91
 RACE=18
 FLAG=NEUTRAL
 ORIGIN=t2a
 }
 
-[gazer]
+[stoneharpy]
+{
+GETUO=stoneharpy_lbr
+GETT2A=stoneharpy_lbr
+GETUOR=stoneharpy_lbr
+GETTD=stoneharpy_lbr
+GETLBR=stoneharpy_lbr
+GETAOS=stoneharpy_aos
+GETSE=stoneharpy_aos
+GETML=stoneharpy_aos
+GETSA=stoneharpy_aos
+GETHS=stoneharpy_aos
+GETTOL=stoneharpy_aos
+}
+
+[base_gazer]
 {
 NAME=#//a gazer
 ID=0x0016
@@ -348,32 +341,31 @@ LOOT=midlevelscrolls,2
 LOOT=randompotions,2
 LOOT=TreasureMapLvl1Loot
 PACKITEM=0x0f88,6
-STR=96 125
-DEX=86 105
-INT=141 165
-KARMA=-3500
-FAME=3500
-MAGERY=500 650
-MAGICRESISTANCE=600 750
-PARRYING=400 550
-TACTICS=500 700
-WRESTLING=500 700
-DAMAGE=3 12
-DEF=18
-SPATTACK=6
-SPADELAY=7
 NPCWANDER=4
 FX2=20
 NPCAI=11
-TOPROV=733
-TOPEACE=733 5
 CARVE=61
 RACE=18
 FLAG=NEUTRAL
 SCRIPT=3300// Magic Items
 }
 
-[gazerlarva]
+[gazer]
+{
+GETUO=gazer_lbr
+GETT2A=gazer_lbr
+GETUOR=gazer_lbr
+GETTD=gazer_lbr
+GETLBR=gazer_lbr
+GETAOS=gazer_aos
+GETSE=gazer_aos
+GETML=gazer_aos
+GETSA=gazer_aos
+GETHS=gazer_aos
+GETTOL=gazer_aos
+}
+
+[base_gazerlarva]
 {
 NAME=#//a gazer larva
 ID=0x030a
@@ -381,18 +373,6 @@ DIRECTION=RND
 BACKPACK
 GOLD=0 25
 PACKITEM=0x0f88,2
-STR=76 100
-DEX=51 75
-INT=56 80
-KARMA=-900
-FAME=900
-MAGICRESISTANCE=700
-TACTICS=700
-WRESTLING=700
-DAMAGE=1 11
-DEF=11
-TOPROV=566
-TOPEACE=566 5
 RACE=18
 NPCWANDER=4
 FX2=20
@@ -401,7 +381,22 @@ FLAG=NEUTRAL
 ORIGIN=aos
 }
 
-[eldergazer]
+[gazerlarva]
+{
+GETUO=gazerlarva_aos
+GETT2A=gazerlarva_aos
+GETUOR=gazerlarva_aos
+GETTD=gazerlarva_aos
+GETLBR=gazerlarva_aos
+GETAOS=gazerlarva_aos
+GETSE=gazerlarva_aos
+GETML=gazerlarva_aos
+GETSA=gazerlarva_aos
+GETHS=gazerlarva_aos
+GETTOL=gazerlarva_aos
+}
+
+[base_eldergazer]
 {
 NAME=#//an elder gazer
 ID=0x0044
@@ -409,89 +404,91 @@ DIRECTION=RND
 BACKPACK
 GOLD=850 1250
 LOOT=randomgems,4
-STR=296 325
-DEX=86 105
-INT=291 385
-KARMA=-12500
-FAME=12500
-EVALUATINGINTEL=250 350
-MAGERY=900 1000
-MAGICRESISTANCE=1150 1300
-PARRYING=550 650
-TACTICS=800 1000
-WRESTLING=800 1000
-DAMAGE=3 24
-DEF=25
-SPATTACK=7
-SPADELAY=7
 NPCWANDER=4
 FX2=20
 NPCAI=11
-TOPROV=902
-TOPEACE=902 5
 RACE=18
 FLAG=NEUTRAL
 SCRIPT=3300// Magic Items
 }
 
-[harpy]
+[eldergazer]
+{
+GETUO=eldergazer_lbr
+GETT2A=eldergazer_lbr
+GETUOR=eldergazer_lbr
+GETTD=eldergazer_lbr
+GETLBR=eldergazer_lbr
+GETAOS=eldergazer_aos
+GETSE=eldergazer_aos
+GETML=eldergazer_aos
+GETSA=eldergazer_aos
+GETHS=eldergazer_aos
+GETTOL=eldergazer_aos
+}
+
+[base_harpy]
 {
 NAME=#//a harpy
 ID=0x001e
 DIRECTION=RND
 BACKPACK
 GOLD=50 150
-STR=96 120
-DEX=86 110
-INT=51 75
-KARMA=-2500
-FAME=2500
-MAGICRESISTANCE=500 650
-PARRYING=750 900
-TACTICS=700 1000
-WRESTLING=600 900
-DAMAGE=3 9
-DEF=14
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=564
-TOPEACE=564 5
 CARVE=63
 RACE=18
 FLAG=NEUTRAL
 }
 
-[headless]
+[harpy]
+{
+GETUO=harpy_lbr
+GETT2A=harpy_lbr
+GETUOR=harpy_lbr
+GETTD=harpy_lbr
+GETLBR=harpy_lbr
+GETAOS=harpy_aos
+GETSE=harpy_aos
+GETML=harpy_aos
+GETSA=harpy_aos
+GETHS=harpy_aos
+GETTOL=harpy_aos
+}
+
+[base_headless]
 {
 NAME=#//a headless one
 ID=0x001f
 DIRECTION=RND
 BACKPACK
 GOLD=0 50
-STR=26 50
-DEX=36 55
-INT=16 30
-KARMA=-450
-FAME=450
-MAGICRESISTANCE=150 200
-PARRYING=350 450
-TACTICS=250 400
-WRESTLING=250 400
-DAMAGE=3 12
-DEF=9
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=238
-TOPEACE=238 5
 CARVE=64
 RACE=18
 FLEEAT=-1
 FLAG=NEUTRAL
 }
 
-[slime]
+[headless]
+{
+GETUO=headless_lbr
+GETT2A=headless_lbr
+GETUOR=headless_lbr
+GETTD=headless_lbr
+GETLBR=headless_lbr
+GETAOS=headless_aos
+GETSE=headless_aos
+GETML=headless_aos
+GETSA=headless_aos
+GETHS=headless_aos
+GETTOL=headless_aos
+}
+
+[base_slime]
 {
 NAME=#//a slime
 ID=0x0033
@@ -500,34 +497,32 @@ DIRECTION=RND
 BACKPACK
 GOLD=0 25
 LOOT=randomgems,2
-STR=22 34
-DEX=16 21
-INT=16 20
-KARMA=-300
-FAME=300
-MAGICRESISTANCE=150 200
-TACTICS=190 340
-WRESTLING=190 340
-PARRYING=150 210
-POISONING=300 500
-POISONSTRENGTH=1
 SPLIT=1
 SPLITCHANCE=10
-DAMAGE=2 8
-DEF=19
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=325
-TOPEACE=325 5
-TOTAME=231
 TAMEDHUNGER=600 30
 FOOD=fish
 RACE=24
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 SCRIPT=3203// Splitting NPCs
 SCRIPT=3506// Corrosive Damage
+}
+
+[slime]
+{
+GETUO=slime_lbr
+GETT2A=slime_lbr
+GETUOR=slime_lbr
+GETTD=slime_lbr
+GETLBR=slime_lbr
+GETAOS=slime_aos
+GETSE=slime_aos
+GETML=slime_aos
+GETSA=slime_aos
+GETHS=slime_aos
+GETTOL=slime_aos
 }
 
 [jwilson]
@@ -536,7 +531,7 @@ GET=slime
 NAME=5108//a jwilson
 }
 
-[frostooze]
+[base_frostooze]
 {
 NAME=#//a frost ooze
 ID=0x005e
@@ -544,28 +539,30 @@ SKIN=0x0481
 DIRECTION=RND
 BACKPACK
 LOOT=randomgems,2
-STR=18 30
-DEX=16 21
-INT=16 20
-KARMA=-450
-FAME=450
-MAGICRESISTANCE=50 100
-PARRYING=150 210
-TACTICS=190 340
-WRESTLING=250 400
-DAMAGE=2 10
-DEF=8
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=145
-TOPEACE=145 5
 RACE=18
 FLAG=NEUTRAL
 ORIGIN=t2a
 }
 
-[wisp]
+[frostooze]
+{
+GETUO=frostooze_lbr
+GETT2A=frostooze_lbr
+GETUOR=frostooze_lbr
+GETTD=frostooze_lbr
+GETLBR=frostooze_lbr
+GETAOS=frostooze_aos
+GETSE=frostooze_aos
+GETML=frostooze_aos
+GETSA=frostooze_aos
+GETHS=frostooze_aos
+GETTOL=frostooze_aos
+}
+
+[base_wisp]
 {
 NAME=#//a wisp
 ID=0x003a
@@ -573,61 +570,60 @@ DIRECTION=RND
 BACKPACK
 EQUIPITEM=wispglow
 GOLD=100 200
-STR=196 225
-DEX=196 225
-INT=196 225
-FAME=4000
-MAGERY=800
-MAGICRESISTANCE=800
-PARRYING=800
-TACTICS=800
-WRESTLING=800
-DAMAGE=15 20
-DEF=20
-SPATTACK=8
-SPADELAY=5
 NPCWANDER=4
 FX2=20
-TOPROV=820
-TOPEACE=820 5
 RACE=19
 FLAG=NEUTRAL
 SCRIPT=3001//monster speech
 AosSlayerGroup=Fey
 }
 
-[shadowwisp]
+[wisp]
+{
+GETUO=wisp_lbr
+GETT2A=wisp_lbr
+GETUOR=wisp_lbr
+GETTD=wisp_lbr
+GETLBR=wisp_lbr
+GETAOS=wisp_aos
+GETSE=wisp_aos
+GETML=wisp_aos
+GETSA=wisp_aos
+GETHS=wisp_aos
+GETTOL=wisp_aos
+}
+
+[base_shadowwisp]
 {
 NAME=#//a shadow wisp
 ID=0x00a5
 DIRECTION=RND
 BACKPACK
 EQUIPITEM=shadowwispglow
-STR=16 40
-DEX=16 45
-INT=11 25
-FAME=500
-KARMA=-500
-MAGERY=500
-MAGICRESISTANCE=1000
-PARRYING=900
-TACTICS=250 400
-WRESTLING=250 400
-DAMAGE=3 11
-DEF=9
-SPATTACK=5
-SPADELAY=5
 NPCWANDER=4
 FX2=20
-TOPROV=464
-TOPEACE=464 5
 RACE=19
 FLAG=NEUTRAL
 ORIGIN=lbr
 SCRIPT=3001//monster speech
 }
 
-[darkwisp]
+[shadowwisp]
+{
+GETUO=shadowwisp_lbr
+GETT2A=shadowwisp_lbr
+GETUOR=shadowwisp_lbr
+GETTD=shadowwisp_lbr
+GETLBR=shadowwisp_lbr
+GETAOS=shadowwisp_aos
+GETSE=shadowwisp_aos
+GETML=shadowwisp_aos
+GETSA=shadowwisp_aos
+GETHS=shadowwisp_aos
+GETTOL=shadowwisp_aos
+}
+
+[base_darkwisp]
 {
 NAME=5148//a dark wisp
 ID=0x00a5
@@ -635,31 +631,30 @@ DIRECTION=RND
 BACKPACK
 EQUIPITEM=wispglow
 GOLD=100 200
-STR=196 225
-DEX=196 225
-INT=196 225
-FAME=4000
-MAGERY=800 900
-MAGICRESISTANCE=800 900
-MEDITATION=200
-PARRYING=800
-TACTICS=800
-WRESTLING=800
-DAMAGE=15 20
-DEF=22
-SPATTACK=8
-SPADELAY=5
 NPCWANDER=4
 FX2=20
-TOPROV=820
-TOPEACE=820 5
 RACE=19
 FLAG=EVIL
 ORIGIN=td
 SCRIPT=3001//monster speech
 }
 
-[evilmage]
+[darkwisp]
+{
+GETUO=darkwisp_lbr
+GETT2A=darkwisp_lbr
+GETUOR=darkwisp_lbr
+GETTD=darkwisp_lbr
+GETLBR=darkwisp_lbr
+GETAOS=darkwisp_aos
+GETSE=darkwisp_aos
+GETML=darkwisp_aos
+GETSA=darkwisp_aos
+GETHS=darkwisp_aos
+GETTOL=darkwisp_aos
+}
+
+[base_evilmage]
 {
 NAME=#//an evil mage
 ID=0x007c
@@ -669,29 +664,28 @@ GOLD=0 50
 LOOT=lowlevelscrolls,2
 LOOT=midlevelscrolls,2
 LOOT=reagents,6
-STR=81 105
-DEX=91 115
-INT=96 120
-FAME=2500
-KARMA=-2500
-EVALUATINGINTEL=50 250
-MAGERY=750 1000
-MAGICRESISTANCE=750 975
-TACTICS=650 875
-WRESTLING=200 800
-DAMAGE=3 12
-DEF=8
-SPATTACK=7
-SPADELAY=5
 NPCWANDER=4
 FX2=20
 NPCAI=11
-TOPROV=722
-TOPEACE=722 5
 FLAG=EVIL
 }
 
-[evilmagelord]
+[evilmage]
+{
+GETUO=evilmage_lbr
+GETT2A=evilmage_lbr
+GETUOR=evilmage_lbr
+GETTD=evilmage_lbr
+GETLBR=evilmage_lbr
+GETAOS=evilmage_aos
+GETSE=evilmage_aos
+GETML=evilmage_aos
+GETSA=evilmage_aos
+GETHS=evilmage_aos
+GETTOL=evilmage_aos
+}
+
+[base_evilmagelord]
 {
 NAME=#//an evil mage lord
 ID=0x007d
@@ -701,30 +695,28 @@ GOLD=200 250
 LOOT=randomgems,4
 LOOT=midlevelscrolls,4
 LOOT=reagents,12
-STR=81 105
-DEX=191 215
-INT=126 150
-FAME=10500
-KARMA=-10500
-EVALUATINGINTEL=310 1000
-MAGERY=950 1000
-MAGICRESISTANCE=780 1000
-MEDITATION=280 500
-TACTICS=650 880
-WRESTLING=200 800
-DAMAGE=3 12
-DEF=18
-SPATTACK=8
-SPADELAY=5
 NPCWANDER=4
 FX2=20
 NPCAI=11
-TOPROV=796
-TOPEACE=796 5
 FLAG=EVIL
 }
 
-[tentacles_of_the_harrower]
+[evilmagelord]
+{
+GETUO=evilmagelord_lbr
+GETT2A=evilmagelord_lbr
+GETUOR=evilmagelord_lbr
+GETTD=evilmagelord_lbr
+GETLBR=evilmagelord_lbr
+GETAOS=evilmagelord_aos
+GETSE=evilmagelord_aos
+GETML=evilmagelord_aos
+GETSA=evilmagelord_aos
+GETHS=evilmagelord_aos
+GETTOL=evilmagelord_aos
+}
+
+[base_tentacles_of_the_harrower]
 {
 NAME=tentacles of the harrower
 ID=0x0081
@@ -734,28 +726,26 @@ GOLD=750 1300
 LOOT=reagents,50
 LOOT=highlevelscrolls,2
 LOOT=midlevelscrolls,3
-STR=900 1000
-DEX=126 140
-INT=1000 1200
-KARMA=-15000
-FAME=15000
-EVALUATINGINTEL=1000 1000
-MAGERY=1000 1100
-MAGICRESISTANCE=1200 1400
-MEDITATION=1000 1000
-PARRYING=0 0
-SWORDSMANSHIP=900 1000
-TACTICS=900 1000
-WRESTLING=900 1000
-DAMAGE=13 20
-DEF=30
 NPCWANDER=5
 NPCAI=2
-TOPROV=1500
-TOPEACE=1500 5
 FLAG=EVIL
 SCRIPT=3300// Random Magic Items
 SCRIPT=3508// Life Drain
+}
+
+[tentacles_of_the_harrower]
+{
+GETUO=tentacles_of_the_harrower_lbr
+GETT2A=tentacles_of_the_harrower_lbr
+GETUOR=tentacles_of_the_harrower_lbr
+GETTD=tentacles_of_the_harrower_lbr
+GETLBR=tentacles_of_the_harrower_lbr
+GETAOS=tentacles_of_the_harrower_aos
+GETSE=tentacles_of_the_harrower_aos
+GETML=tentacles_of_the_harrower_aos
+GETSA=tentacles_of_the_harrower_aos
+GETHS=tentacles_of_the_harrower_aos
+GETTOL=tentacles_of_the_harrower_aos
 }
 
 [base_plaguebeast]
@@ -786,7 +776,7 @@ GETTOL=plaguebeast_aos
 }
 
 // Existing creature bodies and locally balanced stats; display names verified against RunUO v2.3 and UO historical references.
-[antlion]
+[base_antlion]
 {
 GET=base_miscmonsters
 NAME=an ant lion
@@ -796,21 +786,24 @@ RACE=31
 FLAG=EVIL
 GOLD=180 280
 PACKITEM=0x0f81,1 4
-STR=240 300
-DEX=95 125
-INT=35 55
-FAME=4200
-KARMA=-4200
-TACTICS=740 860
-WRESTLING=780 900
-MAGICRESISTANCE=460 620
-DAMAGE=10 18
-DEF=34
-TOPROV=500
-TOPEACE=500 5
 }
 
-[sandvortex]
+[antlion]
+{
+GETUO=antlion_lbr
+GETT2A=antlion_lbr
+GETUOR=antlion_lbr
+GETTD=antlion_lbr
+GETLBR=antlion_lbr
+GETAOS=antlion_aos
+GETSE=antlion_aos
+GETML=antlion_aos
+GETSA=antlion_aos
+GETHS=antlion_aos
+GETTOL=antlion_aos
+}
+
+[base_sandvortex]
 {
 GET=base_miscmonsters
 NAME=a sand vortex
@@ -818,37 +811,46 @@ ID=0x0316
 ORIGIN=lbr
 FLAG=EVIL
 GOLD=90 160
-STR=85 120
-DEX=155 190
-INT=45 70
-FAME=2600
-KARMA=-2600
-TACTICS=620 720
-WRESTLING=650 750
-MAGICRESISTANCE=500 650
-DAMAGE=6 14
-DEF=18
-TOPROV=400
-TOPEACE=400 5
 }
 
-[plaguebeastlord]
+[sandvortex]
+{
+GETUO=sandvortex_lbr
+GETT2A=sandvortex_lbr
+GETUOR=sandvortex_lbr
+GETTD=sandvortex_lbr
+GETLBR=sandvortex_lbr
+GETAOS=sandvortex_aos
+GETSE=sandvortex_aos
+GETML=sandvortex_aos
+GETSA=sandvortex_aos
+GETHS=sandvortex_aos
+GETTOL=sandvortex_aos
+}
+
+[base_plaguebeastlord]
 {
 GET=plaguebeast_lbr
 NAME=a plague beast lord
 GOLD=550 750
-STR=390 470
-DEX=90 115
-INT=40 65
-FAME=15000
-KARMA=-15000
-TACTICS=950 1050
-WRESTLING=900 1000
-DAMAGE=16 28
-DEF=34
 }
 
-[doppleganger]
+[plaguebeastlord]
+{
+GETUO=plaguebeastlord_lbr
+GETT2A=plaguebeastlord_lbr
+GETUOR=plaguebeastlord_lbr
+GETTD=plaguebeastlord_lbr
+GETLBR=plaguebeastlord_lbr
+GETAOS=plaguebeastlord_aos
+GETSE=plaguebeastlord_aos
+GETML=plaguebeastlord_aos
+GETSA=plaguebeastlord_aos
+GETHS=plaguebeastlord_aos
+GETTOL=plaguebeastlord_aos
+}
+
+[base_doppleganger]
 {
 GET=base_miscmonsters
 NAME=a doppleganger
@@ -856,48 +858,65 @@ ID=0x0309
 ORIGIN=lbr
 FLAG=EVIL
 GOLD=210 350
-STR=185 245
-DEX=100 135
-INT=85 120
-FAME=5000
-KARMA=-5000
-TACTICS=750 850
-WRESTLING=750 850
-MAGICRESISTANCE=650 800
-DAMAGE=9 19
-DEF=28
-TOPROV=550
-TOPEACE=550 5
 }
 
-[gianticeworm]
+[doppleganger]
+{
+GETUO=doppleganger_lbr
+GETT2A=doppleganger_lbr
+GETUOR=doppleganger_lbr
+GETTD=doppleganger_lbr
+GETLBR=doppleganger_lbr
+GETAOS=doppleganger_aos
+GETSE=doppleganger_aos
+GETML=doppleganger_aos
+GETSA=doppleganger_aos
+GETHS=doppleganger_aos
+GETTOL=doppleganger_aos
+}
+
+[base_gianticeworm]
 {
 GET=iceserpent
 NAME=a giant ice worm
 ORIGIN=lbr
-STR=235 275
-DEX=65 90
-INT=35 55
-FAME=3800
-KARMA=-3800
-TOTAME=750
-CONTROLSLOTS=2
 FOOD=meat
-DAMAGE=8 18
-DEF=24
 }
 
-[vorpalbunny]
+[gianticeworm]
+{
+GETUO=gianticeworm_lbr
+GETT2A=gianticeworm_lbr
+GETUOR=gianticeworm_lbr
+GETTD=gianticeworm_lbr
+GETLBR=gianticeworm_lbr
+GETAOS=gianticeworm_aos
+GETSE=gianticeworm_aos
+GETML=gianticeworm_aos
+GETSA=gianticeworm_aos
+GETHS=gianticeworm_aos
+GETTOL=gianticeworm_aos
+}
+
+[base_vorpalbunny]
 {
 GET=rabbit
 NAME=a vorpal bunny
 ORIGIN=lbr
-STR=35 50
-DEX=160 200
-INT=15 25
-FAME=1000
-TOTAME=2000
-DAMAGE=3 7
-DEF=8
 RUNS
+}
+
+[vorpalbunny]
+{
+GETUO=vorpalbunny_lbr
+GETT2A=vorpalbunny_lbr
+GETUOR=vorpalbunny_lbr
+GETTD=vorpalbunny_lbr
+GETLBR=vorpalbunny_lbr
+GETAOS=vorpalbunny_aos
+GETSE=vorpalbunny_aos
+GETML=vorpalbunny_aos
+GETSA=vorpalbunny_aos
+GETHS=vorpalbunny_aos
+GETTOL=vorpalbunny_aos
 }

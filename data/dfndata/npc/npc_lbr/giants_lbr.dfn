@@ -1,0 +1,158 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[ettin_lbr]
+{
+GET=base_ettin
+STR=136 165
+DEX=56 75
+INT=31 55
+KARMA=-3000
+FAME=3000
+MAGICRESISTANCE=400 550
+PARRYING=500 600
+TACTICS=500 700
+WRESTLING=500 600
+DAMAGE=4 20
+DEF=19
+TOPROV=473
+TOPEACE=473 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[ogre_lbr]
+{
+GET=base_ogre
+STR=166 195
+DEX=46 65
+INT=46 70
+MANAMAX=0
+KARMA=-3000
+FAME=3000
+MAGICRESISTANCE=550 700
+PARRYING=450 550
+TACTICS=600 700
+WRESTLING=700 800
+DAMAGE=5 15
+DEF=16
+TOPROV=488
+TOPEACE=488 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[ogrelord_lbr]
+{
+GET=base_ogrelord
+STR=767 945
+DEX=66 75
+INT=46 70
+KARMA=-15000
+FAME=15000
+MAGICRESISTANCE=1250 1400
+PARRYING=750 850
+TACTICS=900 1000
+WRESTLING=900 1000
+DAMAGE=10 35
+DEF=25
+TOPROV=900
+TOPEACE=900 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[arcticogrelord_lbr]
+{
+GET=base_arcticogrelord
+STR=767 945
+DEX=66 75
+INT=46 70
+KARMA=-15000
+FAME=15000
+MAGICRESISTANCE=1250 1400
+PARRYING=750 850
+TACTICS=900 1000
+WRESTLING=900 1000
+DAMAGE=10 35
+DEF=25
+TOPROV=888
+TOPEACE=888 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[troll_lbr]
+{
+GET=base_troll
+STR=176 205
+DEX=46 65
+INT=46 70
+KARMA=-3500
+FAME=3500
+MAGICRESISTANCE=450 600
+PARRYING=450 600
+TACTICS=500 700
+WRESTLING=500 700
+DAMAGE=5 17
+DEF=20
+TOPROV=545
+TOPEACE=545 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[frosttroll_lbr]
+{
+GET=base_frosttroll
+STR=227 265
+DEX=66 85
+INT=46 70
+KARMA=-4000
+FAME=4000
+MAGICRESISTANCE=650 800
+PARRYING=650 800
+TACTICS=800 1000
+WRESTLING=800 1000
+DAMAGE=9 25
+DEF=25
+TOPROV=677
+TOPEACE=677 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[cyclops_lbr]
+{
+GET=base_cyclops
+STR=336 385
+DEX=96 115
+INT=31 55
+MANAMAX=0
+KARMA=-4500
+FAME=4500
+MAGICRESISTANCE=600 1050
+PARRYING=700 800
+TACTICS=800 1000
+WRESTLING=800 900
+DAMAGE=4 26
+DEF=24
+TOPROV=732
+TOPEACE=732 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[titan_lbr]
+{
+GET=base_titan
+STR=536 585
+DEX=126 145
+INT=281 305
+KARMA=-11500
+FAME=11500
+EVALUATINGINTEL=650 750
+MAGERY=850 1000
+MAGICRESISTANCE=800 1100
+PARRYING=600 900
+TACTICS=600 800
+WRESTLING=400 500
+DAMAGE=7 22
+DEF=20
+SPATTACK=7
+SPADELAY=7
+TOPROV=936
+TOPEACE=936 5
+}

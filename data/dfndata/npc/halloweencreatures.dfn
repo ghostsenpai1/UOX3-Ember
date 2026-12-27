@@ -1,35 +1,38 @@
-[killerpumpkin]
+[base_killerpumpkin]
 {
 NAME=Grimm
 ID=0x4de
 DIRECTION=RND
 BACKPACK
-STR=200 350
-DEX=121 125
-INT=200 250
-KARMA=-5000
-FAME=5000
 GOLD=800 1200
 LOOT=GrimPumpkinLoot
 LOOT=midlevelscrolls,5
 LOOT=highlevelscrolls,3
 LOOT=reagents,20
-MAGICRESISTANCE=200 300
-TACTICS=200 300
-WRESTLING=200 300
-DAMAGE=10 15
-DEF=20
 NPCWANDER=4
 FX2=20
 NPCAI=2
 FLEEAT=-1
-TOPROV=1145
-TOPEACE=1145 5
 CARVE=2
 RUNS
 RACE=10
 FLAG=EVIL
 ORIGIN=aos
+}
+
+[killerpumpkin]
+{
+GETUO=killerpumpkin_aos
+GETT2A=killerpumpkin_aos
+GETUOR=killerpumpkin_aos
+GETTD=killerpumpkin_aos
+GETLBR=killerpumpkin_aos
+GETAOS=killerpumpkin_aos
+GETSE=killerpumpkin_aos
+GETML=killerpumpkin_aos
+GETSA=killerpumpkin_aos
+GETHS=killerpumpkin_aos
+GETTOL=killerpumpkin_aos
 }
 
 [halloweenzombie]

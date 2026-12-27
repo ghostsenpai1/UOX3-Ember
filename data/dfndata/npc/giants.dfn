@@ -7,7 +7,7 @@
 //-=                                                        =-
 //-==========================================================-
 
-[ettin]
+[base_ettin]
 {
 NAME=#//an ettin
 ID=0x0002
@@ -18,26 +18,28 @@ LOOT=randomgems
 LOOT=randompotions,2
 LOOT=random_useless_junk
 LOOT=TreasureMapLvl1Loot
-STR=136 165
-DEX=56 75
-INT=31 55
-KARMA=-3000
-FAME=3000
-MAGICRESISTANCE=400 550
-PARRYING=500 600
-TACTICS=500 700
-WRESTLING=500 600
-DAMAGE=4 20
-DEF=19
 NPCAI=2
 NPCWANDER=4
 FX2=20
-TOPROV=473
-TOPEACE=473 5
 CARVE=60
 RACE=7
 FLAG=NEUTRAL
 AosSlayerGroup=Repond
+}
+
+[ettin]
+{
+GETUO=ettin_lbr
+GETT2A=ettin_lbr
+GETUOR=ettin_lbr
+GETTD=ettin_lbr
+GETLBR=ettin_lbr
+GETAOS=ettin_aos
+GETSE=ettin_aos
+GETML=ettin_aos
+GETSA=ettin_aos
+GETHS=ettin_aos
+GETTOL=ettin_aos
 }
 
 [hammerettin]
@@ -47,7 +49,7 @@ ID=0x0012
 AosSlayerGroup=Repond
 }
 
-[ogre]
+[base_ogre]
 {
 NAME=#//an ogre
 ID=0x0001
@@ -60,30 +62,31 @@ LOOT=randompotions
 LOOT=random_useless_junk
 LOOT=TreasureMapLvl1Loot
 PACKITEM=0x13b4
-STR=166 195
-DEX=46 65
-INT=46 70
-MANAMAX=0
-KARMA=-3000
-FAME=3000
-MAGICRESISTANCE=550 700
-PARRYING=450 550
-TACTICS=600 700
-WRESTLING=700 800
-DAMAGE=5 15
-DEF=16
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=488
-TOPEACE=488 5
 CARVE=76
 RACE=7
 FLAG=NEUTRAL
 AosSlayerGroup=OgreTrashing
 }
 
-[ogrelord]
+[ogre]
+{
+GETUO=ogre_lbr
+GETT2A=ogre_lbr
+GETUOR=ogre_lbr
+GETTD=ogre_lbr
+GETLBR=ogre_lbr
+GETAOS=ogre_aos
+GETSE=ogre_aos
+GETML=ogre_aos
+GETSA=ogre_aos
+GETHS=ogre_aos
+GETTOL=ogre_aos
+}
+
+[base_ogrelord]
 {
 NAME=#//an ogre lord
 ID=0x0054
@@ -95,22 +98,9 @@ LOOT=randompotions,4
 LOOT=random_useless_junk
 LOOT=TreasureMapLvl3Loot
 PACKITEM=0x13b4
-STR=767 945
-DEX=66 75
-INT=46 70
-KARMA=-15000
-FAME=15000
-MAGICRESISTANCE=1250 1400
-PARRYING=750 850
-TACTICS=900 1000
-WRESTLING=900 1000
-DAMAGE=10 35
-DEF=25
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=900
-TOPEACE=900 5
 CARVE=77
 RACE=7
 FLAG=NEUTRAL
@@ -118,7 +108,22 @@ SCRIPT=3300
 AosSlayerGroup=OgreTrashing
 }
 
-[arcticogrelord]
+[ogrelord]
+{
+GETUO=ogrelord_lbr
+GETT2A=ogrelord_lbr
+GETUOR=ogrelord_lbr
+GETTD=ogrelord_lbr
+GETLBR=ogrelord_lbr
+GETAOS=ogrelord_aos
+GETSE=ogrelord_aos
+GETML=ogrelord_aos
+GETSA=ogrelord_aos
+GETHS=ogrelord_aos
+GETTOL=ogrelord_aos
+}
+
+[base_arcticogrelord]
 {
 NAME=#//an arctic ogre lord
 ID=0x0087
@@ -130,22 +135,9 @@ LOOT=random_useless_junk
 LOOT=TreasureMapLvl3Loot
 PACKITEM=0x13b4
 GOLD=500 700
-STR=767 945
-DEX=66 75
-INT=46 70
-KARMA=-15000
-FAME=15000
-MAGICRESISTANCE=1250 1400
-PARRYING=750 850
-TACTICS=900 1000
-WRESTLING=900 1000
-DAMAGE=10 35
-DEF=25
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=888
-TOPEACE=888 5
 CARVE=77
 RACE=7
 FLAG=NEUTRAL
@@ -154,7 +146,22 @@ SCRIPT=3300
 AosSlayerGroup=OgreTrashing
 }
 
-[troll]
+[arcticogrelord]
+{
+GETUO=arcticogrelord_lbr
+GETT2A=arcticogrelord_lbr
+GETUOR=arcticogrelord_lbr
+GETTD=arcticogrelord_lbr
+GETLBR=arcticogrelord_lbr
+GETAOS=arcticogrelord_aos
+GETSE=arcticogrelord_aos
+GETML=arcticogrelord_aos
+GETSA=arcticogrelord_aos
+GETHS=arcticogrelord_aos
+GETTOL=arcticogrelord_aos
+}
+
+[base_troll]
 {
 NAME=#//a troll
 ID=0x0036
@@ -165,26 +172,28 @@ LOOT=randompotions,2
 LOOT=randomgems
 LOOT=random_useless_junk
 LOOT=TreasureMapLvl1Loot
-STR=176 205
-DEX=46 65
-INT=46 70
-KARMA=-3500
-FAME=3500
-MAGICRESISTANCE=450 600
-PARRYING=450 600
-TACTICS=500 700
-WRESTLING=500 700
-DAMAGE=5 17
-DEF=20
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=545
-TOPEACE=545 5
 CARVE=93
 RACE=7
 FLAG=NEUTRAL
 AosSlayerGroup=TrollSlaughter
+}
+
+[troll]
+{
+GETUO=troll_lbr
+GETT2A=troll_lbr
+GETUOR=troll_lbr
+GETTD=troll_lbr
+GETLBR=troll_lbr
+GETAOS=troll_aos
+GETSE=troll_aos
+GETML=troll_aos
+GETSA=troll_aos
+GETHS=troll_aos
+GETTOL=troll_aos
 }
 
 [axetroll]
@@ -195,7 +204,7 @@ PACKITEM=0x13fb
 AosSlayerGroup=TrollSlaughter
 }
 
-[frosttroll]
+[base_frosttroll]
 {
 NAME=#//a frost troll
 ID=0x0037
@@ -206,29 +215,31 @@ LOOT=randomgems
 LOOT=randompotions,4
 LOOT=randommidlevelweapons
 LOOT=TreasureMapLvl2Loot
-STR=227 265
-DEX=66 85
-INT=46 70
-KARMA=-4000
-FAME=4000
-MAGICRESISTANCE=650 800
-PARRYING=650 800
-TACTICS=800 1000
-WRESTLING=800 1000
-DAMAGE=9 25
-DEF=25
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=677
-TOPEACE=677 5
 RACE=7
 FLAG=NEUTRAL
 ORIGIN=t2a
 AosSlayerGroup=TrollSlaughter
 }
 
-[cyclops]
+[frosttroll]
+{
+GETUO=frosttroll_lbr
+GETT2A=frosttroll_lbr
+GETUOR=frosttroll_lbr
+GETTD=frosttroll_lbr
+GETLBR=frosttroll_lbr
+GETAOS=frosttroll_aos
+GETSE=frosttroll_aos
+GETML=frosttroll_aos
+GETSA=frosttroll_aos
+GETHS=frosttroll_aos
+GETTOL=frosttroll_aos
+}
+
+[base_cyclops]
 {
 NAME=#//a cyclopean warrior
 ID=0x004b
@@ -238,24 +249,45 @@ GOLD=450 650
 LOOT=randompotions,2
 LOOT=randomgems
 LOOT=TreasureMapLvl3Loot
-STR=336 385
-DEX=96 115
-INT=31 55
-MANAMAX=0
-KARMA=-4500
-FAME=4500
-MAGICRESISTANCE=600 1050
-PARRYING=700 800
-TACTICS=800 1000
-WRESTLING=800 900
-DAMAGE=4 26
-DEF=24
 NPCWANDER=4
 FX2=30
 NPCAI=2
-TOPROV=732
-TOPEACE=732 5
 CARVE=54
+RACE=7
+FLAG=NEUTRAL
+ORIGIN=t2a
+SCRIPT=3300
+AosSlayerGroup=Repond
+}
+
+[cyclops]
+{
+GETUO=cyclops_lbr
+GETT2A=cyclops_lbr
+GETUOR=cyclops_lbr
+GETTD=cyclops_lbr
+GETLBR=cyclops_lbr
+GETAOS=cyclops_aos
+GETSE=cyclops_aos
+GETML=cyclops_aos
+GETSA=cyclops_aos
+GETHS=cyclops_aos
+GETTOL=cyclops_aos
+}
+
+[base_titan]
+{
+NAME=#//a titan
+ID=0x004c
+DIRECTION=RND
+BACKPACK
+GOLD=500 800
+LOOT=midlevelscrolls
+LOOT=TreasureMapLvl5Loot
+NPCWANDER=4
+FX2=30
+NPCAI=2
+CARVE=92
 RACE=7
 FLAG=NEUTRAL
 ORIGIN=t2a
@@ -265,37 +297,15 @@ AosSlayerGroup=Repond
 
 [titan]
 {
-NAME=#//a titan
-ID=0x004c
-DIRECTION=RND
-BACKPACK
-GOLD=500 800
-LOOT=midlevelscrolls
-LOOT=TreasureMapLvl5Loot
-STR=536 585
-DEX=126 145
-INT=281 305
-KARMA=-11500
-FAME=11500
-EVALUATINGINTEL=650 750
-MAGERY=850 1000
-MAGICRESISTANCE=800 1100
-PARRYING=600 900
-TACTICS=600 800
-WRESTLING=400 500
-DAMAGE=7 22
-DEF=20
-NPCWANDER=4
-FX2=30
-NPCAI=2
-SPATTACK=7
-SPADELAY=7
-TOPROV=936
-TOPEACE=936 5
-CARVE=92
-RACE=7
-FLAG=NEUTRAL
-ORIGIN=t2a
-SCRIPT=3300
-AosSlayerGroup=Repond
+GETUO=titan_lbr
+GETT2A=titan_lbr
+GETUOR=titan_lbr
+GETTD=titan_lbr
+GETLBR=titan_lbr
+GETAOS=titan_aos
+GETSE=titan_aos
+GETML=titan_aos
+GETSA=titan_aos
+GETHS=titan_aos
+GETTOL=titan_aos
 }

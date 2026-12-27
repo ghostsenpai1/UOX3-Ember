@@ -1,9 +1,9 @@
 // Gargoyles.dfn - UOX3 v0.98
-// Ilshernar gargoyles by §ymbiotic
+// Ilshernar gargoyles by ï¿½ymbiotic
 
 //Gargoyles
 
-[gargoyle]
+[base_gargoyle]
 {
 NAME=#//a gargoyle
 NAMELIST=12
@@ -15,32 +15,31 @@ LOOT=midlevelscrolls
 LOOT=randomgems,2
 LOOT=randompotions,2
 LOOT=TreasureMapLvl1Loot
-STR=146 175
-DEX=76 95
-INT=81 105
-KARMA=-3500
-FAME=3500
-MAGERY=700 850
-MAGICRESISTANCE=700 850
-PARRYING=350 450
-TACTICS=500 700
-WRESTLING=400 800
-DAMAGE=3 18
-DEF=16
-SPATTACK=6
-SPADELAY=7
 NPCAI=2
 NPCWANDER=4
 FX2=20
 RACE=3
-TOPROV=725
-TOPEACE=725 5
 RUNS
 FLAG=NEUTRAL
 AosSlayerGroup=GargoylesFoe
 }
 
-[stonegargoyle]
+[gargoyle]
+{
+GETUO=gargoyle_lbr
+GETT2A=gargoyle_lbr
+GETUOR=gargoyle_lbr
+GETTD=gargoyle_lbr
+GETLBR=gargoyle_lbr
+GETAOS=gargoyle_aos
+GETSE=gargoyle_aos
+GETML=gargoyle_aos
+GETSA=gargoyle_aos
+GETHS=gargoyle_aos
+GETTOL=gargoyle_aos
+}
+
+[base_stonegargoyle]
 {
 NAME=#//a stone gargoyle
 ID=0x0043
@@ -52,22 +51,9 @@ LOOT=randompotions
 LOOT=randomgems,2
 LOOT=stoneGargoyleLoot
 LOOT=TreasureMapLvl2Loot
-STR=246 275
-DEX=76 95
-INT=81 105
-KARMA=-4000
-FAME=4000
-MAGICRESISTANCE=850 1000
-PARRYING=350 450
-TACTICS=800 1000
-WRESTLING=600 1000
-DAMAGE=4 24
-DEF=25
 NPCWANDER=4
 FX2=20
 NPCAI=2
-TOPROV=714
-TOPEACE=714 5
 RACE=3
 RUNS
 FLAG=NEUTRAL
@@ -75,7 +61,22 @@ ORIGIN=t2a
 AosSlayerGroup=GargoylesFoe
 }
 
-[enslavedgargoyle]
+[stonegargoyle]
+{
+GETUO=stonegargoyle_lbr
+GETT2A=stonegargoyle_lbr
+GETUOR=stonegargoyle_lbr
+GETTD=stonegargoyle_lbr
+GETLBR=stonegargoyle_lbr
+GETAOS=stonegargoyle_aos
+GETSE=stonegargoyle_aos
+GETML=stonegargoyle_aos
+GETSA=stonegargoyle_aos
+GETHS=stonegargoyle_aos
+GETTOL=stonegargoyle_aos
+}
+
+[base_enslavedgargoyle]
 {
 NAME=#//an enslaved gargoyle
 NAMELIST=12
@@ -85,28 +86,31 @@ DIRECTION=RND
 BACKPACK
 GOLD=250 300
 LOOT=randomgems
-STR=302 360
-DEX=76 95
-INT=81 105
-FAME=3500
-MAGICRESISTANCE=700 850
-PARRYING=350 450
-TACTICS=500 700
-WRESTLING=400 800
-DAMAGE=3 18
-DEF=16
 NPCWANDER=4
 FX2=20
 RACE=3
-TOPROV=708
-TOPEACE=708 5
 RUNS
 NPCAI=2
 FLAG=NEUTRAL
 ORIGIN=td
 }
 
-[firegargoyle]
+[enslavedgargoyle]
+{
+GETUO=enslavedgargoyle_lbr
+GETT2A=enslavedgargoyle_lbr
+GETUOR=enslavedgargoyle_lbr
+GETTD=enslavedgargoyle_lbr
+GETLBR=enslavedgargoyle_lbr
+GETAOS=enslavedgargoyle_aos
+GETSE=enslavedgargoyle_aos
+GETML=enslavedgargoyle_aos
+GETSA=enslavedgargoyle_aos
+GETHS=enslavedgargoyle_aos
+GETTOL=enslavedgargoyle_aos
+}
+
+[base_firegargoyle]
 {
 NAME=#//a fire gargoyle
 NAMELIST=13
@@ -118,26 +122,10 @@ LOOT=randomgems,2
 LOOT=randompotions
 LOOT=midlevelscrolls
 LOOT=TreasureMapLvl1Loot
-STR=351 400
-DEX=126 145
-INT=226 250
-KARMA=-3500
-FAME=3500
-ANATOMY=750 850
-MAGERY=900 1050
-MAGICRESISTANCE=900 1050
-TACTICS=800 1000
-WRESTLING=400 800
-DAMAGE=3 18
-DEF=16
-SPATTACK=7
-SPADELAY=7
 NPCWANDER=4
 NPCAI=2
 FX2=20
 RACE=3
-TOPROV=960
-TOPEACE=960 5
 RUNS
 FLAG=NEUTRAL
 ORIGIN=uor
@@ -146,7 +134,22 @@ SCRIPT=3507
 AosSlayerGroup=GargoylesFoe
 }
 
-[gargoyledestroyer]
+[firegargoyle]
+{
+GETUO=firegargoyle_lbr
+GETT2A=firegargoyle_lbr
+GETUOR=firegargoyle_lbr
+GETTD=firegargoyle_lbr
+GETLBR=firegargoyle_lbr
+GETAOS=firegargoyle_aos
+GETSE=firegargoyle_aos
+GETML=firegargoyle_aos
+GETSA=firegargoyle_aos
+GETHS=firegargoyle_aos
+GETTOL=firegargoyle_aos
+}
+
+[base_gargoyledestroyer]
 {
 NAME=#//a gargoyle destroyer
 NAMELIST=12
@@ -156,30 +159,10 @@ DIRECTION=RND
 BACKPACK
 GOLD=200 300
 LOOT=randomgems,2
-STR=760 850
-DEX=102 150
-INT=152 200
-KARMA=-10000
-FAME=10000
-ANATOMY=510 1000
-FENCING=900 1000
-MACEFIGHTING=900 1000
-MAGERY=910 1000
-MAGICRESISTANCE=1200 1600
-PARRYING=900 1000
-SWORDSMANSHIP=900 1000
-TACTICS=900 1000
-WRESTLING=900 1000
-DAMAGE=3 18
-DEF=31 40
-SPATTACK=6
-SPADELAY=7
 NPCAI=2
 NPCWANDER=4
 FX2=20
 RACE=3
-TOPROV=1108
-TOPEACE=1108 5
 RUNS
 FLAG=NEUTRAL
 ORIGIN=td
@@ -187,7 +170,22 @@ SCRIPT=3300
 AosSlayerGroup=GargoylesFoe
 }
 
-[gargoyleenforcer]
+[gargoyledestroyer]
+{
+GETUO=gargoyledestroyer_lbr
+GETT2A=gargoyledestroyer_lbr
+GETUOR=gargoyledestroyer_lbr
+GETTD=gargoyledestroyer_lbr
+GETLBR=gargoyledestroyer_lbr
+GETAOS=gargoyledestroyer_aos
+GETSE=gargoyledestroyer_aos
+GETML=gargoyledestroyer_aos
+GETSA=gargoyledestroyer_aos
+GETHS=gargoyledestroyer_aos
+GETTOL=gargoyledestroyer_aos
+}
+
+[base_gargoyleenforcer]
 {
 NAME=#//a gargoyle enforcer
 NAMELIST=12
@@ -197,29 +195,10 @@ DIRECTION=RND
 BACKPACK
 LOOT=midlevelscrolls
 GOLD=275 325
-STR=260 350
-DEX=76 95
-INT=101 125
-KARMA=-5000
-FAME=5000
-ANATOMY=700 800
-EVALUATINGINTEL=700 1000
-MAGERY=800 900
-MAGICRESISTANCE=1200 1300
-PARRYING=500 600
-SWORDSMANSHIP=800 900
-TACTICS=700 800
-WRESTLING=800 900
-DAMAGE=5 15
-DEF=26 33
-SPATTACK=7
-SPADELAY=7
 NPCAI=2
 NPCWANDER=4
 FX2=20
 RACE=3
-TOPROV=880
-TOPEACE=880 5
 RUNS
 FLAG=NEUTRAL
 ORIGIN=td
@@ -227,9 +206,24 @@ SCRIPT=3300
 AosSlayerGroup=GargoylesFoe
 }
 
+[gargoyleenforcer]
+{
+GETUO=gargoyleenforcer_lbr
+GETT2A=gargoyleenforcer_lbr
+GETUOR=gargoyleenforcer_lbr
+GETTD=gargoyleenforcer_lbr
+GETLBR=gargoyleenforcer_lbr
+GETAOS=gargoyleenforcer_aos
+GETSE=gargoyleenforcer_aos
+GETML=gargoyleenforcer_aos
+GETSA=gargoyleenforcer_aos
+GETHS=gargoyleenforcer_aos
+GETTOL=gargoyleenforcer_aos
+}
+
 // gargoyle names need to be included for shopkeepers.
 
-[gargoylealchemist]
+[base_gargoylealchemist]
 {
 NAME=5101//a gargoyle alchemist
 NAMELIST=12
@@ -238,30 +232,30 @@ ID=0x02f6
 DIRECTION=RND
 BACKPACK
 GOLD=50 150
-STR=159 180
-DEX=76 94
-INT=82 100
-HPMAX=80 100
-KARMA=1000
-PARRYING=686 819
-ALCHEMY=968 1021
-MAGERY=752 864
-MAGICRESISTANCE=710 841
-TACTICS=506 699
-WRESTLING=534 798
-DAMAGE=7 21
-DEF=10
 NPCWANDER=4
 FX2=20
 RACE=3
-TOPROV=600
-TOPEACE=600 5
 RUNS
 FLAG=NEUTRAL
 ORIGIN=sa
 }
 
-[gargoylemason]
+[gargoylealchemist]
+{
+GETUO=gargoylealchemist_sa
+GETT2A=gargoylealchemist_sa
+GETUOR=gargoylealchemist_sa
+GETTD=gargoylealchemist_sa
+GETLBR=gargoylealchemist_sa
+GETAOS=gargoylealchemist_sa
+GETSE=gargoylealchemist_sa
+GETML=gargoylealchemist_sa
+GETSA=gargoylealchemist_sa
+GETHS=gargoylealchemist_sa
+GETTOL=gargoylealchemist_sa
+}
+
+[base_gargoylemason]
 {
 NAME=5103//a gargoyle stone worker
 NAMELIST=12
@@ -270,25 +264,25 @@ ID=0x02f6
 DIRECTION=RND
 BACKPACK
 GOLD=50 150
-STR=159 180
-DEX=76 94
-INT=82 100
-HPMAX=70 100
-KARMA=1000
-PARRYING=686 819
-ALCHEMY=968 1021
-MAGERY=752 864
-MAGICRESISTANCE=710 841
-TACTICS=506 699
-WRESTLING=534 798
-DAMAGE=7 24
-DEF=10
 NPCWANDER=4
 FX2=20
 RACE=3
-TOPROV=600
-TOPEACE=600 5
 RUNS
 FLAG=NEUTRAL
 ORIGIN=sa
+}
+
+[gargoylemason]
+{
+GETUO=gargoylemason_sa
+GETT2A=gargoylemason_sa
+GETUOR=gargoylemason_sa
+GETTD=gargoylemason_sa
+GETLBR=gargoylemason_sa
+GETAOS=gargoylemason_sa
+GETSE=gargoylemason_sa
+GETML=gargoylemason_sa
+GETSA=gargoylemason_sa
+GETHS=gargoylemason_sa
+GETTOL=gargoylemason_sa
 }

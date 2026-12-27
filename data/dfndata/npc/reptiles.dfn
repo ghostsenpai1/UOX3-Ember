@@ -11,101 +11,86 @@ FLAG=NEUTRAL
 
 //------------------------------------------------------------------------------------------------//
 
-[alligator]
+[base_alligator]
 {
 NAME=#//an alligator
 ID=0x00ca
 DIRECTION=RND
 BACKPACK
-STR=76 100
-DEX=6 25
-INT=11 20
-STAMINA=46 65
-MANAMAX=0
-FAME=600
-KARMA=-600
-MAGICRESISTANCE=250 400
-PARRYING=380 730
-TACTICS=400 600
-WRESTLING=400 600
-DAMAGE=2 18
-DEF=15
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=2
-TOPROV=322
-TOPEACE=322 5
-TOTAME=471
 TAMEDHUNGER=600 30
 FOOD=carnivore
 CARVE=1
 RACE=5
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 AosSlayerGroup=ReptilianDeath
 }
 
-[giantserpent]
+[alligator]
+{
+GETUO=alligator_lbr
+GETT2A=alligator_lbr
+GETUOR=alligator_lbr
+GETTD=alligator_lbr
+GETLBR=alligator_lbr
+GETAOS=alligator_aos
+GETSE=alligator_aos
+GETML=alligator_aos
+GETSA=alligator_aos
+GETHS=alligator_aos
+GETTOL=alligator_aos
+}
+
+[base_giantserpent]
 {
 NAME=#//a giant serpent
 ID=0x0015
 DIRECTION=RND
 BACKPACK
-STR=186 215
-DEX=56 80
-INT=66 85
-KARMA=-2500
-FAME=2500
-MAGICRESISTANCE=250 400
-PARRYING=450 600
-POISONING=700 1000
-TACTICS=650 700
-WRESTLING=600 800
-DAMAGE=5 19
-DEF=16
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-POISONSTRENGTH=3
-TOPROV=660
-TOPEACE=610 5
 CARVE=17
 RACE=5
 FLAG=NEUTRAL
 AosSlayerGroup=SnakesBane
 }
 
-[icesnake]
+[giantserpent]
+{
+GETUO=giantserpent_lbr
+GETT2A=giantserpent_lbr
+GETUOR=giantserpent_lbr
+GETTD=giantserpent_lbr
+GETLBR=giantserpent_lbr
+GETAOS=giantserpent_aos
+GETSE=giantserpent_aos
+GETML=giantserpent_aos
+GETSA=giantserpent_aos
+GETHS=giantserpent_aos
+GETTOL=giantserpent_aos
+}
+
+[base_icesnake]
 {
 NAME=5113//an ice snake
 ID=0x0034
 SKIN=0x0482
 DIRECTION=RND
 BACKPACK
-STR=42 54
-DEX=36 45
-INT=26 30
-KARMA=-900
-FAME=900
-MAGICRESISTANCE=150 200
-TACTICS=390 540
-WRESTLING=390 540
-DAMAGE=2 7
-DEF=10
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
-POISONSTRENGTH=1
-TOPROV=156
-TOPEACE=106 5
 CARVE=45
 RACE=5
 FLAG=NEUTRAL
@@ -113,7 +98,22 @@ ORIGIN=t2a
 AosSlayerGroup=SnakesBane
 }
 
-[iceserpent]
+[icesnake]
+{
+GETUO=icesnake_lbr
+GETT2A=icesnake_lbr
+GETUOR=icesnake_lbr
+GETTD=icesnake_lbr
+GETLBR=icesnake_lbr
+GETAOS=icesnake_aos
+GETSE=icesnake_aos
+GETML=icesnake_aos
+GETSA=icesnake_aos
+GETHS=icesnake_aos
+GETTOL=icesnake_aos
+}
+
+[base_iceserpent]
 {
 NAME=#//a giant ice serpent
 ID=0x0059
@@ -123,35 +123,35 @@ BACKPACK
 GOLD=0 50
 LOOT=gianticeserpentLoot
 LOOT=randomgemsandjewelry,3
-STR=216 245
-DEX=26 50
-INT=66 85
-KARMA=-2500
-FAME=2500
-ANATOMY=280 500
-MAGICRESISTANCE=250 400
-PARRYING=450 600
-TACTICS=750 800
-WRESTLING=600 800
-DAMAGE=5 19
-DEF=16
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-TOPROV=481
-TOPEACE=431 5
 CARVE=16
 RACE=5
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 ORIGIN=t2a
 AosSlayerGroup=SnakesBane
 }
 
-[lavalizard]
+[iceserpent]
+{
+GETUO=iceserpent_lbr
+GETT2A=iceserpent_lbr
+GETUOR=iceserpent_lbr
+GETTD=iceserpent_lbr
+GETLBR=iceserpent_lbr
+GETAOS=iceserpent_aos
+GETSE=iceserpent_aos
+GETML=iceserpent_aos
+GETSA=iceserpent_aos
+GETHS=iceserpent_aos
+GETTOL=iceserpent_aos
+}
+
+[base_lavalizard]
 {
 NAME=#//a lava lizard
 ID=0x00CE
@@ -159,64 +159,50 @@ SKIN=0x0028
 DIRECTION=RND
 BACKPACK
 GOLD=20 50
-STR=126 150
-DEX=56 75
-INT=11 20
-MANAMAX=0
-KARMA=-3000
-FAME=3000
-MAGICRESISTANCE=550 700
-PARRYING=480 830
-TACTICS=600 800
-WRESTLING=600 800
-DAMAGE=2 28
-DEF=20
 NPCAI=2
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
-TOPROV=538
-TOPEACE=488 5
-TOTAME=807
 TAMEDHUNGER=600 30
 FOOD=metal
 CARVE=72
 RACE=5
 FLAG=NEUTRAL
-CONTROLSLOTS=1
 ORIGIN=t2a
 SCRIPT=3507
 AosSlayerGroup=ReptilianDeath
 }
 
-[lavasnake]
+[lavalizard]
+{
+GETUO=lavalizard_lbr
+GETT2A=lavalizard_lbr
+GETUOR=lavalizard_lbr
+GETTD=lavalizard_lbr
+GETLBR=lavalizard_lbr
+GETAOS=lavalizard_aos
+GETSE=lavalizard_aos
+GETML=lavalizard_aos
+GETSA=lavalizard_aos
+GETHS=lavalizard_aos
+GETTOL=lavalizard_aos
+}
+
+[base_lavasnake]
 {
 NAME=5114//a lava snake
 ID=0x0034
 SKIN=0x0028
 DIRECTION=RND
 BACKPACK
-STR=43 55
-DEX=16 25
-INT=6 10
-KARMA=-600
-FAME=600
-MAGICRESISTANCE=150 200
-TACTICS=190 340
-WRESTLING=190 340
-DAMAGE=3 17
-DEF=10
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-POISONSTRENGTH=1
-TOPROV=265
-TOPEACE=265 5
 CARVE=45
 RACE=5
 FLAG=NEUTRAL
@@ -224,7 +210,22 @@ ORIGIN=t2a
 AosSlayerGroup=SnakesBane
 }
 
-[lavaserpent]
+[lavasnake]
+{
+GETUO=lavasnake_lbr
+GETT2A=lavasnake_lbr
+GETUOR=lavasnake_lbr
+GETTD=lavasnake_lbr
+GETLBR=lavasnake_lbr
+GETAOS=lavasnake_aos
+GETSE=lavasnake_aos
+GETML=lavasnake_aos
+GETSA=lavasnake_aos
+GETHS=lavasnake_aos
+GETTOL=lavasnake_aos
+}
+
+[base_lavaserpent]
 {
 NAME=#//a giant lava serpent
 ID=0x005a
@@ -232,27 +233,12 @@ SKIN=0x0028
 DIRECTION=RND
 BACKPACK
 LOOT=randomgemsandjewelry,3
-STR=386 415
-DEX=56 80
-INT=66 85
-KARMA=-4500
-FAME=4500
-MAGICRESISTANCE=250 700
-PARRYING=450 600
-TACTICS=650 700
-WRESTLING=600 800
-DAMAGE=7 25
-DEF=20
 NPCWANDER=4
-SPATTACK=3
-SPADELAY=7
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-TOPROV=755
-TOPEACE=755 5
 CARVE=29
 RACE=5
 FLAG=NEUTRAL
@@ -261,8 +247,23 @@ SCRIPT=3503
 AosSlayerGroup=SnakesBane
 }
 
+[lavaserpent]
+{
+GETUO=lavaserpent_lbr
+GETT2A=lavaserpent_lbr
+GETUOR=lavaserpent_lbr
+GETTD=lavaserpent_lbr
+GETLBR=lavaserpent_lbr
+GETAOS=lavaserpent_aos
+GETSE=lavaserpent_aos
+GETML=lavaserpent_aos
+GETSA=lavaserpent_aos
+GETHS=lavaserpent_aos
+GETTOL=lavaserpent_aos
+}
+
 //Ophidians
-[ophwarrior]
+[base_ophwarrior]
 {
 NAME=#//an ophidian warrior
 ID=0x0056
@@ -275,33 +276,34 @@ EQUIPITEM=listobject150
 LOOT=TreasureMapLvl1Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=150 320
-DEX=94 190
-INT=64 160
-KARMA=-4500
-FAME=4500
-MAGERY=700 950
-MAGICRESISTANCE=700 850
-PARRYING=600 850
-TACTICS=700 850
-SWORDSMANSHIP=600 850
-DAMAGE=3 13
-DEF=18
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=2
-TOPROV=740
-TOPEACE=740 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
 AosSlayerGroup=Ophidian
 }
 
-[ophenforcer]
+[ophwarrior]
+{
+GETUO=ophwarrior_lbr
+GETT2A=ophwarrior_lbr
+GETUOR=ophwarrior_lbr
+GETTD=ophwarrior_lbr
+GETLBR=ophwarrior_lbr
+GETAOS=ophwarrior_aos
+GETSE=ophwarrior_aos
+GETML=ophwarrior_aos
+GETSA=ophwarrior_aos
+GETHS=ophwarrior_aos
+GETTOL=ophwarrior_aos
+}
+
+[base_ophenforcer]
 {
 NAME=5115//an ophidian enforcer
 ID=0x0056
@@ -314,33 +316,34 @@ EQUIPITEM=listobject150
 LOOT=TreasureMapLvl1Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=160 340
-DEX=99 205
-INT=64 160
-KARMA=-5000
-FAME=5000
-MAGERY=700 950
-MAGICRESISTANCE=800 950
-PARRYING=700 950
-TACTICS=800 950
-SWORDSMANSHIP=700 950
-DAMAGE=4 15
-DEF=19
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=2
-TOPROV=736
-TOPEACE=736 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
 AosSlayerGroup=Ophidian
 }
 
-[ophknight]
+[ophenforcer]
+{
+GETUO=ophenforcer_lbr
+GETT2A=ophenforcer_lbr
+GETUOR=ophenforcer_lbr
+GETTD=ophenforcer_lbr
+GETLBR=ophenforcer_lbr
+GETAOS=ophenforcer_aos
+GETSE=ophenforcer_aos
+GETML=ophenforcer_aos
+GETSA=ophenforcer_aos
+GETHS=ophenforcer_aos
+GETTOL=ophenforcer_aos
+}
+
+[base_ophknight]
 {
 NAME=#//an ophidian knight-errant
 ID=0x0089
@@ -353,27 +356,12 @@ EQUIPITEM=listobject150
 LOOT=TreasureMapLvl3Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=417 595
-DEX=166 175
-INT=46 70
-KARMA=-10000
-FAME=10000
-MAGICRESISTANCE=650 800
-PARRYING=750 850
-POISONING=600 800
-TACTICS=900 1000
-WRESTLING=900 1000
-POISONSTRENGTH=4
-DAMAGE=10 25
-DEF=20
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=2
-TOPROV=862
-TOPEACE=862 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
@@ -381,7 +369,22 @@ SCRIPT=3300
 AosSlayerGroup=Ophidian
 }
 
-[ophavenger]
+[ophknight]
+{
+GETUO=ophknight_lbr
+GETT2A=ophknight_lbr
+GETUOR=ophknight_lbr
+GETTD=ophknight_lbr
+GETLBR=ophknight_lbr
+GETAOS=ophknight_aos
+GETSE=ophknight_aos
+GETML=ophknight_aos
+GETSA=ophknight_aos
+GETHS=ophknight_aos
+GETTOL=ophknight_aos
+}
+
+[base_ophavenger]
 {
 NAME=5116//an ophidian avenger
 ID=0x0089
@@ -396,27 +399,12 @@ EQUIPITEM=listobject150
 LOOT=TreasureMapLvl3Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=420 600
-DEX=170 185
-INT=48 74
-KARMA=-10000
-FAME=10000
-MAGICRESISTANCE=750 800
-PARRYING=750 850
-POISONING=700 850
-TACTICS=950 1000
-WRESTLING=950 1000
-POISONSTRENGTH=4
-DAMAGE=15 43
-DEF=22
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=2
-TOPROV=866
-TOPEACE=866 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
@@ -424,7 +412,22 @@ SCRIPT=3300
 AosSlayerGroup=Ophidian
 }
 
-[ophapprentice]
+[ophavenger]
+{
+GETUO=ophavenger_lbr
+GETT2A=ophavenger_lbr
+GETUOR=ophavenger_lbr
+GETTD=ophavenger_lbr
+GETLBR=ophavenger_lbr
+GETAOS=ophavenger_aos
+GETSE=ophavenger_aos
+GETML=ophavenger_aos
+GETSA=ophavenger_aos
+GETHS=ophavenger_aos
+GETTOL=ophavenger_aos
+}
+
+[base_ophapprentice]
 {
 NAME=5117//an ophidian apprentice mage
 ID=0x0055
@@ -438,35 +441,34 @@ LOOT=midlevelscrolls
 LOOT=TreasureMapLvl2Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=181 205
-DEX=191 215
-INT=96 120
-KARMA=-4000
-FAME=4000
-MAGERY=850 1000
-MAGICRESISTANCE=750 980
-PARRYING=650 880
-TACTICS=650 880
-WRESTLING=200 600
-DAMAGE=3 12
-DEF=15
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=11
-SPATTACK=6
-SPADELAY=10
-TOPROV=805
-TOPEACE=805 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
 AosSlayerGroup=Ophidian
 }
 
-[ophshaman]
+[ophapprentice]
+{
+GETUO=ophapprentice_lbr
+GETT2A=ophapprentice_lbr
+GETUOR=ophapprentice_lbr
+GETTD=ophapprentice_lbr
+GETLBR=ophapprentice_lbr
+GETAOS=ophapprentice_aos
+GETSE=ophapprentice_aos
+GETML=ophapprentice_aos
+GETSA=ophapprentice_aos
+GETHS=ophapprentice_aos
+GETTOL=ophapprentice_aos
+}
+
+[base_ophshaman]
 {
 NAME=5118//an ophidian shaman
 ID=0x0055
@@ -480,35 +482,34 @@ LOOT=midlevelscrolls,2
 LOOT=TreasureMapLvl2Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=281 305
-DEX=291 315
-INT=226 250
-KARMA=-4000
-FAME=4000
-MAGERY=950 1000
-MAGICRESISTANCE=750 980
-PARRYING=650 880
-TACTICS=650 880
-WRESTLING=200 600
-DAMAGE=3 12
-DEF=22
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=11
-SPATTACK=7
-SPADELAY=10
-TOPROV=807
-TOPEACE=807 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
 AosSlayerGroup=Ophidian
 }
 
-[ophmatriarch]
+[ophshaman]
+{
+GETUO=ophshaman_lbr
+GETT2A=ophshaman_lbr
+GETUOR=ophshaman_lbr
+GETTD=ophshaman_lbr
+GETLBR=ophshaman_lbr
+GETAOS=ophshaman_aos
+GETSE=ophshaman_aos
+GETML=ophshaman_aos
+GETSA=ophshaman_aos
+GETHS=ophshaman_aos
+GETTOL=ophshaman_aos
+}
+
+[base_ophmatriarch]
 {
 NAME=#//an ophidian matriarch
 ID=0x0057
@@ -521,30 +522,12 @@ LOOT=randompotions,4
 LOOT=TreasureMapLvl4Loot
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=416 505
-DEX=96 115
-INT=366 455
-KARMA=-16000
-FAME=16000
-EVALUATINGINTEL=50 250
-MAGERY=900 1000
-MAGICRESISTANCE=900 1000
-MEDITATION=50 250
-PARRYING=550 650
-TACTICS=500 700
-WRESTLING=600 800
-DAMAGE=6 18
-DEF=25
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=11
-SPATTACK=7
-SPADELAY=10
-TOPROV=971
-TOPEACE=971 5
 FLEEAT=-1
 RACE=25
 FLAG=NEUTRAL
@@ -552,7 +535,22 @@ ORIGIN=t2a
 AosSlayerGroup=Ophidian
 }
 
-[ophjusticar]
+[ophmatriarch]
+{
+GETUO=ophmatriarch_lbr
+GETT2A=ophmatriarch_lbr
+GETUOR=ophmatriarch_lbr
+GETTD=ophmatriarch_lbr
+GETLBR=ophmatriarch_lbr
+GETAOS=ophmatriarch_aos
+GETSE=ophmatriarch_aos
+GETML=ophmatriarch_aos
+GETSA=ophmatriarch_aos
+GETHS=ophmatriarch_aos
+GETTOL=ophmatriarch_aos
+}
+
+[base_ophjusticar]
 {
 NAME=5119//an ophidian justicar
 ID=0x0055
@@ -563,35 +561,34 @@ LOOT=midlevelscrolls,3
 LOOT=randomreagents,10
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=281 305
-DEX=291 315
-INT=226 250
-KARMA=-11500
-FAME=11500
-MAGERY=950 1000
-MAGICRESISTANCE=750 980
-PARRYING=650 880
-TACTICS=650 880
-WRESTLING=200 600
-DAMAGE=5 15
-DEF=23
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=11
-SPATTACK=7
-SPADELAY=10
-TOPROV=815
-TOPEACE=815 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=uor
 AosSlayerGroup=Ophidian
 }
 
-[ophzealot]
+[ophjusticar]
+{
+GETUO=ophjusticar_lbr
+GETT2A=ophjusticar_lbr
+GETUOR=ophjusticar_lbr
+GETTD=ophjusticar_lbr
+GETLBR=ophjusticar_lbr
+GETAOS=ophjusticar_aos
+GETSE=ophjusticar_aos
+GETML=ophjusticar_aos
+GETSA=ophjusticar_aos
+GETHS=ophjusticar_aos
+GETTOL=ophjusticar_aos
+}
+
+[base_ophzealot]
 {
 NAME=5120//an ophidian zealot
 ID=0x0055
@@ -602,63 +599,82 @@ LOOT=midlevelscrolls,2
 LOOT=randomreagents,10
 SAYCOLOR=0x0026
 EMOTECOLOR=0x0026
-STR=281 305
-DEX=191 215
-INT=189	210
-HPMAX=123 156
-KARMA=-11500
-FAME=11500
-EVALUATINGINTEL=950 1000
-MAGERY=950 1000
-MAGICRESISTANCE=750 975
-TACTICS=650 875
-WRESTLING=200 600
-DAMAGE=9 21
-DEF=10
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=30
 NPCAI=11
-SPATTACK=7
-SPADELAY=10
-TOPROV=818
-TOPEACE=818 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=uor
 AosSlayerGroup=Ophidian
 }
 
-[silverserpent]
+[ophzealot]
+{
+GETUO=ophzealot_lbr
+GETT2A=ophzealot_lbr
+GETUOR=ophzealot_lbr
+GETTD=ophzealot_lbr
+GETLBR=ophzealot_lbr
+GETAOS=ophzealot_aos
+GETSE=ophzealot_aos
+GETML=ophzealot_aos
+GETSA=ophzealot_aos
+GETHS=ophzealot_aos
+GETTOL=ophzealot_aos
+}
+
+[base_silverserpent]
 {
 NAME=#//a silver serpent
 ID=0x005b
 SKIN=0x0482
 DIRECTION=RND
 BACKPACK
-STR=161 360
-DEX=151 300
-INT=21 40
-KARMA=-300
-FAME=300
-MAGICRESISTANCE=950 1000
-PARRYING=550 700
-POISONING=900 1000
-TACTICS=800 950
-WRESTLING=850 1000
-DAMAGE=2 24
-DEF=20
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-POISONSTRENGTH=4
-TOPROV=801
-TOPEACE=801 5
+CARVE=45
+RACE=5
+FLAG=NEUTRAL
+AosSlayerGroup=SnakesBane
+}
+
+[silverserpent]
+{
+GETUO=silverserpent_lbr
+GETT2A=silverserpent_lbr
+GETUOR=silverserpent_lbr
+GETTD=silverserpent_lbr
+GETLBR=silverserpent_lbr
+GETAOS=silverserpent_aos
+GETSE=silverserpent_aos
+GETML=silverserpent_aos
+GETSA=silverserpent_aos
+GETHS=silverserpent_aos
+GETTOL=silverserpent_aos
+}
+
+[base_snake]
+{
+NAME=#//a snake
+ID=0x0034
+SKINLIST=10
+DIRECTION=RND
+BACKPACK
+NPCWANDER=4
+FX1=-1
+FY1=-1
+FZ1=-1
+FX2=20
+NPCAI=2
+TAMEDHUNGER=600 30
+FOOD=snake
 CARVE=45
 RACE=5
 FLAG=NEUTRAL
@@ -667,40 +683,17 @@ AosSlayerGroup=SnakesBane
 
 [snake]
 {
-NAME=#//a snake
-ID=0x0034
-SKINLIST=10
-DIRECTION=RND
-BACKPACK
-STR=22 34
-DEX=16 25
-INT=6 10
-KARMA=-300
-FAME=300
-MAGICRESISTANCE=150 200
-PARRYING=150 250
-TACTICS=190 340
-WRESTLING=190 340
-POISONING=500 700
-DAMAGE=1 4
-DEF=8
-NPCWANDER=4
-FX1=-1
-FY1=-1
-FZ1=-1
-FX2=20
-NPCAI=2
-POISONSTRENGTH=1
-TOPROV=303
-TOPEACE=303 5
-TOTAME=591
-TAMEDHUNGER=600 30
-FOOD=snake
-CARVE=45
-RACE=5
-FLAG=NEUTRAL
-CONTROLSLOTS=1
-AosSlayerGroup=SnakesBane
+GETUO=snake_lbr
+GETT2A=snake_lbr
+GETUOR=snake_lbr
+GETTD=snake_lbr
+GETLBR=snake_lbr
+GETAOS=snake_aos
+GETSE=snake_aos
+GETML=snake_aos
+GETSA=snake_aos
+GETHS=snake_aos
+GETTOL=snake_aos
 }
 
 // yamandon - Base NPC with shared DFN tags

@@ -1,0 +1,42 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember SA stats; shared by subsequent eras until an override is available.
+[gargoylealchemist_sa]
+{
+GET=base_gargoylealchemist
+STR=159 180
+DEX=76 94
+INT=82 100
+HPMAX=80 100
+KARMA=1000
+PARRYING=686 819
+ALCHEMY=968 1021
+MAGERY=752 864
+MAGICRESISTANCE=710 841
+TACTICS=506 699
+WRESTLING=534 798
+DAMAGE=7 21
+DEF=10
+TOPROV=600
+TOPEACE=600 5
+}
+
+// Existing Ember SA stats; shared by subsequent eras until an override is available.
+[gargoylemason_sa]
+{
+GET=base_gargoylemason
+STR=159 180
+DEX=76 94
+INT=82 100
+HPMAX=70 100
+KARMA=1000
+PARRYING=686 819
+ALCHEMY=968 1021
+MAGERY=752 864
+MAGICRESISTANCE=710 841
+TACTICS=506 699
+WRESTLING=534 798
+DAMAGE=7 24
+DEF=10
+TOPROV=600
+TOPEACE=600 5
+}

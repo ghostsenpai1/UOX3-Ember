@@ -1,336 +1,397 @@
-[energyvortex-summon]
+[base_energyvortex-summon]
 {
 NAME=#//an energy vortex
 ID=0x00a4
 SKIN=0x0075
 DIRECTION=RND
-STR=200
-DEX=200
-INT=100
-HP=1900
-MANAMAX=0
-STAMINAMAX=250
-MAGICRESISTANCE=999
-TACTICS=900
-WRESTLING=1200
-DAMAGE=8 26
 NPCWANDER=2
 NPCAI=88
-POISONSTRENGTH=4
-CONTROLSLOTS=2
 SCRIPT=3216
 RACE=33
 AosSlayerGroup=ElementalBan
 }
 
-[airele-summon]
+[energyvortex-summon]
+{
+GETUO=energyvortex-summon_lbr
+GETT2A=energyvortex-summon_lbr
+GETUOR=energyvortex-summon_lbr
+GETTD=energyvortex-summon_lbr
+GETLBR=energyvortex-summon_lbr
+GETAOS=energyvortex-summon_aos
+GETSE=energyvortex-summon_aos
+GETML=energyvortex-summon_aos
+GETSA=energyvortex-summon_aos
+GETHS=energyvortex-summon_aos
+GETTOL=energyvortex-summon_aos
+}
+
+[base_airele-summon]
 {
 NAME=#//an air elemental
 ID=0x000D
 SKIN=0x777f
 DIRECTION=RND
-STR=116 135
-DEX=55 65
-INT=91 105
-MAGERY=600 750
-MAGICRESISTANCE=600 750
-PARRYING=550 650
-TACTICS=600 800
-WRESTLING=600 800
-DAMAGE=5 13
-DEF=20
-SPATTACK=6
-SPADELAY=7
 NPCWANDER=2
 RACE=16
-CONTROLSLOTS=2
 AosSlayerGroup=Vacuum
 }
 
-[earthele-summon]
+[airele-summon]
+{
+GETUO=airele-summon_lbr
+GETT2A=airele-summon_lbr
+GETUOR=airele-summon_lbr
+GETTD=airele-summon_lbr
+GETLBR=airele-summon_lbr
+GETAOS=airele-summon_aos
+GETSE=airele-summon_aos
+GETML=airele-summon_aos
+GETSA=airele-summon_aos
+GETHS=airele-summon_aos
+GETTOL=airele-summon_aos
+}
+
+[base_earthele-summon]
 {
 NAME=#//an earth elemental
 ID=0x000e
 DIRECTION=RND
-STR=116 135
-DEX=56 65
-INT=61 75
-MAGICRESISTANCE=300 750
-PARRYING=400 650
-TACTICS=600 1000
-WRESTLING=400 800
-DAMAGE=3 18
-DEF=20
 NPCWANDER=2
 RACE=17
-CONTROLSLOTS=2
 AosSlayerGroup=EarthShatter
 }
 
-[firele-summon]
+[earthele-summon]
+{
+GETUO=earthele-summon_lbr
+GETT2A=earthele-summon_lbr
+GETUOR=earthele-summon_lbr
+GETTD=earthele-summon_lbr
+GETLBR=earthele-summon_lbr
+GETAOS=earthele-summon_aos
+GETSE=earthele-summon_aos
+GETML=earthele-summon_aos
+GETSA=earthele-summon_aos
+GETHS=earthele-summon_aos
+GETTOL=earthele-summon_aos
+}
+
+[base_firele-summon]
 {
 NAME=#//a fire elemental
 ID=0x000f
 SKIN=0x0000
 DIRECTION=RND
-STR=116 135
-DEX=56 65
-INT=91 105
-MAGERY=601 750
-MAGICRESISTANCE=600 750
-PARRYING=400 500
-TACTICS=800 1000
-WRESTLING=700 1000
-EVALUATINGINTEL=600 750
-DAMAGE=4 12
-DEF=20
-SPATTACK=6
-SPADELAY=7
 NPCWANDER=2
 RACE=14
-CONTROLSLOTS=4
 AosSlayerGroup=FlameDousing
 }
 
-[waterele-summon]
+[firele-summon]
+{
+GETUO=firele-summon_lbr
+GETT2A=firele-summon_lbr
+GETUOR=firele-summon_lbr
+GETTD=firele-summon_lbr
+GETLBR=firele-summon_lbr
+GETAOS=firele-summon_aos
+GETSE=firele-summon_aos
+GETML=firele-summon_aos
+GETSA=firele-summon_aos
+GETHS=firele-summon_aos
+GETTOL=firele-summon_aos
+}
+
+[base_waterele-summon]
 {
 NAME=#//a water elemental
 ID=0x0010
 DIRECTION=RND
-STR=126 155
-DEX=66 85
-INT=101 125
-MAGERY=700 850
-MAGICRESISTANCE=700 850
-PARRYING=550 650
-TACTICS=650 850
-WRESTLING=700 900
-DAMAGE=4 12
-DEF=20
-SPATTACK=7
-SPADELAY=6
 NPCWANDER=2
 RACE=15
-CONTROLSLOTS=3
 AosSlayerGroup=WaterDissipation
 }
 
-[bladespirit-summon]
+[waterele-summon]
+{
+GETUO=waterele-summon_lbr
+GETT2A=waterele-summon_lbr
+GETUOR=waterele-summon_lbr
+GETTD=waterele-summon_lbr
+GETLBR=waterele-summon_lbr
+GETAOS=waterele-summon_aos
+GETSE=waterele-summon_aos
+GETML=waterele-summon_aos
+GETSA=waterele-summon_aos
+GETHS=waterele-summon_aos
+GETTOL=waterele-summon_aos
+}
+
+[base_bladespirit-summon]
 {
 NAME=#//a blade spirit
 ID=0x023E
 DIRECTION=RND
-STR=150
-DEX=150
-INT=150
-HPMAX=1200
-STAMINAMAX=250
-MANAMAX=0
-MAGICRESISTANCE=700
-TACTICS=900
-WRESTLING=900
-DAMAGE=10 18
 NPCWANDER=2
 NPCAI=88
-POISONSTRENGTH=3
-CONTROLSLOTS=2
 SCRIPT=3215
 RACE=33
 }
 
-[daemon-summon]
+[bladespirit-summon]
+{
+GETUO=bladespirit-summon_lbr
+GETT2A=bladespirit-summon_lbr
+GETUOR=bladespirit-summon_lbr
+GETTD=bladespirit-summon_lbr
+GETLBR=bladespirit-summon_lbr
+GETAOS=bladespirit-summon_aos
+GETSE=bladespirit-summon_aos
+GETML=bladespirit-summon_aos
+GETSA=bladespirit-summon_aos
+GETHS=bladespirit-summon_aos
+GETTOL=bladespirit-summon_aos
+}
+
+[base_daemon-summon]
 {
 NAME=#//a daemon
 ID=0x000a
 SKIN=0x0000
 DIRECTION=RND
-STR=238 252
-DEX=66 75
-INT=151 158
-MAGERY=700 800
-MAGICRESISTANCE=700 800
-PARRYING=650 750
-TACTICS=700 800
-WRESTLING=600 800
-SPATTACK=7
-SPADELAY=5
-DAMAGE=10 25
-DEF=25
 NPCWANDER=2
 RUNS
 RACE=10
-CONTROLSLOTS=4
 AosSlayerGroup=DaemonDismissal
 }
 
-[dupre-summon]
+[daemon-summon]
+{
+GETUO=daemon-summon_lbr
+GETT2A=daemon-summon_lbr
+GETUOR=daemon-summon_lbr
+GETTD=daemon-summon_lbr
+GETLBR=daemon-summon_lbr
+GETAOS=daemon-summon_aos
+GETSE=daemon-summon_aos
+GETML=daemon-summon_aos
+GETSA=daemon-summon_aos
+GETHS=daemon-summon_aos
+GETTOL=daemon-summon_aos
+}
+
+[base_dupre-summon]
 {
 NAME=Dupre The Hero
 ID=0x03E2
 SKIN=0x0000
 DIRECTION=RND
-STR=600
-DEX=70
-INT=100
-HP=600
-MANA=100
-STAMINA=70
-MAGICRESISTANCE=650
-TACTICS=1000
-WRESTLING=1000
-SWORDSMANSHIP=1000
-MAGERY=900
-SPATTACK=7
-SPADELAY=5
-DAMAGE=50 100
-DEF=50
 NPCWANDER=2
-FAME=10000
-KARMA=10000
-CONTROLSLOTS=3
 RACE=33
 }
 
-[blacknight-summon]
+[dupre-summon]
+{
+GETUO=dupre-summon_lbr
+GETT2A=dupre-summon_lbr
+GETUOR=dupre-summon_lbr
+GETTD=dupre-summon_lbr
+GETLBR=dupre-summon_lbr
+GETAOS=dupre-summon_aos
+GETSE=dupre-summon_aos
+GETML=dupre-summon_aos
+GETSA=dupre-summon_aos
+GETHS=dupre-summon_aos
+GETTOL=dupre-summon_aos
+}
+
+[base_blacknight-summon]
 {
 NAME=Black Night
 ID=0x000B
 SKIN=0x0000
 DIRECTION=RND
-STR=600
-DEX=70
-INT=100
-HP=600
-MANA=100
-STAMINA=70
-MAGICRESISTANCE=1000
-TACTICS=1000
-WRESTLING=1000
-SWORDSMANSHIP=1000
-PARRYING=1000
-MAGERY=1000
-SPATTACK=7
-SPADELAY=5
-DAMAGE=50 100
-DEF=50
 NPCWANDER=2
-CONTROLSLOTS=4
 RACE=33
+}
+
+[blacknight-summon]
+{
+GETUO=blacknight-summon_lbr
+GETT2A=blacknight-summon_lbr
+GETUOR=blacknight-summon_lbr
+GETTD=blacknight-summon_lbr
+GETLBR=blacknight-summon_lbr
+GETAOS=blacknight-summon_aos
+GETSE=blacknight-summon_aos
+GETML=blacknight-summon_aos
+GETSA=blacknight-summon_aos
+GETHS=blacknight-summon_aos
+GETTOL=blacknight-summon_aos
 }
 
 
 // AoS school summons: deliberately no loot or inherited monster treasure.
-[aos_animated_dead]
+[base_aos_animated_dead]
 {
 NAME=Animated corpse
 ID=0x0032
-STR=100
-DEX=60
-INT=30
-HP=100
-TACTICS=650
-WRESTLING=650
-DAMAGE=6 12
 NPCWANDER=2
-CONTROLSLOTS=1
+AosSlayerGroup=Undead
+AOSLOOTPACK=NONE
+}
+
+[aos_animated_dead]
+{
+GETUO=aos_animated_dead_aos
+GETT2A=aos_animated_dead_aos
+GETUOR=aos_animated_dead_aos
+GETTD=aos_animated_dead_aos
+GETLBR=aos_animated_dead_aos
+GETAOS=aos_animated_dead_aos
+GETSE=aos_animated_dead_aos
+GETML=aos_animated_dead_aos
+GETSA=aos_animated_dead_aos
+GETHS=aos_animated_dead_aos
+GETTOL=aos_animated_dead_aos
+}
+
+[base_aos_revenant]
+{
+NAME=Revenant
+ID=0x001a
+NPCWANDER=2
 AosSlayerGroup=Undead
 AOSLOOTPACK=NONE
 }
 
 [aos_revenant]
 {
-NAME=Revenant
-ID=0x001a
-STR=160
-DEX=100
-INT=50
-HP=160
-TACTICS=900
-WRESTLING=900
-DAMAGE=10 20
+GETUO=aos_revenant_aos
+GETT2A=aos_revenant_aos
+GETUOR=aos_revenant_aos
+GETTD=aos_revenant_aos
+GETLBR=aos_revenant_aos
+GETAOS=aos_revenant_aos
+GETSE=aos_revenant_aos
+GETML=aos_revenant_aos
+GETSA=aos_revenant_aos
+GETHS=aos_revenant_aos
+GETTOL=aos_revenant_aos
+}
+
+[base_aos_familiar_minion]
+{
+NAME=Shadow minion
+ID=0x0032
 NPCWANDER=2
-CONTROLSLOTS=2
-AosSlayerGroup=Undead
 AOSLOOTPACK=NONE
 }
 
 [aos_familiar_minion]
 {
-NAME=Shadow minion
-ID=0x0032
-STR=60
-DEX=80
-INT=40
-HP=60
-TACTICS=650
-WRESTLING=700
-DAMAGE=4 8
+GETUO=aos_familiar_minion_aos
+GETT2A=aos_familiar_minion_aos
+GETUOR=aos_familiar_minion_aos
+GETTD=aos_familiar_minion_aos
+GETLBR=aos_familiar_minion_aos
+GETAOS=aos_familiar_minion_aos
+GETSE=aos_familiar_minion_aos
+GETML=aos_familiar_minion_aos
+GETSA=aos_familiar_minion_aos
+GETHS=aos_familiar_minion_aos
+GETTOL=aos_familiar_minion_aos
+}
+
+[base_aos_familiar_wisp]
+{
+NAME=Dark wisp
+ID=0x00a5
 NPCWANDER=2
-CONTROLSLOTS=1
 AOSLOOTPACK=NONE
 }
 
 [aos_familiar_wisp]
 {
-NAME=Dark wisp
-ID=0x00a5
-STR=40
-DEX=80
-INT=40
-HP=40
-TACTICS=650
-WRESTLING=700
-DAMAGE=2 5
+GETUO=aos_familiar_wisp_aos
+GETT2A=aos_familiar_wisp_aos
+GETUOR=aos_familiar_wisp_aos
+GETTD=aos_familiar_wisp_aos
+GETLBR=aos_familiar_wisp_aos
+GETAOS=aos_familiar_wisp_aos
+GETSE=aos_familiar_wisp_aos
+GETML=aos_familiar_wisp_aos
+GETSA=aos_familiar_wisp_aos
+GETHS=aos_familiar_wisp_aos
+GETTOL=aos_familiar_wisp_aos
+}
+
+[base_aos_familiar_wolf]
+{
+NAME=Spirit wolf
+ID=0x0019
 NPCWANDER=2
-CONTROLSLOTS=1
 AOSLOOTPACK=NONE
 }
 
 [aos_familiar_wolf]
 {
-NAME=Spirit wolf
-ID=0x0019
-STR=75
-DEX=80
-INT=40
-HP=75
-TACTICS=650
-WRESTLING=700
-DAMAGE=5 10
+GETUO=aos_familiar_wolf_aos
+GETT2A=aos_familiar_wolf_aos
+GETUOR=aos_familiar_wolf_aos
+GETTD=aos_familiar_wolf_aos
+GETLBR=aos_familiar_wolf_aos
+GETAOS=aos_familiar_wolf_aos
+GETSE=aos_familiar_wolf_aos
+GETML=aos_familiar_wolf_aos
+GETSA=aos_familiar_wolf_aos
+GETHS=aos_familiar_wolf_aos
+GETTOL=aos_familiar_wolf_aos
+}
+
+[base_aos_familiar_adder]
+{
+NAME=Venomous adder
+ID=0x0034
 NPCWANDER=2
-CONTROLSLOTS=1
 AOSLOOTPACK=NONE
 }
 
 [aos_familiar_adder]
 {
-NAME=Venomous adder
-ID=0x0034
-STR=60
-DEX=80
-INT=40
-HP=60
-TACTICS=650
-WRESTLING=700
-DAMAGE=5 10
+GETUO=aos_familiar_adder_aos
+GETT2A=aos_familiar_adder_aos
+GETUOR=aos_familiar_adder_aos
+GETTD=aos_familiar_adder_aos
+GETLBR=aos_familiar_adder_aos
+GETAOS=aos_familiar_adder_aos
+GETSE=aos_familiar_adder_aos
+GETML=aos_familiar_adder_aos
+GETSA=aos_familiar_adder_aos
+GETHS=aos_familiar_adder_aos
+GETTOL=aos_familiar_adder_aos
+}
+
+[base_aos_familiar_bat]
+{
+NAME=Vampire bat
+ID=0x013d
 NPCWANDER=2
-CONTROLSLOTS=1
 AOSLOOTPACK=NONE
-POISONSTRENGTH=2
 }
 
 [aos_familiar_bat]
 {
-NAME=Vampire bat
-ID=0x013d
-STR=80
-DEX=80
-INT=40
-HP=80
-TACTICS=650
-WRESTLING=700
-DAMAGE=6 12
-NPCWANDER=2
-CONTROLSLOTS=1
-AOSLOOTPACK=NONE
+GETUO=aos_familiar_bat_aos
+GETT2A=aos_familiar_bat_aos
+GETUOR=aos_familiar_bat_aos
+GETTD=aos_familiar_bat_aos
+GETLBR=aos_familiar_bat_aos
+GETAOS=aos_familiar_bat_aos
+GETSE=aos_familiar_bat_aos
+GETML=aos_familiar_bat_aos
+GETSA=aos_familiar_bat_aos
+GETHS=aos_familiar_bat_aos
+GETTOL=aos_familiar_bat_aos
 }

@@ -1,0 +1,275 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember baseline; historical AoS stats not independently verified.
+[energyvortex-summon_aos]
+{
+GET=base_energyvortex-summon
+STR=200
+DEX=200
+INT=100
+HP=1900
+MANAMAX=0
+STAMINAMAX=250
+MAGICRESISTANCE=999
+TACTICS=900
+WRESTLING=1200
+DAMAGE=8 26
+POISONSTRENGTH=4
+CONTROLSLOTS=2
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[airele-summon_aos]
+{
+GET=base_airele-summon
+STR=116 135
+DEX=55 65
+INT=91 105
+MAGERY=600 750
+MAGICRESISTANCE=600 750
+PARRYING=550 650
+TACTICS=600 800
+WRESTLING=600 800
+DAMAGE=5 13
+DEF=20
+SPATTACK=6
+SPADELAY=7
+CONTROLSLOTS=2
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[earthele-summon_aos]
+{
+GET=base_earthele-summon
+STR=116 135
+DEX=56 65
+INT=61 75
+MAGICRESISTANCE=300 750
+PARRYING=400 650
+TACTICS=600 1000
+WRESTLING=400 800
+DAMAGE=3 18
+DEF=20
+CONTROLSLOTS=2
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[firele-summon_aos]
+{
+GET=base_firele-summon
+STR=116 135
+DEX=56 65
+INT=91 105
+MAGERY=601 750
+MAGICRESISTANCE=600 750
+PARRYING=400 500
+TACTICS=800 1000
+WRESTLING=700 1000
+EVALUATINGINTEL=600 750
+DAMAGE=4 12
+DEF=20
+SPATTACK=6
+SPADELAY=7
+CONTROLSLOTS=4
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[waterele-summon_aos]
+{
+GET=base_waterele-summon
+STR=126 155
+DEX=66 85
+INT=101 125
+MAGERY=700 850
+MAGICRESISTANCE=700 850
+PARRYING=550 650
+TACTICS=650 850
+WRESTLING=700 900
+DAMAGE=4 12
+DEF=20
+SPATTACK=7
+SPADELAY=6
+CONTROLSLOTS=3
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[bladespirit-summon_aos]
+{
+GET=base_bladespirit-summon
+STR=150
+DEX=150
+INT=150
+HPMAX=1200
+STAMINAMAX=250
+MANAMAX=0
+MAGICRESISTANCE=700
+TACTICS=900
+WRESTLING=900
+DAMAGE=10 18
+POISONSTRENGTH=3
+CONTROLSLOTS=2
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[daemon-summon_aos]
+{
+GET=base_daemon-summon
+STR=238 252
+DEX=66 75
+INT=151 158
+MAGERY=700 800
+MAGICRESISTANCE=700 800
+PARRYING=650 750
+TACTICS=700 800
+WRESTLING=600 800
+SPATTACK=7
+SPADELAY=5
+DAMAGE=10 25
+DEF=25
+CONTROLSLOTS=4
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[dupre-summon_aos]
+{
+GET=base_dupre-summon
+STR=600
+DEX=70
+INT=100
+HP=600
+MANA=100
+STAMINA=70
+MAGICRESISTANCE=650
+TACTICS=1000
+WRESTLING=1000
+SWORDSMANSHIP=1000
+MAGERY=900
+SPATTACK=7
+SPADELAY=5
+DAMAGE=50 100
+DEF=50
+FAME=10000
+KARMA=10000
+CONTROLSLOTS=3
+}
+
+// Existing Ember baseline; historical AoS stats not independently verified.
+[blacknight-summon_aos]
+{
+GET=base_blacknight-summon
+STR=600
+DEX=70
+INT=100
+HP=600
+MANA=100
+STAMINA=70
+MAGICRESISTANCE=1000
+TACTICS=1000
+WRESTLING=1000
+SWORDSMANSHIP=1000
+PARRYING=1000
+MAGERY=1000
+SPATTACK=7
+SPADELAY=5
+DAMAGE=50 100
+DEF=50
+CONTROLSLOTS=4
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_animated_dead_aos]
+{
+GET=base_aos_animated_dead
+STR=100
+DEX=60
+INT=30
+HP=100
+TACTICS=650
+WRESTLING=650
+DAMAGE=6 12
+CONTROLSLOTS=1
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_revenant_aos]
+{
+GET=base_aos_revenant
+STR=160
+DEX=100
+INT=50
+HP=160
+TACTICS=900
+WRESTLING=900
+DAMAGE=10 20
+CONTROLSLOTS=2
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_familiar_minion_aos]
+{
+GET=base_aos_familiar_minion
+STR=60
+DEX=80
+INT=40
+HP=60
+TACTICS=650
+WRESTLING=700
+DAMAGE=4 8
+CONTROLSLOTS=1
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_familiar_wisp_aos]
+{
+GET=base_aos_familiar_wisp
+STR=40
+DEX=80
+INT=40
+HP=40
+TACTICS=650
+WRESTLING=700
+DAMAGE=2 5
+CONTROLSLOTS=1
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_familiar_wolf_aos]
+{
+GET=base_aos_familiar_wolf
+STR=75
+DEX=80
+INT=40
+HP=75
+TACTICS=650
+WRESTLING=700
+DAMAGE=5 10
+CONTROLSLOTS=1
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_familiar_adder_aos]
+{
+GET=base_aos_familiar_adder
+STR=60
+DEX=80
+INT=40
+HP=60
+TACTICS=650
+WRESTLING=700
+DAMAGE=5 10
+CONTROLSLOTS=1
+POISONSTRENGTH=2
+}
+
+// Existing Ember AOS stats; shared by subsequent eras until an override is available.
+[aos_familiar_bat_aos]
+{
+GET=base_aos_familiar_bat
+STR=80
+DEX=80
+INT=40
+HP=80
+TACTICS=650
+WRESTLING=700
+DAMAGE=6 12
+CONTROLSLOTS=1
+}

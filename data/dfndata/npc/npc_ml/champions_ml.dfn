@@ -1,0 +1,99 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[paroxysmus_ml]
+{
+GET=base_paroxysmus
+STR=4760 5050
+DEX=476 795
+INT=3010 3250
+HPMAX=22860 28030
+KARMA=-15000
+FAME=15000
+MAGICRESISTANCE=1851 1950
+TACTICS=1901 2100
+WRESTLING=1801 2100
+MAGERY=1901 2100
+EVALUATINGINTEL=1901 2100
+DAMAGE=35 70
+DEF=20
+SPATTACK=8
+SPADELAY=5
+POISONSTRENGTH=4
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[dreadhorn_ml]
+{
+GET=base_dreadhorn
+STR=300
+DEX=200
+INT=100
+HPMAX=1000
+KARMA=-1500
+FAME=1500
+MAGICRESISTANCE=800
+TACTICS=800
+WRESTLING=800
+DAMAGE=20 35
+DEF=20
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[ladymelisande_ml]
+{
+GET=base_ladymelisande
+STR=500
+DEX=100
+INT=250
+HPMAX=5000
+KARMA=-20000
+FAME=20000
+MAGICRESISTANCE=1200
+TACTICS=1000
+WRESTLING=1000
+DAMAGE=40 82
+DEF=20
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[interredgrizzle_ml]
+{
+GET=base_interredgrizzle
+STR=4760 5050
+DEX=476 795
+INT=3010 3250
+HPMAX=10000
+KARMA=-15000
+FAME=15000
+EVALUATINGINTEL=1901 2100
+MAGERY=1901 2100
+MAGICRESISTANCE=1851 1950
+TACTICS=1901 2100
+WRESTLING=1801 2100
+SPATTACK=8
+SPADELAY=5
+DAMAGE=63 85
+DEF=20
+}
+
+// Existing Ember ML stats; shared by subsequent eras until an override is available.
+[shimmeringeffusion_ml]
+{
+GET=base_shimmeringeffusion
+STR=250
+DEX=100
+INT=100
+HPMAX=2000
+KARMA=-25000
+FAME=25000
+MAGICRESISTANCE=1200
+TACTICS=1000
+WRESTLING=1000
+MAGERY=1000
+EVALUATINGINTEL=1000
+MEDITATION=1000
+SPATTACK=8
+SPADELAY=5
+DAMAGE=30 64
+DEF=20
+}

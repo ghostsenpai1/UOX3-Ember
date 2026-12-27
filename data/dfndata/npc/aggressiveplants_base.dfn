@@ -229,7 +229,7 @@ RACE=18
 FLAG=EVIL
 }
 
-[doomtree]
+[deathwillow]
 {
 GETUO=deathwillow_lbr
 GETT2A=deathwillow_lbr

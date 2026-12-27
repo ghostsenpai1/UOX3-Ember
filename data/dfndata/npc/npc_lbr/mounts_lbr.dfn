@@ -1,0 +1,298 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[horse_lbr]
+{
+GET=base_horse
+STR=22 98
+DEX=56 75
+INT=6 10
+MANA=0
+KARMA=300
+FAME=300
+MAGICRESISTANCE=250 300
+PARRYING=350 450
+TACTICS=290 440
+WRESTLING=290 440
+DAMAGE=3 4
+DEF=9
+TOPROV=265
+TOPEACE=265 5
+TOTAME=291
+CONTROLSLOTS=1
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[llama_lbr]
+{
+GET=base_llama
+STR=21 49
+DEX=36 55
+INT=16 30
+KARMA=300
+FAME=300
+MAGICRESISTANCE=150 200
+PARRYING=350 450
+TACTICS=190 290
+WRESTLING=190 290
+DAMAGE=2 6
+DEF=8
+TOTAME=351
+TOPROV=170
+TOPEACE=170 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[frenziedostard_lbr]
+{
+GET=base_frenziedostard
+STR=94 170
+DEX=96 115
+INT=6 10
+MANAMAX=0
+KARMA=-1500
+FAME=1500
+MAGICRESISTANCE=750 800
+PARRYING=750 850
+TACTICS=790 940
+WRESTLING=790 940
+DAMAGE=8 20
+DEF=15
+TOTAME=771
+TOPROV=562
+TOPEACE=562 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[forestostard_lbr]
+{
+GET=base_forestostard
+STR=94 170
+DEX=56 75
+INT=6 10
+MANAMAX=0
+FAME=450
+HIDING=150 300
+MAGICRESISTANCE=270 320
+PARRYING=250 350
+TACTICS=290 440
+WRESTLING=290 440
+DAMAGE=7 15
+DEF=9
+TOTAME=291
+TOPROV=316
+TOPEACE=316 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[desertostard_lbr]
+{
+GET=base_desertostard
+STR=94 170
+DEX=56 75
+INT=6 10
+MANAMAX=0
+FAME=450
+MAGICRESISTANCE=250 300
+PARRYING=350 450
+TACTICS=250 400
+WRESTLING=290 440
+DAMAGE=4 12
+DEF=10
+TOTAME=291
+TOPROV=323
+TOPEACE=323 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[nightmare_lbr]
+{
+GET=base_nightmare
+STR=496 525
+DEX=86 105
+INT=86 125
+KARMA=-14000
+FAME=14000
+MAGERY=100 500
+MAGICRESISTANCE=850 1000
+PARRYING=550 950
+TACTICS=980 1000
+WRESTLING=810 930
+DAMAGE=9 29
+DEF=30
+SPATTACK=7
+SPADELAY=7
+TOTAME=951
+TOPROV=852
+TOPEACE=852 5
+CONTROLSLOTS=2
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[unicorn_lbr]
+{
+GET=base_unicorn
+STR=296 325
+DEX=96 115
+INT=186 255
+KARMA=9000
+FAME=9000
+EVALUATINGINTEL=800 900
+MAGERY=600 800
+MAGICRESISTANCE=750 900
+MEDITATION=500 600
+PARRYING=650 750
+TACTICS=200 230
+WRESTLING=810 930
+DAMAGE=9 29
+DEF=30
+SPATTACK=7
+SPADELAY=7
+TOTAME=951
+TOPROV=862
+TOPEACE=862 5
+CONTROLSLOTS=2
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[kirin_lbr]
+{
+GET=base_kirin
+STR=296 325
+DEX=86 105
+INT=186 255
+KARMA=9000
+FAME=9000
+EVALUATINGINTEL=800 900
+MEDITATION=900 1000
+MAGERY=600 800
+MAGICRESISTANCE=850 1000
+PARRYING=550 650
+TACTICS=200 230
+WRESTLING=810 930
+DAMAGE=9 29
+DEF=30
+SPATTACK=6
+SPADELAY=7
+TOTAME=951
+TOPROV=847
+TOPEACE=847 5
+CONTROLSLOTS=2
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[warhorse1_lbr]
+{
+GET=base_warhorse1
+STR=400 400
+DEX=125 125
+INT=51 55
+MANAMAX=0
+FAME=300
+KARMA=300
+MAGICRESISTANCE=250 300
+PARRYING=350 450
+TACTICS=290 440
+WRESTLING=290 440
+DAMAGE=5 8
+DEF=25
+TOPROV=657
+TOPEACE=657 5
+TOTAME=291
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[darksteed_lbr]
+{
+GET=base_darksteed
+STR=496 525
+DEX=86 105
+INT=86 125
+KARMA=-14000
+FAME=14000
+MAGERY=100 500
+MAGICRESISTANCE=850 1000
+PARRYING=550 950
+TACTICS=980 1000
+WRESTLING=810 930
+DAMAGE=9 29
+DEF=30
+SPATTACK=4
+SPADELAY=7
+TOTAME=990
+TOPROV=852
+TOPEACE=852 5
+CONTROLSLOTS=2
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[silversteed_lbr]
+{
+GET=base_silversteed
+STR=496 525
+DEX=86 105
+INT=86 125
+KARMA=14000
+FAME=14000
+MAGERY=100 500
+MAGICRESISTANCE=850 1000
+PARRYING=550 950
+TACTICS=980 1000
+WRESTLING=810 930
+DAMAGE=9 29
+DEF=30
+SPATTACK=4
+SPADELAY=7
+TOTAME=990
+TOPROV=852
+TOPEACE=852 5
+CONTROLSLOTS=2
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[ridgeback_lbr]
+{
+GET=base_ridgeback
+STR=58 100
+DEX=56 75
+INT=16 30
+FAME=300
+KARMA=0
+MAGICRESISTANCE=250 400
+PARRYING=250 300
+TACTICS=290 440
+WRESTLING=350 450
+DAMAGE=3 5
+DEF=9
+TOPROV=291
+TOPEACE=291 5
+TOTAME=831
+CONTROLSLOTS=1
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[swampdragon_lbr]
+{
+GET=base_swampdragon
+FAME=2000
+KARMA=-2000
+STR=209 296
+DEX=66 85
+INT=61 100
+ANATOMY=450 550
+MAGICRESISTANCE=450 550
+TACTICS=450 550
+WRESTLING=510 600
+DAMAGE=3 4
+DEF=40
+TOPROV=417
+TOPEACE=417 5
+TOTAME=939
+CONTROLSLOTS=1
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[armoredswampdragon_lbr]
+{
+GET=base_armoredswampdragon
+DEF=60
+}

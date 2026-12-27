@@ -15,7 +15,7 @@ RACE=29
 PRIV=0x10000//Don't show Fame and Karma Titles
 }
 
-[lysander_gathenwale]
+[base_lysander_gathenwale]
 {
 GET=base_cursed
 NAME=Lysander Gathenwale
@@ -41,29 +41,24 @@ EQUIPITEM=boots
 COLOR=0x599
 EQUIPITEM=cloak
 COLOR=0x96f
-STR=111 120
-DEX=71 80
-INT=121 130
-HP=278 365
-MANA=227 265
-FAME=5000
-KARMA=-1000
-EVALUATINGINTEL=950 1000
-MAGERY=950 1000
-MAGICRESISTANCE=800 900
-MEDITATION=900 1000
-PARRYING=750 830
-WRESTLING=800 900
-TACTICS=900 1000
-TOPEACE=855 5
-TOPROV=855
-SPATTACK=8
-SPADELAY=5
-DEF=20
-DAMAGE=3 15
 }
 
-[grimmoch_drummel]
+[lysander_gathenwale]
+{
+GETUO=lysander_gathenwale_lbr
+GETT2A=lysander_gathenwale_lbr
+GETUOR=lysander_gathenwale_lbr
+GETTD=lysander_gathenwale_lbr
+GETLBR=lysander_gathenwale_lbr
+GETAOS=lysander_gathenwale_aos
+GETSE=lysander_gathenwale_aos
+GETML=lysander_gathenwale_aos
+GETSA=lysander_gathenwale_aos
+GETHS=lysander_gathenwale_aos
+GETTOL=lysander_gathenwale_aos
+}
+
+[base_grimmoch_drummel]
 {
 GET=base_cursed
 NAME=Grimmoch Drummel
@@ -85,26 +80,24 @@ EQUIPITEM=boots
 COLOR=0x8a4
 EQUIPITEM=bodysash
 COLOR=0x8a4
-STR=111 120
-DEX=151 160
-INT=41 50
-HP=278 365
-MANAMAX=0
-FAME=5000
-KARMA=-1000
-ANATOMY=900 1000
-MAGICRESISTANCE=600 700
-PARRYING=750 830
-SWORDSMANSHIP=600 700
-TACTICS=900 1000
-WRESTLING=800 900
-TOPEACE=750 5
-TOPROV=750
-DEF=20
-DAMAGE=7 22
 }
 
-[morg_bergen]
+[grimmoch_drummel]
+{
+GETUO=grimmoch_drummel_lbr
+GETT2A=grimmoch_drummel_lbr
+GETUOR=grimmoch_drummel_lbr
+GETTD=grimmoch_drummel_lbr
+GETLBR=grimmoch_drummel_lbr
+GETAOS=grimmoch_drummel_aos
+GETSE=grimmoch_drummel_aos
+GETML=grimmoch_drummel_aos
+GETSA=grimmoch_drummel_aos
+GETHS=grimmoch_drummel_aos
+GETTOL=grimmoch_drummel_aos
+}
+
+[base_morg_bergen]
 {
 GET=base_cursed
 NAME=Morg Bergen
@@ -125,26 +118,24 @@ EQUIPITEM=bardiche
 COLOR=0x96f
 EQUIPITEM=boots
 COLOR=0x8a4
-STR=111 120
-DEX=111 120
-INT=51 60
-HP=278 365
-MANAMAX=0
-FAME=5000
-KARMA=-1000
-ANATOMY=900 1000
-MAGICRESISTANCE=800 900
-PARRYING=550 630
-SWORDSMANSHIP=900 1000
-TACTICS=900 1000
-WRESTLING=700 800
-TOPEACE=730 5
-TOPROV=730
-DEF=20
-DAMAGE=4 22
 }
 
-[tavara_sewel]
+[morg_bergen]
+{
+GETUO=morg_bergen_lbr
+GETT2A=morg_bergen_lbr
+GETUOR=morg_bergen_lbr
+GETTD=morg_bergen_lbr
+GETLBR=morg_bergen_lbr
+GETAOS=morg_bergen_aos
+GETSE=morg_bergen_aos
+GETML=morg_bergen_aos
+GETSA=morg_bergen_aos
+GETHS=morg_bergen_aos
+GETTOL=morg_bergen_aos
+}
+
+[base_tavara_sewel]
 {
 GET=base_cursed
 NAME=Tavara Sewel
@@ -167,27 +158,24 @@ EQUIPITEM=buckler
 COLOR=0x96f
 EQUIPITEM=boots
 COLOR=0x8a4
-STR=111 120
-DEX=111 120
-INT=111 120
-HP=278 365
-STAMINA=126 150
-MANAMAX=0
-FAME=5000
-KARMA=-1000
-ANATOMY=900 1000
-FENCING=900 1000
-MAGICRESISTANCE=800 900
-PARRYING=750 830
-TACTICS=900 1000
-WRESTLING=700 800
-TOPEACE=751 5
-TOPROV=751
-DEF=14
-DAMAGE=7 22
 }
 
-[cursed_male]
+[tavara_sewel]
+{
+GETUO=tavara_sewel_lbr
+GETT2A=tavara_sewel_lbr
+GETUOR=tavara_sewel_lbr
+GETTD=tavara_sewel_lbr
+GETLBR=tavara_sewel_lbr
+GETAOS=tavara_sewel_aos
+GETSE=tavara_sewel_aos
+GETML=tavara_sewel_aos
+GETSA=tavara_sewel_aos
+GETHS=tavara_sewel_aos
+GETTOL=tavara_sewel_aos
+}
+
+[base_cursed_male]
 {
 GET=base_cursed
 NAME=The Cursed
@@ -204,27 +192,24 @@ COLOR=0x599
 EQUIPITEM=shortpants
 COLOR=0x96F
 EQUIPITEM=listobject8
-STR=111 120
-DEX=71 80
-INT=121 130
-HP=278 365
-MANA=227 265
-FAME=1000
-KARMA=-2000
-EVALUATINGINTEL=950 1000
-MAGERY=950 1000
-MAGICRESISTANCE=800 900
-MEDITATION=900 1000
-PARRYING=750 830
-WRESTLING=800 900
-TACTICS=900 1000
-TOPEACE=720 5
-TOPROV=720
-DEF=20
-DAMAGE=3 15
 }
 
-[cursed_female]
+[cursed_male]
+{
+GETUO=cursed_male_lbr
+GETT2A=cursed_male_lbr
+GETUOR=cursed_male_lbr
+GETTD=cursed_male_lbr
+GETLBR=cursed_male_lbr
+GETAOS=cursed_male_aos
+GETSE=cursed_male_aos
+GETML=cursed_male_aos
+GETSA=cursed_male_aos
+GETHS=cursed_male_aos
+GETTOL=cursed_male_aos
+}
+
+[base_cursed_female]
 {
 GET=base_cursed
 NAME=The Cursed
@@ -241,24 +226,21 @@ COLOR=0x599
 EQUIPITEM=shortpants
 COLOR=0x96F
 EQUIPITEM=listobject8
-STR=111 120
-DEX=71 80
-INT=121 130
-HP=278 365
-MANA=227 265
-FAME=1000
-KARMA=-2000
-EVALUATINGINTEL=950 1000
-MAGERY=950 1000
-MAGICRESISTANCE=800 900
-MEDITATION=900 1000
-PARRYING=750 830
-WRESTLING=800 900
-TACTICS=900 1000
-TOPEACE=720 5
-TOPROV=720
-DEF=20
-DAMAGE=3 15
+}
+
+[cursed_female]
+{
+GETUO=cursed_female_lbr
+GETT2A=cursed_female_lbr
+GETUOR=cursed_female_lbr
+GETTD=cursed_female_lbr
+GETLBR=cursed_female_lbr
+GETAOS=cursed_female_aos
+GETSE=cursed_female_aos
+GETML=cursed_female_aos
+GETSA=cursed_female_aos
+GETHS=cursed_female_aos
+GETTOL=cursed_female_aos
 }
 
 [cursed]

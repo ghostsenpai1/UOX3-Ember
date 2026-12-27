@@ -1,4 +1,4 @@
-[jukawarrior]
+[base_jukawarrior]
 {
 NAME=#//a juka warrior
 ID=0x02fc
@@ -6,34 +6,31 @@ DIRECTION=RND
 BACKPACK
 EQUIPITEM=listobject200
 GOLD=250 300
-STR=251 350
-DEX=61 80
-INT=101 150
-FAME=10000
-KARMA=-10000
-ANATOMY=800 900
-FENCING=800 900
-MACEFIGHTING=800 900
-MAGICRESISTANCE=1200 1300
-PARRYING=800 900
-SWORDSMANSHIP=800 900
-TACTICS=800 900
-WRESTLING=800 900
-DAMAGE=5 11
-DEF=21 25
 NPCWANDER=4
 FX2=30
 NPCAI=2
-TOTAME=2000
 FOOD=carnivore
-TOPROV=726
-TOPEACE=726 5
 RACE=21
 FLAG=EVIL
 ORIGIN=lbr
 }
 
-[jukalord]
+[jukawarrior]
+{
+GETUO=jukawarrior_lbr
+GETT2A=jukawarrior_lbr
+GETUOR=jukawarrior_lbr
+GETTD=jukawarrior_lbr
+GETLBR=jukawarrior_lbr
+GETAOS=jukawarrior_aos
+GETSE=jukawarrior_aos
+GETML=jukawarrior_aos
+GETSA=jukawarrior_aos
+GETHS=jukawarrior_aos
+GETTOL=jukawarrior_aos
+}
+
+[base_jukalord]
 {
 NAME=#//a juka lord
 ID=0x02fe
@@ -44,34 +41,31 @@ PACKITEM=0x0f5e
 PACKITEM=0x0f3f,100
 PACKITEM=0x0e21,30
 GOLD=200 400
-STR=401 500
-DEX=81 100
-INT=151 200
-FAME=15000
-KARMA=-15000
-ANATOMY=900 1000
-ARCHERY=950 1000
-HEALING=800 1000
-MAGICRESISTANCE=1200 1300
-PARRYING=900 1000
-SWORDSMANSHIP=900 1000
-TACTICS=950 1000
-WRESTLING=900 1000
-DAMAGE=8 14
-DEF=21 25
 NPCWANDER=4
 FX2=30
 NPCAI=2
-TOPROV=856
-TOPEACE=856 5
-TOTAME=2000
 FOOD=carnivore
 RACE=21
 FLAG=EVIL
 ORIGIN=lbr
 }
 
-[jukamage]
+[jukalord]
+{
+GETUO=jukalord_lbr
+GETT2A=jukalord_lbr
+GETUOR=jukalord_lbr
+GETTD=jukalord_lbr
+GETLBR=jukalord_lbr
+GETAOS=jukalord_aos
+GETSE=jukalord_aos
+GETML=jukalord_aos
+GETSA=jukalord_aos
+GETHS=jukalord_aos
+GETTOL=jukalord_aos
+}
+
+[base_jukamage]
 {
 NAME=#//a juka mage
 ID=0x02fd
@@ -81,38 +75,33 @@ GOLD=200 250
 LOOT=randomgems
 LOOT=midlevelscrolls,2
 LOOT=smallbagofreagents
-STR=201 300
-DEX=71 90
-INT=451 500
-FAME=15000
-KARMA=-15000
-ANATOMY=800 900
-EVALUATINGINTEL=800 1000
-FENCING=800 900
-MAGERY=990 1000
-MAGICRESISTANCE=1400 1500
-PARRYING=800 900
-TACTICS=800 900
-WRESTLING=800 900
-DAMAGE=2 12
-DEF=11 15
-SPATTACK=8
-SPADELAY=6
 NPCWANDER=4
 FX2=30
 NPCAI=11
-TOPROV=806
-TOPEACE=806 5
-TOTAME=2000
 FOOD=carnivore
 RACE=21
 FLAG=EVIL
 ORIGIN=lbr
 }
 
+[jukamage]
+{
+GETUO=jukamage_lbr
+GETT2A=jukamage_lbr
+GETUOR=jukamage_lbr
+GETTD=jukamage_lbr
+GETLBR=jukamage_lbr
+GETAOS=jukamage_aos
+GETSE=jukamage_aos
+GETML=jukamage_aos
+GETSA=jukamage_aos
+GETHS=jukamage_aos
+GETTOL=jukamage_aos
+}
+
 // Meer
 
-[meereternal]
+[base_meereternal]
 {
 NAME=#//a meer eternal
 ID=0x0304
@@ -121,28 +110,10 @@ BACKPACK
 GOLD=1300
 LOOT=midlevelscrolls,4
 LOOT=highlevelscrolls,2
-STR=416 505
-DEX=146 165
-INT=566 655
-FAME=18000
-KARMA=18000
-EVALUATINGINTEL=300 600
-MAGERY=900 1000
-MAGICRESISTANCE=1500 2000
-PARRYING=550 650
-TACTICS=500 700
-WRESTLING=600 800
-DAMAGE=3 18
-DEF=25
-SPATTACK=8
-SPADELAY=5
 NPCWANDER=4
 FX2=30
 FLEEAT=-1
 NPCAI=10
-TOPROV=1500
-TOPEACE=1500 5
-TOTAME=2000
 FOOD=carnivore
 RACE=20
 FLAG=NEUTRAL
@@ -150,29 +121,63 @@ ORIGIN=lbr
 SCRIPT=3300
 }
 
-[meerwarrior]
+[meereternal]
+{
+GETUO=meereternal_lbr
+GETT2A=meereternal_lbr
+GETUOR=meereternal_lbr
+GETTD=meereternal_lbr
+GETLBR=meereternal_lbr
+GETAOS=meereternal_aos
+GETSE=meereternal_aos
+GETML=meereternal_aos
+GETSA=meereternal_aos
+GETHS=meereternal_aos
+GETTOL=meereternal_aos
+}
+
+[base_meerwarrior]
 {
 NAME=#//a meer warrior
 ID=0x0303
 DIRECTION=RND
 BACKPACK
 GOLD=50 100
-STR=86 100
-DEX=186 200
-INT=86 100
-FAME=2000
-KARMA=5000
-MAGICRESISTANCE=910 1000
-TACTICS=910 1000
-WRESTLING=910 1000
-DAMAGE=8 23
-DEF=20
 NPCWANDER=4
 FX2=30
 NPCAI=5
-TOPROV=526
-TOPEACE=526 5
-TOTAME=2000
+FOOD=carnivore
+RACE=20
+FLAG=GOOD
+ORIGIN=lbr
+}
+
+[meerwarrior]
+{
+GETUO=meerwarrior_lbr
+GETT2A=meerwarrior_lbr
+GETUOR=meerwarrior_lbr
+GETTD=meerwarrior_lbr
+GETLBR=meerwarrior_lbr
+GETAOS=meerwarrior_aos
+GETSE=meerwarrior_aos
+GETML=meerwarrior_aos
+GETSA=meerwarrior_aos
+GETHS=meerwarrior_aos
+GETTOL=meerwarrior_aos
+}
+
+[base_meercaptain]
+{
+NAME=#//a meer captain
+ID=0x0305
+DIRECTION=RND
+BACKPACK
+GOLD=50 100
+SWORDSMANSIP=900 1000
+NPCWANDER=4
+FX2=30
+NPCAI=5
 FOOD=carnivore
 RACE=20
 FLAG=GOOD
@@ -181,36 +186,20 @@ ORIGIN=lbr
 
 [meercaptain]
 {
-NAME=#//a meer captain
-ID=0x0305
-DIRECTION=RND
-BACKPACK
-GOLD=50 100
-STR=96 110
-DEX=186 200
-INT=96 110
-FAME=2000
-KARMA=5000
-ARCHERY=900 1000
-MAGICRESISTANCE=910 1000
-SWORDSMANSIP=900 1000
-TACTICS=910 1000
-WRESTLING=810 900
-DAMAGE=2 18
-DEF=25
-NPCWANDER=4
-FX2=30
-NPCAI=5
-TOPROV=576
-TOPEACE=576 5
-TOTAME=2000
-FOOD=carnivore
-RACE=20
-FLAG=GOOD
-ORIGIN=lbr
+GETUO=meercaptain_lbr
+GETT2A=meercaptain_lbr
+GETUOR=meercaptain_lbr
+GETTD=meercaptain_lbr
+GETLBR=meercaptain_lbr
+GETAOS=meercaptain_aos
+GETSE=meercaptain_aos
+GETML=meercaptain_aos
+GETSA=meercaptain_aos
+GETHS=meercaptain_aos
+GETTOL=meercaptain_aos
 }
 
-[meermage]
+[base_meermage]
 {
 NAME=#//a meer mage
 ID=0x0302
@@ -219,28 +208,10 @@ BACKPACK
 GOLD=700
 LOOT=daemonbonearmor
 LOOT=midlevelscrolls,2
-STR=170 200
-DEX=125 145
-INT=275 305
-FAME=8000
-KARMA=8000
-EVALUATINGINTEL=1000
-MAGERY=700 800
-MAGICRESISTANCE=800 1000
-MEDITATION=850 950
-TACTICS=700 900
-WRESTLING=600 800
-SPATTACK=8
-SPADELAY=7
-DAMAGE=18 30
-DEF=25
 NPCWANDER=4
 FX2=30
 FLEEAT=-1
 NPCAI=10
-TOPROV=576
-TOPEACE=576 5
-TOTAME=2000
 FOOD=carnivore
 RACE=20
 FLAG=NEUTRAL
@@ -248,7 +219,22 @@ ORIGIN=lbr
 SCRIPT=3300
 }
 
-[blackthornjuggernaut]
+[meermage]
+{
+GETUO=meermage_lbr
+GETT2A=meermage_lbr
+GETUOR=meermage_lbr
+GETTD=meermage_lbr
+GETLBR=meermage_lbr
+GETAOS=meermage_aos
+GETSE=meermage_aos
+GETML=meermage_aos
+GETSA=meermage_aos
+GETHS=meermage_aos
+GETTOL=meermage_aos
+}
+
+[base_blackthornjuggernaut]
 {
 NAME=#//a blackthorn juggernaut
 ID=0x0300
@@ -258,24 +244,9 @@ GOLD=400 700
 LOOT=randomgems,2
 LOOT=randomtinkerparts
 LOOT=juggernautLoot
-STR=301 400
-DEX=51 70
-INT=51 100
-FAME=12000
-KARMA=-12000
-DAMAGE=8 23
-DEF=31 40
-ANATOMY=900 1000
-MAGICRESISTANCE=1400 1500
-PARRYING=900 1000
-TACTICS=900 1000
-WRESTLING=900 1000
 NPCWANDER=4
 FX2=30
 WALKINGSPEED=0.8
-TOPROV=2000
-TOPEACE=822 5
-TOTAME=2000
 RACE=0
 NPCAI=2
 FLAG=EVIL
@@ -283,7 +254,22 @@ ORIGIN=lbr
 SCRIPT=3511// Colossal Blow
 }
 
-[betrayer]
+[blackthornjuggernaut]
+{
+GETUO=blackthornjuggernaut_lbr
+GETT2A=blackthornjuggernaut_lbr
+GETUOR=blackthornjuggernaut_lbr
+GETTD=blackthornjuggernaut_lbr
+GETLBR=blackthornjuggernaut_lbr
+GETAOS=blackthornjuggernaut_aos
+GETSE=blackthornjuggernaut_aos
+GETML=blackthornjuggernaut_aos
+GETSA=blackthornjuggernaut_aos
+GETHS=blackthornjuggernaut_aos
+GETTOL=blackthornjuggernaut_aos
+}
+
+[base_betrayer]
 {
 NAME=#//a betrayer
 ID=0x02ff
@@ -292,27 +278,8 @@ BACKPACK
 GOLD=200 300
 LOOT=randomgems,2
 LOOT=betrayerLoot
-STR=401 500
-DEX=81 100
-INT=151 200
-FAME=15000
-KARMA=-15000
-DAMAGE=9 29
-DEF=31 35
-ANATOMY=900 1000
-EVALUATINGINTEL=900 1000
-MAGERY=500 1000
-MAGICRESISTANCE=10 1300
-PARRYING=900 1000
-TACTICS=900 1000
-WRESTLING=900 1000
-SPATTACK=7
-SPADELAY=12
 NPCWANDER=4
 FX2=30
-TOPROV=2000
-TOPEACE=965 5
-TOTAME=2000
 RACE=0
 NPCAI=2
 FLAG=EVIL
@@ -320,5 +287,20 @@ ORIGIN=lbr
 SCRIPT=3503// Damage Aura
 SCRIPT=3511// Colossal Blow
 SCRIPT=3300// Random Magic Items
+}
+
+[betrayer]
+{
+GETUO=betrayer_lbr
+GETT2A=betrayer_lbr
+GETUOR=betrayer_lbr
+GETTD=betrayer_lbr
+GETLBR=betrayer_lbr
+GETAOS=betrayer_aos
+GETSE=betrayer_aos
+GETML=betrayer_aos
+GETSA=betrayer_aos
+GETHS=betrayer_aos
+GETTOL=betrayer_aos
 }
 

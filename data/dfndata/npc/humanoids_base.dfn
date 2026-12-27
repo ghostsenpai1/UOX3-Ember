@@ -247,10 +247,10 @@ GETTD=orcbrute_lbr
 GETLBR=orcbrute_lbr
 GETAOS=orcbrute_aos
 GETSE=orcbrute_aos
-GETML=orcbrute_tol
-GETSA=orcbrute_tol
-GETHS=orcbrute_tol
-GETTOL=orcbrute_tol
+GETML=orcbrute_aos
+GETSA=orcbrute_aos
+GETHS=orcbrute_aos
+GETTOL=orcbrute_aos
 }
 
 // Orc Chopper - Base NPC with shared DFN tags
@@ -280,10 +280,10 @@ GETTD=orcchopper_lbr
 GETLBR=orcchopper_lbr
 GETAOS=orcchopper_aos
 GETSE=orcchopper_aos
-GETML=orcchopper_tol
-GETSA=orcchopper_tol
-GETHS=orcchopper_tol
-GETTOL=orcchopper_tol
+GETML=orcchopper_aos
+GETSA=orcchopper_aos
+GETHS=orcchopper_aos
+GETTOL=orcchopper_aos
 }
 
 //------------------------------------------------------------------------------------------------//

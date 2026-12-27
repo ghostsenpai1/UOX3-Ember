@@ -19,7 +19,7 @@ ORIGIN=td
 SCRIPT=3212//savage.js
 }
 
-[savageshaman]
+[base_savageshaman]
 {
 GET=basesavage
 NAME=savage shaman
@@ -29,32 +29,27 @@ EQUIPITEM=0x144e
 EQUIPITEM=0x1452
 EQUIPITEM=deermask
 PACKITEM=0x0e21,1 15
-STR=126 145
-DEX=91 110
-INT=161 185
-KARMA=-1000
-FAME=1000
-EVALUATINGINTEL=780 1000
-FENCING=630 850
-MACEFIGHTING=630 850
-MAGERY=730 950
-MAGICRESISTANCE=780 1000
-PARRYING=610 700
-SWORDSMANSHIP=630 850
-TACTICS=630 850
-WRESTLING=630 850
-SPATTACK=7
-SPADELAY=5
 NPCAI=11
-DAMAGE=2 12
-DEF=5
-TOPEACE=889 5
-TOPROV=889 5
 SCRIPT=3213//savage_shaman.js
 AosSlayerGroup=Repond
 }
 
-[m_savagewarrior]
+[savageshaman]
+{
+GETUO=savageshaman_lbr
+GETT2A=savageshaman_lbr
+GETUOR=savageshaman_lbr
+GETTD=savageshaman_lbr
+GETLBR=savageshaman_lbr
+GETAOS=savageshaman_aos
+GETSE=savageshaman_aos
+GETML=savageshaman_aos
+GETSA=savageshaman_aos
+GETHS=savageshaman_aos
+GETTOL=savageshaman_aos
+}
+
+[base_m_savagewarrior]
 {
 GET=basesavage
 ID=0x00b7
@@ -65,32 +60,25 @@ EQUIPITEM=0x1452
 EQUIPITEM=savagemask-newbie
 LOOT=savageLoot
 LOOT=savageWarriorMaleLoot
-STR=91 115
-DEX=86 115
-INT=51 65
-KARMA=-1000
-FAME=1000
-CAMPING=360 680
-EVALUATINGINTEL=780 1000
-FENCING=600 830
-HIDING=850 1000
-LOCKPICKING=450 680
-MACEFIGHTING=600 830
-MAGERY=730 950
-MAGICRESISTANCE=580 800
-PARRYING=540 630
-POISONING=600 830
-SWORDSMANSHIP=600 830
-TACTICS=600 830
-WRESTLING=630 850
-DAMAGE=1 1
-DEF=1
-TOPEACE=743 5
-TOPROV=743 5
 script=3513//bola_ability.js
 }
 
-[f_savagewarrior]
+[m_savagewarrior]
+{
+GETUO=m_savagewarrior_lbr
+GETT2A=m_savagewarrior_lbr
+GETUOR=m_savagewarrior_lbr
+GETTD=m_savagewarrior_lbr
+GETLBR=m_savagewarrior_lbr
+GETAOS=m_savagewarrior_aos
+GETSE=m_savagewarrior_aos
+GETML=m_savagewarrior_aos
+GETSA=m_savagewarrior_aos
+GETHS=m_savagewarrior_aos
+GETTOL=m_savagewarrior_aos
+}
+
+[base_f_savagewarrior]
 {
 GET=basesavage
 ID=0x00b8
@@ -101,28 +89,21 @@ EQUIPITEM=0x1452
 EQUIPITEM=savagemask-newbie
 LOOT=savageLoot
 LOOT=savageWarriorFemaleLoot
-STR=91 115
-DEX=86 115
-INT=51 65
-KARMA=-1000
-FAME=1000
-CAMPING=360 680
-EVALUATINGINTEL=780 1000
-FENCING=600 830
-HEALING=630 850
-HIDING=850 1000
-MACEFIGHTING=600 830
-MAGERY=730 950
-MAGICRESISTANCE=580 800
-PARRYING=540 630
-POISONING=600 830
-SWORDSMANSHIP=600 830
-TACTICS=600 830
-WRESTLING=630 850
-DAMAGE=1 1
-DEF=1
-TOPEACE=743 5
-TOPROV=743 5
+}
+
+[f_savagewarrior]
+{
+GETUO=f_savagewarrior_lbr
+GETT2A=f_savagewarrior_lbr
+GETUOR=f_savagewarrior_lbr
+GETTD=f_savagewarrior_lbr
+GETLBR=f_savagewarrior_lbr
+GETAOS=f_savagewarrior_aos
+GETSE=f_savagewarrior_aos
+GETML=f_savagewarrior_aos
+GETSA=f_savagewarrior_aos
+GETHS=f_savagewarrior_aos
+GETTOL=f_savagewarrior_aos
 }
 
 [savagewarrior]
@@ -130,7 +111,7 @@ TOPROV=743 5
 get=f_savagewarrior m_savagewarrior
 }
 
-[savagerider]
+[base_savagerider]
 {
 GET=basesavage
 ID=0x00b9 0x00ba
@@ -141,23 +122,20 @@ EQUIPITEM=0x1452
 EQUIPITEM=savagemask-newbie
 EQUIPITEM=ridgeback
 LOOT=savageRiderLoot
-STR=91 115
-DEX=86 115
-INT=51 65
-KARMA=-1000
-FAME=1000
-EVALUATINGINTEL=780 1000
-FENCING=630 850
-MACEFIGHTING=630 850
-MAGERY=730 950
-MAGICRESISTANCE=580 800
-PARRYING=540 630
-SWORDSMANSHIP=630 850
-TACTICS=600 830
-WRESTLING=630 850
-DAMAGE=1 1
-DEF=1
-TOPEACE=743 5
-TOPROV=743 5
 AosSlayerGroup=Repond
+}
+
+[savagerider]
+{
+GETUO=savagerider_lbr
+GETT2A=savagerider_lbr
+GETUOR=savagerider_lbr
+GETTD=savagerider_lbr
+GETLBR=savagerider_lbr
+GETAOS=savagerider_aos
+GETSE=savagerider_aos
+GETML=savagerider_aos
+GETSA=savagerider_aos
+GETHS=savagerider_aos
+GETTOL=savagerider_aos
 }

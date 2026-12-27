@@ -1,0 +1,154 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[balron_lbr]
+{
+GET=base_balron
+STR=1000 1200
+DEX=175 255
+INT=151 250
+KARMA=-13000
+FAME=13000
+ANATOMY=250 500
+EVALUATINGINTEL=700 1000
+MAGERY=960 1000
+MEDITATION=250 500
+MAGICRESISTANCE=1010 1500
+PARRYING=900 1000
+TACTICS=900 1000
+WRESTLING=900 1000
+DAMAGE=18 33
+DEF=32 50
+SPATTACK=8
+SPADELAY=4
+TOPROV=1145
+TOPEACE=1145 5
+CONTROLSLOTS=4
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[daemon_lbr]
+{
+GET=base_daemon
+STR=476 505
+DEX=76 95
+INT=301 325
+KARMA=-9000
+FAME=9000
+MAGERY=700 800
+MAGICRESISTANCE=850 950
+PARRYING=650 750
+TACTICS=600 800
+WRESTLING=700 800
+SPATTACK=7
+SPADELAY=5
+DAMAGE=3 18
+DEF=25 30
+TOPROV=898
+TOPEACE=898 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[icefiend_lbr]
+{
+GET=base_icefiend
+STR=376 405
+DEX=176 195
+INT=201 225
+KARMA=-7000
+FAME=7000
+EVALUATINGINTEL=160 400
+MAGERY=800 900
+MAGICRESISTANCE=750 850
+PARRYING=750 850
+TACTICS=800 900
+WRESTLING=800 1000
+DAMAGE=3 24
+DEF=30
+SPATTACK=6
+SPADELAY=6
+TOPROV=893
+TOPEACE=893 5
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[imp_lbr]
+{
+GET=base_imp
+STR=76 100
+DEX=61 80
+INT=86 110
+KARMA=-1500
+FAME=1500
+ANATOMY=900
+MAGERY=400 600
+MAGICRESISTANCE=350 500
+PARRYING=500 600
+TACTICS=550 700
+WRESTLING=600 750
+DAMAGE=3 18
+DEF=15
+SPATTACK=7
+SPADELAY=7
+TOPROV=700
+TOPEACE=700 5
+TOTAME=831
+CONTROLSLOTS=2
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[mongbat_lbr]
+{
+GET=base_mongbat
+STR=6 10
+DEX=26 38
+INT=6 14
+HPMAX=4 6
+KARMA=-150
+FAME=150
+MAGICRESISTANCE=50 140
+PARRYING=250 380
+TACTICS=50 100
+WRESTLING=50 100
+DAMAGE=1 2
+DEF=5
+TOPROV=99
+TOPEACE=99 5
+TOTAME=0
+CONTROLSLOTS=1
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[greatermongbat_lbr]
+{
+GET=base_greatermongbat
+STR=56 80
+DEX=61 80
+INT=26 50
+HPMAX=34 48
+WRESTLING=201 350
+TACTICS=351 500
+MAGICRESISTANCE=151 300
+DAMAGE=3 9
+DEF=10
+TOPROV=313
+TOPEACE=313 5
+TOTAME=711
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[shadowfiend_lbr]
+{
+GET=base_shadowfiend
+STR=46 55
+DEX=121 130
+INT=46 55
+KARMA=-1000
+FAME=1000
+MAGICRESISTANCE=200 300
+TACTICS=200 300
+WRESTLING=200 300
+DAMAGE=3 12
+DEF=10
+TOPROV=221
+TOPEACE=221 5
+}

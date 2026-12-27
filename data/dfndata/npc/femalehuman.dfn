@@ -49,7 +49,7 @@ NPCAI=8
 SCRIPT=3201//banker.js
 }
 
-[f_guard]
+[base_f_guard]
 {
 GET=basehuman
 NAMELIST=2
@@ -57,30 +57,13 @@ TITLE=5019//the Guard
 ID=0x0191
 EQUIPITEM=listobject15
 HAIRCOLOR=15
-STR=1000 1500
-DEX=150 200
-INT=450 500
-HPMAX=2000
-HP=2000
-KARMA=10000
-FAME=10000
-DAMAGE=1200 1500
-DEF=100
 EQUIPITEM=guardhalberd
 EQUIPITEM=0x1c04
 EQUIPITEM=0x1414
 EQUIPITEM=0x1413
 EQUIPITEM=0x141a
 EQUIPITEM=0x1410
-DETECTINGHIDDEN=900 1000
-FENCING=900 1000
 FORENSICS=900 1000
-MACEFIGHTING=900 1000
-MAGICRESISTANCE=900 1000
-PARRYING=900 1000
-SWORDSMANSHIP=900 1000
-TACTICS=900 1000
-WRESTLING=900 1000
 NPCWANDER=4
 FX1=-1
 FY1=-1
@@ -92,7 +75,22 @@ NOTRAIN
 RUNS
 }
 
-[f_murderer-archmage]
+[f_guard]
+{
+GETUO=f_guard_lbr
+GETT2A=f_guard_lbr
+GETUOR=f_guard_lbr
+GETTD=f_guard_lbr
+GETLBR=f_guard_lbr
+GETAOS=f_guard_aos
+GETSE=f_guard_aos
+GETML=f_guard_aos
+GETSA=f_guard_aos
+GETHS=f_guard_aos
+GETTOL=f_guard_aos
+}
+
+[base_f_murderer-archmage]
 {
 GET=basehuman
 NAMELIST=1
@@ -112,23 +110,6 @@ EQUIPITEM=listobject35
 COLORLIST=1
 EQUIPITEM=listobject36
 COLORLIST=1
-STR=150 175
-DEX=20 40
-INT=500 750
-EVALUATINGINTEL=310 1000
-MAGERY=950 1000
-PARRYING=650 880
-MAGICRESISTANCE=780 1000
-MEDITATION=280 500
-TACTICS=650 880
-WRESTLING=200 800
-DEF=18
-DAMAGE=3 12
-KARMA=-3000
-FAME=3000
-SPATTACK=8
-SPADELAY=3
-TOPEACE=762 5
 NPCWANDER=3
 FX1=-1
 FY1=-1
@@ -136,6 +117,21 @@ FZ1=-1
 FX2=5
 NPCAI=2
 FLAG=EVIL
+}
+
+[f_murderer-archmage]
+{
+GETUO=f_murderer-archmage_lbr
+GETT2A=f_murderer-archmage_lbr
+GETUOR=f_murderer-archmage_lbr
+GETTD=f_murderer-archmage_lbr
+GETLBR=f_murderer-archmage_lbr
+GETAOS=f_murderer-archmage_aos
+GETSE=f_murderer-archmage_aos
+GETML=f_murderer-archmage_aos
+GETSA=f_murderer-archmage_aos
+GETHS=f_murderer-archmage_aos
+GETTOL=f_murderer-archmage_aos
 }
 
 [f_whealer]
@@ -181,7 +177,7 @@ NPCAI=1
 RUNS
 }
 
-[f_pirate]
+[base_f_pirate]
 {
 GET=basehuman
 NAMELIST=2
@@ -201,16 +197,6 @@ EQUIPITEM=listobject54
 COLORLIST=11
 EQUIPITEM=listobject56
 COLORLIST=11
-STR=86 100
-DEX=66 100
-INT=71 85
-MAGICRESISTANCE=490 580
-PARRYING=250 480
-SWORDSMANSHIP=640 1000
-TACTICS=650 880
-WRESTLING=260 580
-TOPEACE=605 5
-CONTROLSLOTS=2
 NPCWANDER=3
 FX1=-1
 FY1=-1
@@ -224,7 +210,22 @@ RUNS
 SCRIPT=3204
 }
 
-[f_fighter]
+[f_pirate]
+{
+GETUO=f_pirate_lbr
+GETT2A=f_pirate_lbr
+GETUOR=f_pirate_lbr
+GETTD=f_pirate_lbr
+GETLBR=f_pirate_lbr
+GETAOS=f_pirate_aos
+GETSE=f_pirate_aos
+GETML=f_pirate_aos
+GETSA=f_pirate_aos
+GETHS=f_pirate_aos
+GETTOL=f_pirate_aos
+}
+
+[base_f_fighter]
 {
 GET=basehuman
 NAMELIST=2
@@ -239,21 +240,6 @@ EQUIPITEM=0x13e1
 EQUIPITEM=0x1b7a
 EQUIPITEM=0x13b8
 EQUIPITEM=0x170b
-STR=11 88
-DEX=11 88
-INT=7 49
-DAMAGE=10 17
-ARMSLORE=600 830
-FENCING=360 680
-MACEFIGHTING=360 680
-MAGICRESISTANCE=260 580
-PARRYING=600 830
-SWORDSMANSHIP=640 1000
-TACTICS=360 680
-WRESTLING=250 480
-TOPEACE=490 5
-TOPROV=490
-CONTROLSLOTS=2
 NPCWANDER=4
 FX1=-1
 FY1=-1
@@ -267,7 +253,22 @@ RUNS
 SCRIPT=3204
 }
 
-[f_paladin]
+[f_fighter]
+{
+GETUO=f_fighter_lbr
+GETT2A=f_fighter_lbr
+GETUOR=f_fighter_lbr
+GETTD=f_fighter_lbr
+GETLBR=f_fighter_lbr
+GETAOS=f_fighter_aos
+GETSE=f_fighter_aos
+GETML=f_fighter_aos
+GETSA=f_fighter_aos
+GETHS=f_fighter_aos
+GETTOL=f_fighter_aos
+}
+
+[base_f_paladin]
 {
 GET=basehuman
 NAMELIST=1
@@ -284,20 +285,49 @@ EQUIPITEM=0x1c04
 EQUIPITEM=0x13b9
 EQUIPITEM=0x1b72
 EQUIPITEM=0x1515
-STR=64 92
-DEX=46 88
-INT=37 49
-ARMSLORE=550 780
-FENCING=650 880
-MACEFIGHTING=650 880
-PARRYING=900 1000
-MAGICRESISTANCE=750 980
-SWORDSMANSHIP=650 880
-TACTICS=750 980
-TOPEACE=611 5
-TOPROV=611
-DAMAGE=10 17
-CONTROLSLOTS=2
+NPCWANDER=4
+FX1=-1
+FY1=-1
+FZ1=-1
+FX2=10
+FY2=10
+NPCAI=5
+HIRELING
+NOTRAIN
+RUNS
+SCRIPT=3204
+}
+
+[f_paladin]
+{
+GETUO=f_paladin_lbr
+GETT2A=f_paladin_lbr
+GETUOR=f_paladin_lbr
+GETTD=f_paladin_lbr
+GETLBR=f_paladin_lbr
+GETAOS=f_paladin_aos
+GETSE=f_paladin_aos
+GETML=f_paladin_aos
+GETSA=f_paladin_aos
+GETHS=f_paladin_aos
+GETTOL=f_paladin_aos
+}
+
+[base_f_warrior]
+{
+GET=basehuman
+NAMELIST=1
+TITLE=5133//the Warrior
+ID=0x0191
+EQUIPITEM=listobject15
+HAIRCOLOR=15
+EQUIPITEM=0x13bb
+EQUIPITEM=0x13ed
+EQUIPITEM=0x13ef
+EQUIPITEM=0x13e1
+EQUIPITEM=0x1b7a
+EQUIPITEM=listobject59
+EQUIPITEM=0x170b
 NPCWANDER=4
 FX1=-1
 FY1=-1
@@ -313,45 +343,17 @@ SCRIPT=3204
 
 [f_warrior]
 {
-GET=basehuman
-NAMELIST=1
-TITLE=5133//the Warrior
-ID=0x0191
-EQUIPITEM=listobject15
-HAIRCOLOR=15
-EQUIPITEM=0x13bb
-EQUIPITEM=0x13ed
-EQUIPITEM=0x13ef
-EQUIPITEM=0x13e1
-EQUIPITEM=0x1b7a
-EQUIPITEM=listobject59
-EQUIPITEM=0x170b
-STR=18 88
-DEX=18 88
-INT=13 49
-ARMSLORE=600 830
-FENCING=360 680
-MACEFIGHTING=360 680
-PARRYING=750 980
-MAGICRESISTANCE=360 680
-SWORDSMANSHIP=850 1000
-WRESTLING=250 480
-TACTICS=750 980
-TOPEACE=611 5
-TOPROV=611
-DAMAGE=10 17
-CONTROLSLOTS=2
-NPCWANDER=4
-FX1=-1
-FY1=-1
-FZ1=-1
-FX2=10
-FY2=10
-NPCAI=5
-HIRELING
-NOTRAIN
-RUNS
-SCRIPT=3204
+GETUO=f_warrior_lbr
+GETT2A=f_warrior_lbr
+GETUOR=f_warrior_lbr
+GETTD=f_warrior_lbr
+GETLBR=f_warrior_lbr
+GETAOS=f_warrior_aos
+GETSE=f_warrior_aos
+GETML=f_warrior_aos
+GETSA=f_warrior_aos
+GETHS=f_warrior_aos
+GETTOL=f_warrior_aos
 }
 
 [f_sailor]
@@ -395,7 +397,7 @@ RUNS
 SCRIPT=3204
 }
 
-[f_brigand]
+[base_f_brigand]
 {
 GET=basehuman
 NAMELIST=2
@@ -409,24 +411,6 @@ COLORLIST=11
 EQUIPITEM=listobject46
 COLORLIST=11
 COLORLIST=11
-STR=86 100
-DEX=81 95
-INT=61 75
-CAMPING=350 580
-FENCING=460 780
-LOCKPICKING=350 580
-HIDING=650 880
-MACEFIGHTING=250 480
-MAGICRESISTANCE=250 480
-REMOVETRAP=350 580
-SNOOPING=450 680
-SWORDSMANSHIP=350 580
-TACTICS=350 580
-WRESTLING=150 380
-TOPEACE=762 5
-KARMA=-1000
-FAME=1000
-DAMAGE=10 23
 NPCWANDER=4
 FX1=-1
 FY1=-1
@@ -436,6 +420,21 @@ NPCAI=2
 RUNS
 NOTRAIN
 FLAG=Evil
+}
+
+[f_brigand]
+{
+GETUO=f_brigand_lbr
+GETT2A=f_brigand_lbr
+GETUOR=f_brigand_lbr
+GETTD=f_brigand_lbr
+GETLBR=f_brigand_lbr
+GETAOS=f_brigand_aos
+GETSE=f_brigand_aos
+GETML=f_brigand_aos
+GETSA=f_brigand_aos
+GETHS=f_brigand_aos
+GETTOL=f_brigand_aos
 }
 
 [f_beggar]
@@ -851,7 +850,7 @@ FZ1=-1
 FX2=30
 }
 
-[f_ranger]
+[base_f_ranger]
 {
 GET=basehuman
 NAMELIST=2
@@ -868,23 +867,6 @@ EQUIPITEM=0x13cc
 EQUIPITEM=0x13cb
 EQUIPITEM=listobject43
 COLORLIST=11
-STR=71 85
-DEX=76 90
-INT=61 75
-ANIMALLORE=600 830
-ARCHERY=650 880
-CAMPING=550 780
-FENCING=150 380
-HIDING=450 680
-MAGICRESISTANCE=650 880
-SWORDSMANSHIP=350 580
-TACTICS=650 880
-TRACKING=650 880
-WRESTLING=150 380
-TOPROV=490
-TOPEACE=490 5
-FAME=100
-KARMA=125
 NPCWANDER=4
 FX1=-1
 FY1=-1
@@ -892,11 +874,25 @@ FZ1=-1
 FX2=10
 FY2=10
 NPCAI=5
-CONTROLSLOTS=2
 HIRELING
 NOTRAIN
 RUNS
 SCRIPT=3204
+}
+
+[f_ranger]
+{
+GETUO=f_ranger_lbr
+GETT2A=f_ranger_lbr
+GETUOR=f_ranger_lbr
+GETTD=f_ranger_lbr
+GETLBR=f_ranger_lbr
+GETAOS=f_ranger_aos
+GETSE=f_ranger_aos
+GETML=f_ranger_aos
+GETSA=f_ranger_aos
+GETHS=f_ranger_aos
+GETTOL=f_ranger_aos
 }
 
 [f_gambler]
@@ -1089,7 +1085,7 @@ FY2=10
 RUNS
 }
 
-[f_golemcontroller]
+[base_f_golemcontroller]
 {
 GET=basehuman
 NAMELIST=18
@@ -1105,24 +1101,6 @@ EQUIPITEM=tdarcanegloves-newbie
 COLOR=0x0845
 EQUIPITEM=tdarcanethighboots-newbie
 COLOR=0x0845
-STR=126 150
-DEX=96 120
-INT=151 175
-EVALUATINGINTEL=510 1000
-MAGERY=950 1000
-MAGICRESISTANCE=1030 1250
-MEDITATION=530 750
-PARRYING=650 880
-TACTICS=650 880
-WRESTLING=650 880
-DEF=18
-DAMAGE=3 15
-KARMA=-4000
-FAME=4000
-SPATTACK=8
-SPADELAY=3
-TOPROV=813
-TOPEACE=813 5
 NPCWANDER=3
 FX2=5
 NPCAI=2
@@ -1132,7 +1110,22 @@ NOTRAIN
 ORIGIN=td
 }
 
-[f_executioner]
+[f_golemcontroller]
+{
+GETUO=f_golemcontroller_lbr
+GETT2A=f_golemcontroller_lbr
+GETUOR=f_golemcontroller_lbr
+GETTD=f_golemcontroller_lbr
+GETLBR=f_golemcontroller_lbr
+GETAOS=f_golemcontroller_aos
+GETSE=f_golemcontroller_aos
+GETML=f_golemcontroller_aos
+GETSA=f_golemcontroller_aos
+GETHS=f_golemcontroller_aos
+GETTOL=f_golemcontroller_aos
+}
+
+[base_f_executioner]
 {
 GET=basehuman
 NAMELIST=1
@@ -1148,25 +1141,6 @@ COLORLIST=1
 EQUIPITEM=0x1711
 COLORLIST=1
 EQUIPITEM=0x0f46
-STR=386 400
-DEX=151 165
-INT=161 175
-ANATOMY=1250 1250
-CAMPING=360 680
-FENCING=460 780
-HIDING=850 1000
-LOCKPICKING=450 680
-LUMBERJACKING=1250 1250
-MAGICRESISTANCE=840 930
-POISONING=600 830
-REMOVETRAP=360 680
-STEALING=600 830
-SWORDSMANSHIP=1250 1250
-TACTICS=1250 1250
-TOPEACE=726 5
-KARMA=-5000
-FAME=5000
-DEF=20
 NPCWANDER=4
 FX2=20
 NPCAI=2
@@ -1175,7 +1149,22 @@ FLAG=Evil
 NOTRAIN
 }
 
-[f_chaosdragoon]
+[f_executioner]
+{
+GETUO=f_executioner_lbr
+GETT2A=f_executioner_lbr
+GETUOR=f_executioner_lbr
+GETTD=f_executioner_lbr
+GETLBR=f_executioner_lbr
+GETAOS=f_executioner_aos
+GETSE=f_executioner_aos
+GETML=f_executioner_aos
+GETSA=f_executioner_aos
+GETHS=f_executioner_aos
+GETTOL=f_executioner_aos
+}
+
+[base_f_chaosdragoon]
 {
 GET=basehuman
 NAME=5151//a chaos dragoon
@@ -1192,20 +1181,6 @@ EQUIPITEM=chaosshield
 EQUIPITEM=swampdragon
 GOLD=50 200
 LOOT=randomgems,4
-STR=184 224
-DEX=63 75
-INT=64 84
-ANATOMY=778 886
-FENCING=831 920
-MACEFIGHTING=831 920
-MAGICRESISTANCE=831 964
-PARRYING=831 964
-SWORDSMANSHIP=831 920
-TACTICS=797 868
-WRESTLING=100
-TOPEACE=437 5
-KARMA=-5000
-FAME=5000
 NPCWANDER=4
 FX2=20
 WALKINGSPEEDMOUNTED=0.5
@@ -1218,7 +1193,22 @@ SCRIPT=3511//colossal blow
 SCRIPT=3507//fire breath
 }
 
-[f_chaosdragoonelite]
+[f_chaosdragoon]
+{
+GETUO=f_chaosdragoon_lbr
+GETT2A=f_chaosdragoon_lbr
+GETUOR=f_chaosdragoon_lbr
+GETTD=f_chaosdragoon_lbr
+GETLBR=f_chaosdragoon_lbr
+GETAOS=f_chaosdragoon_aos
+GETSE=f_chaosdragoon_aos
+GETML=f_chaosdragoon_aos
+GETSA=f_chaosdragoon_aos
+GETHS=f_chaosdragoon_aos
+GETTOL=f_chaosdragoon_aos
+}
+
+[base_f_chaosdragoonelite]
 {
 GET=basehuman
 NAME=5152//a chaos dragoon elite
@@ -1235,22 +1225,6 @@ EQUIPITEM=chaosshield
 EQUIPITEM=armorswampdragon
 GOLD=250 300
 LOOT=randomgems,6
-STR=291 291
-DEX=68 68
-INT=136 136
-ANATOMY=895
-EVALUATINGINTEL=845
-FENCING=850 1000
-MACEFIGHTING=850 1000
-MAGERY=873
-MAGICRESISTANCE=1040
-PARRYING=850 1000
-SWORDSMANSHIP=850 1000
-TACTICS=893
-WRESTLING=100
-TOPEACE=601 5
-KARMA=-8000
-FAME=8000
 NPCWANDER=4
 FX2=20
 WALKINGSPEEDMOUNTED=0.5
@@ -1262,6 +1236,21 @@ SCRIPT=3218//chaos dragoon armor/loot
 SCRIPT=3511//colossal blow
 SCRIPT=3507//fire breath
 SCRIPT=3300//Magic items loot
+}
+
+[f_chaosdragoonelite]
+{
+GETUO=f_chaosdragoonelite_lbr
+GETT2A=f_chaosdragoonelite_lbr
+GETUOR=f_chaosdragoonelite_lbr
+GETTD=f_chaosdragoonelite_lbr
+GETLBR=f_chaosdragoonelite_lbr
+GETAOS=f_chaosdragoonelite_aos
+GETSE=f_chaosdragoonelite_aos
+GETML=f_chaosdragoonelite_aos
+GETSA=f_chaosdragoonelite_aos
+GETHS=f_chaosdragoonelite_aos
+GETTOL=f_chaosdragoonelite_aos
 }
 
 [f_gypsybanker]
@@ -1290,4 +1279,12 @@ INT=50 75
 PRIV=4
 NPCAI=8
 SCRIPT=3201//banker.js
+}
+
+[f_shepherd]
+{
+GET=female
+TITLE=the shepherd
+NPCWANDER=4
+FX2=15
 }

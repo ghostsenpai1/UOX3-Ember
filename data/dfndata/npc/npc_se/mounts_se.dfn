@@ -72,3 +72,19 @@ SKIN=0x4001
 CONTROLSLOTS=1
 ORIGIN=sa
 }
+
+// Existing Ember SE stats; shared by subsequent eras until an override is available.
+[firebeetle_se]
+{
+GET=base_firebeetle
+STR=150 300
+DEX=66 100
+INT=500
+ANATOMY=0 1000
+MAGICRESISTANCE=300 900
+TACTICS=400 1000
+WRESTLING=400 1000
+TOPROV=840
+TOPEACE=840 5
+TOTAME=939
+}

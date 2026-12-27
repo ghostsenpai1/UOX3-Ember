@@ -1,0 +1,93 @@
+// Era-specific NPC stat profiles. Spawn the public NPC section in the root folder.
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[zealot_knight_male_lbr]
+{
+GET=base_zealot_knight_male
+STR=351 400
+DEX=151 165
+INT=76 100
+HP=728 800
+FAME=10000
+KARMA=-10000
+ANATOMY=1200 1300
+MAGICRESISTANCE=900 1000
+PARRYING=900 1000
+SWORDSMANSHIP=1200 1300
+TACTICS=900 1000
+WRESTLING=700 800
+TOPEACE=108 5
+TOPROV=2000
+DEF=20
+DAMAGE=6 34
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[zealot_knight_female_lbr]
+{
+GET=base_zealot_knight_female
+STR=111 120
+DEX=71 80
+INT=121 130
+HP=278 365
+MANA=227 265
+FAME=10000
+KARMA=-10000
+ANATOMY=1200 1300
+MAGICRESISTANCE=900 1000
+PARRYING=900 1000
+SWORDSMANSHIP=1200 1300
+TACTICS=900 1000
+WRESTLING=700 800
+TOPEACE=108 5
+TOPROV=2000
+DEF=20
+DAMAGE=6 34
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[zealot_summoner_male_lbr]
+{
+GET=base_zealot_summoner_male
+STR=111 120
+DEX=71 80
+INT=121 130
+HP=278 365
+MANA=227 265
+FAME=1000
+KARMA=-2000
+EVALUATINGINTEL=950 1000
+MAGERY=950 1000
+MAGICRESISTANCE=800 900
+MEDITATION=900 1000
+PARRYING=750 830
+WRESTLING=800 900
+TACTICS=900 1000
+TOPEACE=720 5
+TOPROV=720
+DEF=20
+DAMAGE=3 15
+}
+
+// Existing Ember pre-AoS stats; preserved rather than guessed for earlier eras.
+[zealot_summoner_female_lbr]
+{
+GET=base_zealot_summoner_female
+STR=111 120
+DEX=71 80
+INT=121 130
+HP=278 365
+MANA=227 265
+FAME=1000
+KARMA=-2000
+EVALUATINGINTEL=950 1000
+MAGERY=950 1000
+MAGICRESISTANCE=800 900
+MEDITATION=900 1000
+PARRYING=750 830
+WRESTLING=800 900
+TACTICS=900 1000
+TOPEACE=720 5
+TOPROV=720
+DEF=20
+DAMAGE=3 15
+}

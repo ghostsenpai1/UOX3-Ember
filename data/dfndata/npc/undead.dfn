@@ -16,7 +16,7 @@ AosSlayerGroup=Silver
 
 //------------------------------------------------------------------------------------------------//
 
-[zombie]
+[base_zombie]
 {
 NAME=#//a zombie
 ID=0x0003
@@ -25,33 +25,35 @@ DIRECTION=RND
 BACKPACK
 GOLD=4 16
 LOOT=bonearmor
-STR=46 70
-DEX=31 50
-INT=26 40
-KARMA=-600
-FAME=600
-MAGICRESISTANCE=150 400
-PARRYING=200 300
-TACTICS=350 500
-WRESTLING=350 500
-DAMAGE=2 8
-DEF=9
 NPCAI=2
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
-TOPROV=342
-TOPEACE=342 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 AosSlayerGroup=Silver
 }
 
+[zombie]
+{
+GETUO=zombie_lbr
+GETT2A=zombie_lbr
+GETUOR=zombie_lbr
+GETTD=zombie_lbr
+GETLBR=zombie_lbr
+GETAOS=zombie_aos
+GETSE=zombie_aos
+GETML=zombie_aos
+GETSA=zombie_aos
+GETHS=zombie_aos
+GETTOL=zombie_aos
+}
+
 //liches
-[ancientlich]
+[base_ancientlich]
 {
 NAMELIST=20
 ID=0x004f
@@ -67,31 +69,12 @@ LOOT=randomgems,4
 LOOT=randomreagents,8
 LOOT=lichlordLoot,4
 LOOT=TreasureMapLvl5Loot
-STR=216 305
-DEX=96 115
-INT=960 1000
-HPMAX=900 1000
-KARMA=-23000
-FAME=23000
-EVALUATINGINTEL=990 1000
-MAGERY=1250 1350
-MAGICRESISTANCE=1750 2000
-MEDITATION=1000 1010
-POISONING=1000 1010
-TACTICS=900 1000
-WRESTLING=750 1000
-DAMAGE=12 30
-DEF=30
-SPATTACK=8
-SPADELAY=3
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=11
-TOPROV=1359
-TOPEACE=1359 5
 FLEEAT=-1
 RUNS
 RACE=11
@@ -101,7 +84,22 @@ SCRIPT=3226//ancient_lich.js
 AosSlayerGroup=Silver
 }
 
-[lichlord]
+[ancientlich]
+{
+GETUO=ancientlich_lbr
+GETT2A=ancientlich_lbr
+GETUOR=ancientlich_lbr
+GETTD=ancientlich_lbr
+GETLBR=ancientlich_lbr
+GETAOS=ancientlich_aos
+GETSE=ancientlich_aos
+GETML=ancientlich_aos
+GETSA=ancientlich_aos
+GETHS=ancientlich_aos
+GETTOL=ancientlich_aos
+}
+
+[base_lichlord]
 {
 NAME=#//a lich lord
 ID=0x004f
@@ -117,30 +115,12 @@ LOOT=randomgems,4
 LOOT=randomreagents,8
 LOOT=lichlordLoot,4
 LOOT=TreasureMapLvl4Loot
-STR=416 505
-DEX=146 165
-INT=566 655
-KARMA=-18000
-FAME=18000
-MAGERY=901 1000
-MAGICRESISTANCE=1510 2000
-MEDITATION=200 500
-PARRYING=550 650
-EVALUATINGINTEL=300 600
-TACTICS=500 700
-WRESTLING=600 800
-DAMAGE=6 18
-DEF=25
-SPATTACK=8
-SPADELAY=5
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=11
-TOPROV=1064
-TOPEACE=1064 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
@@ -148,7 +128,22 @@ SCRIPT=3300
 AosSlayerGroup=Silver
 }
 
-[lich]
+[lichlord]
+{
+GETUO=lichlord_lbr
+GETT2A=lichlord_lbr
+GETUOR=lichlord_lbr
+GETTD=lichlord_lbr
+GETLBR=lichlord_lbr
+GETAOS=lichlord_aos
+GETSE=lichlord_aos
+GETML=lichlord_aos
+GETSA=lichlord_aos
+GETHS=lichlord_aos
+GETTOL=lichlord_aos
+}
+
+[base_lich]
 {
 NAME=#//a lich
 ID=0x0018
@@ -163,29 +158,12 @@ LOOT=randomreagents,4
 LOOT=lichLoot,2
 LOOT=TreasureMapLvl1Loot
 LOOT=TreasureMapLvl3Loot
-STR=171 200
-DEX=126 145
-INT=276 305
-KARMA=-8000
-FAME=8000
-EVALUATINGINTEL=1000
-MAGERY=700 800
-MAGICRESISTANCE=800 1000
-MEDITATION=850 950
-TACTICS=700 900
-WRESTLING=700 900
-DAMAGE=20 30
-DEF=25
 NPCWANDER=4
 FX1=-1
 FX2=20
 FY1=-1
 FZ1=-1
 NPCAI=11
-SPATTACK=6
-SPADELAY=7
-TOPROV=848
-TOPEACE=848 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
@@ -193,8 +171,23 @@ SCRIPT=3300
 AosSlayerGroup=Silver
 }
 
+[lich]
+{
+GETUO=lich_lbr
+GETT2A=lich_lbr
+GETUOR=lich_lbr
+GETTD=lich_lbr
+GETLBR=lich_lbr
+GETAOS=lich_aos
+GETSE=lich_aos
+GETML=lich_aos
+GETSA=lich_aos
+GETHS=lich_aos
+GETTOL=lich_aos
+}
+
 //ghosts
-[spectre]
+[base_spectre]
 {
 NAME=#//a spectre
 ID=0x001a
@@ -204,37 +197,34 @@ BACKPACK
 GOLD=50 150
 LOOT=randomgems,4
 LOOT=bonearmor
-STR=76 100
-DEX=76 95
-INT=36 60
-KARMA=-4000
-FAME=4000
-SPATTACK=5
-SPADELAY=7
-EVALUATINGINTEL=550 700
-HIDING=550 650
-MAGERY=550 700
-MAGICRESISTANCE=550 700
-PARRYING=450 550
-TACTICS=450 600
-WRESTLING=450 550
-DAMAGE=6 12
-DEF=14
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=11
-TOPROV=678
-TOPEACE=678 5
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
 AosSlayerGroup=Silver
 }
 
-[wraith]
+[spectre]
+{
+GETUO=spectre_lbr
+GETT2A=spectre_lbr
+GETUOR=spectre_lbr
+GETTD=spectre_lbr
+GETLBR=spectre_lbr
+GETAOS=spectre_aos
+GETSE=spectre_aos
+GETML=spectre_aos
+GETSA=spectre_aos
+GETHS=spectre_aos
+GETTOL=spectre_aos
+}
+
+[base_wraith]
 {
 NAME=5121//a wraith
 ID=0x001a
@@ -243,29 +233,31 @@ DIRECTION=RND
 BACKPACK
 GOLD=50 150
 LOOT=randomgems,4
-STR=76 100
-DEX=76 95
-INT=36 60
-KARMA=-4000
-FAME=4000
-MAGICRESISTANCE=450 600
-PARRYING=450 550
-TACTICS=450 600
-WRESTLING=450 550
-DAMAGE=6 10
-DEF=14
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-TOPROV=682
-TOPEACE=682 5
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
 AosSlayerGroup=Silver
+}
+
+[wraith]
+{
+GETUO=wraith_lbr
+GETT2A=wraith_lbr
+GETUOR=wraith_lbr
+GETTD=wraith_lbr
+GETLBR=wraith_lbr
+GETAOS=wraith_aos
+GETSE=wraith_aos
+GETML=wraith_aos
+GETSA=wraith_aos
+GETHS=wraith_aos
+GETTOL=wraith_aos
 }
 
 [shade]
@@ -278,7 +270,7 @@ AosSlayerGroup=Silver
 }
 
 //skeletons
-[skeleton]
+[base_skeleton]
 {
 NAME=#//a skeleton
 ID=0x0032
@@ -287,29 +279,31 @@ DIRECTION=RND
 BACKPACK
 GOLD=0 50
 LOOT=bonearmor
-STR=56 80
-DEX=56 75
-INT=16 40
-KARMA=-450
-FAME=450
-MAGICRESISTANCE=450 600
-PARRYING=450 550
-TACTICS=450 600
-WRESTLING=450 550
-DAMAGE=2 8
-DEF=8
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-TOPROV=389
-TOPEACE=389 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 AosSlayerGroup=Silver
+}
+
+[skeleton]
+{
+GETUO=skeleton_lbr
+GETT2A=skeleton_lbr
+GETUOR=skeleton_lbr
+GETTD=skeleton_lbr
+GETLBR=skeleton_lbr
+GETAOS=skeleton_aos
+GETSE=skeleton_aos
+GETML=skeleton_aos
+GETSA=skeleton_aos
+GETHS=skeleton_aos
+GETTOL=skeleton_aos
 }
 
 [boneaxeman]
@@ -321,7 +315,7 @@ PACKITEM=0x0f43
 AosSlayerGroup=Silver
 }
 
-[boneknight]
+[base_boneknight]
 {
 NAME=5124//a bone knight
 ID=0x0093
@@ -334,45 +328,56 @@ EQUIPITEM=0x1440
 LOOT=bonearmor,2
 LOOT=randompotions
 PACKITEM=0x1415
-STR=196 250
-DEX=76 95
-INT=36 60
-KARMA=-3000
-FAME=3000
-MAGICRESISTANCE=750 900
-PARRYING=900 1000
-TACTICS=900 1000
-WRESTLING=900 1000
-DAMAGE=9 30
-DEF=30
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=2
-TOPROV=691
-TOPEACE=691 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 AosSlayerGroup=Silver
 }
 
-[skeletalknight]
+[boneknight]
+{
+GETUO=boneknight_lbr
+GETT2A=boneknight_lbr
+GETUOR=boneknight_lbr
+GETTD=boneknight_lbr
+GETLBR=boneknight_lbr
+GETAOS=boneknight_aos
+GETSE=boneknight_aos
+GETML=boneknight_aos
+GETSA=boneknight_aos
+GETHS=boneknight_aos
+GETTOL=boneknight_aos
+}
+
+[base_skeletalknight]
 {
 GET=boneknight
 NAME=#//a skeletal knight
-MAGICRESISTANCE=650 800
-PARRYING=850 950
-TACTICS=850 1000
-WRESTLING=850 950
-DAMAGE=6 20
-DEF=20
 AosSlayerGroup=Silver
 }
 
-[bonemage]
+[skeletalknight]
+{
+GETUO=skeletalknight_lbr
+GETT2A=skeletalknight_lbr
+GETUOR=skeletalknight_lbr
+GETTD=skeletalknight_lbr
+GETLBR=skeletalknight_lbr
+GETAOS=skeletalknight_aos
+GETSE=skeletalknight_aos
+GETML=skeletalknight_aos
+GETSA=skeletalknight_aos
+GETHS=skeletalknight_aos
+GETTOL=skeletalknight_aos
+}
+
+[base_bonemage]
 {
 NAME=5125//a bone magi
 ID=0x0094
@@ -385,27 +390,11 @@ PACKITEM=0x0f7e
 LOOT=lowlevelscrolls,2
 LOOT=randomgems,3
 NPCWANDER=4
-STR=76 100
-DEX=56 75
-INT=186 210
-KARMA=-3000
-FAME=3000
-MAGERY=700 800
-MAGICRESISTANCE=600 800
-PARRYING=550 650
-TACTICS=450 600
-WRESTLING=500 650
-SPATTACK=7
-SPADELAY=7
-DAMAGE=4 10
-DEF=22
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
 NPCAI=11
-TOPROV=714
-TOPEACE=714 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
@@ -413,22 +402,45 @@ SCRIPT=3300
 AosSlayerGroup=Silver
 }
 
-[skeletalmage]
+[bonemage]
+{
+GETUO=bonemage_lbr
+GETT2A=bonemage_lbr
+GETUOR=bonemage_lbr
+GETTD=bonemage_lbr
+GETLBR=bonemage_lbr
+GETAOS=bonemage_aos
+GETSE=bonemage_aos
+GETML=bonemage_aos
+GETSA=bonemage_aos
+GETHS=bonemage_aos
+GETTOL=bonemage_aos
+}
+
+[base_skeletalmage]
 {
 GET=bonemage
 NAME=#//a skeletal mage
 SKIN=0x0
-MAGERY=600 700
-MAGICRESISTANCE=550 700
-PARRYING=550 650
-TACTICS=450 600
-WRESTLING=450 550
-DAMAGE=2 8
-DEF=19
 AosSlayerGroup=Silver
 }
 
-[mummy]
+[skeletalmage]
+{
+GETUO=skeletalmage_lbr
+GETT2A=skeletalmage_lbr
+GETUOR=skeletalmage_lbr
+GETTD=skeletalmage_lbr
+GETLBR=skeletalmage_lbr
+GETAOS=skeletalmage_aos
+GETSE=skeletalmage_aos
+GETML=skeletalmage_aos
+GETSA=skeletalmage_aos
+GETHS=skeletalmage_aos
+GETTOL=skeletalmage_aos
+}
+
+[base_mummy]
 {
 NAME=#//a mummy
 ID=0x009a
@@ -440,25 +452,12 @@ LOOT=midlevelscrolls,2
 LOOT=randomgems,4
 LOOT=randompotions,2
 LOOT=mummyLoot,6
-STR=346 370
-DEX=71 90
-INT=26 40
-KARMA=-4000
-FAME=4000
-MAGICRESISTANCE=150 400
-PARRYING=200 300
-TACTICS=350 500
-WRESTLING=350 500
-DAMAGE=4 32
-DEF=25
 NPCAI=2
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
-TOPROV=631
-TOPEACE=631 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
@@ -466,7 +465,22 @@ ORIGIN=t2a
 AosSlayerGroup=Silver
 }
 
-[rottingcorpse]
+[mummy]
+{
+GETUO=mummy_lbr
+GETT2A=mummy_lbr
+GETUOR=mummy_lbr
+GETTD=mummy_lbr
+GETLBR=mummy_lbr
+GETAOS=mummy_aos
+GETSE=mummy_aos
+GETML=mummy_aos
+GETSA=mummy_aos
+GETHS=mummy_aos
+GETTOL=mummy_aos
+}
+
+[base_rottingcorpse]
 {
 NAME=#//a rotting corpse
 ID=0x009b
@@ -477,34 +491,34 @@ LOOT=randomgems,6
 LOOT=lowlevelscrolls,2
 LOOT=midlevelscrolls,4
 LOOT=highlevelscrolls,2
-STR=301 350
-DEX=131 170
-INT=150 200
-HPMAX=2000 2500
 STAMMAX=150
-KARMA=-6000
-FAME=6000
-MAGICRESISTANCE=2500
-POISONING=1200
-TACTICS=1000
-WRESTLING=1000
-DAMAGE=2 8
-POISONSTRENGTH=4
-DEF=40
 NPCAI=2
 NPCWANDER=4
 FX1=-1
 FY1=-1
 FZ1=-1
 FX2=20
-TOPROV=1288
-TOPEACE=1288 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 ORIGIN=t2a
 SCRIPT=3300
 AosSlayerGroup=Silver
+}
+
+[rottingcorpse]
+{
+GETUO=rottingcorpse_lbr
+GETT2A=rottingcorpse_lbr
+GETUOR=rottingcorpse_lbr
+GETTD=rottingcorpse_lbr
+GETLBR=rottingcorpse_lbr
+GETAOS=rottingcorpse_aos
+GETSE=rottingcorpse_aos
+GETML=rottingcorpse_aos
+GETSA=rottingcorpse_aos
+GETHS=rottingcorpse_aos
+GETTOL=rottingcorpse_aos
 }
 
 [ghoul]
@@ -516,7 +530,7 @@ SKIN=0x0
 AosSlayerGroup=Silver
 }
 
-[spectralarmor]
+[base_spectralarmor]
 {
 GET=base_undead
 NAME=#//a spectral armor
@@ -530,24 +544,25 @@ EQUIPITEM=chainmailcoif
 COLOR=0x0835
 EQUIPITEM=platemailgloves
 COLOR=0x0835
-STR=101 110
-DEX=101 110
-INT=101 110
-HPMAX=296 335
 STAMMAX=191 200
-KARMA=-4000
-FAME=4000
-MAGICRESISTANCE=900 1000
-PARRYING=900 1000
-TACTICS=900 1000
-WRESTLING=750 1000
-DAMAGE=4 28
-DEF=20
-TOPROV=1359
-TOPEACE=1359 5
 FLAG=EVIL
 FLEEAT=-1
 AosSlayerGroup=Silver
+}
+
+[spectralarmor]
+{
+GETUO=spectralarmor_lbr
+GETT2A=spectralarmor_lbr
+GETUOR=spectralarmor_lbr
+GETTD=spectralarmor_lbr
+GETLBR=spectralarmor_lbr
+GETAOS=spectralarmor_aos
+GETSE=spectralarmor_aos
+GETML=spectralarmor_aos
+GETSA=spectralarmor_aos
+GETHS=spectralarmor_aos
+GETTOL=spectralarmor_aos
 }
 
 //lady of the snow - Base NPC with shared DFN tags
