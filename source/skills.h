@@ -159,7 +159,7 @@ public:
 
 	void NewMakeMenu( CSocket *s, SI32 menu, UI08 skill );
 	CreateEntry_st *FindItem( UI16 itemNum );
-	void MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI16 itemEntry, UI16 resourceColour = 0 );
+	bool MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI16 itemEntry, UI16 resourceColour = 0, UI16 runicProfile = 0 );
 	void ApplyRank( CSocket *s, CItem *c, UI08 rank, UI08 maxrank );
 	void HandleMakeMenu( CSocket *s, SI32 button, SI32 menu );
 

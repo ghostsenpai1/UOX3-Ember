@@ -13,32 +13,36 @@ script=5051
 {
 get=sewing_kit
 origin=uor
+script=4031 // crafttool.js
 }
 
-// Spined Runic Sewing Kit - Adds Durable/Defense properties to crafted clothing/armor (not implemented).
+// Spined Runic Sewing Kit - Random AoS armor properties.
 [spined_runic_sewing_kit]
 {
 get=base_runic_sewing_kit
+sectionid=spined_runic_sewing_kit
 name=spined runic sewing kit
 maxuses=45
 usesleft=45
 colour=0x283
 }
 
-// Horned Runic Sewing Kit - Adds Substantial/Guarding properties to crafted clothing/armor (not implemented).
+// Horned Runic Sewing Kit - Random AoS armor properties.
 [horned_runic_sewing_kit]
 {
 get=base_runic_sewing_kit
+sectionid=horned_runic_sewing_kit
 name=horned runic sewing kit
 maxuses=30
 usesleft=30
 colour=0x227
 }
 
-// Barbed RUnic Sewing Kit - Adds Massive/Hardening properties to crafted clothing/armor (not implemented).
+// Barbed Runic Sewing Kit - Random AoS armor properties.
 [barbed_runic_sewing_kit]
 {
 get=base_runic_sewing_kit
+sectionid=barbed_runic_sewing_kit
 name=barbed runic sewing kit
 maxuses=15
 usesleft=15

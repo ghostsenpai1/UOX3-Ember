@@ -4972,7 +4972,7 @@ SI08 cScript::OnHouseCommand( CSocket *tSock, CMultiObj *objMulti, UI08 cmdId )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Allows doing additional stuff with newly crafted items
 //o------------------------------------------------------------------------------------------------o
-SI08 cScript::OnMakeItem( CSocket *mSock, CChar *objChar, CItem *objItem, UI16 createEntryId )
+SI08 cScript::OnMakeItem( CSocket *mSock, CChar *objChar, CItem *objItem, UI16 createEntryId, UI16 runicProfile )
 {
 	if( !ValidateObject( objChar ) || mSock == nullptr )
 		return RV_NOFUNC;
@@ -4981,7 +4981,7 @@ SI08 cScript::OnMakeItem( CSocket *mSock, CChar *objChar, CItem *objItem, UI16 c
 		return RV_NOFUNC;
 
 	JS::RootedValue rval( targContext );
-	JS::RootedValueArray<4> params( targContext );
+	JS::RootedValueArray<5> params( targContext );
 	JS::RootedObject mySock( targContext, JSEngine->AcquireObject( IUE_SOCK, mSock, runTime ) );
 	JS::RootedObject myChar( targContext, JSEngine->AcquireObject( IUE_CHAR, objChar, runTime ) );
 	JS::RootedObject myItem( targContext, JSEngine->AcquireObject( IUE_ITEM, objItem, runTime ) );
@@ -4989,7 +4989,8 @@ SI08 cScript::OnMakeItem( CSocket *mSock, CChar *objChar, CItem *objItem, UI16 c
 	params[1].set( JS::ObjectOrNullValue( myChar ) );
 	params[2].set( JS::ObjectOrNullValue( myItem ) );
 	params[3].set( JS::Int32Value( createEntryId ) );
-	bool retVal = InvokeEvent( "onMakeItem", 4, params.begin(), rval.address() );
+	params[4].set( JS::Int32Value( runicProfile ) );
+	bool retVal = InvokeEvent( "onMakeItem", runicProfile ? 5 : 4, params.begin(), rval.address() );
 
 	if( !retVal )
 	{

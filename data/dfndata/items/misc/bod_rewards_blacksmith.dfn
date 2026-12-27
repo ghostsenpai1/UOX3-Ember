@@ -98,13 +98,14 @@ script=5043//skill_boosting_equipment.js
 get=smithshammer
 id=0x13e3
 origin=uor
-custominttag=runicHammer 1
+script=4031 // crafttool.js
 }
 
 // Dull Copper Runic Hammer - Adds durable/accurate properties to crafted weapon
 [dull_copper_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=dull_copper_runic_hammer
 name=dull copper runic smithy hammer
 color=0x0973
 maxuses=50
@@ -115,6 +116,7 @@ usesleft=50
 [shadow_iron_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=shadow_iron_runic_hammer
 name=shadow iron runic smithy hammer
 color=0x0966
 maxuses=45
@@ -125,6 +127,7 @@ usesleft=45
 [copper_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=copper_runic_hammer
 name=copper runic smithy hammer
 color=0x07dd
 maxuses=40
@@ -135,6 +138,7 @@ usesleft=40
 [bronze_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=bronze_runic_hammer
 name=bronze runic smithy hammer
 color=0x06d6
 maxuses=35
@@ -145,6 +149,7 @@ usesleft=35
 [gold_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=gold_runic_hammer
 name=gold runic smithy hammer
 color=0x08a5
 maxuses=30
@@ -155,6 +160,7 @@ usesleft=30
 [agapite_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=agapite_runic_hammer
 name=agapite runic smithy hammer
 color=0x0979
 maxuses=25
@@ -165,6 +171,7 @@ usesleft=25
 [verite_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=verite_runic_hammer
 name=verite runic smithy hammer
 color=0x089f
 maxuses=20
@@ -175,6 +182,7 @@ usesleft=20
 [valorite_runic_hammer]
 {
 get=base_runic_hammer
+sectionid=valorite_runic_hammer
 name=valorite runic smithy hammer
 color=0x08ab
 maxuses=15

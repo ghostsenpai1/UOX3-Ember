@@ -4106,6 +4106,7 @@ bool CSpawnItem::DumpBody( std::ostream &outStream ) const
 	outStream << "SpawnSection=" << GetSpawnSection() << '\n';
 	outStream << "IsSectionAList=" << static_cast<UI16>( IsSectionAList() ? 1 : 0 ) << '\n';
 	if( GetLootGenerationLuck() != -1 ) outStream << "LootGenerationLuck=" << GetLootGenerationLuck() << '\n';
+	if( GetAosLootOnOpen() ) outStream << "AosLootOnOpen=1\n";
 	return true;
 }
 
@@ -4118,6 +4119,11 @@ bool CSpawnItem::DumpBody( std::ostream &outStream ) const
 bool CSpawnItem::HandleLine( std::string &UTag, std::string &data )
 {
 	bool rValue = CItem::HandleLine( UTag, data );
+	if( !rValue && UTag == "AOSLOOTONOPEN" )
+	{
+		aosLootOnOpen = oldstrutil::value<SI32>( data ) > 0;
+		return true;
+	}
 	if( !rValue && UTag == "LOOTGENERATIONLUCK" )
 	{
 		SetLootGenerationLuck( static_cast<SI16>( std::clamp<SI32>( oldstrutil::value<SI32>( data ), -2, 32767 )) );
@@ -4238,14 +4244,51 @@ auto CSpawnItem::HandleNPCSpawner() -> bool
 	}
 	return false;
 }
+void CSpawnItem::SetAosLootOnOpen( bool value )
+{
+	aosLootOnOpen = value;
+	UpdateRegion();
+}
+
+void CSpawnItem::InitializeAosLootOnOpen()
+{
+	if( !GetAosLootOnOpen() || !AosResistance::MagicAttributesEnabled() || GetLootGenerationLuck() != -1 || Contains.Num() != 0 ) return;
+	if( GetType() == IT_SPAWNCONT )
+	{
+		SetType( IT_LOCKEDSPAWNCONT );
+		if( GetTempVar( CITV_MOREZ, 2 ) > 0 ) SetTempVar( CITV_MOREZ, 1, 1 );
+	}
+}
+
+bool CSpawnItem::PrepareAosLootForOpen( CChar *opener )
+{
+	if( !GetAosLootOnOpen() || !AosResistance::MagicAttributesEnabled() || GetLootGenerationLuck() != -1 ) return true;
+	if( !ValidateObject( opener ) || opener->IsNpc() || opener->IsDead() ||
+		( GetType() != IT_SPAWNCONT && GetType() != IT_UNLOCKABLESPAWNCONT ) ||
+		opener->WorldNumber() != WorldNumber() || opener->GetInstanceId() != GetInstanceId() || !ObjInRange( opener, this, DIST_NEARBY )) return false;
+
+	// A chest populated before enabling this rule retains its existing items.
+	if( Contains.Num() != 0 )
+	{
+		SetLootGenerationLuck( -2 );
+		UpdateRegion();
+		return true;
+	}
+	SetLootGenerationLuck( opener->GetLuck() );
+	HandleSpawnContainer();
+	return ValidateObject( this ) && GetLootGenerationLuck() == -2;
+}
+
 auto CSpawnItem::HandleSpawnContainer() -> bool
 {
-	// A player-dug AoS treasure chest is filled once, never farmed by emptying it.
+	// Player-generated AoS treasure is filled once per chest.
 	if( GetLootGenerationLuck() == -2 ) return false;
+	const bool lootOnOpen = GetAosLootOnOpen() && AosResistance::MagicAttributesEnabled();
+	if( lootOnOpen && GetLootGenerationLuck() < 0 ) return false;
 	if( Contains.Num() < GetAmount() )
 	{
 		std::string listObj = GetSpawnSection();
-		if( GetType() == IT_SPAWNCONT )
+		if( GetType() == IT_SPAWNCONT && !lootOnOpen )
 		{
 			SetType( IT_LOCKEDSPAWNCONT ); // Lock the container
 
@@ -4380,7 +4423,11 @@ auto CSpawnItem::HandleSpawnContainer() -> bool
 			Delete();
 			return true;
 		}
-		if( GetLootGenerationLuck() >= 0 ) SetLootGenerationLuck( -2 );
+		if( GetLootGenerationLuck() >= 0 )
+		{
+			SetLootGenerationLuck( -2 );
+			UpdateRegion();
+		}
 		RemoveFromSight();
 		Update();
 	}
@@ -4454,6 +4501,7 @@ auto CSpawnItem::CopyData( CSpawnItem *target ) -> void
 
 	target->SetSpawnSection( GetSpawnSection() );
 	target->SetLootGenerationLuck( GetLootGenerationLuck() );
+	target->aosLootOnOpen = aosLootOnOpen;
 	target->IsSectionAList( IsSectionAList() );
 	target->SetInterval( 0, GetInterval( 0 ));
 	target->SetInterval( 1, GetInterval( 1 ));

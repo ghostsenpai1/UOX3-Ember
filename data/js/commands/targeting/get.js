@@ -610,6 +610,9 @@ function HandleGetSpawner( socket, ourSpawn, uKey )
 	case "SECTIONALIST":
 		socket.SysMessage( ourSpawn.sectionalist );
 		break;
+	case "AOSLOOTONOPEN":
+		socket.SysMessage( ourSpawn.aosLootOnOpen );
+		break;
 	case "MININTERVAL":
 		socket.SysMessage( ourSpawn.mininterval );
 		break;

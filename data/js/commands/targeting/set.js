@@ -824,6 +824,10 @@ function HandleSetSpawner( socket, ourSpawn, uKey, splitString )
 		}
 		okMsg( socket, ourSpawn );
 		break;
+	case "AOSLOOTONOPEN":
+		ourSpawn.aosLootOnOpen = nVal > 0;
+		okMsg( socket, ourSpawn );
+		break;
 	case "MININTERVAL":
 		ourSpawn.mininterval = nVal;
 		okMsg( socket, ourSpawn );

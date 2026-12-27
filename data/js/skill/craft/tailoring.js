@@ -412,7 +412,7 @@ function onGumpPress( socket, pButton, gumpData )
 		{
 			if( usedMakeLast && materialHue != null )
 			{
-				MakeItem( socket, pUser, makeID, materialHue );
+				MakeTailoredItem( socket, pUser, bItem, makeID, materialHue );
 				AddToLastTen( pUser, makeID );
 				pUser.StartTimer( gumpDelay, timerID, tailoringID );
 			}
@@ -426,18 +426,8 @@ function onGumpPress( socket, pButton, gumpData )
 		else
 		{
 			// Non-colour-selected tailoring (leather/bone etc.)
-			MakeItem( socket, pUser, makeID );
+			MakeTailoredItem( socket, pUser, bItem, makeID, 0 );
 			AddToLastTen( pUser, makeID );
-
-			if( GetServerSetting( "ToolUseLimit" ))
-			{
-				bItem.usesLeft -= 1;
-				if( bItem.usesLeft == 0 && GetServerSetting( "ToolUseBreak" ))
-				{
-					bItem.Delete();
-					socket.SysMessage( GetDictionaryEntry( 10202, socket.language ));
-				}
-			}
 			pUser.StartTimer( gumpDelay, timerID, tailoringID );
 		}
 		return;
@@ -551,20 +541,29 @@ function onCallback1( socket, ourObj )
 			return;
 		}
 
-		MakeItem( socket, pUser, makeID, ourObj.colour );
+		if( !data || !eraOK( data )) return;
+		MakeTailoredItem( socket, pUser, bItem, makeID, ourObj.colour );
 		AddToLastTen( pUser, makeID );
-
-		if( GetServerSetting( "ToolUseLimit" ))
-		{
-			bItem.usesLeft -= 1;
-			if( bItem.usesLeft == 0 && GetServerSetting( "ToolUseBreak" ))
-			{
-				bItem.Delete();
-				socket.SysMessage( GetDictionaryEntry( 10202, socket.language )); // You have worn out your tool!
-			}
-		}
 		pUser.StartTimer( gumpDelay, timerID, tailoringID );
 	}
+}
+
+function MakeTailoredItem( socket, pUser, tool, makeID, hue )
+{
+	if( !ValidateObject( tool ) || !pUser.InRange( tool, 3 ) || tool.movable == 3 ) return false;
+	var owner = GetPackOwner( tool, 0 );
+	if( !ValidateObject( owner ) || owner.serial != pUser.serial ) return false;
+	var profile = TriggerEvent( 4033, "GetRunicProfile", tool ) || 0;
+	if( profile < 9 || !TriggerEvent( 3307, "IsAosLootEra" )) profile = 0;
+	if( ( profile || GetServerSetting( "ToolUseLimit" )) && tool.usesLeft <= 0 )
+	{
+		socket.SysMessage( GetDictionaryEntry( 9262, socket.language ));
+		return false;
+	}
+	var crafted = MakeItem( socket, pUser, makeID, hue || 0, profile );
+	if( profile ? crafted : GetServerSetting( "ToolUseLimit" ))
+		TriggerEvent( 4033, "WearRunicTool", socket, tool );
+	return crafted;
 }
 
 function UnravelTarget( socket )

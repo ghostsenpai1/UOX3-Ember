@@ -2331,12 +2331,12 @@ CreateEntry_st *CSkills::FindItem( UI16 itemNum )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Makes an item selected in the new make menu system
 //o------------------------------------------------------------------------------------------------o
-void CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI16 itemEntry, UI16 resourceColour )
+bool CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI16 itemEntry, UI16 resourceColour, UI16 runicProfile )
 {
-	VALIDATESOCKET( sock );
+	VALIDATESOCKET_WITH_RETURN( sock );
 
 	if( !ValidateObject( player ))
-		return;
+		return false;
 
 	// Get potential tag with ID of a targeted sub-resource
 	UI16 targetedSubResourceId = 0;
@@ -2397,7 +2397,7 @@ void CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI
 	if( !canDelete )
 	{
 		sock->SysMessage( 1651 ); // You have insufficient resources on hand to do that
-		return;
+		return false;
 	}
 
 	bool canMake = true;
@@ -2408,7 +2408,7 @@ void CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI
 		if( player->SkillUsed(( *sCounter ).skillNumber ))
 		{
 			sock->SysMessage( 1650 ); // You are already using that skill
-			return;
+			return false;
 		}
 
 		if( sCounter == toMake.skillReqs.begin() )
@@ -2455,7 +2455,7 @@ void CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI
 			player->SkillUsed( true, ( *sCounter ).skillNumber );
 		}
 
-		Effects->TempEffect( player, player, 41, toMake.delay, itemEntry, 0 );
+		Effects->TempEffect( player, player, 41, toMake.delay, itemEntry, runicProfile );
 		if( toMake.soundPlayed )
 		{
 			if( toMake.delay > 300 )
@@ -2518,6 +2518,7 @@ void CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI
 				break;
 		}
 	}
+	return canMake;
 }
 
 //o------------------------------------------------------------------------------------------------o

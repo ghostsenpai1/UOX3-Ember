@@ -197,7 +197,7 @@ function checkToolUsable(pUser, iUsed)
 	if( !socket || !ValidateObject( iUsed ) || !iUsed.isItem )
 		return false;
 
-	if( GetServerSetting( "ToolUseLimit" ) && iUsed.usesLeft == 0 )
+	if( ( GetServerSetting( "ToolUseLimit" ) || ( TriggerEvent( 3307, "IsAosLootEra" ) && TriggerEvent( 4033, "GetRunicProfile", iUsed ))) && iUsed.usesLeft == 0 )
 	{
 		socket.SysMessage( GetDictionaryEntry( 9262, socket.language )); // This has no more charges.
 		return false;

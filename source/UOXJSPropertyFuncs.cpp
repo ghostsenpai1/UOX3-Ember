@@ -579,6 +579,16 @@ FDCLS( CItem, spawnsection )
 	return true;
 }
 FDCLS( CItem, sectionalist ) { FNARGS auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 ); if( item->GetObjType() == OT_SPAWNER ) static_cast<CSpawnItem *>( item )->IsSectionAList( JS::ToBoolean( args.get( 0 ))); return true; }
+FDCLS( CItem, aosLootOnOpen )
+{
+	FNARGS
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 );
+	if( !ValidateObject( item ) || item->GetObjType() != OT_SPAWNER ) return false;
+	auto spawner = static_cast<CSpawnItem *>( item );
+	spawner->SetAosLootOnOpen( JS::ToBoolean( args.get( 0 )));
+	spawner->InitializeAosLootOnOpen();
+	return true;
+}
 #define ITEM_SPAWNER_INTERVAL_SET( attr, part )                           \
 FDCLS( CItem, attr )                                                      \
 {                                                                         \
@@ -616,6 +626,7 @@ FDCLG( CItem, attr )                                                    \
 	return true;                                                          \
 }
 ITEM_SPAWNER_GET( sectionalist, setBoolean, IsSectionAList() )
+ITEM_SPAWNER_GET( aosLootOnOpen, setBoolean, GetAosLootOnOpen() )
 ITEM_SPAWNER_GET( mininterval, setInt32, GetInterval( 0 ) )
 ITEM_SPAWNER_GET( maxinterval, setInt32, GetInterval( 1 ) )
 #undef ITEM_SPAWNER_GET

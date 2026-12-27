@@ -614,9 +614,9 @@ bool SE_MakeItem( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);
 
-	if( argc != 3 && argc != 4 )
+	if( argc < 3 || argc > 5 )
 	{
-		ScriptError( cx, "MakeItem: Invalid number of arguments (takes 3, or 4 - socket, character, createID - and optionally - resourceColour)" );
+		ScriptError( cx, "MakeItem: Expected socket, character, createID, optional resourceColour and runicProfile" );
 		return false;
 	}
 	CSocket *sock = GetWrappedObject<CSocket>( args.get( 0 ), &UOXSocket_class );
@@ -639,12 +639,18 @@ bool SE_MakeItem( JSContext *cx, unsigned int argc, JS::Value *vp )
 		return false;
 	}
 	UI16 resourceColour = 0;
-	if( argc == 4 )
+	if( argc >= 4 )
 	{
 		resourceColour = static_cast<UI16>( args.get(3).toInt32());
 	}
-
-	Skills->MakeItem( *toFind, player, sock, itemMenu, resourceColour );
+	UI16 runicProfile = 0;
+	if( argc == 5 )
+	{
+		const auto profile = args.get( 4 ).toInt32();
+		if( profile < 0 || profile > 11 ) return false;
+		runicProfile = static_cast<UI16>( profile );
+	}
+	args.rval().setBoolean( Skills->MakeItem( *toFind, player, sock, itemMenu, resourceColour, runicProfile ));
 
 	return true;
 }

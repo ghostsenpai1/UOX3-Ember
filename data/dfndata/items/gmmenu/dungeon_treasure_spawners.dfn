@@ -4,6 +4,7 @@
 get=base_spawner
 visible=0
 type=63
+AosLootOnOpen=1
 amount=1
 movable=2
 interval=1 5

@@ -20,6 +20,7 @@
 #include "cServerDefinitions.h"
 #include "cSkillClass.h"
 #include "Dictionary.h"
+#include "AosResistance.h"
 
 using namespace std::string_literals;
 
@@ -1883,6 +1884,17 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 		return;
 
 	nItem->SetHeldOnCursor( false );
+
+	// Do not let a player seed an ungenerated AoS chest by dropping items into it.
+	if( nCont->GetObjType() == OT_SPAWNER && static_cast<CSpawnItem *>( nCont )->GetAosLootOnOpen() &&
+		nCont->GetLootGenerationLuck() == -1 && AosResistance::MagicAttributesEnabled() )
+	{
+		mSock->SysMessage( 5713 );
+		if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+			Weight->SubtractItemWeight( mChar, nItem );
+		Bounce( mSock, nItem );
+		return;
+	}
 
 	// Validate both direct container drops and drops onto an ammunition stack.
 	CItem *quiver = nCont;

@@ -353,15 +353,16 @@
       "cppName": "SE_MakeItem",
       "params": {
         "num": 3,
-        "max": 4,
+        "max": 5,
         "list": [
           { "name": "mSock",          "type": "Socket",     "required": true },
           { "name": "player",         "type": "Character",  "required": true },
           { "name": "itemMenu",       "type": "number",     "required": true },
-          { "name": "resourceColour", "type": "number",     "required": false }
+          { "name": "resourceColour", "type": "number",     "required": false },
+          { "name": "runicProfile",   "type": "number",     "required": false }
         ]
       },
-      "returns": "void"
+      "returns": "boolean"
     },
     {
       "name": "FindMulti",
@@ -5320,6 +5321,12 @@
           "type": "number"
         },
         {
+          "name": "aosLootOnOpen",
+          "cppID": "CIP_AOSLOOTONOPEN",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "boolean"
+        },
+        {
           "name": "mininterval",
           "cppID": "CIP_MININTERVAL",
           "cppType": "JSPROP_ENUMANDPERM",
@@ -8775,7 +8782,8 @@
           { "name": "mSock",         "type": "Socket", "required": true },
           { "name": "objChar",       "type": "Character", "required": true },
           { "name": "objItem",       "type": "Item", "required": true },
-          { "name": "createEntryId", "type": "number", "required": true }
+          { "name": "createEntryId", "type": "number", "required": true },
+          { "name": "runicProfile",  "type": "number", "required": false }
         ]
       },
       "returns": "void"

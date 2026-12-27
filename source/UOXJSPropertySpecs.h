@@ -716,6 +716,7 @@ DECL_GET_SET( CItem, restock )
 DECL_GET_SET( CItem, scripttrigger )
 DECL_GET_SET( CItem, scriptTriggers )
 DECL_GET_SET( CItem, sectionalist )
+DECL_GET_SET( CItem, aosLootOnOpen )
 DECL_GET_SET( CItem, secureContainers )
 DECL_GET_SET( CItem, sellvalue )
 DECL_GET_SET( CItem, spawnsection )
@@ -1538,6 +1539,7 @@ inline JSPropertySpec CItemProps[] =
   // The Following vars are specific to CSpawnItem objects
   UX_PSGS( CItem, spawnsection,        JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, sectionalist,        JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosLootOnOpen,       JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, mininterval,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, maxinterval,         JSPROP_ENUMANDPERM ),
   // The Following vars are specific to cMultiObj objects

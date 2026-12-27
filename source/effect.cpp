@@ -653,12 +653,16 @@ void cEffects::HandleMakeItemEffect( CTEffect *tMake )
 
 	// Trigger onMakeItem() JS event for character who crafted the item
 	std::vector<UI16> scriptTriggers = src->GetScriptTriggers();
+	const UI16 runicProfile = tMake->More3();
+	// Runic context belongs to this crafting effect, not to mutable character tags.
+	if( runicProfile && std::find( scriptTriggers.begin(), scriptTriggers.end(), 4033 ) == scriptTriggers.end() )
+		scriptTriggers.push_back( 4033 );
 	for( auto scriptTrig : scriptTriggers )
 	{
 		cScript *toExecute = JSMapping->GetScript( scriptTrig );
 		if( toExecute != nullptr )
 		{
-			toExecute->OnMakeItem( sock, src, targItem, iMaking );
+			toExecute->OnMakeItem( sock, src, targItem, iMaking, runicProfile );
 		}
 	}
 }
@@ -1663,6 +1667,7 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 		case 41: // creating item
 			toAdd->ExpireTime( BuildTimeValue( static_cast<R64>( more1 ) / 100.0 ));
 			toAdd->More2( more2 );
+			toAdd->More3( more3 );
 			break;
 		case 42: // delayed sound effect for crafting
 			toAdd->ExpireTime( BuildTimeValue( static_cast<R64>( more1 ) / 100.0 ));

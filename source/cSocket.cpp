@@ -2826,6 +2826,12 @@ void CSocket::OpenPack( CItem *i, bool isPlayerVendor )
 		return;
 	}
 
+	if( i->GetObjType() == OT_SPAWNER && !static_cast<CSpawnItem *>( i )->PrepareAosLootForOpen( CurrcharObj() ))
+	{
+		if( ValidateObject( i )) SysMessage( i->GetType() == IT_LOCKEDSPAWNCONT ? 1428 : 400 );
+		return;
+	}
+
 	CPDrawContainer contSend = ( *i );
 	contSend.Model( 0x3C );
 

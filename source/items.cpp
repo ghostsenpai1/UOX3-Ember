@@ -40,6 +40,9 @@ bool ApplySpawnItemSection( CSpawnItem *applyTo, const DFNTAGS tag, const SI32 n
 		case DFNTAG_SPAWNOBJ:
 			applyTo->SetSpawnSection( cdata );
 			return true;
+		case DFNTAG_AOSLOOTONOPEN:
+			applyTo->SetAosLootOnOpen( ndata > 0 );
+			return true;
 		case DFNTAG_INTERVAL:
 			applyTo->SetInterval( 0, static_cast<UI08>( ndata ));
 			applyTo->SetInterval( 1, static_cast<UI08>( odata ));
@@ -1405,6 +1408,8 @@ CItem * cItem::CreateBaseScriptItem( CItem *mCont, std::string ourItem, const UI
 			Console.Error( "Trying to apply an item section failed" );
 		}
 
+		if( iCreated->GetObjType() == OT_SPAWNER )
+			static_cast<CSpawnItem *>( iCreated )->InitializeAosLootOnOpen();
 		iCreated->InitializeDurability();
 
 		// If maxUses is higher than usesLeft for a new item, randomize the amount of usesLeft the item should have!

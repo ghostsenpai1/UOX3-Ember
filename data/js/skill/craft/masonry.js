@@ -883,7 +883,7 @@ function onGumpPress( pSock, pButton, gumpData )
 			return;
 		}
 
-		// Runic hammer bonus logic (unchanged from your original)
+		// Normal masonry crafting completion; smithing runics do not apply here.
 		pUser.AddScriptTrigger( 4033 );
 
 		MakeItem( pSock, pUser, makeID, resourceHue );
@@ -891,23 +891,6 @@ function onGumpPress( pSock, pButton, gumpData )
 		// Tool wear
 		var toolUseLimit = GetServerSetting( "ToolUseLimit" );
 		var toolUseBreak = GetServerSetting( "ToolUseBreak" );
-
-		var runicHammer = pUser.FindItemLayer( 0x01 ); // Right Hand
-		if( ValidateObject( runicHammer ) && runicHammer.GetTag( "runicHammer" ) && runicHammer.usesLeft > 0 )
-		{
-			pUser.SetTempTag( "usedRunicHammer", true );
-			pUser.SetTempTag( "runicHammerType", runicHammer.color );
-
-			if( toolUseLimit && runicHammer != bItem )
-			{
-				runicHammer.usesLeft -= 1;
-				if( runicHammer.usesLeft == 0 && toolUseBreak )
-				{
-					runicHammer.Delete();
-					pSock.SysMessage( GetDictionaryEntry( 10202, pSock.language ));
-				}
-			}
-		}
 
 		if( toolUseLimit )
 		{

@@ -570,6 +570,7 @@ enum CI_Properties
 	// The following entries are specifically for CSpawnItem objects
 	CIP_SPAWNSECTION,
 	CIP_SECTIONALIST,
+	CIP_AOSLOOTONOPEN,
 	CIP_MININTERVAL,
 	CIP_MAXINTERVAL,
 	CIP_HEALTHLEECH,

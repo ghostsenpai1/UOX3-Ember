@@ -1028,33 +1028,35 @@ function onGumpPress( pSock, pButton, gumpData )
 			return;
 		}
 
-		// Runic hammer bonus logic (unchanged from your original)
-		pUser.AddScriptTrigger( 4033 );
-
-		MakeItem( pSock, pUser, makeID, resourceHue );
-
-		// Tool wear
+		// AoS uses the selected tool; pre-AoS also retains the equipped hammer path.
 		var toolUseLimit = GetServerSetting( "ToolUseLimit" );
 		var toolUseBreak = GetServerSetting( "ToolUseBreak" );
-
-		var runicHammer = pUser.FindItemLayer( 0x01 ); // Right Hand
-		if( ValidateObject( runicHammer ) && runicHammer.GetTag( "runicHammer" ) && runicHammer.usesLeft > 0 )
+		var era = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+		var aosRunic = TriggerEvent( 3307, "IsAosLootEra" );
+		var runicHammer = bItem;
+		var runicProfile = TriggerEvent( 4033, "GetRunicProfile", bItem ) || 0;
+		if( era >= EraStringToNum( "uor" ) && era < EraStringToNum( "aos" ) && !runicProfile )
 		{
-			pUser.SetTempTag( "usedRunicHammer", true );
-			pUser.SetTempTag( "runicHammerType", runicHammer.color );
-
-			if( toolUseLimit && runicHammer != bItem )
+			var equipped = pUser.FindItemLayer( 0x01 );
+			if( ValidateObject( equipped ) && equipped.usesLeft > 0 )
 			{
-				runicHammer.usesLeft -= 1;
-				if( runicHammer.usesLeft == 0 && toolUseBreak )
-				{
-					runicHammer.Delete();
-					pSock.SysMessage( GetDictionaryEntry( 10202, pSock.language ));
-				}
+				runicProfile = TriggerEvent( 4033, "GetRunicProfile", equipped ) || 0;
+				if( runicProfile ) runicHammer = equipped;
 			}
 		}
+		if( runicProfile > 8 || era < EraStringToNum( "uor" ) || ( era >= EraStringToNum( "aos" ) && !aosRunic )) runicProfile = 0;
+		if( ( runicProfile && runicHammer.usesLeft <= 0 ) || ( toolUseLimit && bItem.usesLeft <= 0 ))
+		{
+			pSock.SysMessage( GetDictionaryEntry( 9262, pSock.language ));
+			return;
+		}
+		if( !runicProfile ) pUser.AddScriptTrigger( 4033 );
+		var crafted = MakeItem( pSock, pUser, makeID, resourceHue || 0, runicProfile );
+		// Runic charges stay finite even when ordinary tool wear is disabled.
+		if( runicProfile && ( aosRunic ? crafted : toolUseLimit ))
+			TriggerEvent( 4033, "WearRunicTool", pSock, runicHammer );
 
-		if( toolUseLimit )
+		if( toolUseLimit && ( !runicProfile || runicHammer != bItem ) && ValidateObject( bItem ) && bItem.usesLeft > 0 )
 		{
 			bItem.usesLeft -= 1;
 			if( bItem.usesLeft == 0 && toolUseBreak )

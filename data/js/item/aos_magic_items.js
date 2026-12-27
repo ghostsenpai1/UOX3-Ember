@@ -102,9 +102,18 @@ function AosPropertyPool( category )
 	return common.concat( resists, jewelry );
 }
 
-function AosApplyProperties( item, category, pack, luckChance )
+function AosApplyProperties( item, category, pack, luckChance, runic )
 {
 	var candidates = AosPropertyPool( category );
+	if( runic )
+	{
+		// Runic armor cannot acquire jewelry-only or weapon combat modifiers.
+		var excluded = category == "ARMOR" ? ["hitChance", "defenseChance", "aosSpellDamageIncrease"] :
+			category == "SHIELD" ? ["aosSpellDamageIncrease", "aosLowerManaCost", "aosLowerReagentCost", "healthBonus", "manaBonus", "staminaBonus", "healthRegenBonus", "manaRegenBonus", "staminaRegenBonus"] :
+			["aosSpellDamageIncrease", "aosLowerManaCost", "aosLowerReagentCost"];
+		candidates = candidates.filter( function( property ){ return excluded.indexOf( property[0] ) == -1; } );
+		if( category == "WEAPON" || category == "RANGED" ) candidates.push( ["aosFasterCasting", 1, 1, 1] );
+	}
 	var count = RandomNumber( pack[2], pack[3] );
 	if( count < pack[3] && AosChance( luckChance )) ++count;
 	for( var i = 0; i < count && candidates.length; ++i )
@@ -113,7 +122,8 @@ function AosApplyProperties( item, category, pack, luckChance )
 		var intensity = RandomNumber( pack[4], pack[5] );
 		if( AosChance( luckChance )) intensity = Math.max( intensity, RandomNumber( pack[4], pack[5] ));
 		var key = property[0];
-		var value = property[1] + Math.floor( ( property[2] - property[1] ) * intensity / 100 / property[3] ) * property[3];
+		var value = runic ? Math.max( property[1], Math.floor( property[2] * intensity / 100 / property[3] ) * property[3] ) :
+			property[1] + Math.floor( ( property[2] - property[1] ) * intensity / 100 / property[3] ) * property[3];
 		if( key.indexOf( "resist:" ) == 0 )
 		{
 			var type = Number( key.substring( 7 ));
@@ -125,10 +135,19 @@ function AosApplyProperties( item, category, pack, luckChance )
 			item.aosSkillBonuses = skills[RandomNumber( 0, skills.length - 1 )] + " " + value;
 		}
 		else if( key == "aosSlayer" ) item.aosSlayer = RandomNumber( 1, 27 );
+		else if( runic && key == "damageIncrease" ) item.damageIncrease = Math.min( 50, item.damageIncrease + value );
 		else item[key] = value;
 	}
 	// AoS properties are visible immediately rather than requiring legacy identification.
 	item.name2 = "#";
+}
+
+function ApplyAosRunicProperties( item, category, minProperties, maxProperties, minIntensity, maxIntensity )
+{
+	if( !IsAosLootEra() || !ValidateObject( item ) || ["WEAPON", "RANGED", "ARMOR", "SHIELD"].indexOf( category ) == -1 ) return false;
+	AosApplyProperties( item, category, [0, 0, minProperties, maxProperties, minIntensity, maxIntensity], 0, true );
+	item.Refresh();
+	return true;
 }
 
 function AosMakeLoot( category, pack, luckChance, placeholder )

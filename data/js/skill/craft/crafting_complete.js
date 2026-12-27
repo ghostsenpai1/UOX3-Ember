@@ -3,9 +3,43 @@
 // This script triggers for items right after they've been crafted
 const scriptID = 4033;
 
-// If enabled, runic hammers received from BOD rewards can be used to add the equivalent of
-// magic properties to weapons (UOR/LBR) and/or armors (AoS and beyond)
+// Runic BOD tools: legacy smithing before AoS, random equipment properties from AoS onward.
 const runicHammersEnabled = true;
+
+// [DFN section, hue, min properties, max properties, AoS min/max intensity, ML min intensity].
+// These identifiers are stable across dyes and resource choices.
+const runicProfiles = [null,
+	["dull_copper_runic_hammer", 0x0973, 1, 2, 10, 35, 40],
+	["shadow_iron_runic_hammer", 0x0966, 2, 2, 20, 45, 45],
+	["copper_runic_hammer", 0x07dd, 2, 3, 25, 50, 50],
+	["bronze_runic_hammer", 0x06d6, 3, 3, 30, 65, 55],
+	["gold_runic_hammer", 0x08a5, 3, 4, 35, 75, 60],
+	["agapite_runic_hammer", 0x0979, 4, 4, 40, 80, 65],
+	["verite_runic_hammer", 0x089f, 4, 5, 45, 90, 70],
+	["valorite_runic_hammer", 0x08ab, 5, 5, 50, 100, 85],
+	["spined_runic_sewing_kit", 0x0283, 1, 3, 20, 40, 40],
+	["horned_runic_sewing_kit", 0x0227, 3, 4, 30, 70, 45],
+	["barbed_runic_sewing_kit", 0x01c1, 4, 5, 40, 100, 50]
+];
+
+function GetRunicProfile( tool )
+{
+	if( !runicHammersEnabled || !ValidateObject( tool )) return 0;
+	for( var i = 1; i < runicProfiles.length; ++i )
+		if( tool.sectionID == runicProfiles[i][0] ) return i;
+	return 0;
+}
+
+function WearRunicTool( socket, tool )
+{
+	if( !ValidateObject( tool ) || tool.usesLeft <= 0 ) return;
+	tool.usesLeft -= 1;
+	if( tool.usesLeft == 0 && GetServerSetting( "ToolUseBreak" ))
+	{
+		tool.Delete();
+		socket.SysMessage( GetDictionaryEntry( 10202, socket.language ));
+	}
+}
 
 // Damage bonus applied to exceptional weapons
 const exceptionalDamageBonusUOR = 4; // 4 flat bonus damage
@@ -15,8 +49,8 @@ const exceptionalDamageBonusAoS = 35; // 35% bonus damage (originally 20% in pub
 const exceptionalArmorBonusUOR = 20; // 20% bonus to AR
 const exceptionalArmorBonusAoS = 15; // 15% bonus to resists
 
-/** @type { ( mSock: Socket, objChar: Character, objItem: Item, createEntryId: number ) => void } */
-function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID )
+/** @type { ( mSock: Socket, objChar: Character, objItem: Item, createEntryId: number, runicProfile?: number ) => void } */
+function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID, runicProfile )
 {
 	if( pSock == null || !ValidateObject( pCrafter ))
 		return;
@@ -142,7 +176,7 @@ function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID )
 		var coreShardEraValue = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 		if( coreShardEraValue >= EraStringToNum( "t2a" ) && GetServerSetting( "RankSystem" ))
 		{
-			if( itemCrafted.layer > 1 && itemCrafted.def > 0 && itemCrafted.maxhp > 0 && itemCrafted.rank == 10 )
+			if( itemCrafted.layer > 1 && itemCrafted.hidamage <= 0 && itemCrafted.def > 0 && itemCrafted.maxhp > 0 && itemCrafted.rank == 10 )
 			{
 				// Apply bonuses to exceptionally crafted Armor
 				ApplyExceptionalArmorBonuses( pCrafter, itemCrafted, coreShardEraValue );
@@ -154,25 +188,22 @@ function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID )
 			}
 		}
 
-		// Apply bonuses to items crafted with Runic Smithy Hammers (UOR and beyond)
-		if( coreShardEraValue >= EraStringToNum( "uor" ) && runicHammersEnabled )
+		// The native crafting timer carries the selected tool profile until completion.
+		if( runicHammersEnabled && runicProfiles[runicProfile] && coreShardEraValue >= EraStringToNum( "uor" ))
 		{
-			var usedRunicHammer = pCrafter.GetTempTag( "usedRunicHammer" );
-			var runicHammerType = pCrafter.GetTempTag( "runicHammerType" );
-			if( usedRunicHammer && coreShardEraValue >= EraStringToNum( "aos" ) && itemCrafted.layer > 1 && itemCrafted.def > 0 && itemCrafted.maxhp > 0 )
+			if( coreShardEraValue >= EraStringToNum( "aos" ))
 			{
-				// Apply bonuses to armor crafted with Runic Smithy Hammers equipped (only from AoS expansion onwards)
-				ApplyRunicArmorBonuses( pCrafter, itemCrafted, coreShardEraValue, runicHammerType );
+				ApplyAosRunicBonuses( itemCrafted, coreShardEraValue, runicProfile );
 			}
-			else if( usedRunicHammer && itemCrafted.layer <= 2 && itemCrafted.hidamage > 0 )
+			else if( runicProfile <= 8 && itemCrafted.layer <= 2 && itemCrafted.hidamage > 0 )
 			{
-				// Apply bonuses to Weapons crafted with Runic Smithy Hammers equipped
-				ApplyRunicWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue, runicHammerType );
+				ApplyRunicWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue, runicProfiles[runicProfile][1] );
 			}
 		}
 	}
 
-	ClearTagsAndScript( pCrafter );
+	// The runic effect was dispatched directly and does not own other crafting tags.
+	if( !runicProfile ) ClearTagsAndScript( pCrafter );
 }
 
 /** @type { ( pSock: Socket, pCrafter: Character, itemCrafted: Item, craftEntryID: number, craftComplete: object ) => boolean } */
@@ -398,6 +429,12 @@ function ApplyExceptionalWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue
 			This is boosted by 1% for every 20 points of Arms Lore your character has. The maximum bonus is therefore 40%.*/
 			totalExceptionalDamageBonus += Math.min( Math.round(( pCrafter.skills.armslore / 10 ) / 20 ), 5 );
 		}
+		if( TriggerEvent( 3307, "IsAosLootEra" ))
+		{
+			// The native attribute displays on the tooltip and is applied by AoS combat.
+			itemCrafted.damageIncrease = Math.max( itemCrafted.damageIncrease, totalExceptionalDamageBonus );
+			return;
+		}
 
 		switch( GetServerSetting( "WeaponDamageBonusType" ))
 		{
@@ -418,13 +455,23 @@ function ApplyExceptionalWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue
 	}
 }
 
-function ApplyRunicArmorBonuses( pCrafter, itemCrafted, coreShardEraValue, runicHammerType )
+function ApplyAosRunicBonuses( itemCrafted, era, profileID )
 {
-	// TODO
-
-	// Samurai Empire - Publish 21, November 2003
-	// Runic crafting items will now make a linear roll between their minimum and maximum values when
-	// determining the intensity of the magic properties they impart on the crafted item.
+	if( !TriggerEvent( 3307, "IsAosLootEra" ) || itemCrafted.maxhp <= 0 ) return;
+	var profile = runicProfiles[profileID];
+	var category;
+	if( itemCrafted.layer > 0 && itemCrafted.layer <= 2 && itemCrafted.hidamage > 0 && profileID <= 8 )
+		category = "WEAPON";
+	else if( itemCrafted.layer > 1 && itemCrafted.hidamage <= 0 && itemCrafted.def > 0 )
+	{
+		// Tailor runics are for leather, studded and bone armor, not ordinary clothing or hats.
+		if( profileID > 8 && itemCrafted.good != 13 && itemCrafted.good != 14 ) return;
+		category = itemCrafted.layer == 2 ? "SHIELD" : "ARMOR";
+	}
+	else return;
+	var ml = era >= EraStringToNum( "ml" );
+	// No Luck roll: the tool alone sets the number and intensity of crafted properties.
+	TriggerEvent( 3307, "ApplyAosRunicProperties", itemCrafted, category, profile[2], profile[3], ml ? profile[6] : profile[4], ml ? 100 : profile[5] );
 }
 
 function ApplyRunicWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue, runicHammerType )
@@ -567,8 +614,6 @@ function ClearTagsAndScript( pCrafter )
 	pCrafter.SetTempTag( "targetedSubResourceName", null );
 	pCrafter.SetTempTag( "targetedMainResourceId", null );
 	pCrafter.SetTempTag( "targetedMainResourceSerial", null );
-	pCrafter.SetTempTag( "usedRunicHammer", null );
-	pCrafter.SetTempTag( "runicHammerType", null );
 
 	// Remove script from player
 	pCrafter.RemoveScriptTrigger( scriptID );

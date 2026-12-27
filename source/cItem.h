@@ -467,6 +467,7 @@ protected:
 	UI08				spawnInterval[2];
 	std::string			spawnSection;
 	bool				isSectionAList;
+	bool aosLootOnOpen = false;
 
 	auto				CopyData( CSpawnItem *target ) -> void;
 public:
@@ -493,6 +494,10 @@ public:
 	auto				HandleItemSpawner() -> bool;
 	auto				HandleNPCSpawner() -> bool;
 	auto				HandleSpawnContainer() -> bool;
+	bool GetAosLootOnOpen() const { return aosLootOnOpen; }
+	void SetAosLootOnOpen( bool value );
+	void InitializeAosLootOnOpen();
+	bool PrepareAosLootForOpen( CChar *opener );
 
 	virtual void		Cleanup( void ) override;
 
