@@ -915,3 +915,164 @@ decay=1
 get=0x1f6d
 sectionid=0x1f6d
 }
+// AoS necromancy scrolls
+
+[0x2260]
+{
+get=base_scroll
+name=animate dead scroll
+id=0x2260
+value=30
+origin=aos
+script=5018
+}
+
+[0x2261]
+{
+get=base_scroll
+name=blood oath scroll
+id=0x2261
+value=30
+origin=aos
+script=5018
+}
+
+[0x2262]
+{
+get=base_scroll
+name=corpse skin scroll
+id=0x2262
+value=30
+origin=aos
+script=5018
+}
+
+[0x2263]
+{
+get=base_scroll
+name=curse weapon scroll
+id=0x2263
+value=30
+origin=aos
+script=5018
+}
+
+[0x2264]
+{
+get=base_scroll
+name=evil omen scroll
+id=0x2264
+value=30
+origin=aos
+script=5018
+}
+
+[0x2265]
+{
+get=base_scroll
+name=horrific beast scroll
+id=0x2265
+value=30
+origin=aos
+script=5018
+}
+
+[0x2266]
+{
+get=base_scroll
+name=lich form scroll
+id=0x2266
+value=30
+origin=aos
+script=5018
+}
+
+[0x2267]
+{
+get=base_scroll
+name=mind rot scroll
+id=0x2267
+value=30
+origin=aos
+script=5018
+}
+
+[0x2268]
+{
+get=base_scroll
+name=pain spike scroll
+id=0x2268
+value=30
+origin=aos
+script=5018
+}
+
+[0x2269]
+{
+get=base_scroll
+name=poison strike scroll
+id=0x2269
+value=30
+origin=aos
+script=5018
+}
+
+[0x226a]
+{
+get=base_scroll
+name=strangle scroll
+id=0x226a
+value=30
+origin=aos
+script=5018
+}
+
+[0x226b]
+{
+get=base_scroll
+name=summon familiar scroll
+id=0x226b
+value=30
+origin=aos
+script=5018
+}
+
+[0x226c]
+{
+get=base_scroll
+name=vampiric embrace scroll
+id=0x226c
+value=30
+origin=aos
+script=5018
+}
+
+[0x226d]
+{
+get=base_scroll
+name=vengeful spirit scroll
+id=0x226d
+value=30
+origin=aos
+script=5018
+}
+
+[0x226e]
+{
+get=base_scroll
+name=wither scroll
+id=0x226e
+value=30
+origin=aos
+script=5018
+}
+
+[0x226f]
+{
+get=base_scroll
+name=wraith form scroll
+id=0x226f
+value=30
+origin=aos
+script=5018
+}

@@ -26,6 +26,19 @@ function onUseChecked( pUser, iUsed ) // Handling for using a Magic Scroll
 	if( pSocket && iUsed && iUsed.isItem )
 	{
 		var usedID = iUsed.id;
+		if( usedID >= 0x2260 && usedID <= 0x226f )
+		{
+			if( !TriggerEvent( 6006, "IsAosSchoolEra" ) || pUser.isCasting ) return false;
+			var spell = 101 + usedID - 0x2260;
+			pSocket.currentSpellType = 1;
+			pUser.CastSpell( spell );
+			if( pUser.isCasting && pUser.spellCast == spell )
+			{
+				if( iUsed.amount > 1 ) iUsed.amount--;
+				else iUsed.Delete();
+			}
+			return false;
+		}
 		if( usedID > 0x1F2C && usedID  < 0x1F6D )
 		{
 			var success = false;

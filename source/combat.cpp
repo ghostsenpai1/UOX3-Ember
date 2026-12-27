@@ -47,6 +47,15 @@ bool AosResistance::MagicAttributesEnabled()
 	return RulesEnabled( serverData->ExpansionCoreShardEra(), serverData->ExpansionArmorCalculation() );
 }
 
+int AosResistance::ActiveSchoolEffect( const CBaseObject &character, UI16 spell )
+{
+	if( !MagicAttributesEnabled() ) return 0;
+	const auto suffix = std::to_string( spell );
+	const auto until = static_cast<UI32>( character.GetTempTag( "AosSpellUntil" + suffix ).m_IntValue );
+	if( until == 0 || static_cast<SI32>( until - cwmWorldState->GetUICurrentTime() ) <= 0 ) return 0;
+	return character.GetTempTag( "AosSpell" + suffix ).m_IntValue;
+}
+
 namespace
 {
 	// Each creature classification has one specific category and its parent group.
@@ -1825,6 +1834,12 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 	if( aosResistance )
 	{
 		total += AosResistance::SpellResistanceModifier( *mChar, resistType );
+		if( AosResistance::ActiveSchoolEffect( *mChar, 103 ))
+			total += ( resistType == PHYSICAL || resistType == COLD ) ? 10 : ( resistType == HEAT || resistType == POISON ) ? -15 : 0;
+		const int form = mChar->GetTag( "AosNecroForm" ).m_IntValue;
+		if( form == 107 ) total += ( resistType == COLD || resistType == POISON ) ? 10 : resistType == HEAT ? -10 : 0;
+		if( form == 113 && resistType == HEAT ) total -= 25;
+		if( form == 116 ) total += resistType == PHYSICAL ? 15 : ( resistType == HEAT || resistType == LIGHTNING ) ? -5 : 0;
 		if( !mChar->IsNpc() )
 			total = std::max<SI32>( total, AosResistance::MinimumPlayerResistance( mChar->GetSkill( MAGICRESISTANCE )));
 		total = AosResistance::Effective( total, GetResistanceCap( mChar, resistType ), mChar->IsNpc() );
@@ -2487,6 +2502,8 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 		{
 			// Add Damage Increase (DI) from items, buffs, etc.
 			SI16 damageIncreasePercent = mChar->GetDamageIncrease(); // Total DI from items, buffs, etc.
+			if( AosResistance::ActiveSchoolEffect( *mChar, 205 )) damageIncreasePercent += 10;
+			if( AosResistance::MagicAttributesEnabled() && mChar->GetTag( "AosNecroForm" ).m_IntValue == 106 ) damageIncreasePercent += 25;
 
 			// Race Dmg Modification: Bonus percentage.
 			RaceDamage = Races->DamageFromSkill( getFightSkill, mChar->GetRace() );
@@ -3162,6 +3179,37 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 		if( getFightSkill == ARCHERY && aosDamage && ValidateObject( quiver ) && quiver->GetTag( "EmberQuiver" ).m_IntValue == 1 && AosResistance::HasDamageProfile( *quiver ))
 			profile = AosResistance::GetDamageProfile( *quiver );
 	}
+	if( aosDamage )
+	{
+		const int swornEnemy = AosResistance::ActiveSchoolEffect( *mChar, 206 );
+		if( ourTarg->IsNpc() && swornEnemy != 0 )
+		{
+			if( swornEnemy == -1 )
+			{
+				auto tag = mChar->GetTempTag( "AosSpell206" );
+				tag.m_IntValue = ourTarg->GetId() + 1;
+				mChar->SetTempTag( "AosSpell206", tag );
+			}
+			if( swornEnemy == -1 || swornEnemy == ourTarg->GetId() + 1 )
+				damage = static_cast<SI16>( std::min<int>( 32767, damage * 150 / 100 ));
+		}
+		const int defenderEnemy = AosResistance::ActiveSchoolEffect( *ourTarg, 206 );
+		if( mChar->IsNpc() && defenderEnemy > 0 && defenderEnemy != mChar->GetId() + 1 )
+			damage = static_cast<SI16>( std::min<int>( 32767, damage * 2 ));
+		CItem *weapon = GetWeapon( mChar );
+		if( ValidateObject( weapon ) && static_cast<UI32>( AosResistance::ActiveSchoolEffect( *mChar, 203 )) == weapon->GetSerial() )
+		{
+			size_t weakest = 0;
+			int minimum = 101;
+			for( size_t i = 0; i < profile.size(); ++i )
+			{
+				const int resist = CalcDef( ourTarg, 0, false, AosResistance::DamageTypes[i], false, true );
+				if( resist < minimum ) { minimum = resist; weakest = i; }
+			}
+			profile.fill( 0 );
+			profile[weakest] = 100;
+		}
+	}
 	if( aosDamage && profile[0] != 100 )
 	{
 		// Split one fully bonused hit, keeping the total intact through rounding.
@@ -3595,8 +3643,8 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				}
 				
 				// Fetch bonuses to hitChance/defenseChance from AoS item properties or characters
-				attHitChanceBonus = mChar.GetHitChance();
-				defDefenseChanceBonus = mChar.GetDefenseChance();
+				attHitChanceBonus = mChar.GetHitChance() + ( AosResistance::ActiveSchoolEffect( mChar, 205 ) ? 10 : 0 );
+				defDefenseChanceBonus = ourTarg->GetDefenseChance() - ( AosResistance::ActiveSchoolEffect( *ourTarg, 205 ) ? 20 : 0 );
 
 				// Clamp to ensure valid bonus ranges (e.g., no multiplier below 1)
 				R32 effectiveAttHitChanceBonus = std::max(-99.0f, std::min( attHitChanceBonus, maxAttHitChanceBonus ) - AosResistance::HitLowerAttackPenalty( mChar )); // Cap at -99 and maxAttHitChanceBonus
@@ -3809,6 +3857,8 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			// Capture weapon properties before damage calculation can break the weapon.
 			const bool leechWeapon = aosHit && ValidateObject( mWeapon ) && getFightSkill != WRESTLING;
 			const int lifeLeech = leechWeapon ? mWeapon->GetHealthLeech() : 0;
+			const bool cursedWeapon = leechWeapon && static_cast<UI32>( AosResistance::ActiveSchoolEffect( mChar, 104 )) == mWeapon->GetSerial();
+			const int necroForm = aosHit ? mChar.GetTag( "AosNecroForm" ).m_IntValue : 0;
 			const int staminaLeech = leechWeapon ? mWeapon->GetStaminaLeech() : 0;
 			const int manaLeech = leechWeapon ? mWeapon->GetManaLeech() : 0;
 			if( leechWeapon ) pendingHitProperties = mWeapon->GetAosHitProperties();
@@ -3863,9 +3913,11 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 							if( chance <= 0 || missing <= 0 || RandomNum( 1, 100 ) > std::min( chance, 100 )) return 0;
 							return std::min( missing, damageApplied * percent / 100 );
 						};
-						const int life = leechAmount( lifeLeech, 30, mChar.GetMaxHP() - mChar.GetHP() );
+						const int life = std::min<int>( mChar.GetMaxHP() - mChar.GetHP(), leechAmount( lifeLeech, 30, mChar.GetMaxHP() - mChar.GetHP() ) + damageApplied * (( cursedWeapon ? 50 : 0 ) + ( necroForm == 113 ? 20 : 0 )) / 100 );
 						const int stam = leechAmount( staminaLeech, 100, mChar.GetMaxStam() - mChar.GetStamina() );
-						const int mana = leechAmount( manaLeech, 40, mChar.GetMaxMana() - mChar.GetMana() );
+						const int wraithDrain = necroForm == 116 && ValidateObject( ourTarg ) && !ourTarg->IsDead() ? std::min<int>( ourTarg->GetMana(), damageApplied * std::clamp<int>( mChar.GetSkill( SPIRITSPEAK ) / 50, 5, 24 ) / 100 ) : 0;
+						if( wraithDrain > 0 ) ourTarg->SetMana( ourTarg->GetMana() - wraithDrain );
+						const int mana = std::min<int>( mChar.GetMaxMana() - mChar.GetMana(), wraithDrain + leechAmount( manaLeech, 40, mChar.GetMaxMana() - mChar.GetMana() ));
 						if( life > 0 ) mChar.SetHP( static_cast<SI16>( mChar.GetHP() + life ));
 						if( stam > 0 ) mChar.SetStamina( static_cast<SI16>( mChar.GetStamina() + stam ));
 						if( mana > 0 ) mChar.SetMana( static_cast<SI16>( mChar.GetMana() + mana ));
@@ -4335,7 +4387,7 @@ R64 CHandleCombat::GetCombatTimeout( CChar *mChar )
 		}
 	}
 
-	SI32 speedBonus = mChar->GetSwingSpeedIncrease();
+	SI32 speedBonus = mChar->GetSwingSpeedIncrease() + ( AosResistance::ActiveSchoolEffect( *mChar, 205 ) ? 10 : 0 );
 	
 	// Swing Speed Increase Cap per AOS
 	if ( speedBonus > cwmWorldState->ServerData()->SwingSpeedIncreaseCap() )

@@ -474,6 +474,9 @@
 6003=magic/helper/teleport_helper.js
 6004=magic/helper/check_reagents.js
 6005=magic/helper/spell_effects.js
+6006=magic/helper/aos_school_effects.js
+6007=magic/spells/necromancy.js
+6008=magic/spells/chivalry.js
 
 //-------------------------------------------
 // Combat Scripts [7000-7499]

@@ -2002,6 +2002,12 @@ bool CMagic::SelectSpell( CSocket *mSock, SI32 num )
 			return true;
 		}
 	}
+	// Extended client spell IDs have no legacy native dispatch table entry.
+	if( num > 64 )
+	{
+		mSock->SysMessage( 707 );
+		return false;
+	}
 
 	if( !mChar->GetCanAttack() )
 	{
@@ -2391,12 +2397,10 @@ bool CMagic::CheckMagicSkill( CSocket *s, CChar *caster, SI08 curSpell )
 void CMagic::CastSpell( CSocket *s, CChar *caster )
 {
 	// for LocationTarget spell like ArchCure, ArchProtection etc...
-	SI08 curSpell;
-
-	curSpell = caster->GetSpellCast();
+	const SI32 curSpell = caster->GetSpellCast();
 	
 	// No spell! Abort
-	if( curSpell == -1 )
+	if( curSpell < 1 || static_cast<size_t>( curSpell ) >= spells.size() )
 		return;
 
 	cScript *jsScript = JSMapping->GetScript( spells[curSpell].JSScript() );
@@ -2406,6 +2410,11 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 		{
 			return;
 		}
+	}
+	if( curSpell > 64 )
+	{
+		caster->StopSpell();
+		return;
 	}
 
 	if( caster->IsCasting() )

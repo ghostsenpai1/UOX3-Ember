@@ -16,6 +16,7 @@ namespace AosResistance
 	using AttributeGetter = SI16 ( CBaseObject::* )() const;
 	int EquipmentAttribute( CChar &character, AttributeGetter getter, int cap );
 	bool MagicAttributesEnabled();
+	int ActiveSchoolEffect( const CBaseObject &character, UI16 spell );
 	int SlayerDamageMultiplier( CChar &attacker, CChar &defender, bool spell );
 	inline constexpr std::array<UI32, 28> SlayerClilocs = {
 		0, 1060479, 1060470, 1060480, 1060468, 1060472, 1060462,

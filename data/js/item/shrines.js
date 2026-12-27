@@ -109,13 +109,13 @@ function onContextMenuRequest( socket, shrine )
 	// Determine the number of entries based on era and user state
 	var numEntries = 0; // Start with zero and increment as needed
 	var addKarmaOption = !pUser.account.isYoung; // Check if the player is not young
-	var titheEnabled = false;
+	var titheEnabled = coreShardEra >= EraStringToNum( "aos" ) && !pUser.dead && !pUser.murderer;
 
 	if( addKarmaOption )
 	{
 		numEntries++;
 	}
-	if( pUser.dead )
+	if( pUser.dead && ( !pUser.murderer || shrine.morex == 9 ))
 	{
 		numEntries++;
 	}
@@ -145,7 +145,7 @@ function onContextMenuRequest( socket, shrine )
 		offset = WriteMenuEntry( toSend, offset, 0x000a, pUser.karmaLock ? 6197 : 6196, 0x0020, 0x03E0 ); // Lock/Unlock Karma
 	}
 
-	if( pUser.dead && !pUser.murderer || ( pUser.murderer && iUsed.morex == 1 ))
+	if( pUser.dead && ( !pUser.murderer || shrine.morex == 9 ))
 	{
 		offset = WriteMenuEntry( toSend, offset, 0x000b, 6195, 0x0020, 0x03E0 ); // Resurrect
 	}
@@ -220,9 +220,46 @@ function onContextMenuSelect( socket, shrine, popupEntry )
 			}
 			break;
 		case 12://Tithe Gold
+			if( CanTithe( pUser, shrine )) TitheGump( pUser, shrine );
 			break;
 	}
 	return false;
+}
+
+function CanTithe( user, shrine )
+{
+	return ValidateObject( user ) && ValidateObject( shrine ) && !user.dead && !user.murderer &&
+		EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) && user.InRange( shrine, 2 );
+}
+
+function TitheGump( user, shrine )
+{
+	user.SetTempTag( "AosTitheShrine", shrine.serial );
+	var gump = new Gump;
+	gump.AddBackground( 0, 0, 290, 210, 2600 );
+	gump.AddText( 25, 15, 0, "Tithing points: " + user.tithing );
+	var choices = ["Donate 10 gold", "Donate 100 gold", "Donate 1,000 gold", "Donate all available gold"];
+	for( var i = 0; i < choices.length; ++i )
+	{
+		gump.AddButton( 25, 45 + i * 33, 4005, 4007, 1, 0, 101 + i );
+		gump.AddText( 60, 45 + i * 33, 0, choices[i] );
+	}
+	gump.Send( user.socket ); gump.Free();
+}
+
+function TitheGold( user, button )
+{
+	var shrine = CalcItemFromSer( Number( user.GetTempTag( "AosTitheShrine" )) );
+	user.SetTempTag( "AosTitheShrine", null );
+	if( !CanTithe( user, shrine )) return;
+	var gold = user.ResourceCount( 0x0eed, 0 );
+	var amount = Math.min( [10, 100, 1000, gold][button - 101], gold, Math.max( 0, 100000 - user.tithing ));
+	if( amount <= 0 ) { user.socket.SysMessage( "You cannot tithe any more gold." ); return; }
+	amount = user.UseResource( amount, 0x0eed, 0 );
+	if( amount <= 0 ) return;
+	user.tithing += amount;
+	user.UpdateStats( 0 );
+	user.socket.SysMessage( "You donated " + amount + " gold. Tithing points: " + user.tithing );
 }
 
 function ResurrectGump( pUser, iUsed )
@@ -260,6 +297,7 @@ function onGumpPress( pSock, pButton, gumpData )
 		return;
 	}
 
+	if( pButton >= 101 && pButton <= 104 ) { TitheGold( pUser, pButton ); return; }
 	switch( pButton )
 	{
 		case 0:

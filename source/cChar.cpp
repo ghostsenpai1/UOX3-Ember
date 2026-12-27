@@ -6134,6 +6134,7 @@ void CChar::SetStamina( SI16 newValue )
 //o------------------------------------------------------------------------------------------------o
 void CChar::SetPoisoned( UI08 newValue )
 {
+	if( newValue > 0 && newValue <= 4 && AosResistance::MagicAttributesEnabled() && GetTag( "AosNecroForm" ).m_IntValue == 113 ) newValue = 0;
 	CBaseObject::SetPoisoned( newValue );
 	Dirty( UT_UPDATE );
 	UpdateRegion();
@@ -9587,6 +9588,19 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		}
 	}
 
+	if( damageValue > 0 && ValidateObject( attacker ) && attacker != this && allowReflection )
+	{
+		if( AosResistance::ActiveSchoolEffect( *this, 105 ))
+		{
+			auto tag = GetTempTag( "AosSpell105" );
+			tag.m_IntValue = 0;
+			SetTempTag( "AosSpell105", tag );
+			damageValue = static_cast<SI16>( std::min<int>( 32767, damageValue * 125 / 100 ));
+		}
+		if( static_cast<UI32>( AosResistance::ActiveSchoolEffect( *attacker, 102 )) == GetSerial() )
+			damageValue = static_cast<SI16>( std::min<int>( 32767, damageValue * 110 / 100 ));
+	}
+
 	// Display damage numbers
 	if( cwmWorldState->ServerData()->CombatDisplayDamageNumbers() )
 	{
@@ -9739,9 +9753,14 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		attacker->GetInstanceId() == GetInstanceId() && GetRegion() != nullptr && attacker->GetRegion() != nullptr &&
 		!GetRegion()->IsSafeZone() && !attacker->GetRegion()->IsSafeZone() )
 	{
+		if( static_cast<UI32>( AosResistance::ActiveSchoolEffect( *attacker, 102 )) == GetSerial() )
+		{
+			const int amount = appliedDamage * std::clamp<int>( 30 + GetSkill( SPIRITSPEAK ) / 20, 30, 90 ) / 100;
+			if( amount > 0 ) attacker->Damage( static_cast<SI16>( amount ), damageType, this, false, nullptr, nullptr, false );
+		}
 		const int physical = breakdown != nullptr ? std::clamp<int>( (*breakdown)[0], 0, damageValue ) :
 			( damageType == PHYSICAL ? damageValue : 0 );
-		if( physical > 0 )
+		if( physical > 0 && ValidateObject( attacker ) && !attacker->IsDead() )
 		{
 			const int percent = AosResistance::EquipmentAttribute( *this, &CBaseObject::GetAosReflectPhysicalDamage, 105 );
 			const int physicalApplied = physical * appliedDamage / damageValue;

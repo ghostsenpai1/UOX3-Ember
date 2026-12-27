@@ -1642,7 +1642,7 @@ FDCLS( CCharacter, attr )                                                   \
 }
 CHARACTER_COMBAT_INT_SET( lodamage, SI16, character->SetLoDamage( value ))
 CHARACTER_COMBAT_INT_SET( hidamage, SI16, character->SetHiDamage( value ))
-CHARACTER_COMBAT_INT_SET( spellCast, SI08, character->SetSpellCast( value ))
+CHARACTER_COMBAT_INT_SET( spellCast, SI32, character->SetSpellCast( value ))
 CHARACTER_COMBAT_INT_SET( priv, UI32, character->SetPriv( value ))
 CHARACTER_COMBAT_INT_SET( townPriv, SI08, character->SetTownpriv( value ))
 CHARACTER_COMBAT_INT_SET( hairStyle, UI16, character->SetHairStyle( value ))

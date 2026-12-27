@@ -19,7 +19,7 @@ function GetAosEquipmentAttribute( caster, property, cap )
 }
 
 // Unlike other attributes, faster casting can be negative and must be summed before capping.
-function GetAosFasterCasting( caster )
+function GetAosFasterCasting( caster, cap )
 {
 	var coreEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 	if( coreEra < EraStringToNum( "aos" ) || EraStringToNum( GetServerSetting( "ArmorCalculation" )) < EraStringToNum( "aos" )) return 0;
@@ -31,7 +31,7 @@ function GetAosFasterCasting( caster )
 		var item = caster.FindItemLayer( layer );
 		if( ValidateObject( item )) total += Number( item.aosFasterCasting ) || 0;
 	}
-	return Math.max( -32768, Math.min( 2, total ));
+	return Math.max( -32768, Math.min( cap || 2, total ));
 }
 
 function GetSpellRecoveryDelay( caster, delay )
@@ -45,7 +45,9 @@ function GetSpellRecoveryDelay( caster, delay )
 function GetSpellManaCost( caster, baseMana )
 {
 	var lmc = GetAosEquipmentAttribute( caster, "aosLowerManaCost", 40 );
-	return Math.floor( baseMana * ( 100 - lmc ) / 100 );
+	var cost = Math.floor( baseMana * ( 100 - lmc ) / 100 );
+	if( TriggerEvent( 6005, "IsAosCombatEra" ) && TriggerEvent( 6006, "ActiveEffect", caster, 108 ) > 0 ) cost = Math.ceil( cost * 1.25 );
+	return cost;
 }
 
 // Roll once for the whole spell. The caller must use this result for both check and consumption.

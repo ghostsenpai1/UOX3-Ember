@@ -756,7 +756,8 @@ void CBaseObject::SetOwner( CChar *newOwner )
 //o------------------------------------------------------------------------------------------------o
 bool CBaseObject::DumpBody( std::ostream &outStream ) const
 {
-	SI16 temp_st2, temp_dx2, temp_in2, temp_hitChance, temp_defChance, temp_swingSpeedInc, temp_damInc, temp_luck, temp_tithing;
+	SI16 temp_st2, temp_dx2, temp_in2, temp_hitChance, temp_defChance, temp_swingSpeedInc, temp_damInc, temp_luck;
+	SI32 temp_tithing;
 	const char newLine = '\n';
 
 	// Hexadecimal Values

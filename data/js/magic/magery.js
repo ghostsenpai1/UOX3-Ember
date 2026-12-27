@@ -52,6 +52,7 @@ function CompleteNpcSpellCast( caster, timerId )
 	if( TriggerEvent( 6005, "IsAosCombatEra" ))
 		caster.SetTimer( Timer.SPELLRECOVERYTIME, TriggerEvent( 6004, "GetSpellRecoveryDelay", caster, spell.recoveryDelay ) * 1000 );
 	var target = cast.targetSerial == null ? null : CalcCharFromSer( cast.targetSerial );
+	if( [201, 202, 209].indexOf( cast.spellNum ) != -1 ) target = caster;
 	if( spell.requireTarget || spell.requireLocation )
 	{
 		if( !ValidateObject( target ) || target.worldnumber != caster.worldnumber || target.instanceID != caster.instanceID ||
@@ -75,6 +76,18 @@ function SpellRegistration()
 	{
 		RegisterSpell( spellNum, true );
 	}
+	for( var spellNum = 101; spellNum <= 116; ++spellNum ) RegisterSpell( spellNum, Spells[spellNum].enabled );
+	for( var spellNum = 201; spellNum <= 210; ++spellNum ) RegisterSpell( spellNum, Spells[spellNum].enabled );
+}
+
+function IsNecromancySpell( spellNum ) { return spellNum >= 101 && spellNum <= 116; }
+function IsChivalrySpell( spellNum ) { return spellNum >= 201 && spellNum <= 210; }
+function IsAosSchoolSpell( spellNum ) { return IsNecromancySpell( spellNum ) || IsChivalrySpell( spellNum ); }
+function SchoolSpellAllowed( caster, spellNum )
+{
+	if( IsAosSchoolSpell( spellNum ) && !TriggerEvent( 6005, "IsAosCombatEra" )) return false;
+	// Horrific Beast cannot cast ordinary spells while transformed.
+	return Number( caster.GetTag( "AosNecroForm" )) != 106 || !TriggerEvent( 6005, "IsAosCombatEra" ) || [106, 107, 113, 116].indexOf( spellNum ) != -1;
 }
 
 function ClearCastingState( mChar )
@@ -172,6 +185,12 @@ function ItemInHandCheck( mChar, mSock, spellType )
 /** @type { ( sock: Socket, tChar: Character, direct: boolean, SpellId: number ) => boolean } */
 function onSpellCast( mSock, mChar, directCast, spellNum )
 {
+	if( !SchoolSpellAllowed( mChar, spellNum ) || mChar.dead )
+	{
+		if( mSock != null ) mSock.SysMessage( GetDictionaryEntry( 707, mSock.language ));
+		if( !mChar.isCasting ) ClearCastingState( mChar );
+		return true;
+	}
 	// Are we recovering from another spell that was just cast
 	if( mChar.GetTimer( Timer.SPELLRECOVERYTIME ) != 0 )
 	{
@@ -206,7 +225,7 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	// Region checks
 	var ourRegion = mChar.region;
 	if(( spellNum == 45 && !ourRegion.canMark ) || ( spellNum == 52 && !ourRegion.canGate )
-		|| ( spellNum == 32 && !ourRegion.canRecall ) || ( spellNum == 22 && !ourRegion.canTeleport ))
+		|| (( spellNum == 32 || spellNum == 210 ) && !ourRegion.canRecall ) || ( spellNum == 22 && !ourRegion.canTeleport ))
 	{
 		if( mSock != null )
 		{
@@ -242,7 +261,7 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	if( !SpellEnableCheck( mChar, mSock, mSpell ))
 		return true;
 
-	if(( spellNum == 32 || spellNum == 52 ) && ( mChar.criminal || mChar.hasStolen ))
+	if(( spellNum == 32 || spellNum == 52 || spellNum == 210 ) && ( mChar.criminal || mChar.hasStolen ))
 	{
 		if( mSock != null )
 		{
@@ -252,7 +271,7 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 		return true;
 	}
 
-	if( !mChar.npc && !ItemInHandCheck( mChar, mSock, spellType ))
+	if( !IsChivalrySpell( spellNum ) && spellNum != 104 && !mChar.npc && !ItemInHandCheck( mChar, mSock, spellType ))
 		return true;
 
 	if( mChar.visible == 1 || mChar.visible == 2 )
@@ -270,6 +289,12 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 		// type == 2 - Wands
 		if( spellType != 2 )
 		{
+			if( IsChivalrySpell( spellNum ) && mChar.tithing < mSpell.tithing )
+			{
+				if( mSock != null ) mSock.SysMessage( "You do not have enough tithing points." );
+				ClearCastingState( mChar );
+				return true;
+			}
 			if( TriggerEvent( 6004, "GetSpellManaCost", mChar, mSpell.mana ) > mChar.mana )
 			{
 				if( mSock != null )
@@ -306,7 +331,7 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	if( spellType == 0 && TriggerEvent( 6005, "IsAosCombatEra" ))
 	{
 		var protectionPenalty = Number( mChar.GetTag( "AosProtection" )) > 0 ? 2 : 0;
-		delay = Math.max( 0.25, delay - ( TriggerEvent( 6004, "GetAosFasterCasting", mChar ) - protectionPenalty ) * 0.25 );
+		delay = Math.max( 0.25, delay - ( TriggerEvent( 6004, "GetAosFasterCasting", mChar, IsChivalrySpell( spellNum ) ? 4 : 2 ) - protectionPenalty ) * 0.25 );
 	}
 	if( spellType == 0 && mChar.commandlevel < GetCommandLevelVal( "CNS" ))
 	{
@@ -380,7 +405,7 @@ function onTimer( mChar, timerID )
 		{
 			cursorType = 1;
 		}
-		else if( timerID == 4 || timerID == 11 || timerID == 25 || timerID == 29 || timerID == 59 )
+		else if( timerID == 4 || timerID == 11 || timerID == 25 || timerID == 29 || timerID == 59 || timerID == 201 || timerID == 202 || timerID == 209 )
 		{
 			cursorType = 2;
 		}
@@ -449,6 +474,17 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 	var mSpell = Spells[spellNum];
 	var spellType = 0;
 	var sourceChar = mChar;
+	if( !SchoolSpellAllowed( mChar, spellNum ) || mChar.dead || !mSpell.enabled )
+	{
+		ClearCastingState( mChar );
+		return;
+	}
+	if( IsChivalrySpell( spellNum ) && mChar.commandlevel < GetCommandLevelVal( "CNS" ) && mChar.tithing < mSpell.tithing )
+	{
+		if( mSock != null ) mSock.SysMessage( "You do not have enough tithing points." );
+		ClearCastingState( mChar );
+		return;
+	}
 
 	if( mSock != null )
 	{
@@ -490,7 +526,7 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 		var travelY = targY;
 		var travelWorld = mChar.worldnumber;
 		var travelInstance = mChar.instanceID;
-		if(( spellNum == 32 || spellNum == 52 ) && ValidateObject( ourTarg ))
+		if(( spellNum == 32 || spellNum == 52 || spellNum == 210 ) && ValidateObject( ourTarg ))
 		{
 			var travelDestination = TriggerEvent( SPELL_EFFECTS_HELPER, "ResolveTravelDestination", mChar, ourTarg );
 			if( travelDestination != null )
@@ -656,11 +692,14 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 	}
 
 	// Do skillcheck
-	if(( mChar.commandlevel < GetCommandLevelVal( "CNS" )) && ( !mChar.CheckSkill( 25, lowSkill, highSkill )))
+	var castSkill = IsNecromancySpell( spellNum ) ? 49 : IsChivalrySpell( spellNum ) ? 51 : 25;
+	if( IsNecromancySpell( spellNum ) && spellType == 1 ) { lowSkill = mSpell.lowSkill; highSkill = mSpell.highSkill; }
+	if( IsAosSchoolSpell( spellNum ) && !TriggerEvent( 6006, "ValidateSchoolTarget", mChar, ourTarg, spellNum )) return;
+	if(( mChar.commandlevel < GetCommandLevelVal( "CNS" )) && ( !mChar.CheckSkill( castSkill, lowSkill, highSkill )))
 	{
-		if( spellType == 0 )
+		if( spellType == 0 || IsAosSchoolSpell( spellNum ))
 		{
-			if( !skipReagents ) TriggerEvent( 6004, "DeleteReagents", mChar, mSpell );
+			if( spellType == 0 && !mChar.npc && !skipReagents ) TriggerEvent( 6004, "DeleteReagents", mChar, mSpell );
 			mChar.SpellFail();
 			ClearCastingState( mChar );
 			return;
@@ -673,6 +712,7 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 		mChar.health -= mSpell.health;
 		mChar.stamina -= mSpell.stamina;
 	}
+	if( IsChivalrySpell( spellNum ) && mChar.commandlevel < GetCommandLevelVal( "CNS" )) { mChar.tithing -= mSpell.tithing; mChar.UpdateStats( 0 ); }
 	if( !mChar.npc && spellType == 0 && !skipReagents )
 	{
 		TriggerEvent( 6004, "DeleteReagents", mChar, mSpell );
@@ -699,14 +739,15 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 		ourTarg.SpellStaticEffect( mSpell );
 	}
 	else if( !ValidateObject( ourTarg ) || ( !ourTarg.isChar && !ourTarg.isItem )
-		|| ( ourTarg.isItem && ( spellNum == 32 || spellNum == 45 || spellNum == 52 )))
+		|| ( ourTarg.isItem && ( spellNum == 32 || spellNum == 45 || spellNum == 52 || spellNum == 210 )))
 	{
 		sourceChar.SoundEffect( mSpell.soundEffect, true );
 		sourceChar.SpellStaticEffect( mSpell );
 	}
 
 	// Dispatch spell effect to its dedicated script (600 + spellNum).
-	TriggerEvent( SPELL_SCRIPT_BASE + spellNum, "CastSpell", mChar, sourceChar, ourTarg, mSpell, targX, targY, targZ );
+	var effectScript = IsNecromancySpell( spellNum ) ? 6007 : IsChivalrySpell( spellNum ) ? 6008 : SPELL_SCRIPT_BASE + spellNum;
+	TriggerEvent( effectScript, "CastSpell", mChar, sourceChar, ourTarg, mSpell, targX, targY, targZ );
 }
 
 // Function to check if an equipped item allows casting

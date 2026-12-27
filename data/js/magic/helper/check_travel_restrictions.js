@@ -7,6 +7,7 @@ function CheckTravelRestrictions( targPlayer, spellNum, targX, targY, targWorld,
 
     const travelRules = {
         32: { type: 'canRecall', message: 15990 },    // You are not allowed to travel there. // Recall spell
+        210: { type: 'canRecall', message: 15990 },
         52: { type: 'canGate', message: 15990 },    // You are not allowed to travel there.  // Gate spell
         22: { type: 'canTeleport', message: 15991 }, // You cannot teleport from here to the destination.   // Teleport spell
         45: { type: 'canMark', message: 15992 }            // You can not mark a rune here.  // Mark spell
@@ -18,12 +19,12 @@ function CheckTravelRestrictions( targPlayer, spellNum, targX, targY, targWorld,
     {
         if( spellNum !== 45 && !targRegion[travelType.type] )
         {
-			pSocket.SysMessage( GetDictionaryEntry( travelType.message, pSocket.language ));
+			if( pSocket != null ) pSocket.SysMessage( GetDictionaryEntry( travelType.message, pSocket.language ));
             return true;
         }
         else if( !targPlayer.region[travelType.type] )
         {
-			pSocket.SysMessage( GetDictionaryEntry( travelType.message, pSocket.language ));
+			if( pSocket != null ) pSocket.SysMessage( GetDictionaryEntry( travelType.message, pSocket.language ));
             return true;
         }
     }
