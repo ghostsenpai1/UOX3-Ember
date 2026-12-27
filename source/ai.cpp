@@ -700,6 +700,7 @@ void CheckAI( CChar& mChar )
 		case AI_DUMMY:													// Passive AI - doesn't attack nor fight back
 		case AI_BANKER:													// Banker
 		case AI_STABLEMASTER:											// Stablemaster
+		case AI_PLAYERBARKEEPER:
 		case AI_PLAYERVENDOR:											// Player Vendors.
 			break;	// No AI for these special NPC's.
 		case AI_HEALER_G:		HandleHealerAI( mChar );		break;	// Good Healers

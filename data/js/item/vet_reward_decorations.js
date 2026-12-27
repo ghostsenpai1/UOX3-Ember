@@ -280,6 +280,23 @@ function RedeedVetDecoration( pUser, decoration )
 	if( !ValidateObject( house ) || !house.IsOwner( pUser ) || !decoration.InRange( pUser, 2 ) ||
 		!ValidateObject( pUser.pack ) || pUser.pack.totalItemCount >= pUser.pack.maxItems )
 		return false;
+	return PackVetDecoration( decoration, house, pUser.pack );
+}
+
+// Native customization validates the owner, design and crate before invoking this.
+// Reuse the same object to retain reward eligibility, resource stock, hues and scripts.
+function onHousePackDecoration( decoration, house, crate )
+{
+    if( !ValidateObject( decoration ) || !ValidateObject( house ) || !ValidateObject( crate ) ||
+        Number( decoration.GetTag( "AosRelocationHouse" )) != house.serial ||
+        Number( crate.GetTag( "AosMovingCrateHouse" )) != house.serial ||
+        !decoration.GetTag( "VetDecorationPlaced" ) || decoration.GetTag( "VetDecorationParent" ))
+        return false;
+    return PackVetDecoration( decoration, house, crate );
+}
+
+function PackVetDecoration( decoration, house, destination )
+{
 	var childSerial = Number( decoration.GetTag( "VetDecorationChild" ) || 0 );
 	var childSerials = String( decoration.GetTag( "VetDecorationChildren" ) || "" ).split( "," );
 	var children = [];
@@ -312,7 +329,7 @@ function RedeedVetDecoration( pUser, decoration )
 	decoration.SetTag( "VetDecorationPlaced", null );
 	decoration.SetTag( "addon", null );
 	decoration.movable = 1;
-	decoration.container = pUser.pack;
+	decoration.container = destination;
 	decoration.Refresh();
 	return true;
 }

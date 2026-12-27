@@ -526,10 +526,15 @@ UI16 CMultiObj::GetAosMaxLockdowns() const
 
 int CMultiObj::AosStorageKind( CItem *item ) const
 {
+	if( UsesAosStorage() && ValidateObject( item ))
+	{
+		auto crate = AosMovingCrateRoot( item );
+		if( ValidateObject( crate ) && crate == GetAosMovingCrate() ) return 4;
+	}
 	for( CBaseObject *obj = item; ValidateObject( obj ); )
 	{
 		if( obj->CanBeObjType( OT_CHAR ))
-			return std::find( vendorList.begin(), vendorList.end(), static_cast<CChar *>( obj )) != vendorList.end() ? 3 : 0;
+			return static_cast<CChar *>( obj )->GetNpcAiType() != AI_PLAYERBARKEEPER && std::find( vendorList.begin(), vendorList.end(), static_cast<CChar *>( obj )) != vendorList.end() ? 3 : 0;
 		if( !obj->CanBeObjType( OT_ITEM ))
 			break;
 		auto cont = static_cast<CItem *>( obj );
@@ -569,14 +574,83 @@ size_t CMultiObj::GetAosVendorStorage() const
 {
 	size_t count = 0;
 	for( auto vendor : vendorList )
-		if( ValidateObject( vendor ))
+		if( ValidateObject( vendor ) && vendor->GetNpcAiType() != AI_PLAYERBARKEEPER )
 			count += GetTotalItemCount( vendor->GetPackItem() );
 	return count;
 }
 
+bool CMultiObj::IsAosCustomizationActive() const
+{
+    return UsesAosStorage() && HC_IsHouseCustomizationActive( GetSerial() );
+}
+
+size_t CMultiObj::GetAosStoredVendorCount() const
+{
+    if( !UsesAosStorage() ) return 0;
+    return std::count_if( vendorList.begin(), vendorList.end(), [this]( CChar *vendor ){
+        return ValidateObject( vendor ) && vendor->GetNpcAiType() != AI_PLAYERBARKEEPER && static_cast<SERIAL>( vendor->GetTag( "AosRelocationHouse" ).m_IntValue ) == GetSerial();
+    });
+}
+
+size_t CMultiObj::GetBarkeepCount() const
+{
+    return std::count_if( vendorList.begin(), vendorList.end(), []( CChar *npc ){
+        return ValidateObject( npc ) && npc->GetNpcAiType() == AI_PLAYERBARKEEPER;
+    });
+}
+
+size_t CMultiObj::GetAosStoredBarkeepCount() const
+{
+    if( !UsesAosStorage() ) return 0;
+    return std::count_if( vendorList.begin(), vendorList.end(), [this]( CChar *npc ){
+        return ValidateObject( npc ) && npc->GetNpcAiType() == AI_PLAYERBARKEEPER &&
+            static_cast<SERIAL>( npc->GetTag( "AosRelocationHouse" ).m_IntValue ) == GetSerial();
+    });
+}
+
+CItem *AosMovingCrateRoot( CItem *item )
+{
+    for( auto current = item; ValidateObject( current ); )
+    {
+        if( current->GetTag( "AosMovingCrateHouse" ).m_IntValue != 0 )
+            return current;
+        auto parent = current->GetCont();
+        if( !ValidateObject( parent ) || !parent->CanBeObjType( OT_ITEM )) break;
+        current = static_cast<CItem *>( parent );
+    }
+    return nullptr;
+}
+
+CMultiObj *AosMovingCrateHouse( CItem *crate )
+{
+    if( !ValidateObject( crate )) return nullptr;
+    auto obj = CalcItemObjFromSer( static_cast<SERIAL>( crate->GetTag( "AosMovingCrateHouse" ).m_IntValue ));
+    if( !ValidateObject( obj ) || obj->GetObjType() != OT_MULTI ) return nullptr;
+    auto house = static_cast<CMultiObj *>( obj );
+    return house->GetAosMovingCrate() == crate ? house : nullptr;
+}
+
+CItem *CMultiObj::GetAosMovingCrate() const
+{
+    auto crate = CalcItemObjFromSer( static_cast<SERIAL>( GetTag( "AosMovingCrate" ).m_IntValue ));
+    return ValidateObject( crate ) && crate->GetTag( "AosMovingCrateHouse" ).m_IntValue == static_cast<SI32>( GetSerial() ) ? crate : nullptr;
+}
+
+size_t CMultiObj::GetAosMovingCrateStorage() const
+{
+    if( !UsesAosStorage() ) return 0;
+    auto crate = GetAosMovingCrate();
+    if( !ValidateObject( crate )) return 0;
+    size_t count = 0;
+    for( auto item : crate->GetContainsList()->collection() )
+        if( ValidateObject( item ))
+            count += GetTotalItemCount( item ) + ( item->GetTag( "AosPackingBox" ).m_IntValue == 1 ? 0 : 1 );
+    return count;
+}
+
 size_t CMultiObj::GetAosStorage() const
 {
-	return GetAosLockdownStorage() + GetSecureContainerCount() + GetAosSecureStorage() + GetAosVendorStorage();
+    return GetAosLockdownStorage() + GetSecureContainerCount() + GetAosSecureStorage() + GetAosVendorStorage() + GetAosMovingCrateStorage();
 }
 
 bool CMultiObj::CanAddAosStorage( CItem *destination, CItem *item ) const
@@ -585,6 +659,7 @@ bool CMultiObj::CanAddAosStorage( CItem *destination, CItem *item ) const
 		return true;
 	const int target = AosStorageKind( destination );
 	if( target == 0 ) return true;
+	if( target == 4 ) return false;
 	const int source = AosStorageKind( item );
 	const size_t amount = 1 + GetTotalItemCount( item );
 	return ( source != 0 || GetAosStorage() + amount <= GetAosMaxStorage() ) &&
@@ -620,7 +695,7 @@ UI16 CMultiObj::GetMaxTrashContainers( void ) const
 //o------------------------------------------------------------------------------------------------o
 size_t CMultiObj::GetVendorCount( void ) const
 {
-	return vendorList.size();
+	return std::count_if( vendorList.begin(), vendorList.end(), []( CChar *npc ){ return ValidateObject( npc ) && npc->GetNpcAiType() != AI_PLAYERBARKEEPER; });
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -757,7 +832,7 @@ UI16 CMultiObj::GetMaxOwners( void ) const
 //o------------------------------------------------------------------------------------------------o
 auto CMultiObj::LockDownItem( CItem *toLock ) -> void
 {
-	if( !ValidateObject( toLock )) return;
+	if( !ValidateObject( toLock ) || ( UsesAosStorage() && AosMovingCrateRoot( toLock ) != nullptr )) return;
 	const size_t amount = 1 + GetTotalItemCount( toLock );
 	const int kind = AosStorageKind( toLock );
 	if( restoringHouseStorage || ( UsesAosStorage() ?
@@ -853,7 +928,11 @@ auto CMultiObj::RemoveTrashContainer( CItem *toRemove ) -> void
 //o------------------------------------------------------------------------------------------------o
 void CMultiObj::AddVendor( CChar *toAdd )
 {
-	if( restoringHouseStorage || ( UsesAosStorage() ? GetLockdownCount() + 10 <= GetMaxLockdowns() : vendorList.size() < maxVendors ))
+	if( !ValidateObject( toAdd )) return;
+    const bool barkeep = toAdd->GetNpcAiType() == AI_PLAYERBARKEEPER;
+    if( restoringHouseStorage || ( barkeep ?
+        ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_TD && !CanBeObjType( OT_BOAT ) && GetPublicStatus() && GetBarkeepCount() < 2 ) :
+        ( UsesAosStorage() ? GetLockdownCount() + 10 <= GetMaxLockdowns() : GetVendorCount() < maxVendors )))
 	{
 		auto iter = std::find_if( vendorList.begin(), vendorList.end(), [toAdd]( CChar *entry )
 		{
@@ -863,6 +942,12 @@ void CMultiObj::AddVendor( CChar *toAdd )
 		{
 			toAdd->Dirty( UT_UPDATE );
 			vendorList.push_back( toAdd );
+            if( UsesAosStorage() && static_cast<SERIAL>( toAdd->GetTag( "AosRelocationHouse" ).m_IntValue ) == GetSerial() )
+            {
+                toAdd->SetMulti( this, false );
+                toAdd->SetFrozen( true );
+                toAdd->SetVisible( VT_PERMHIDDEN );
+            }
 		}
 	}
 }
@@ -997,7 +1082,7 @@ auto CMultiObj::IsSecureContainer( CItem *toCheck ) -> bool
 //o------------------------------------------------------------------------------------------------o
 void CMultiObj::SecureContainer( CItem *toSecure )
 {
-	if( !ValidateObject( toSecure )) return;
+	if( !ValidateObject( toSecure ) || ( UsesAosStorage() && AosMovingCrateRoot( toSecure ) != nullptr )) return;
 	if( restoringHouseStorage || ( UsesAosStorage() ?
 		( AosStorageKind( toSecure ) == 0 && toSecure->GetCont() == nullptr &&
 		GetLockdownCount() + 1 <= GetMaxLockdowns() && GetAosStorage() + 1 + GetTotalItemCount( toSecure ) <= GetAosMaxStorage() ) :
@@ -1506,6 +1591,12 @@ void CMultiObj::SetOwner( CChar *newOwner )
 //o------------------------------------------------------------------------------------------------o
 void CMultiObj::Cleanup( void )
 {
+	// Barkeeps are house employees, not pets that can survive house removal.
+    const auto staff = vendorList;
+    for( auto npc : staff )
+        if( ValidateObject( npc ) && npc->GetNpcAiType() == AI_PLAYERBARKEEPER ) npc->Delete();
+    // House decay/removal owns the lifecycle of its persistent packing crate.
+	if( auto crate = GetAosMovingCrate(); ValidateObject( crate )) crate->Delete();
 	for( CItem *iRemove = itemInMulti.First(); !itemInMulti.Finished(); iRemove = itemInMulti.Next() )
 	{
 		if( ValidateObject( iRemove ))
@@ -1986,7 +2077,7 @@ static std::string HC_SerializeDesignTiles( const std::vector<HouseTileEntry> &t
 static bool HC_LoadSerializedDesignTiles( CMultiObj *mMulti, std::vector<HouseTileEntry> &tiles );
 static void HC_SaveSerializedDesignTiles( CMultiObj *mMulti, const std::vector<HouseTileEntry> &tiles );
 static bool HC_SerializedDesignStoresFoundationSteps( CMultiObj *mMulti );
-static void HC_SetIntTag( CItem *item, const char *tagName, SI32 value );
+static void HC_SetIntTag( CBaseObject *item, const char *tagName, SI32 value );
 static UI32 HC_GetCommittedDesignRevision( CMultiObj *mMulti );
 static UI32 HC_BumpCommittedDesignRevision( CMultiObj *mMulti );
 static SI32 HC_GetCustomizationCost();
@@ -1995,7 +2086,9 @@ static void HC_SetStoredHousePrice( CItem *houseItem, SI32 price );
 static SI32 HC_CalculateStoredHousePrice( const std::vector<HouseTileEntry> &tiles );
 static bool HC_ProcessCommitCost( CSocket *sock, CChar *chr, SI32 cost );
 static bool HC_FindCustomHouseEjectLocation( CItem *houseItem, CMultiObj *mMulti, SI16 &ejectX, SI16 &ejectY, SI08 &ejectZ );
-static void HC_EjectCustomHouseContents( CChar *customizer, CItem *houseItem, CMultiObj *mMulti, bool includeCustomizer );
+static bool HC_EjectCustomHouseContents( CChar *customizer, CItem *houseItem, CMultiObj *mMulti, bool includeCustomizer );
+static void HC_RestoreRelocatedContents( CMultiObj *house, const HouseCustomSession &s );
+static bool HC_CheckProtectedAddons( CMultiObj *house, const HouseCustomSession &s );
 static void HC_DeleteLegacyCustomHouseItems( CMultiObj *mMulti );
 static void HC_DeleteCustomHouseFixtures( CMultiObj *mMulti );
 static void HC_RebuildCustomHouseFixtures( CChar *chr, CItem *houseItem, CMultiObj *mMulti, const std::vector<HouseTileEntry> &tiles );
@@ -2066,7 +2159,6 @@ bool HC_StartSession( CSocket *sock, SERIAL houseSerial )
     // removed from the customizing client's view. UOX3 converts classic houses
     // during this same transition, so defer creating the new supports until the
     // session ends instead of briefly introducing world items here.
-    HC_EjectCustomHouseContents( chr, houseItem, mMulti, false );
 
 	HouseCustomSession s;
 	s.houseSerial = houseSerial;
@@ -2092,6 +2184,14 @@ bool HC_StartSession( CSocket *sock, SERIAL houseSerial )
 
     s.originalTiles = s.tiles;
     s.backupTiles   = s.tiles;
+
+    if( !HC_EjectCustomHouseContents( chr, houseItem, mMulti, false ))
+    {
+        HC_RestoreRelocatedContents( mMulti, s );
+        sock->SysMessage( "Unable to pack the house furnishings. Customization was not started." );
+        return false;
+    }
+
 
     g_houseCustomSessions[ chr->GetSerial() ] = s;
 
@@ -2172,7 +2272,10 @@ void HC_EndSession( CSocket *sock )
         {
             CMultiObj *mMulti = FindMulti( houseItem );
             if( ValidateObject( mMulti ))
+            {
+                HC_RestoreRelocatedContents( mMulti, *s );
                 HC_EnsureFoundationSignFixtures( chr, houseItem, mMulti );
+            }
         }
 
         // Match Other Emus RevealingAction when the design context is removed.
@@ -2223,6 +2326,13 @@ HouseCustomSession *HC_GetSession( CSocket *sock )
         return nullptr;
 
     return &(it->second);
+}
+
+bool HC_IsHouseCustomizationActive( SERIAL houseSerial )
+{
+    return std::any_of( g_houseCustomSessions.begin(), g_houseCustomSessions.end(), [houseSerial]( const auto &entry ){
+        return entry.second.houseSerial == houseSerial;
+    });
 }
 
 bool HC_IsSessionForHouse( CSocket *sock, SERIAL houseSerial )
@@ -3039,7 +3149,7 @@ void HC_HideCustomHouseFixtures( CSocket *sock, CMultiObj *mMulti )
     }
 }
 
-static void HC_SetIntTag( CItem *item, const char *tagName, SI32 value )
+static void HC_SetIntTag( CBaseObject *item, const char *tagName, SI32 value )
 {
     if( !ValidateObject( item ) || tagName == nullptr )
         return;
@@ -3131,6 +3241,11 @@ bool HC_RequestCommitConfirm( CSocket *sock )
         return false;
 
     HC_SanitizeDesignTiles( *s );
+    if( !HC_CheckProtectedAddons( mMulti, *s ))
+    {
+        sock->SysMessage( "This design would obstruct an add-on that cannot be safely redeeded. Restore its location or cancel and remove the add-on first." );
+        return false;
+    }
 
     const SI32 oldPrice = HC_GetStoredHousePrice( houseItem, s->originalTiles );
     const SI32 commitCost = HC_GetCommitCost( houseItem, *s );
@@ -3287,10 +3402,401 @@ static bool HC_FindCustomHouseEjectLocation( CItem *houseItem, CMultiObj *mMulti
     return false;
 }
 
-static void HC_EjectCustomHouseContents( CChar *customizer, CItem *houseItem, CMultiObj *mMulti, bool includeCustomizer )
+
+// Saved relative coordinates make packed objects recoverable without retaining raw pointers.
+static void HC_RecordRelocation( CBaseObject *obj, CMultiObj *house )
+{
+    HC_SetIntTag( obj, "AosRelocationHouse", static_cast<SI32>( house->GetSerial() ));
+    HC_SetIntTag( obj, "AosRelocationX", obj->GetX() - house->GetX() );
+    HC_SetIntTag( obj, "AosRelocationY", obj->GetY() - house->GetY() );
+    HC_SetIntTag( obj, "AosRelocationZ", obj->GetZ() - house->GetZ() );
+    HC_SetIntTag( obj, "AosRelocationVisible", obj->GetVisible() );
+}
+
+static bool HC_IsRelocated( CBaseObject *obj, CMultiObj *house )
+{
+    return static_cast<SERIAL>( obj->GetTag( "AosRelocationHouse" ).m_IntValue ) == house->GetSerial();
+}
+
+static void HC_ClearRelocation( CBaseObject *obj )
+{
+    TAGMAPOBJECT tag{};
+    tag.m_Destroy = true;
+    for( const auto *name : { "AosRelocationHouse", "AosRelocationX", "AosRelocationY", "AosRelocationZ",
+        "AosRelocationVisible", "AosRelocationMovable", "AosRelocationKind", "AosRelocationFrozen", "AosRelocationPending" } )
+        obj->SetTag( name, tag );
+}
+
+// Compare only the occupied vertical band; changes on another story must not displace furniture.
+static bool HC_UnchangedLocation( const HouseCustomSession &s, SI32 x, SI32 y, SI32 z, SI32 height )
+{
+    if( x < s.minX || x > s.maxX || y < s.minY || y >= s.maxY )
+        return false;
+    const SI32 bottom = z >= FloorToDesignZ( 0 ) ? FloorToDesignZ( 0 ) + (( z - FloorToDesignZ( 0 )) / 20 ) * 20 : z;
+    auto column = [&]( const std::vector<HouseTileEntry> &tiles )
+    {
+        std::vector<std::pair<UI16, SI08>> result;
+        for( const auto &tile : tiles )
+            if( tile.x == x && tile.y == y && tile.z < z + std::max<SI32>( 1, height ) &&
+                tile.z + std::max<SI32>( 1, Map->SeekTile( tile.id ).Height() ) > bottom )
+                result.emplace_back( tile.id, tile.z );
+        std::sort( result.begin(), result.end() );
+        return result;
+    };
+    return column( s.originalTiles ) == column( s.tiles );
+}
+
+static bool HC_RelocationFits( const HouseCustomSession &s, SI32 x, SI32 y, SI32 z, SI32 height, bool allowUnchanged = true )
+{
+    if( x < s.minX || x > s.maxX || y < s.minY || y >= s.maxY )
+        return false;
+    const bool unchanged = allowUnchanged && HC_UnchangedLocation( s, x, y, z, height );
+    const SI32 floor = z >= FloorToDesignZ( 0 ) ? FloorToDesignZ( 0 ) + (( z - FloorToDesignZ( 0 )) / 20 ) * 20 : z;
+    bool supported = false;
+    auto check = [&]( const std::vector<HouseTileEntry> &tiles )
+    {
+        for( const auto &tile : tiles )
+        {
+            if( tile.x != x || tile.y != y ) continue;
+            const auto &info = Map->SeekTile( tile.id );
+            if(( tile.id == CUSTOM_FOUNDATION_DIRT_ID || HC_IsFloorComponentTile( tile.id )) && ( tile.z == z || ( unchanged && tile.z == floor )))
+                supported = true;
+            else if( info.CheckFlag( TF_SURFACE ) && tile.z + info.Height() == z )
+                supported = true;
+            else if( !unchanged && tile.z < z + std::max<SI32>( 1, height ) && tile.z + std::max<SI32>( 1, info.Height() ) > z &&
+                ( info.CheckFlag( TF_BLOCKING ) || info.CheckFlag( TF_WALL ) || HC_IsDoorComponentTile( tile.id )))
+                return false;
+        }
+        return true;
+    };
+    return check( s.baseTiles ) && check( s.tiles ) && supported;
+}
+
+static bool HC_ItemLocationFits( const HouseCustomSession &s, CItem *item )
+{
+    return HC_RelocationFits( s, item->GetTag( "AosRelocationX" ).m_IntValue,
+        item->GetTag( "AosRelocationY" ).m_IntValue, item->GetTag( "AosRelocationZ" ).m_IntValue,
+        Map->SeekTile( item->GetId() ).Height() );
+}
+
+static bool HC_IsProtectedAddon( CItem *item )
+{
+    return item->GetType() == IT_HOUSEADDON || item->GetType() == IT_TRASHCONT ||
+        item->GetTag( "addon" ).m_IntValue != 0 || item->GetTag( "HolidayAddon" ).m_IntValue != 0 ||
+        item->GetTag( "deed" ).m_ObjectType == TAGMAP_TYPE_STRING;
+}
+
+static bool HC_IsStandardAddonParent( CItem *item )
+{
+    auto deed = item->GetTag( "deed" );
+    return deed.m_ObjectType == TAGMAP_TYPE_STRING && !deed.m_StringValue.empty() &&
+        item->GetVisible() == VT_PERMHIDDEN && item->GetCont() == nullptr &&
+        item->GetTag( "AosRelocationVisible" ).m_IntValue == VT_PERMHIDDEN;
+}
+
+static bool HC_AddonHasContents( CMultiObj *house, CItem *parent )
+{
+    if( GetTotalItemCount( parent ) != 0 ) return true;
+    for( auto component : house->GetItemsInMultiList()->collection() )
+        if( ValidateObject( component ) && component != parent && HC_IsProtectedAddon( component ) &&
+            ( component->GetTempVar( CITV_MORE ) == parent->GetSerial() ||
+                static_cast<SERIAL>( component->GetTag( "VetDecorationParent" ).m_IntValue ) == parent->GetSerial() ) && GetTotalItemCount( component ) != 0 )
+            return true;
+    return false;
+}
+
+static CItem *HC_VetDecorationParent( CItem *item, CMultiObj *house )
+{
+    if( item->GetTag( "VetDecorationPlaced" ).m_IntValue == 0 ) return nullptr;
+    const auto serial = item->GetTag( "VetDecorationParent" ).m_IntValue;
+    auto parent = serial ? CalcItemObjFromSer( static_cast<SERIAL>( serial )) : item;
+    return ValidateObject( parent ) && HC_IsRelocated( parent, house ) &&
+        parent->GetTag( "VetDecorationPlaced" ).m_IntValue != 0 &&
+        parent->GetTag( "VetDecorationParent" ).m_IntValue == 0 ? parent : nullptr;
+}
+
+static bool HC_ProtectedAddonFits( const HouseCustomSession &s, CItem *item, CMultiObj *house )
+{
+    if( !HC_ItemLocationFits( s, item )) return false;
+    auto parent = HC_VetDecorationParent( item, house );
+    if( !ValidateObject( parent ) || parent->GetTag( "vetDecorationWall" ).m_IntValue == 0 ) return true;
+    const auto choice = parent->GetTag( "VetDecorationChoice" ).m_IntValue;
+    // A wall decoration needs its adjacent supporting wall, including every linked piece.
+    return HC_UnchangedLocation( s, item->GetTag( "AosRelocationX" ).m_IntValue - ( choice % 2 == 0 ? 0 : 1 ),
+        item->GetTag( "AosRelocationY" ).m_IntValue - ( choice % 2 == 0 ? 1 : 0 ),
+        item->GetTag( "AosRelocationZ" ).m_IntValue, 16 );
+}
+
+static bool HC_CheckProtectedAddons( CMultiObj *house, const HouseCustomSession &s )
+{
+    if( !house->UsesAosStorage() ) return true;
+    for( auto item : house->GetItemsInMultiList()->collection() )
+    {
+        if( !ValidateObject( item ) || !HC_IsProtectedAddon( item ) || !HC_IsRelocated( item, house ) ||
+            HC_ProtectedAddonFits( s, item, house ) || HC_IsStandardAddonParent( item )) continue;
+        if( auto vet = HC_VetDecorationParent( item, house ); ValidateObject( vet ) &&
+            !HC_AddonHasContents( house, vet ) && JSMapping->GetScript( 7610 ) != nullptr ) continue;
+        auto parent = HC_IsStandardAddonParent( item ) ? item : CalcItemObjFromSer( item->GetTempVar( CITV_MORE ));
+        if( ValidateObject( parent ) && HC_IsStandardAddonParent( parent ) && HC_IsRelocated( parent, house ) &&
+            !HC_AddonHasContents( house, parent )) continue;
+        // Known single-piece holiday add-ons can be safely converted to their deed.
+        if( item->GetTag( "HolidayAddon" ).m_IntValue != 0 && GetTotalItemCount( item ) == 0 &&
+            ( item->GetId() == 0x232C || item->GetId() == 0x232D )) continue;
+        return false;
+    }
+    return true;
+}
+
+static bool HC_PrepareAddonDeeds( CChar *owner, CMultiObj *house, const HouseCustomSession &s,
+    std::vector<std::pair<CItem *, CItem *>> &replacements )
+{
+    if( !house->UsesAosStorage() ) return true;
+    std::vector<CItem *> parents;
+    for( auto item : house->GetItemsInMultiList()->collection() )
+    {
+        if( !ValidateObject( item ) || !HC_IsProtectedAddon( item ) || !HC_IsRelocated( item, house ) ||
+            HC_IsStandardAddonParent( item ) || HC_ProtectedAddonFits( s, item, house )) continue;
+        auto vet = HC_VetDecorationParent( item, house );
+        auto parent = ValidateObject( vet ) ? vet : CalcItemObjFromSer( item->GetTempVar( CITV_MORE ));
+        if( !ValidateObject( vet ) && ( !ValidateObject( parent ) || !HC_IsStandardAddonParent( parent ) || !HC_IsRelocated( parent, house )))
+            parent = item; // Supported single-piece holiday add-on.
+        if( std::find( parents.begin(), parents.end(), parent ) == parents.end() )
+            parents.push_back( parent );
+    }
+    if( parents.empty() ) return true;
+    auto crate = house->GetAosMovingCrate();
+    if( !ValidateObject( crate ))
+    {
+        crate = Items->CreateScriptItem( nullptr, owner, "aosmovingcrate", 1, OT_ITEM, false );
+        if( !ValidateObject( crate )) return false;
+        SI16 x = house->GetX(), y = house->GetY();
+        SI08 z = house->GetZ();
+        HC_FindCustomHouseEjectLocation( house, house, x, y, z );
+        crate->SetLocation( x, y, z, house->WorldNumber(), house->GetInstanceId() );
+        crate->SetMulti( INVALIDSERIAL, false );
+        crate->SetVisible( VT_PERMHIDDEN );
+        crate->ShouldSave( true );
+        HC_SetIntTag( crate, "AosMovingCrateHouse", static_cast<SI32>( house->GetSerial() ));
+        HC_SetIntTag( house, "AosMovingCrate", static_cast<SI32>( crate->GetSerial() ));
+    }
+    for( auto parent : parents )
+    {
+        if( HC_VetDecorationParent( parent, house ) == parent )
+        {
+            replacements.emplace_back( parent, nullptr ); // Original deed is the placed anchor.
+            continue;
+        }
+        auto deed = Items->CreateScriptItem( nullptr, owner,
+            HC_IsStandardAddonParent( parent ) ? parent->GetTag( "deed" ).m_StringValue : "WreathDeed", 1, OT_ITEM, false );
+        if( !ValidateObject( deed )) return false;
+        deed->SetColour( parent->GetColour() );
+        deed->SetMulti( INVALIDSERIAL, false );
+        deed->SetCont( crate, true );
+        if( AosMovingCrateRoot( deed ) != crate )
+        {
+            deed->Delete();
+            return false;
+        }
+        deed->SetLocation( 24 + static_cast<SI16>( deed->GetSerial() % 90 ),
+            55 + static_cast<SI16>( deed->GetSerial() % 55 ), 0 );
+        replacements.emplace_back( parent, deed );
+    }
+    return true;
+}
+
+static void HC_FinishAddonDeeds( CMultiObj *house, const std::vector<std::pair<CItem *, CItem *>> &replacements, bool commit )
+{
+    for( const auto &entry : replacements )
+    {
+        if( !commit )
+        {
+            if( ValidateObject( entry.second )) entry.second->Delete();
+            continue;
+        }
+        auto parent = entry.first;
+        if( !ValidateObject( parent )) continue;
+        if( entry.second == nullptr )
+        {
+            auto crate = house->GetAosMovingCrate();
+            auto script = JSMapping->GetScript( 7610 );
+            if( ValidateObject( crate ) && script != nullptr && script->OnHousePackDecoration( parent, house, crate ) &&
+                AosMovingCrateRoot( parent ) == crate )
+            {
+                HC_ClearRelocation( parent );
+                parent->SetVisible( VT_VISIBLE );
+                parent->SetMulti( INVALIDSERIAL, false );
+                parent->SetLocation( 24 + static_cast<SI16>( parent->GetSerial() % 90 ),
+                    55 + static_cast<SI16>( parent->GetSerial() % 55 ), 0 );
+            }
+            continue;
+        }
+        std::vector<CItem *> components;
+        if( HC_IsStandardAddonParent( parent ))
+            for( auto component : house->GetItemsInMultiList()->collection() )
+                if( ValidateObject( component ) && component != parent && HC_IsProtectedAddon( component ) &&
+                    component->GetTempVar( CITV_MORE ) == parent->GetSerial() )
+                    components.push_back( component );
+        for( auto component : components )
+        {
+            if( house->IsSecureContainer( component )) house->UnsecureContainer( component );
+            house->ReleaseItem( component );
+            component->Delete();
+        }
+        if( house->IsSecureContainer( parent )) house->UnsecureContainer( parent );
+        house->ReleaseItem( parent );
+        parent->Delete();
+    }
+}
+
+static void HC_ReturnVendor( CMultiObj *house, CChar *vendor, SI16 x, SI16 y, SI08 z )
+{
+    vendor->SetLocation( x, y, z, house->WorldNumber(), house->GetInstanceId() );
+    vendor->SetMulti( house, false );
+    vendor->SetFrozen( vendor->GetTag( "AosRelocationFrozen" ).m_IntValue != 0 );
+    vendor->SetVisible( static_cast<VisibleTypes>( vendor->GetTag( "AosRelocationVisible" ).m_IntValue ));
+    HC_ClearRelocation( vendor );
+    vendor->Teleport();
+    if( auto crate = house->GetAosMovingCrate(); ValidateObject( crate ))
+    {
+        if( house->GetAosStoredStaffCount() == 0 && house->GetAosMovingCrateStorage() == 0 )
+        {
+            HC_SetIntTag( house, "AosMovingCrate", 0 );
+            crate->Delete();
+        }
+        else crate->Dirty( UT_UPDATE );
+    }
+}
+
+static void HC_RestoreRelocatedContents( CMultiObj *house, const HouseCustomSession &s )
+{
+    if( !house->UsesAosStorage() ) return;
+    auto crate = house->GetAosMovingCrate();
+    if( ValidateObject( crate ))
+    {
+        std::vector<CItem *> items, boxes;
+        for( auto entry : crate->GetContainsList()->collection() )
+        {
+            if( !ValidateObject( entry )) continue;
+            if( entry->GetTag( "AosPackingBox" ).m_IntValue == 1 )
+            {
+                boxes.push_back( entry );
+                for( auto item : entry->GetContainsList()->collection() )
+                    if( ValidateObject( item )) items.push_back( item );
+            }
+            else items.push_back( entry );
+        }
+        for( auto item : items )
+        {
+            if( !ValidateObject( item ) || !HC_IsRelocated( item, house )) continue;
+            if( HC_ItemLocationFits( s, item ))
+            {
+                auto container = item->GetCont();
+                const auto oldX = item->GetX(), oldY = item->GetY();
+                const auto oldZ = item->GetZ();
+                const auto kind = item->GetTag( "AosRelocationKind" ).m_IntValue;
+                const auto movable = static_cast<SI08>( item->GetTag( "AosRelocationMovable" ).m_IntValue );
+                item->SetCont( nullptr, true );
+                item->SetLocation( static_cast<SI16>( house->GetX() + item->GetTag( "AosRelocationX" ).m_IntValue ),
+                    static_cast<SI16>( house->GetY() + item->GetTag( "AosRelocationY" ).m_IntValue ),
+                    static_cast<SI08>( house->GetZ() + item->GetTag( "AosRelocationZ" ).m_IntValue ),
+                    house->WorldNumber(), house->GetInstanceId() );
+                item->SetMulti( house, false );
+                item->SetMovable( kind == 2 && movable == 2 ? 2 : 1 );
+                if( kind == 2 ) house->SecureContainer( item );
+                else if( kind == 1 ) house->LockDownItem( item );
+                if(( kind == 2 && !house->IsSecureContainer( item )) || ( kind == 1 && !item->IsLockedDown() ))
+                {
+                    item->SetMovable( 1 );
+                    item->SetMulti( INVALIDSERIAL, false );
+                    item->SetCont( container, true );
+                    item->SetLocation( oldX, oldY, oldZ );
+                }
+                else
+                {
+                    if( kind == 0 ) item->SetMovable( movable );
+                    item->SetVisible( static_cast<VisibleTypes>( item->GetTag( "AosRelocationVisible" ).m_IntValue ));
+                    item->Dirty( UT_UPDATE );
+                }
+            }
+            // Displaced items become ordinary crate contents, never restored by a later session.
+            HC_ClearRelocation( item );
+        }
+        for( auto box : boxes )
+            if( ValidateObject( box ) && box->GetContainsList()->collection().empty() ) box->Delete();
+        if( crate->GetContainsList()->collection().empty() && house->GetAosStoredStaffCount() == 0 )
+        {
+            crate->Delete();
+            HC_SetIntTag( house, "AosMovingCrate", 0 );
+        }
+    }
+    for( auto item : house->GetItemsInMultiList()->collection() )
+        if( ValidateObject( item ) && HC_IsProtectedAddon( item ) && HC_IsRelocated( item, house ))
+        {
+            item->SetVisible( static_cast<VisibleTypes>( item->GetTag( "AosRelocationVisible" ).m_IntValue ));
+            HC_ClearRelocation( item );
+            item->Dirty( UT_UPDATE );
+        }
+    for( auto vendor : house->GetVendorList() )
+    {
+        if( !ValidateObject( vendor ) || !HC_IsRelocated( vendor, house ) || vendor->GetTag( "AosRelocationPending" ).m_IntValue != 0 ) continue;
+        const auto x = vendor->GetTag( "AosRelocationX" ).m_IntValue;
+        const auto y = vendor->GetTag( "AosRelocationY" ).m_IntValue;
+        const auto z = vendor->GetTag( "AosRelocationZ" ).m_IntValue;
+        if( HC_RelocationFits( s, x, y, z, 16 ))
+            HC_ReturnVendor( house, vendor, static_cast<SI16>( house->GetX() + x ),
+                static_cast<SI16>( house->GetY() + y ), static_cast<SI08>( house->GetZ() + z ));
+        else HC_SetIntTag( vendor, "AosRelocationPending", 1 );
+    }
+}
+
+// House owner chooses a new location by standing on it. A stored vendor is
+// still the original NPC, with the same owner, inventory, prices and gold.
+bool HC_CanRecoverStoredVendor( CMultiObj *house, CChar *actor, CChar *vendor )
+{
+    if( !ValidateObject( house ) || !ValidateObject( actor ) || !ValidateObject( vendor ) ||
+        !house->UsesAosStorage() || house->CanBeObjType( OT_BOAT ) || !house->GetPublicStatus() ||
+        house->IsAosCustomizationActive() || actor->IsNpc() || actor->IsDead() ||
+        actor->GetMultiObj() != house || actor->WorldNumber() != house->WorldNumber() ||
+        actor->GetInstanceId() != house->GetInstanceId() || ( vendor->GetNpcAiType() != AI_PLAYERVENDOR && vendor->GetNpcAiType() != AI_PLAYERBARKEEPER ) ||
+        !HC_IsRelocated( vendor, house ) || house->GetAosHouseRole( actor ) < 0 )
+        return false;
+    const auto &vendors = house->GetVendorList();
+    return std::find( vendors.begin(), vendors.end(), vendor ) != vendors.end() &&
+        ( house->GetAosHouseRole( actor ) >= 4 || ( vendor->GetNpcAiType() != AI_PLAYERBARKEEPER && vendor->GetOwnerObj() == actor ));
+}
+
+bool HC_RelocateStoredVendor( CMultiObj *house, CChar *actor, CChar *selectedVendor )
+{
+    if( !HC_CanRecoverStoredVendor( house, actor, selectedVendor )) return false;
+    HouseCustomSession state{};
+    state.houseSerial = house->GetSerial();
+    if( !HC_LoadFoundationTiles( actor->GetSocket(), state )) return false;
+    HC_LoadSerializedDesignTiles( house, state.tiles );
+    if( !HC_RelocationFits( state, actor->GetX() - house->GetX(), actor->GetY() - house->GetY(),
+        actor->GetZ() - house->GetZ(), 16, false )) return false;
+    for( auto vendor : house->GetVendorList() )
+    {
+        if( !ValidateObject( vendor ) || HC_IsRelocated( vendor, house )) continue;
+        if( vendor->GetX() == actor->GetX() && vendor->GetY() == actor->GetY() &&
+            std::abs( vendor->GetZ() - actor->GetZ() ) < 16 ) return false;
+    }
+    for( auto item : house->GetItemsInMultiList()->collection() )
+    {
+        if( !ValidateObject( item ) || item == house || item->GetCont() != nullptr || item->GetVisible() != VT_VISIBLE ||
+            item->GetX() != actor->GetX() || item->GetY() != actor->GetY() ) continue;
+        const auto &tile = Map->SeekTile( item->GetId() );
+        if( item->GetZ() < actor->GetZ() + 16 && item->GetZ() + std::max<SI32>( 1, tile.Height() ) > actor->GetZ() &&
+            ( tile.CheckFlag( TF_BLOCKING ) || item->GetType() == IT_DOOR || item->GetType() == IT_LOCKEDDOOR ))
+            return false;
+    }
+    HC_ReturnVendor( house, selectedVendor, actor->GetX(), actor->GetY(), actor->GetZ() );
+    return true;
+}
+
+static bool HC_EjectCustomHouseContents( CChar *customizer, CItem *houseItem, CMultiObj *mMulti, bool includeCustomizer )
 {
     if( !ValidateObject( houseItem ) || !ValidateObject( mMulti ))
-        return;
+        return false;
 
     SI16 ejectX = houseItem->GetX();
     SI16 ejectY = houseItem->GetY();
@@ -3310,24 +3816,98 @@ static void HC_EjectCustomHouseContents( CChar *customizer, CItem *houseItem, CM
             if( item == houseItem || item->GetObjType() == OT_MULTI || item->GetObjType() == OT_BOAT )
                 continue;
 
-            if( item->GetVisible() != 0 )
+            if( item->GetCont() != nullptr || item->IsHeldOnCursor() || AosMovingCrateRoot( item ) != nullptr )
                 continue;
-
             if( IsCustomHouseItem( item ) || IsCustomHouseFixture( item ) || IsCustomFoundationStepItem( item ) || IsCustomFoundationSignFixture( item ))
                 continue;
-
             ItemTypes itemType = item->GetType();
             if( itemType == IT_DOOR || itemType == IT_LOCKEDDOOR || itemType == IT_HOUSESIGN )
+                continue;
+            if( mMulti->UsesAosStorage() && HC_IsProtectedAddon( item ))
+            {
+                if( !includeCustomizer )
+                {
+                    if( !HC_IsRelocated( item, mMulti )) HC_RecordRelocation( item, mMulti );
+                    item->SetVisible( VT_PERMHIDDEN );
+                    item->RemoveFromSight();
+                }
+                continue;
+            }
+            if( item->GetVisible() != VT_VISIBLE ) continue;
+            if( mMulti->UsesAosStorage() && item->GetMovable() == 2 && !mMulti->IsSecureContainer( item ) && !item->IsLockedDown() )
                 continue;
 
             itemsToMove.push_back( item );
         }
     }
 
+    // Packing containers are real saved items; the house and crate link each other by serial.
+    // Never eject player belongings onto the ground if a crate cannot be allocated.
+    CChar *packingOwner = ValidateObject( customizer ) ? customizer : mMulti->GetOwnerObj();
+    if( mMulti->UsesAosStorage() && !itemsToMove.empty() && !ValidateObject( packingOwner ))
+        return false;
+    CItem *crate = mMulti->GetAosMovingCrate();
+    if( mMulti->UsesAosStorage() && ( !itemsToMove.empty() || mMulti->GetVendorCount() > 0 || mMulti->GetBarkeepCount() > 0 ) && !ValidateObject( crate ))
+    {
+        crate = Items->CreateScriptItem( nullptr, packingOwner, "aosmovingcrate", 1, OT_ITEM, false );
+        if( !ValidateObject( crate )) return false;
+        crate->SetLocation( ejectX, ejectY, ejectZ, houseItem->WorldNumber(), houseItem->GetInstanceId() );
+        crate->SetMulti( INVALIDSERIAL, false );
+        crate->SetVisible( VT_PERMHIDDEN );
+        crate->ShouldSave( true );
+        HC_SetIntTag( crate, "AosMovingCrateHouse", static_cast<SI32>( mMulti->GetSerial() ));
+        HC_SetIntTag( mMulti, "AosMovingCrate", static_cast<SI32>( crate->GetSerial() ));
+    }
+    if( ValidateObject( crate ))
+    {
+        crate->SetVisible( VT_PERMHIDDEN );
+        crate->RemoveFromSight();
+    }
     for( auto item : itemsToMove )
     {
-        if( ValidateObject( item ))
+        if( !ValidateObject( item )) continue;
+        if( !mMulti->UsesAosStorage() )
+        {
             item->SetLocation( ejectX, ejectY, ejectZ, houseItem->WorldNumber(), houseItem->GetInstanceId() );
+            continue;
+        }
+
+        if( item->GetCont() == nullptr )
+        {
+            HC_RecordRelocation( item, mMulti );
+            HC_SetIntTag( item, "AosRelocationMovable", item->GetMovable() );
+            HC_SetIntTag( item, "AosRelocationKind", mMulti->IsSecureContainer( item ) ? 2 : ( item->IsLockedDown() ? 1 : 0 ));
+        }
+
+        // Keep each original container and its children intact.
+        CItem *box = nullptr;
+        for( auto candidate : crate->GetContainsList()->collection() )
+        {
+            if( ValidateObject( candidate ) && candidate->GetTag( "AosPackingBox" ).m_IntValue == 1 &&
+                candidate->GetContainsList()->collection().size() < 20 )
+            {
+                box = candidate;
+                break;
+            }
+        }
+        if( !ValidateObject( box ))
+        {
+            box = Items->CreateScriptItem( nullptr, packingOwner, "aospackingbox", 1, OT_ITEM, false );
+            if( ValidateObject( box ))
+            {
+                const auto index = crate->GetContainsList()->collection().size();
+                HC_SetIntTag( box, "AosPackingBox", 1 );
+                box->SetCont( crate, true );
+                box->SetLocation( static_cast<SI16>( 16 + ( index % 5 ) * 25 ), static_cast<SI16>( 51 + (( index / 5 ) % 3 ) * 25 ), 0 );
+            }
+        }
+        // If a subcontainer allocation fails, keep the original item directly in the crate.
+        if( mMulti->IsSecureContainer( item )) mMulti->UnsecureContainer( item );
+        mMulti->ReleaseItem( item );
+        item->SetMovable( 1 );
+        item->SetMulti( INVALIDSERIAL, false );
+        item->SetCont( ValidateObject( box ) ? box : crate, true );
+        item->SetLocation( 24 + static_cast<SI16>( item->GetSerial() % 90 ), 55 + static_cast<SI16>( item->GetSerial() % 55 ), 0 );
     }
 
     std::vector<CChar *> charsToMove;
@@ -3352,9 +3932,22 @@ static void HC_EjectCustomHouseContents( CChar *customizer, CItem *houseItem, CM
         if( !ValidateObject( chr ))
             continue;
 
+        if( mMulti->UsesAosStorage() && ( chr->GetNpcAiType() == AI_PLAYERVENDOR || chr->GetNpcAiType() == AI_PLAYERBARKEEPER ) )
+        {
+            if( HC_IsRelocated( chr, mMulti )) continue;
+            HC_RecordRelocation( chr, mMulti );
+            HC_SetIntTag( chr, "AosRelocationFrozen", chr->IsFrozen() ? 1 : 0 );
+            chr->SetFrozen( true );
+            chr->SetVisible( VT_PERMHIDDEN );
+            chr->RemoveFromSight();
+            chr->SetLocation( ejectX, ejectY, ejectZ, houseItem->WorldNumber(), houseItem->GetInstanceId() );
+            chr->SetMulti( mMulti, false );
+            continue;
+        }
         chr->SetLocation( ejectX, ejectY, ejectZ, houseItem->WorldNumber(), houseItem->GetInstanceId() );
         chr->Teleport();
     }
+    return true;
 }
 
 static bool HC_FindTeleporterDestination( const std::vector<HouseTileEntry> &tiles, const HouseTileEntry &source, SI08 &destZ )
@@ -4792,14 +5385,30 @@ bool HC_CommitSession( CSocket *sock )
     }
 
     HC_SanitizeDesignTiles( *s );
+    if( !HC_CheckProtectedAddons( mMulti, *s ))
+    {
+        sock->SysMessage( "This design would obstruct an add-on that cannot be safely redeeded." );
+        return false;
+    }
 
     const SI32 oldPrice = HC_GetStoredHousePrice( houseItem, s->originalTiles );
     const SI32 commitCost = HC_GetCommitCost( houseItem, *s );
     const SI32 newPrice = std::max<SI32>( 0, oldPrice + commitCost - HC_GetCustomizationCost() );
 
-    if( !HC_ProcessCommitCost( sock, chr, commitCost ))
+    std::vector<std::pair<CItem *, CItem *>> replacements;
+    if( !HC_PrepareAddonDeeds( chr, mMulti, *s, replacements ))
+    {
+        HC_FinishAddonDeeds( mMulti, replacements, false );
+        sock->SysMessage( "Unable to pack the displaced add-ons. Your design has not been committed." );
         return false;
+    }
+    if( !HC_ProcessCommitCost( sock, chr, commitCost ))
+    {
+        HC_FinishAddonDeeds( mMulti, replacements, false );
+        return false;
+    }
 
+    HC_FinishAddonDeeds( mMulti, replacements, true );
     HC_DeleteLegacyCustomHouseItems( mMulti );
     HC_SaveSerializedDesignTiles( mMulti, s->tiles );
     HC_SetStoredHousePrice( houseItem, newPrice );

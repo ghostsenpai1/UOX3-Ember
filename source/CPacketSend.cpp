@@ -7883,9 +7883,25 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 		}
 	}
 
-	tempEntry.stringNum = 1050045; // ~1_PREFIX~~2_NAME~~3_SUFFIX~
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+		( cItem.GetTag( "AosMovingCrateHouse" ).m_IntValue != 0 || cItem.GetTag( "AosPackingBox" ).m_IntValue == 1 ))
+	{
+		tempEntry.stringNum = 1061690; // Packing Crate
+		tempEntry.ourText.clear();
+	}
+	else tempEntry.stringNum = 1050045; // ~1_PREFIX~~2_NAME~~3_SUFFIX~
 	tempEntry.sortOrder = 0;
 	FinalizeData( tempEntry, totalStringLen );
+
+    if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+    {
+        if( auto house = AosMovingCrateHouse( &cItem ); ValidateObject( house ) && house->GetAosStoredStaffCount() > 0 )
+        {
+            tempEntry.stringNum = 1042971; // ~1_NOTHING~
+            tempEntry.ourText = "Stored vendors: " + std::to_string( house->GetAosStoredVendorCount() ) + " | Barkeeps: " + std::to_string( house->GetAosStoredBarkeepCount() );
+            FinalizeData( tempEntry, totalStringLen );
+        }
+    }
 
 	// Maker's mark
 	if( cwmWorldState->ServerData()->RankSystemStatus() && cwmWorldState->ServerData()->DisplayMakersMark() && cItem.GetRank() == 10 
@@ -10226,7 +10242,7 @@ void CPPopupMenu::CopyData( CBaseObject& toCopy, CSocket &tSock )
 	// Pet commands
 	bool playerIsOwner = ( ValidateObject( toCopy.GetOwnerObj() ) && toCopy.GetOwnerObj() == mChar );
 	bool playerIsFriend = Npcs->CheckPetFriend( mChar, toCopyChar );
-	if( toCopyChar->IsNpc() && toCopyChar->GetNpcAiType() != AI_PLAYERVENDOR && toCopyChar->GetQuestType() != QT_ESCORTQUEST && ( toCopyChar->IsTamed() || toCopyChar->CanBeHired() )
+	if( toCopyChar->IsNpc() && toCopyChar->GetNpcAiType() != AI_PLAYERVENDOR && toCopyChar->GetNpcAiType() != AI_PLAYERBARKEEPER && toCopyChar->GetQuestType() != QT_ESCORTQUEST && ( toCopyChar->IsTamed() || toCopyChar->CanBeHired() )
 		&& ( playerIsOwner || playerIsFriend ))
 	{
 		if( numEntries > 0 )
@@ -10491,6 +10507,20 @@ void CPPopupMenu::CopyData( CBaseObject& toCopy, CSocket &tSock )
 	packetLen = ( 12 + ( numEntries * 8 ));
 	pStream.ReserveSize( packetLen );
 	pStream.WriteShort( 1, packetLen );
+}
+
+void CPPopupMenu::AppendEntry( UI16 entryId, UI16 cliloc )
+{
+    UI08 count = pStream.GetByte( 11 );
+    if( count == 255 ) return;
+    UI16 offset = static_cast<UI16>( 12 + count * 8 );
+    pStream.ReserveSize( offset + 8 );
+    pStream.WriteShort( offset, entryId );
+    pStream.WriteShort( offset + 2, cliloc );
+    pStream.WriteShort( offset + 4, 0x0020 );
+    pStream.WriteShort( offset + 6, 0x03E0 );
+    pStream.WriteByte( 11, count + 1 );
+    pStream.WriteShort( 1, offset + 8 );
 }
 
 //o------------------------------------------------------------------------------------------------o

@@ -187,6 +187,8 @@ function onEntrance( iMulti, charEntering, objType )
 		}
 	}
 
+	if( !charEntering.npc && charEntering.socket && EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+		TriggerEvent( 15010, "NotifyStoredVendors", charEntering, iMulti );
 	return true;
 }
 
@@ -328,7 +330,7 @@ function HouseDecay(iMulti )
 		if( !ValidateObject( charInHouse.multi ))
 			continue;
 
-		if( charInHouse.aitype == 17 ) // player vendor AI
+		if( charInHouse.aitype == 17 || charInHouse.aitype == 18 ) // player-owned staff
 		{
 			iMulti.RemoveVendor( charInHouse );
 			charInHouse.Delete();

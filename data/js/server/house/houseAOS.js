@@ -271,6 +271,8 @@ function OpenHouseAOSGump( pUser, iMulti, iSign, houseOwner, visitCount, pageNam
 		houseGump.AddHTMLGump( 10, 130, 400, 22, false, false, HouseAOSLabel( "<CENTER>HOUSE STORAGE SUMMARY</CENTER>" ));
 		houseGump.AddHTMLGump( 10, 170, 300, 22, false, false, HouseAOSLabel( "Maximum Secure Storage" ));
 		houseGump.AddHTMLGump( 310, 170, 80, 22, false, false, HouseAOSLabel( iMulti.aosMaxStorage.toString() ));
+		houseGump.AddHTMLGump( 10, 190, 300, 22, false, false, HouseAOSLabel( "Used by Moving Crate" ));
+		houseGump.AddHTMLGump( 310, 190, 80, 22, false, false, HouseAOSLabel( iMulti.aosMovingCrateStorage.toString() ));
 		houseGump.AddHTMLGump( 10, 210, 300, 22, false, false, HouseAOSLabel( "Used by Lockdowns" ));
 		houseGump.AddHTMLGump( 310, 210, 80, 22, false, false, HouseAOSLabel( ( iMulti.aosLockdownStorage + iMulti.secureContainers ).toString() ));
 		houseGump.AddHTMLGump( 10, 230, 300, 22, false, false, HouseAOSLabel( "Used by Secure Containers" ));
@@ -283,6 +285,8 @@ function OpenHouseAOSGump( pUser, iMulti, iSign, houseOwner, visitCount, pageNam
 		houseGump.AddHTMLGump( 310, 290, 80, 22, false, false, HouseAOSLabel( iMulti.maxLockdowns.toString() ));
 		houseGump.AddHTMLGump( 10, 310, 300, 22, false, false, HouseAOSLabel( "Available Lockdowns" ));
 		houseGump.AddHTMLGump( 310, 310, 80, 22, false, false, HouseAOSLabel( Math.max( iMulti.maxLockdowns - iMulti.lockdowns, 0 ).toString() ));
+		houseGump.AddHTMLGump( 10, 330, 300, 22, false, false, HouseAOSLabel( "Barkeeps" ));
+		houseGump.AddHTMLGump( 310, 330, 80, 22, false, false, HouseAOSLabel( iMulti.barkeeps + " / 2" ));
 		houseGump.AddHTMLGump( 10, 350, 300, 22, false, false, HouseAOSLabel( "Vendor Count" ));
 		houseGump.AddHTMLGump( 310, 350, 80, 22, false, false, HouseAOSLabel( iMulti.vendors + " / " + ( iMulti.vendors + Math.floor( Math.max( iMulti.maxLockdowns - iMulti.lockdowns, 0 ) / 10 ))));
 	}
@@ -292,9 +296,11 @@ function OpenHouseAOSGump( pUser, iMulti, iSign, houseOwner, visitCount, pageNam
 			HouseAOSAddButtonLine( houseGump, 10, 120, 70, HouseAOSLabel( "Customize This House", isOwner ), isOwner );
 		else
 			HouseAOSAddButtonLine( houseGump, 10, 120, 70, HouseAOSLabel( "Convert Into Customizable House", isOwner ), isOwner );
-		HouseAOSAddButtonLine( houseGump, 10, 180, 2, HouseAOSLabel( "Change House Sign", isOwner && iMulti.isPublic ), isOwner && iMulti.isPublic );
-		HouseAOSAddButtonLine( houseGump, 10, 200, 206, HouseAOSLabel( "Change House Sign Hanger", isOwner && isCustomizable ), isOwner && isCustomizable );
-		HouseAOSAddButtonLine( houseGump, 10, 220, 207, HouseAOSLabel( "Change Signpost", isOwner && isCustomizable ), isOwner && isCustomizable );
+		HouseAOSAddButtonLine( houseGump, 10, 150, 71, "Relocate Moving Crate", isOwner && ( iMulti.aosMovingCrateStorage > 0 || iMulti.aosStoredVendors + iMulti.aosStoredBarkeeps > 0 ));
+		HouseAOSAddButtonLine( houseGump, 10, 170, 72, "Relocate Stored Staff (" + ( iMulti.aosStoredVendors + iMulti.aosStoredBarkeeps ) + ")", isOwner && iMulti.aosStoredVendors + iMulti.aosStoredBarkeeps > 0 );
+		HouseAOSAddButtonLine( houseGump, 10, 190, 2, HouseAOSLabel( "Change House Sign", isOwner && iMulti.isPublic ), isOwner && iMulti.isPublic );
+		HouseAOSAddButtonLine( houseGump, 10, 210, 206, HouseAOSLabel( "Change House Sign Hanger", isOwner && isCustomizable ), isOwner && isCustomizable );
+		HouseAOSAddButtonLine( houseGump, 10, 230, 207, HouseAOSLabel( "Change Signpost", isOwner && isCustomizable ), isOwner && isCustomizable );
 		HouseAOSAddButtonLine( houseGump, 10, 250, 208, HouseAOSLabel( "Change Foundation Style", isOwner && isCustomizable ), isOwner && isCustomizable );
 		HouseAOSAddButtonLine( houseGump, 10, 280, 4, HouseAOSLabel( "Rename House", isCoOwner ), isCoOwner );
 	}
@@ -971,6 +977,16 @@ function onGumpPress( pSocket, pButton, gumpData )
 				pSocket.SysMessage( "Grandfathered status enabled (no decay)" );
 				OpenHouseAOSGump( pUser, aosMulti, aosSign, aosOwnerName, aosVisitCount );
 			}
+			break;
+		case 72:
+            if( HouseAOSCanOwn( pUser, aosMulti ))
+            {
+                TriggerEvent( 15010, "OpenStoredVendorGump", pUser, aosMulti );
+            }
+            break;
+		case 71:
+			if( HouseAOSCanOwn( pUser, aosMulti ))
+				TriggerEvent( 15010, "RelocateMovingCrate", pUser, aosMulti );
 			break;
 		case 70:
 			if( HouseAOSCanOwn( pUser, aosMulti ))

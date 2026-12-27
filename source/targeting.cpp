@@ -58,7 +58,8 @@ void PlayerVendorBuy( CSocket *s )
 	if( FindItemOwner( i ) != vChar )
 		return;
 
-	if( vChar->GetNpcAiType() != AI_PLAYERVENDOR )
+	if( vChar->GetNpcAiType() != AI_PLAYERVENDOR ||
+        ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && vChar->GetTag( "AosRelocationHouse" ).m_IntValue != 0 ))
 		return;
 
 	if( mChar == vChar->GetOwnerObj() )
@@ -1362,6 +1363,14 @@ bool BuyShop( CSocket *s, CChar *c )
 
 	if( !ValidateObject( c ))
 		return false;
+	if( c->GetNpcAiType() == AI_PLAYERBARKEEPER )
+	{
+		auto actor = s->CurrcharObj();
+		auto house = c->GetMultiObj();
+		if( !ValidateObject( actor ) || actor->IsDead() || !c->IsShop() || !ObjInRange( actor, c, 3 ) ||
+			!ValidateObject( house ) || !house->GetPublicStatus() || house->IsAosCustomizationActive() ||
+			( house->UsesAosStorage() ? house->GetAosHouseRole( actor ) < 0 : house->IsOnBanList( actor ))) return false;
+	}
 
 	std::vector<UI16> scriptTriggers = c->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )

@@ -1649,6 +1649,7 @@ public:
 	{
 	}
 	virtual void	CopyData( CBaseObject&, CSocket& );
+	void AppendEntry( UI16 entryId, UI16 cliloc );
 };
 
 class CPClilocMessage : public CPUOXBuffer

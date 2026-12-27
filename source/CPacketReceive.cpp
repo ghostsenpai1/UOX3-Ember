@@ -5310,6 +5310,7 @@ bool CPIPopupMenuSelect::Handle( void )
 			}
 			break;
 		case 0x000B:	// Open Backpack
+			if( targChar->GetNpcAiType() == AI_PLAYERBARKEEPER || ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && targChar->GetNpcAiType() == AI_PLAYERVENDOR && targChar->GetTag( "AosRelocationHouse" ).m_IntValue != 0 )) break;
 			if( mChar->GetCommandLevel() >= CL_CNS || cwmWorldState->creatures[targChar->GetId()].IsHuman() 
 				|| cwmWorldState->creatures[targChar->GetId()].IsPackAnimal() )	// Only Humans and Pack Animals have Packs
 			{

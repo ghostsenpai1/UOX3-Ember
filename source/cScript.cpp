@@ -4978,6 +4978,17 @@ SI08 cScript::OnHouseCommand( CSocket *tSock, CMultiObj *objMulti, UI08 cmdId )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Allows JS to display the custom house commit confirmation gump
 //o------------------------------------------------------------------------------------------------o
+bool cScript::OnHousePackDecoration( CItem *decoration, CItem *houseItem, CItem *crate )
+{
+    if( !ValidateObject( decoration ) || !ValidateObject( houseItem ) || !ValidateObject( crate )) return false;
+    JS::RootedValue rval( targContext );
+    JS::RootedValueArray<3> params( targContext );
+    params[0].set( JS::ObjectOrNullValue( JSEngine->AcquireObject( IUE_ITEM, decoration, runTime )));
+    params[1].set( JS::ObjectOrNullValue( JSEngine->AcquireObject( IUE_ITEM, houseItem, runTime )));
+    params[2].set( JS::ObjectOrNullValue( JSEngine->AcquireObject( IUE_ITEM, crate, runTime )));
+    return InvokeEvent( "onHousePackDecoration", 3, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
+}
+
 bool cScript::OnCustomHouseCommitConfirm( CSocket *tSock, CChar *tChar, CItem *houseItem, SI32 oldPrice, SI32 newPrice, SI32 commitCost, UI32 bankBalance, bool isGM )
 {
 	if( tSock == nullptr || !ValidateObject( tChar ) || !ValidateObject( houseItem ))

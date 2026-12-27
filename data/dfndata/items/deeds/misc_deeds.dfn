@@ -86,3 +86,15 @@ name=a solen hive entrance deed
 id=0x14F0
 morex=209
 }
+[barkeepcontract]
+{
+GET=base_item
+NAME=a barkeep contract
+ID=0x14F0
+SCRIPT=15011
+NEWBIE
+WEIGHT=100
+VALUE=1252 626
+RESTOCK=5
+GOOD=9
+}

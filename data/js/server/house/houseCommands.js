@@ -1131,7 +1131,7 @@ function AosEjectUnauthorized( iMulti )
 	var eject = [];
 	for( var occupant = iMulti.FirstChar(); !iMulti.FinishedChars(); occupant = iMulti.NextChar() )
 	{
-		if( !ValidateObject( occupant ) || occupant.isGM || occupant.isCounselor || occupant.aitype == 17 ) continue;
+		if( !ValidateObject( occupant ) || occupant.isGM || occupant.isCounselor || ( occupant.aitype == 17 || occupant.aitype == 18 )) continue;
 		var accessChar = ValidateObject( occupant.owner ) ? occupant.owner : occupant;
 		if( iMulti.AosHouseRole( accessChar ) < 1 ) eject.push( occupant );
 	}
@@ -1607,6 +1607,16 @@ function onCallback10( pSocket, myTarget )
 function DemolishHouse( pSocket, iMulti )
 {
 	if( !AosRequireHouseRole( pSocket, iMulti, 4 )) return;
+	if( AosHousingRules() && ( iMulti.aosCustomizationActive || iMulti.aosStoredVendors + iMulti.aosStoredBarkeeps > 0 ))
+    {
+        pSocket.SysMessage( "Finish customization and relocate stored vendors before demolishing this house." );
+        return;
+    }
+    if( AosHousingRules() && iMulti.aosMovingCrateStorage > 0 )
+	{
+		pSocket.SysMessage( "Empty the moving crate before demolishing this house." );
+		return;
+	}
 	if( pSocket != null )
 	{
 		if( !ValidateObject( iMulti ))
@@ -1847,6 +1857,12 @@ function DeclareHousePrivate( pSocket, iMulti )
 			if( foundOpenFrontDoor )
 			{
 				pSocket.SysMessage( GetDictionaryEntry( 1916, pSocket.language )); // You cannot change the public status of the house while the front doors are open!
+				return;
+			}
+
+			if( iMulti.barkeeps > 0 )
+			{
+				pSocket.SysMessage( "Dismiss your barkeeps before making the house private." );
 				return;
 			}
 

@@ -516,3 +516,32 @@ maxitems=125
 get=0x0e42 0x0E43
 }
 
+// AoS house packing containers. Only the housing engine can populate them.
+[aosmovingcrate]
+{
+GET=base_item
+NAME=packing crate
+ID=0x0E3D
+COLOR=0x08A5
+TYPE=1
+MOVABLE=2
+DECAY=0
+WEIGHT=100
+WEIGHTMAX=100000000
+MAXITEMS=65535
+SCRIPT=15010
+}
+
+[aospackingbox]
+{
+GET=base_item
+NAME=packing crate
+ID=0x09A8
+TYPE=1
+MOVABLE=2
+DECAY=0
+WEIGHT=100
+WEIGHTMAX=100000000
+MAXITEMS=65535
+SCRIPT=15010
+}

@@ -857,7 +857,7 @@ void CChar::DoThirst( CSocket* mSock )
 //o------------------------------------------------------------------------------------------------o
 void CChar::CheckPetOfflineTimeout( void )
 {
-	if( IsTamed() && IsNpc() && GetNpcAiType() != AI_PLAYERVENDOR )
+	if( IsTamed() && IsNpc() && GetNpcAiType() != AI_PLAYERVENDOR && GetNpcAiType() != AI_PLAYERBARKEEPER )
 	{
 		if( GetMounted() || GetStabled() )
 			return;
@@ -1080,7 +1080,11 @@ void CChar::SetEvadeState( bool newVal )
 //o------------------------------------------------------------------------------------------------o
 bool CChar::IsShop( void ) const
 {
-	return bools.test( BIT_SHOP );
+	if( GetNpcAiType() == AI_PLAYERBARKEEPER &&
+        ( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_TD ||
+          GetTag( "BarkeepNoShop" ).m_IntValue != 0 || GetTag( "AosRelocationHouse" ).m_IntValue != 0 ))
+        return false;
+    return bools.test( BIT_SHOP );
 }
 void CChar::SetShop( bool newVal )
 {
@@ -1665,7 +1669,7 @@ void CChar::AddSelfToOwner( void )
 		SetTamed( false );
 		SetNpcWander( WT_FREE );
 	}
-	else
+	else if( GetNpcAiType() != AI_PLAYERBARKEEPER )
 	{
 		newOwner->GetPetList()->Add( this );
 		newOwner->AddFollower( this );
@@ -3575,7 +3579,7 @@ bool CChar::DumpBody( std::ostream &outStream ) const
 	outStream << "KarmaLock=" + std::to_string(( GetKarmaLock() ? 1 : 0 )) + newLine;
 	outStream << "AllMove=" + std::to_string(( AllMove() ? 1 : 0 )) + newLine;
 	outStream << "IsNpc=" + std::to_string(( IsNpc() ? 1 : 0 )) + newLine;
-	outStream << "IsShop=" + std::to_string(( IsShop() ? 1 : 0 )) + newLine;
+	outStream << "IsShop=" + std::to_string(( bools.test( BIT_SHOP ) ? 1 : 0 )) + newLine;
 	outStream << "Dead=" + std::to_string(( IsDead() ? 1 : 0 )) + newLine;
 	outStream << "CanBeHired=" + std::to_string( CanBeHired() ? 1 : 0 ) + newLine;
 	outStream << "CanTrain=" + std::to_string(( CanTrain() ? 1 : 0 )) + newLine;
@@ -5634,7 +5638,7 @@ void CChar::PostLoadProcessing( void )
 		SetCreatedOn( GetMinutesSinceEpoch() );
 	}
 
-	if( IsShop() )
+	if( bools.test( BIT_SHOP ) )
 	{
 		CItem *sellLayer = GetItemAtLayer( IL_SELLCONTAINER );
 		if( ValidateObject( sellLayer ) && sellLayer->GetContainsList()->Num() > 0 )
@@ -5903,7 +5907,11 @@ void CChar::Cleanup( void )
 {
 	if( !IsFree() )	// We're not the default item in the handler
 	{
-		MapRegion->RemoveChar( this );
+		if( GetNpcAiType() == AI_PLAYERBARKEEPER )
+        {
+            if( auto house = GetMultiObj(); ValidateObject( house )) house->RemoveVendor( this );
+        }
+        MapRegion->RemoveChar( this );
 
 		JSEngine->ReleaseObject( IUE_CHAR, this );
 
@@ -7644,7 +7652,7 @@ void CChar::DoLoyaltyUpdate( void )
 		return;
 
 	// No need to do anything for dead or non-tame NPCs, or player vendors
-	if( !IsNpc() || IsDead() || !IsTamed() || GetNpcAiType() == AI_PLAYERVENDOR )
+	if( !IsNpc() || IsDead() || !IsTamed() || GetNpcAiType() == AI_PLAYERVENDOR || GetNpcAiType() == AI_PLAYERBARKEEPER )
 		return;
 
 	if( !ValidateObject( GetOwnerObj() ))
@@ -9901,7 +9909,7 @@ bool CChar::CanGenerateAosLoot()
 	if( !AosResistance::MagicAttributesEnabled() || !IsNpc() || IsTamed() || IsDispellable() ||
 		ValidateObject( GetOwnerObj() ) || IsShop() || GetAosLootPack() == "NONE" ) return false;
 	const auto ai = GetNpcAiType();
-	if( ai == AI_GUARD || ai == AI_PLAYERVENDOR || ai == AI_BANKER || ai == AI_STABLEMASTER ||
+	if( ai == AI_GUARD || ai == AI_PLAYERVENDOR || ai == AI_PLAYERBARKEEPER || ai == AI_BANKER || ai == AI_STABLEMASTER ||
 		ai == AI_HEALER_G || ai == AI_HEALER_E || ai == AI_DUMMY ) return false;
 	if( !GetAosLootPack().empty() && GetAosLootPack() != "AUTO" ) return true;
 	if( GetFame() < 1000 ) return false;

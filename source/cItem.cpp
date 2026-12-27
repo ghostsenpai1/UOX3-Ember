@@ -2907,6 +2907,7 @@ auto CItem::IsContType() const -> bool
 void CItem::PostLoadProcessing( void )
 {
 	CBaseObject::PostLoadProcessing();
+	if( GetTag( "AosMovingCrateHouse" ).m_IntValue != 0 ) SetVisible( VT_PERMHIDDEN );
 	// Add item weight if item doesn't have it yet
 	if( GetWeight() < 0 || GetWeight() > MAX_WEIGHT )
 	{
@@ -2928,6 +2929,20 @@ void CItem::PostLoadProcessing( void )
 		}
 	}
 	SetCont( tmpObj );
+
+    // No design session survives a restart. Unhide in-place add-ons without
+    // exposing packed items or the crate itself.
+    if( tmpObj == nullptr && GetTag( "AosRelocationHouse" ).m_IntValue != 0 &&
+        GetTag( "AosRelocationVisible" ).m_ObjectType == TAGMAP_TYPE_INT &&
+        ( GetType() == IT_HOUSEADDON || GetType() == IT_TRASHCONT || GetTag( "addon" ).m_IntValue != 0 ||
+            GetTag( "HolidayAddon" ).m_IntValue != 0 || GetTag( "deed" ).m_ObjectType == TAGMAP_TYPE_STRING ))
+    {
+        SetVisible( static_cast<VisibleTypes>( GetTag( "AosRelocationVisible" ).m_IntValue ));
+        TAGMAPOBJECT tag{};
+        tag.m_Destroy = true;
+        for( const auto *name : { "AosRelocationHouse", "AosRelocationX", "AosRelocationY", "AosRelocationZ", "AosRelocationVisible" } )
+            SetTag( name, tag );
+    }
 
 	Items->StoreItemRandomValue( this, nullptr );
 	CheckItemIntegrity();

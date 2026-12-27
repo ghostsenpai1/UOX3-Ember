@@ -108,7 +108,14 @@ public:
 	size_t GetAosLockdownStorage() const;
 	size_t GetAosSecureStorage() const;
 	size_t GetAosVendorStorage() const;
+	size_t GetAosStoredVendorCount() const;
+	size_t GetBarkeepCount() const;
+	size_t GetAosStoredBarkeepCount() const;
+	size_t GetAosStoredStaffCount() const { return GetAosStoredVendorCount() + GetAosStoredBarkeepCount(); }
+	bool IsAosCustomizationActive() const;
 	size_t GetAosStorage() const;
+	CItem *GetAosMovingCrate() const;
+	size_t GetAosMovingCrateStorage() const;
 	// 0 = uncounted, 1 = lockdown, 2 = secure, 3 = vendor.
 	int AosStorageKind( CItem *item ) const;
 	bool CanAddAosStorage( CItem *destination, CItem *item ) const;
@@ -132,6 +139,7 @@ public:
 
 	// Player Vendor list
 	size_t				GetVendorCount( void ) const;
+	const std::vector<CChar *> &GetVendorList() const { return vendorList; }
 	UI16				GetMaxVendors( void ) const;
 	void				SetMaxVendors( UI16 newValue );
 	void				AddVendor( CChar *toAdd );
@@ -184,6 +192,10 @@ public:
 	GenericList<CItem *> *	GetItemsInMultiList( void );
 
 };
+
+// The root linkage is checked independently of a crate's current world location.
+CItem *AosMovingCrateRoot( CItem *item );
+CMultiObj *AosMovingCrateHouse( CItem *crate );
 
 class CBoatObj : public CMultiObj
 {
@@ -261,9 +273,12 @@ void HC_InitializeFoundation( CChar *owner, CMultiObj *house, UI32 purchasePrice
 bool HC_DepositGoldToBank( CSocket *sock, CChar *chr, UI32 amount );
 void HC_EndSession( CSocket *sock );
 void HC_CancelSession( CSocket *sock );
+bool HC_RelocateStoredVendor( CMultiObj *house, CChar *actor, CChar *selectedVendor );
+bool HC_CanRecoverStoredVendor( CMultiObj *house, CChar *actor, CChar *vendor );
 void HC_EjectSessionContents( CSocket *sock, bool includeCustomizer );
 HouseCustomSession *HC_GetSession( CSocket *sock );
 bool HC_IsSessionForHouse( CSocket *sock, SERIAL houseSerial );
+bool HC_IsHouseCustomizationActive( SERIAL houseSerial );
 bool HC_IsHiddenToCustomizer( CSocket *sock, CItem *item );
 void HC_LoadExistingCustomTiles( HouseCustomSession &s, CItem *houseItem, CMultiObj *mMulti );
 bool HC_LoadCommittedDesignTiles( CMultiObj *mMulti, std::vector<HouseTileEntry> &tiles );

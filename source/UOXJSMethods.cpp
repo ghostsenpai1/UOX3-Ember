@@ -4137,6 +4137,24 @@ bool CChar_OpenBank( JSContext *cx, unsigned argc, JS::Value* vp )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Opens specified container for specified socket
 //o------------------------------------------------------------------------------------------------o
+bool CSocket_SendSelfContextMenuEntry( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+    auto args = JS::CallArgsFromVp( argc, vp );
+    auto obj = getThis( cx, args );
+    args.rval().setBoolean( false );
+    auto sock = JS::GetMaybePtrFromReservedSlot<CSocket>( obj, 0 );
+    SI32 id = 0, cliloc = 0;
+    if( argc != 2 || sock == nullptr || !ValidateObject( sock->CurrcharObj() ) ||
+        !cwmWorldState->ServerData()->ServerContextMenus() ||
+        !JS::ToInt32( cx, args.get( 0 ), &id ) || !JS::ToInt32( cx, args.get( 1 ), &cliloc ) ||
+        id < 0 || id > 0xFFFF || cliloc < 0 || cliloc > 0xFFFF ) return true;
+    CPPopupMenu packet( *sock->CurrcharObj(), *sock );
+    packet.AppendEntry( static_cast<UI16>( id ), static_cast<UI16>( cliloc ));
+    sock->Send( &packet );
+    args.rval().setBoolean( true );
+    return true;
+}
+
 bool CSocket_OpenContainer( JSContext *cx, unsigned argc, JS::Value* vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);
@@ -6184,6 +6202,42 @@ bool CMulti_AosHouseRole( JSContext *cx, unsigned argc, JS::Value* vp )
 	auto character = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
 	if( ValidateObject( character ) ) args.rval().setInt32( house->GetAosHouseRole( character ) );
 	return true;
+}
+
+bool CMulti_AosStoredVendorList( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+    auto args = JS::CallArgsFromVp( argc, vp );
+    auto obj = getThis( cx, args );
+    JS::RootedObject list( cx, JS::NewArrayObject( cx, 0 ));
+    if( !list ) return false;
+    args.rval().setObjectOrNull( list );
+    if( argc != 1 ) return true;
+    auto house = JS::GetMaybePtrFromReservedSlot<CMultiObj>( obj, 0 );
+    auto actor = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+    if( !ValidateObject( house ) || house->GetObjType() != OT_MULTI || !ValidateObject( actor )) return true;
+    UI32 index = 0;
+    for( auto vendor : house->GetVendorList() )
+    {
+        if( !HC_CanRecoverStoredVendor( house, actor, vendor )) continue;
+        JS::RootedValue serial( cx, JS::Int32Value( static_cast<SI32>( vendor->GetSerial() )));
+        if( !JS_SetElement( cx, list, index++, serial )) return false;
+    }
+    return true;
+}
+
+bool CMulti_AosRelocateVendor( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+    auto args = JS::CallArgsFromVp( argc, vp );
+    auto obj = getThis( cx, args );
+    args.rval().setBoolean( false );
+    if( argc != 2 ) return true;
+    auto house = JS::GetMaybePtrFromReservedSlot<CMultiObj>( obj, 0 );
+    if( !ValidateObject( house ) || house->GetObjType() != OT_MULTI ) return true;
+    auto character = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+    auto vendor = GetWrappedObject<CChar>( args.get( 1 ), &UOXChar_class );
+    if( ValidateObject( character ) && ValidateObject( vendor ))
+        args.rval().setBoolean( HC_RelocateStoredVendor( house, character, vendor ));
+    return true;
 }
 
 bool CMulti_IsOwner( JSContext *cx, unsigned argc, JS::Value* vp )
@@ -10569,9 +10623,9 @@ bool CMulti_AddVendor( JSContext *cx, unsigned argc, JS::Value* vp )
 		return false;
 	}
 
-	const auto oldCount = multiObject->GetVendorCount();
+	const auto oldCount = multiObject->GetVendorList().size();
 	multiObject->AddVendor( vendorToAdd );
-	args.rval().setBoolean( multiObject->GetVendorCount() > oldCount );
+	args.rval().setBoolean( multiObject->GetVendorList().size() > oldCount );
 	return true;
 }
 

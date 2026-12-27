@@ -223,6 +223,8 @@ bool CMulti_IsOnGuestList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_IsOnOwnerList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_IsOwner( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AosHouseRole( JSContext *cx, unsigned argc, JS::Value *vp );
+bool CMulti_AosRelocateVendor( JSContext *cx, unsigned argc, JS::Value *vp );
+bool CMulti_AosStoredVendorList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AddToBanList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AddToFriendList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CMulti_AddToGuestList( JSContext *cx, unsigned argc, JS::Value *vp );
@@ -263,6 +265,7 @@ bool CSocket_WhoList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_Music( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_SendAddMenu( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_Send( JSContext *cx, unsigned argc, JS::Value *vp );
+bool CSocket_SendSelfContextMenuEntry( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_DisplayDamage( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_Page( JSContext *cx, unsigned argc, JS::Value *vp );
 
@@ -552,6 +555,8 @@ inline JSFunctionSpec CItem_Methods[] =
 	JS_FN( "IsOnFriendList",		CMulti_IsOnFriendList,		1, 0 ),
 	JS_FN( "IsOnGuestList",		CMulti_IsOnGuestList,		1, 0 ),
 	JS_FN( "AosHouseRole", CMulti_AosHouseRole, 1, 0 ),
+	JS_FN( "AosRelocateVendor", CMulti_AosRelocateVendor, 2, 0 ),
+	JS_FN( "AosStoredVendorList", CMulti_AosStoredVendorList, 1, 0 ),
 	JS_FN( "IsOwner",			CMulti_IsOwner,				1, 0 ),
 	JS_FN( "IsOnOwnerList",		CMulti_IsOnOwnerList,		1, 0 ),
 	JS_FN( "AddToBanList",		CMulti_AddToBanList,		1, 0 ),
@@ -651,6 +656,7 @@ inline JSFunctionSpec CSocket_Methods[] =
 	JS_FN( "SetDWord",			CSocket_SetDWord,	2, 0 ),
 	JS_FN( "SetString",			CSocket_SetString,	2, 0 ),
 	JS_FN( "ReadBytes",			CSocket_ReadBytes,	1, 0 ),
+	JS_FN( "SendSelfContextMenuEntry", CSocket_SendSelfContextMenuEntry, 2, 0 ),
 	JS_FN( "OpenContainer",		CSocket_OpenContainer,	1, 0 ),
 	JS_FN( "OpenGump",			CSocket_OpenGump,	1, 0 ),
 	JS_FN( "CloseGump",			CSocket_CloseGump,	2, 0 ),

@@ -137,6 +137,14 @@ bool CPIBuyItem::Handle( void )
 	std::vector<UI16> boughtItemAmounts;
 
 	CChar *npc		= CalcCharObjFromSer( tSock->GetDWord( 3 ));
+    if( !ValidateObject( npc )) return true;
+    if( npc->GetNpcAiType() == AI_PLAYERBARKEEPER )
+    {
+        auto house = npc->GetMultiObj();
+        if( !ValidateObject( mChar ) || mChar->IsDead() || !npc->IsShop() || !ObjInRange( mChar, npc, 3 ) || !ValidateObject( house ) || house->IsAosCustomizationActive() ||
+            !house->GetPublicStatus() || ( house->UsesAosStorage() ? house->GetAosHouseRole( mChar ) < 0 : house->IsOnBanList( mChar )))
+            return true;
+    }
 	UI16 itemTotal	= static_cast<UI16>(( tSock->GetWord( 1 ) - 8) / 7 );
 	if( itemTotal > 511 )
 		return true;
@@ -153,6 +161,8 @@ bool CPIBuyItem::Handle( void )
 		layer[i]		= tSock->GetByte( 8 + static_cast<size_t>( baseOffset ));
 		bItems[i]		= CalcItemObjFromSer( tSock->GetDWord( 9 + static_cast<size_t>( baseOffset )));
 		amount[i]		= tSock->GetWord( 13 + static_cast<size_t>( baseOffset ));
+        if( !ValidateObject( bItems[i] )) return true;
+        if( npc->GetNpcAiType() == AI_PLAYERBARKEEPER && bItems[i]->GetCont() != npc->GetItemAtLayer( IL_SELLCONTAINER )) return true;
 		totalGoldCost	+= ( amount[i] * ( bItems[i]->GetBuyValue() ));
 	}
 
@@ -432,7 +442,7 @@ bool CPISellItem::Handle( void )
 	{
 		CChar *mChar	= tSock->CurrcharObj();
 		CChar *n		= CalcCharObjFromSer( tSock->GetDWord( 3 ));
-		if( !ValidateObject( n ) || !ValidateObject( mChar ))
+		if( !ValidateObject( n ) || !ValidateObject( mChar ) || n->GetNpcAiType() == AI_PLAYERBARKEEPER )
 			return true;
 
 		if( !n->IsShopStockLoaded() )

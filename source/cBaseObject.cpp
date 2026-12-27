@@ -756,7 +756,7 @@ void CBaseObject::SetOwner( CChar *newOwner )
 	{
 		CChar *thisChar = static_cast<CChar *>( this );
 		UI08 maxPetOwners = cwmWorldState->ServerData()->MaxPetOwners();
-		if( !thisChar->IsDispellable() && maxPetOwners > 0 && thisChar->GetPetOwnerList()->Num() < maxPetOwners )
+		if( thisChar->GetNpcAiType() != AI_PLAYERBARKEEPER && !thisChar->IsDispellable() && maxPetOwners > 0 && thisChar->GetPetOwnerList()->Num() < maxPetOwners )
 		{
 			// Add new owner to list of players who have owned character
 			thisChar->AddPetOwnerToList( newOwner );

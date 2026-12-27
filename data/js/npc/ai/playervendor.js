@@ -643,6 +643,11 @@ function RemoveVendorForNoFunds( vendor, notifyChar )
 /** @param {Character} vendor @param {Character|null} notifyChar @returns {boolean} */
 function CheckVendorUpkeep( vendor, notifyChar )
 {
+    if( vendor.GetTag( "AosRelocationHouse" ))
+    {
+        vendor.SetTag( "VendorLastChargeTime", Math.floor( GetCurrentClock() / 1000 ));
+        return true;
+    }
 	if( vendor.aitype != 17 )
 		return false;
 
@@ -698,7 +703,7 @@ function GetStoredVendorForGump( pUser )
 		return null;
 
 	var vendor = CalcCharFromSer( serial );
-	if( !ValidateObject( vendor ) || vendor.aitype != 17 )
+	if( !ValidateObject( vendor ) || vendor.aitype != 17 || vendor.GetTag( "AosRelocationHouse" ))
 		return null;
 
 	return vendor;
@@ -1040,6 +1045,7 @@ function NormalizeVendorSpeech( vendor, speech )
 /** @param {Character} pUser @param {Character} vendor @returns {boolean} */
 function VendorAccessBlocked( pUser, vendor )
 {
+	if( vendor.GetTag( "AosRelocationHouse" )) return true;
 	if( ValidateObject( vendor.multi ) && vendor.multi.IsOnBanList( pUser ))
 	{
 		if( pUser.socket )
@@ -1865,6 +1871,7 @@ function onCharDoubleClick( pUser, targChar, nonMouseClickEvent )
 
 	if( targChar.aitype != 17 )
 		return true;
+	if( targChar.GetTag( "AosRelocationHouse" )) return false;
 
 	if( !CheckVendorUpkeep( targChar, pUser ) )
 		return false;
@@ -1896,7 +1903,7 @@ function onSpeech( speech, personTalking, talkingTo )
 	if( !ValidateObject( personTalking ) || !ValidateObject( talkingTo ) )
 		return 0;
 
-	if( talkingTo.aitype != 17 )
+	if( talkingTo.aitype != 17 || talkingTo.GetTag( "AosRelocationHouse" ))
 		return 0;
 
 	return HandleVendorSpeechCommand( personTalking, talkingTo, speech );

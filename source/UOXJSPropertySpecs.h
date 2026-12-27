@@ -684,6 +684,11 @@ DECL_GET_SET( CItem, aosStorage )
 DECL_GET_SET( CItem, aosLockdownStorage )
 DECL_GET_SET( CItem, aosSecureStorage )
 DECL_GET_SET( CItem, aosVendorStorage )
+DECL_GET_SET( CItem, aosMovingCrateStorage )
+DECL_GET_SET( CItem, aosStoredVendors )
+DECL_GET_SET( CItem, barkeeps )
+DECL_GET_SET( CItem, aosStoredBarkeeps )
+DECL_GET_SET( CItem, aosCustomizationActive )
 DECL_GET_SET( CItem, maxOwners )
 DECL_GET_SET( CItem, maxRange )
 DECL_GET_SET( CItem, maxSecureContainers )
@@ -1557,6 +1562,11 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, aosLockdownStorage, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosSecureStorage, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosVendorStorage, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosMovingCrateStorage, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosStoredVendors, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, barkeeps, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosStoredBarkeeps, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosCustomizationActive, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, trashContainers,     JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, maxTrashContainers,  JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, secureContainers,    JSPROP_ENUMANDPERM ),

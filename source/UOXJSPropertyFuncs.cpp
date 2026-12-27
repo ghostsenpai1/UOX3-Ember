@@ -636,6 +636,11 @@ FDCLS( CItem, aosStorage ) { return true; }
 FDCLS( CItem, aosLockdownStorage ) { return true; }
 FDCLS( CItem, aosSecureStorage ) { return true; }
 FDCLS( CItem, aosVendorStorage ) { return true; }
+FDCLS( CItem, aosMovingCrateStorage ) { return true; }
+FDCLS( CItem, aosStoredVendors ) { return true; }
+FDCLS( CItem, barkeeps ) { return true; }
+FDCLS( CItem, aosStoredBarkeeps ) { return true; }
+FDCLS( CItem, aosCustomizationActive ) { return true; }
 FDCLS( CItem, trashContainers ) { return true; }
 FDCLS( CItem, secureContainers ) { return true; }
 FDCLS( CItem, friends ) { return true; }
@@ -704,6 +709,11 @@ ITEM_MULTI_GET( aosStorage, setInt32, GetAosStorage() )
 ITEM_MULTI_GET( aosLockdownStorage, setInt32, GetAosLockdownStorage() )
 ITEM_MULTI_GET( aosSecureStorage, setInt32, GetAosSecureStorage() )
 ITEM_MULTI_GET( aosVendorStorage, setInt32, GetAosVendorStorage() )
+ITEM_MULTI_GET( aosMovingCrateStorage, setInt32, GetAosMovingCrateStorage() )
+ITEM_MULTI_GET( aosStoredVendors, setInt32, GetAosStoredVendorCount() )
+ITEM_MULTI_GET( barkeeps, setInt32, GetBarkeepCount() )
+ITEM_MULTI_GET( aosStoredBarkeeps, setInt32, GetAosStoredBarkeepCount() )
+ITEM_MULTI_GET( aosCustomizationActive, setBoolean, IsAosCustomizationActive() )
 ITEM_MULTI_GET( maxLockdowns, setInt32, GetMaxLockdowns() )
 ITEM_MULTI_GET( trashContainers, setInt32, GetTrashContainerCount() )
 ITEM_MULTI_GET( maxTrashContainers, setInt32, GetMaxTrashContainers() )

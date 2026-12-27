@@ -24,7 +24,12 @@ function onUseChecked( pUser, iUsed )
 			return false;
 		}
 
-		// Make sure player has access to actually placing a player vendor in the house
+		if( iMulti.aosCustomizationActive )
+        {
+            pSocket.SysMessage( "You cannot place a vendor while this house is being customized." );
+            return false;
+        }
+        // Make sure player has access to actually placing a player vendor in the house
 		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? iMulti.AosHouseRole( pUser ) < 4 : !iMulti.IsOwner( pUser ))
 		{
 			// Only the house owner can place player vendors in a house!

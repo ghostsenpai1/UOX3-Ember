@@ -217,6 +217,7 @@
 3108=server/network/0xbf_sendnpcghostmode.js
 3109=npc/ai/veterinarian.js
 3110=npc/ai/playervendor.js
+3111=npc/ai/playerbarkeep.js
 // ------------------------
 
 // AI-Stuff
@@ -544,6 +545,8 @@
 15007=server/house/houseAddonUse.js
 15008=server/house/customHouseCommitConfirm.js
 15009=server/house/houseAOS.js
+15010=server/house/movingcrate.js
+15011=server/house/barkeepContract.js
 }
 
 //-------------------------------------------

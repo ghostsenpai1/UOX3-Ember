@@ -199,6 +199,34 @@ auto AutoStack( CSocket *mSock, CItem *iToStack, CItem *iPack ) ->CItem *
 
 auto FindNearbyChars( SI16 x, SI16 y, UI08 worldNumber, UI16 instanceId, UI16 distance ) -> std::vector<CChar *>;
 static CMultiObj *AosStorageHouse( CItem *item );
+
+static bool IsStagedHouseItem( CItem *item )
+{
+    return ValidateObject( item ) && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+        item->GetTag( "AosRelocationHouse" ).m_IntValue != 0 &&
+        HC_IsHouseCustomizationActive( static_cast<SERIAL>( item->GetTag( "AosRelocationHouse" ).m_IntValue ));
+}
+
+static bool IsHouseBarkeep( CBaseObject *obj )
+{
+    return ValidateObject( obj ) && obj->GetObjType() == OT_CHAR && static_cast<CChar *>( obj )->GetNpcAiType() == AI_PLAYERBARKEEPER;
+}
+
+static bool IsStoredHouseVendor( CBaseObject *obj )
+{
+    return ValidateObject( obj ) && obj->GetObjType() == OT_CHAR &&
+        ( static_cast<CChar *>( obj )->GetNpcAiType() == AI_PLAYERVENDOR || static_cast<CChar *>( obj )->GetNpcAiType() == AI_PLAYERBARKEEPER ) &&
+        cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+        obj->GetTag( "AosRelocationHouse" ).m_IntValue != 0;
+}
+
+static bool CanUseMovingCrate( CChar *character, CItem *crate )
+{
+    auto house = AosMovingCrateHouse( crate );
+    return ValidateObject( character ) && ValidateObject( house ) && house->UsesAosStorage() &&
+        !house->IsAosCustomizationActive() && house->GetAosHouseRole( character ) >= 4 && crate->GetVisible() == VT_VISIBLE &&
+        ObjInRange( character, crate, DIST_NEARBY );
+}
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CPIGetItem::Handle()
 //o------------------------------------------------------------------------------------------------o
@@ -231,6 +259,18 @@ bool CPIGetItem::Handle( void )
 		return true;
 
 	CPBounce bounce( 0 );
+	if( IsStagedHouseItem( i ))
+	{
+		tSock->Send( &bounce );
+		return true;
+	}
+	if( auto crate = AosMovingCrateRoot( i ); ValidateObject( crate ) &&
+		( !CanUseMovingCrate( ourChar, crate ) || i == crate || i->GetTag( "AosPackingBox" ).m_IntValue == 1 ))
+	{
+		tSock->SysMessage( "You cannot lift that item from the moving crate." );
+		tSock->Send( &bounce );
+		return true;
+	}
 
 	ObjectType oType	= OT_CBO;
 	CBaseObject *iOwner	= nullptr;
@@ -239,6 +279,11 @@ bool CPIGetItem::Handle( void )
 	if( iCont != nullptr )  //Find character owning item
 	{
 		iOwner = FindItemOwner( i, oType );
+        if( IsStoredHouseVendor( iOwner ) || ( ValidateObject( iOwner ) && iOwner->GetObjType() == OT_CHAR && static_cast<CChar *>( iOwner )->GetNpcAiType() == AI_PLAYERBARKEEPER ))
+        {
+            tSock->Send( &bounce );
+            return true;
+        }
 		tSock->PickupSerial( i->GetContSerial() );
 		if( oType == OT_CHAR )
 		{
@@ -641,7 +686,17 @@ bool CPIEquipItem::Handle( void )
 	if( !ValidateObject( i ))
 		return true;
 
-	if( tSock->PickupSpot() == PL_OTHERPACK || tSock->PickupSpot() == PL_PAPERDOLL )
+	if( auto crate = AosMovingCrateRoot( i ); ValidateObject( crate ))
+    {
+        auto house = AosMovingCrateHouse( crate );
+        if( tSock->GetCursorItem() != i || !ValidateObject( house ) || !house->UsesAosStorage() || house->GetAosHouseRole( ourChar ) < 4 ||
+            i == crate || i->GetTag( "AosPackingBox" ).m_IntValue == 1 )
+        {
+            tSock->SysMessage( "You cannot equip items directly from a moving crate." );
+            return true;
+        }
+    }
+    if( tSock->PickupSpot() == PL_OTHERPACK || tSock->PickupSpot() == PL_PAPERDOLL )
 	{
 		ObjectType pOType;
 		CBaseObject *pOwner = FindItemOwner( i, pOType );
@@ -940,6 +995,13 @@ auto IsOnFoodList( const std::string& sFoodList, const UI16 sItemId ) -> bool
 //o------------------------------------------------------------------------------------------------o
 bool DropOnNPC( CSocket *mSock, CChar *mChar, CChar *targNPC, CItem *i )
 {
+    if( IsStoredHouseVendor( targNPC ))
+    {
+        if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+            Weight->SubtractItemWeight( mChar, i );
+        Bounce( mSock, i );
+        return false;
+    }
 	UI08 dropResult		= 0;
 	const bool isGM		= ( mChar->GetCommandLevel() >= CL_CNS );
 	bool stackDeleted	= false;
@@ -1167,6 +1229,7 @@ static CMultiObj *AosStorageHouse( CItem *item )
 {
 	if( !ValidateObject( item ) || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS )
 		return nullptr;
+	if( auto crate = AosMovingCrateRoot( item ); ValidateObject( crate )) return AosMovingCrateHouse( crate );
 	auto root = FindRootContainer( item );
 	if( !ValidateObject( root )) root = item;
 	auto owner = FindItemOwner( root );
@@ -1215,7 +1278,14 @@ bool DropOnChar( CSocket *mSock, CChar *targChar, CItem *i )
 	if( !ValidateObject( mChar ))
 		return false;
 
-	CItem *packItem = targChar->GetPackItem();
+	if( IsStoredHouseVendor( targChar ))
+    {
+        if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+            Weight->SubtractItemWeight( mChar, i );
+        Bounce( mSock, i );
+        return false;
+    }
+    CItem *packItem = targChar->GetPackItem();
 	if( ValidateObject( packItem ))
 	{
 		if( targChar->GetNpcAiType() == AI_PLAYERVENDOR && !CheckAosHouseDrop( *mSock, *mChar, *packItem, *i, true ))
@@ -1985,6 +2055,16 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 
 	nItem->SetHeldOnCursor( false );
 
+	// Stored vendor packs and moving crates cannot accept player drops.
+	if( AosMovingCrateRoot( nCont ) != nullptr || IsStoredHouseVendor( FindItemOwner( nCont )) || IsHouseBarkeep( FindItemOwner( nCont )))
+	{
+		mSock->SysMessage( "You cannot place items into a house moving crate." );
+		if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+			Weight->SubtractItemWeight( mChar, nItem );
+		Bounce( mSock, nItem );
+		return;
+	}
+
 	// Do not let a player seed an ungenerated AoS chest by dropping items into it.
 	if( nCont->GetObjType() == OT_SPAWNER && static_cast<CSpawnItem *>( nCont )->GetAosLootOnOpen() &&
 		nCont->GetLootGenerationLuck() == -1 && AosResistance::MagicAttributesEnabled() )
@@ -2193,6 +2273,19 @@ bool CPIDropItem::Handle( void )
 	CChar *ourChar = tSock->CurrcharObj();
 	ourChar->BreakConcentration( tSock );
 
+    auto movingItem = CalcItemObjFromSer( item );
+    auto crate = AosMovingCrateRoot( movingItem );
+    if( ValidateObject( crate ))
+    {
+        auto house = AosMovingCrateHouse( crate );
+        if( tSock->GetCursorItem() != movingItem || !ValidateObject( house ) || !house->UsesAosStorage() ||
+            house->GetAosHouseRole( ourChar ) < 4 || movingItem == crate || movingItem->GetTag( "AosPackingBox" ).m_IntValue == 1 )
+        {
+            tSock->SysMessage( "You cannot move that item from the packing crate." );
+            return true;
+        }
+    }
+
 	if( dest >= BASEITEMSERIAL && dest != INVALIDSERIAL )
 	{
 		DropOnItem( tSock, item, dest, x, y, z, gridLoc );
@@ -2221,6 +2314,24 @@ bool CPIDropItem::Handle( void )
 	//Reset PickupSpot after dropping the item
 	tSock->PickupSpot( PL_NOWHERE );
 	tSock->SetCursorItem( nullptr );
+    // A lifted item remains in its source container until the drop resolves.
+    // Prune only now, after bounce or placement has finished.
+    if( ValidateObject( crate ))
+    {
+        std::vector<CItem *> emptyBoxes;
+        for( auto box : crate->GetContainsList()->collection() )
+            if( ValidateObject( box ) && box->GetTag( "AosPackingBox" ).m_IntValue == 1 && box->GetContainsList()->collection().empty() )
+                emptyBoxes.push_back( box );
+        for( auto box : emptyBoxes ) box->Delete();
+        auto house = AosMovingCrateHouse( crate );
+        if( ValidateObject( house ) && house->GetAosMovingCrateStorage() == 0 && house->GetAosStoredStaffCount() == 0 )
+        {
+            TAGMAPOBJECT clearTag = {};
+            clearTag.m_Destroy = true;
+            house->SetTag( "AosMovingCrate", clearTag );
+            crate->Delete();
+        }
+    }
 	return true;
 }
 
@@ -2757,7 +2868,7 @@ void handleCharDoubleClick( CSocket *mSock, SERIAL serial, bool keyboard )
 {
 	CChar *mChar	= mSock->CurrcharObj();
 	CChar *c		= CalcCharObjFromSer( serial );
-	if( !ValidateObject( c ))
+	if( !ValidateObject( c ) || IsStoredHouseVendor( c ))
 		return;
 
 	std::vector<UI16> scriptTriggers = c->GetScriptTriggers();
@@ -3816,6 +3927,14 @@ bool CPIDblClick::Handle( void )
 	CItem *iUsed = CalcItemObjFromSer( objectId );
 	if( !ValidateObject( iUsed ))
 		return true;
+
+	if( IsStagedHouseItem( iUsed ) || IsStoredHouseVendor( FindItemOwner( iUsed )) || IsHouseBarkeep( FindItemOwner( iUsed ))) return true;
+
+	if( auto crate = AosMovingCrateRoot( iUsed ); ValidateObject( crate ) && !CanUseMovingCrate( ourChar, crate ))
+	{
+		tSock->SysMessage( "Only the house owner may access that moving crate." );
+		return true;
+	}
 
 	auto house = AosStorageHouse( iUsed );
 	if( ValidateObject( house ) && house->AosStorageKind( iUsed ) == 2 && !house->CanAccessAosSecure( ourChar, iUsed ))

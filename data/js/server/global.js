@@ -104,6 +104,8 @@ function onLogin( socket, pChar )
 	TriggerEvent( 7602, "HandleVetRewardLogin", socket, pChar );
 	TriggerEvent( 7701, "NotifyLaunchGift", pChar );
 	TriggerEvent( 7704, "HandleAnniversaryLogin", pChar );
+	if( coreShardEra >= EraStringToNum( "aos" ) && ValidateObject( pChar.multi ))
+		TriggerEvent( 15010, "NotifyStoredVendors", pChar, pChar.multi );
 }
 
 /** @type { ( sockPlayer: Socket, pPlayer: Character ) => boolean } */
@@ -366,4 +368,21 @@ function onProfileUpdate( socket, updatedProfileText )
 	}
 
 	return false;
+}
+
+// Append the AoS vendor recovery option to the normal self context menu.
+function onContextMenuRequest( socket, targObj )
+{
+    if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+        TriggerEvent( 15010, "RequestGetVendorMenu", socket, targObj ))
+        return false;
+    return true;
+}
+
+function onContextMenuSelect( socket, targObj, popupEntry )
+{
+    if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+        TriggerEvent( 15010, "SelectGetVendorMenu", socket, targObj, popupEntry ))
+        return false;
+    return true;
 }
