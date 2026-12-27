@@ -57,6 +57,8 @@ protected:
 	AosHitProperties aosHitProperties{};
 	SI16			aosSelfRepair = 0;
 	SI16			aosUseBestWeaponSkill = 0;
+	std::array<SI16, ALLSKILLS> aosSkillBonuses{};
+	SI16 aosSlayer = 0, aosSlayer2 = 0;
 	UI16			restock;		// Number up to which shopkeeper should restock this item
 	SI08			movable;		// 0=Default as stored in client, 1=Always movable, 2=Never movable, 3=Owner movable.
 	TIMERVAL		tempTimer;
@@ -75,6 +77,12 @@ protected:
 	UI16			poisonCharges;	// Amount of poison charges for poisoned item
 
 	SI16			durabilityHpBonus;
+	// Fractional unscaled durability preserves wear when a bonus changes.
+	static constexpr SI64 DurabilityUnit = 100000;
+	UI32 durabilityHpFraction = 0;
+	UI32 durabilityMaxFraction = 0;
+	SI64 BaseDurabilityUnits() const;
+	SI64 BaseMaxDurabilityUnits() const;
 
 	SI16			lowerStatReq;
 
@@ -153,10 +161,18 @@ public:
 	void			SetArtifactRarity(SI16 newValue);
 
 	SI16			GetDurabilityHpBonus(void) const;
-	void			SetDurabilityHpBonus(SI16 newValue);
+	void			SetDurabilityHpBonus( SI32 newValue );
+	SI16 GetEffectiveDurabilityHpBonus() const;
+	SI16 GetHP( void ) const override;
+	void SetHP( SI16 newValue ) override;
+	void SetBaseDurabilityHP( SI16 newValue );
+	void SetBaseDurabilityMaxHP( UI16 newValue );
+	void InitializeDurability();
 
 	SI16			GetLowerStatReq( void ) const;
-	void			SetLowerStatReq( SI16 newValue );
+	void			SetLowerStatReq( SI32 newValue );
+	SI16 GetEffectiveLowerStatReq() const;
+	SI16 GetEffectiveStatRequirement( SI16 requirement ) const;
 
 	auto			GetStealable() const -> UI08;
 	auto			SetStealable( UI08 newValue ) -> void;
@@ -291,6 +307,13 @@ public:
 	void			SetAosSelfRepair( SI32 newValue );
 	SI16			GetAosUseBestWeaponSkill() const;
 	void			SetAosUseBestWeaponSkill( SI32 newValue );
+	const auto &GetAosSkillBonuses() const { return aosSkillBonuses; }
+	std::string GetAosSkillBonusText() const;
+	bool SetAosSkillBonuses( const std::string &value, bool append = false );
+	SI16 GetAosSlayer() const { return aosSlayer; }
+	SI16 GetAosSlayer2() const { return aosSlayer2; }
+	void SetAosSlayer( SI32 value );
+	void SetAosSlayer2( SI32 value );
 	void			ApplyCombatWear( SI16 durabilityChange );
 	const AosHitProperties &GetAosHitProperties() const { return aosHitProperties; }
 	SI16 GetAosHitProperty( AosHitProperty property ) const;

@@ -47,6 +47,69 @@ bool AosResistance::MagicAttributesEnabled()
 	return RulesEnabled( serverData->ExpansionCoreShardEra(), serverData->ExpansionArmorCalculation() );
 }
 
+namespace
+{
+	// Each creature classification has one specific category and its parent group.
+	int SlayerFamily( int category )
+	{
+		if( category == 1 ) return 1;
+		if( category >= 2 && category <= 5 ) return 5;
+		if( category >= 6 && category <= 10 ) return 10;
+		if( category >= 11 && category <= 14 ) return 14;
+		if( category >= 15 && category <= 18 ) return 18;
+		if( category >= 19 && category <= 26 ) return 26;
+		return category == 27 ? 27 : 0;
+	}
+	bool OpposedSlayerFamilies( int first, int second )
+	{
+		return ( first == 1 && second == 5 ) || ( first == 5 && second == 1 ) ||
+			( first == 10 && second == 18 ) || ( first == 18 && second == 10 ) ||
+			( first == 14 && ( second == 26 || second == 27 )) ||
+			(( first == 26 || first == 27 ) && second == 14 );
+	}
+}
+
+int AosResistance::SlayerDamageMultiplier( CChar &attacker, CChar &defender, bool spell )
+{
+	if( !MagicAttributesEnabled() ) return 1;
+	const auto era = cwmWorldState->ServerData()->ExpansionCoreShardEra();
+	const auto heldBook = []( CChar &character ) -> CItem *
+	{
+		for( auto layer : { IL_RIGHTHAND, IL_LEFTHAND } )
+		{
+			auto item = character.GetItemAtLayer( layer );
+			if( ValidateObject( item ) && item->IsSpellBook() ) return item;
+		}
+		return nullptr;
+	};
+	CItem *weapon = spell ? heldBook( attacker ) : Combat->GetWeapon( &attacker );
+	const int targetCategory = defender.IsNpc() ? defender.GetAosSlayerGroup() : 0;
+	int multiplier = 1;
+	if( ValidateObject( weapon ) && targetCategory > 0 && ( spell || !weapon->IsSpellBook() ))
+	{
+		for( int slayer : { weapon->GetAosSlayer(), weapon->GetAosSlayer2() } )
+		{
+			if( !SlayerEnabled( slayer, era )) continue;
+			const int family = SlayerFamily( slayer );
+			if( slayer == family && family == SlayerFamily( targetCategory ))
+				multiplier = std::max( multiplier, 2 );
+			else if( slayer == targetCategory )
+				// Keep the early AoS double-damage rule; later eras use the stronger lesser slayers.
+				multiplier = std::max( multiplier, era >= ER_ML ? 3 : 2 );
+		}
+	}
+	if( attacker.IsNpc() && attacker.GetAosSlayerGroup() > 0 )
+	{
+		CItem *defenderItem = heldBook( defender );
+		if( !ValidateObject( defenderItem )) defenderItem = Combat->GetWeapon( &defender );
+		if( ValidateObject( defenderItem ))
+			for( int slayer : { defenderItem->GetAosSlayer(), defenderItem->GetAosSlayer2() } )
+				if( SlayerEnabled( slayer, era ) && OpposedSlayerFamilies( SlayerFamily( slayer ), SlayerFamily( attacker.GetAosSlayerGroup() )))
+					multiplier = std::max( multiplier, 2 );
+	}
+	return multiplier;
+}
+
 int AosResistance::FasterCasting( CChar &character )
 {
 	if( !MagicAttributesEnabled() ) return 0;
@@ -3066,6 +3129,12 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 		return 0;
 
 	damage = ApplyDamageBonuses( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, baseDamage );
+	const int slayerMultiplier = AosResistance::SlayerDamageMultiplier( *mChar, *ourTarg, false );
+	if( damage > 0 && slayerMultiplier > 1 )
+	{
+		damage = static_cast<SI16>( std::min<int>( 32767, damage * slayerMultiplier ));
+		Effects->PlayStaticAnimation( ourTarg, 0x37B9, 10, 5 );
+	}
 
 	if( damage < 1 )
 		return 0;

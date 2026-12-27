@@ -306,6 +306,7 @@ NPCAI=5
 ORIGIN=td
 SCRIPT=3106
 SCRIPT=3300
+AosSlayerGroup=Fey
 }
 
 [etherealunicorn]
@@ -354,6 +355,7 @@ NPCAI=5
 ORIGIN=td
 SCRIPT=3106
 SCRIPT=3300
+AosSlayerGroup=Fey
 }
 
 [warhorse1]

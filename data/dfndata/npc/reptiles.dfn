@@ -45,6 +45,7 @@ CARVE=1
 RACE=5
 FLAG=NEUTRAL
 CONTROLSLOTS=1
+AosSlayerGroup=ReptilianDeath
 }
 
 [giantserpent]
@@ -77,6 +78,7 @@ TOPEACE=610 5
 CARVE=17
 RACE=5
 FLAG=NEUTRAL
+AosSlayerGroup=SnakesBane
 }
 
 [icesnake]
@@ -108,6 +110,7 @@ CARVE=45
 RACE=5
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=SnakesBane
 }
 
 [iceserpent]
@@ -145,6 +148,7 @@ RACE=5
 FLAG=NEUTRAL
 CONTROLSLOTS=1
 ORIGIN=t2a
+AosSlayerGroup=SnakesBane
 }
 
 [lavalizard]
@@ -184,6 +188,7 @@ FLAG=NEUTRAL
 CONTROLSLOTS=1
 ORIGIN=t2a
 SCRIPT=3507
+AosSlayerGroup=ReptilianDeath
 }
 
 [lavasnake]
@@ -216,6 +221,7 @@ CARVE=45
 RACE=5
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=SnakesBane
 }
 
 [lavaserpent]
@@ -252,6 +258,7 @@ RACE=5
 FLAG=NEUTRAL
 ORIGIN=t2a
 SCRIPT=3503
+AosSlayerGroup=SnakesBane
 }
 
 //Ophidians
@@ -291,6 +298,7 @@ TOPEACE=740 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Ophidian
 }
 
 [ophenforcer]
@@ -329,6 +337,7 @@ TOPEACE=736 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Ophidian
 }
 
 [ophknight]
@@ -369,6 +378,7 @@ RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
 SCRIPT=3300
+AosSlayerGroup=Ophidian
 }
 
 [ophavenger]
@@ -411,6 +421,7 @@ RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
 SCRIPT=3300
+AosSlayerGroup=Ophidian
 }
 
 [ophapprentice]
@@ -452,6 +463,7 @@ TOPEACE=805 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Ophidian
 }
 
 [ophshaman]
@@ -493,6 +505,7 @@ TOPEACE=807 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Ophidian
 }
 
 [ophmatriarch]
@@ -536,6 +549,7 @@ FLEEAT=-1
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Ophidian
 }
 
 [ophjusticar]
@@ -574,6 +588,7 @@ TOPEACE=815 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=uor
+AosSlayerGroup=Ophidian
 }
 
 [ophzealot]
@@ -613,6 +628,7 @@ TOPEACE=818 5
 RACE=25
 FLAG=NEUTRAL
 ORIGIN=uor
+AosSlayerGroup=Ophidian
 }
 
 [silverserpent]
@@ -646,6 +662,7 @@ TOPEACE=801 5
 CARVE=45
 RACE=5
 FLAG=NEUTRAL
+AosSlayerGroup=SnakesBane
 }
 
 [snake]
@@ -683,6 +700,7 @@ CARVE=45
 RACE=5
 FLAG=NEUTRAL
 CONTROLSLOTS=1
+AosSlayerGroup=SnakesBane
 }
 
 // yamandon - Base NPC with shared DFN tags

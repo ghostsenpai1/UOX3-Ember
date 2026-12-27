@@ -7,6 +7,7 @@ NPCWANDER=4
 FX2=20
 NPCAI=2
 FLAG=NEUTRAL
+AosSlayerGroup=Exorcism
 }
 
 //------------------------------------------------------------------------------------------------//
@@ -53,6 +54,7 @@ RACE=10
 FLAG=NEUTRAL
 CONTROLSLOTS=4
 SCRIPT=3300
+AosSlayerGroup=BalronDamnation
 }
 
 [daemon]
@@ -94,6 +96,7 @@ RUNS
 RACE=10
 FLAG=NEUTRAL
 SCRIPT=3300
+AosSlayerGroup=DaemonDismissal
 }
 
 [armeddaemon]
@@ -101,6 +104,7 @@ SCRIPT=3300
 GET=daemon
 NAMELIST=5
 ID=0x000a
+AosSlayerGroup=DaemonDismissal
 }
 
 [exodus]
@@ -109,6 +113,7 @@ GET=balron
 NAME=#//Exodus
 ID=0x0066
 SKIN=0x096c
+AosSlayerGroup=Exorcism
 }
 
 [icefiend]
@@ -146,6 +151,7 @@ RUNS
 RACE=10
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Exorcism
 }
 
 [imp]
@@ -188,6 +194,7 @@ RACE=10
 FLAG=NEUTRAL
 CONTROLSLOTS=2
 ORIGIN=t2a
+AosSlayerGroup=Exorcism
 }
 
 [mongbat]
@@ -223,6 +230,7 @@ RUNS
 RACE=10
 FLAG=NEUTRAL
 CONTROLSLOTS=1
+AosSlayerGroup=Exorcism
 }
 
 [greatermongbat]
@@ -243,6 +251,7 @@ DEF=10
 TOPROV=313
 TOPEACE=313 5
 TOTAME=711
+AosSlayerGroup=Exorcism
 }
 
 //AoS Daemons
@@ -282,6 +291,7 @@ RUNS
 RACE=10
 FLAG=NEUTRAL
 ORIGIN=aos
+AosSlayerGroup=DaemonDismissal
 }
 
 [moloch]
@@ -314,6 +324,7 @@ RUNS
 RACE=10
 FLAG=NEUTRAL
 ORIGIN=aos
+AosSlayerGroup=DaemonDismissal
 }
 
 [chaosdaemon]
@@ -347,6 +358,7 @@ RUNS
 RACE=10
 FLAG=NEUTRAL
 ORIGIN=aos
+AosSlayerGroup=DaemonDismissal
 }
 
 [shadowfiend]
@@ -377,6 +389,7 @@ RACE=10
 FLAG=NEUTRAL
 ORIGIN=uor
 SCRIPT=3228//shadowfiend.js
+AosSlayerGroup=Exorcism
 }
 
 //oni - Base NPC with shared DFN tags
@@ -386,6 +399,7 @@ GET=base_daemons
 NAME=#//oni
 ID=0x0f1
 ORIGIN=se
+AosSlayerGroup=Exorcism
 }
 
 [oni]

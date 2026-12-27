@@ -106,6 +106,13 @@ function onCallback0( socket, ourObj )
 		ourObj.aosReflectPhysicalDamage = nVal;
 		okMsg( socket, ourObj );
 		break;
+	case "AOSSLAYERGROUP":
+		if( ourObj.isChar )
+		{
+			ourObj.aosSlayerGroup = splitString[1];
+			okMsg( socket, ourObj );
+		}
+		break;
 	case "AOSENHANCEPOTIONS":
 	case "ENHANCEPOTIONS":
 		ourObj.aosEnhancePotions = nVal;
@@ -353,6 +360,19 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.aosSelfRepair = nVal;
 		okMsg( socket, ourItem );
 		break;
+	case "AOSSKILLBONUS":
+	case "AOSSKILLBONUSES":
+		ourItem.aosSkillBonuses = splitString[1].toLowerCase() == "clear" ? "" : splitString.slice( 1 ).join( " " );
+		okMsg( socket, ourItem );
+		break;
+	case "AOSSLAYER":
+		ourItem.aosSlayer = splitString[1];
+		okMsg( socket, ourItem );
+		break;
+	case "AOSSLAYER2":
+		ourItem.aosSlayer2 = splitString[1];
+		okMsg( socket, ourItem );
+		break;
 	case "AOSUSEBESTWEAPONSKILL":
 	case "USEBESTWEAPONSKILL":
 		ourItem.aosUseBestWeaponSkill = nVal;
@@ -427,6 +447,8 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.artifactRarity = nVal;
 		okMsg( socket, ourItem );
 		break;
+	case "AOSDURABILITYBONUS":
+	case "DURABILITYBONUS":
 	case "DURABILITYHPBONUS":
 		ourItem.durabilityHpBonus = nVal;
 		okMsg( socket, ourItem );
@@ -618,6 +640,8 @@ function HandleSetItem( socket, ourItem, uKey, splitString )
 		ourItem.Resist( 1, nVal );
 		okMsg( socket, ourItem );
 		break;
+	case "AOSLOWERREQUIREMENTS":
+	case "LOWERREQUIREMENTS":
 	case "LOWERSTATREQ":
 		ourItem.lowerStatReq = nVal;
 		okMsg( socket, ourItem );

@@ -41,7 +41,8 @@ function CalcFinalSpellDamage( caster, target, baseDmg, spellResisted )
 	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
 		EraStringToNum( GetServerSetting( "ArmorCalculation" )) >= EraStringToNum( "aos" ))
 	{
-		return CalcAosSpellDamage( caster, baseDmg, !caster.npc && ValidateObject( target ) && !target.npc );
+		var spellDamage = CalcAosSpellDamage( caster, baseDmg, !caster.npc && ValidateObject( target ) && !target.npc );
+		return Math.min( 32767, spellDamage * ( ValidateObject( target ) ? caster.GetAosSlayerMultiplier( target ) : 1 ));
 	}
 	if( spellResisted )
 	{

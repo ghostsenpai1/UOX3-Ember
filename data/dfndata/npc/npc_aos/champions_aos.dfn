@@ -36,6 +36,7 @@ RESISTPOISON=40 50
 RESISTLIGHTNING=40 50
 TOPROV=1600
 TOPEACE=1600 5
+AosSlayerGroup=Repond
 }
 
 // lord oaks - aos stats
@@ -71,6 +72,7 @@ RESISTPOISON=80 90
 RESISTLIGHTNING=80 90
 TOPROV=1600
 TOPEACE=1600 5
+AosSlayerGroup=Fey
 }
 
 // rikktor - aos stats
@@ -103,6 +105,7 @@ RESISTPOISON=80 90
 RESISTLIGHTNING=80 90
 TOPROV=1600
 TOPEACE=1600 5
+AosSlayerGroup=DragonSlaying
 }
 
 // semidar - aos stats
@@ -135,6 +138,7 @@ RESISTPOISON=20 30
 RESISTLIGHTNING=10 20
 TOPROV=1600
 TOPEACE=1600 5
+AosSlayerGroup=Exorcism
 }
 
 // silvani - aos stats
@@ -168,6 +172,7 @@ RESISTPOISON=40 50
 RESISTLIGHTNING=40 50
 TOPROV=1042
 TOPEACE=990 5
+AosSlayerGroup=Fey
 }
 
 // dragon turtle - aos stats

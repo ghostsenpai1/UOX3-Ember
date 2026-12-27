@@ -371,6 +371,7 @@ DECL_GET_SET( CCharacter, aosFasterCastRecovery )
 DECL_GET_SET( CCharacter, aosNightSight )
 DECL_GET_SET( CCharacter, aosReflectPhysicalDamage )
 DECL_GET_SET( CCharacter, aosEnhancePotions )
+DECL_GET_SET( CCharacter, aosSlayerGroup )
 DECL_GET_SET( CCharacter, dead )
 DECL_GET_SET( CCharacter, deaths )
 DECL_GET_SET( CCharacter, defenseChance )
@@ -591,6 +592,9 @@ DECL_GET_SET( CItem, aosReflectPhysicalDamage )
 DECL_GET_SET( CItem, aosEnhancePotions )
 DECL_GET_SET( CItem, aosSelfRepair )
 DECL_GET_SET( CItem, aosUseBestWeaponSkill )
+DECL_GET_SET( CItem, aosSkillBonuses )
+DECL_GET_SET( CItem, aosSlayer )
+DECL_GET_SET( CItem, aosSlayer2 )
 DECL_GET_SET( CItem, aosSpellChanneling )
 DECL_GET_SET( CItem, aosMageWeapon )
 DECL_GET_SET( CItem, aosMageArmor )
@@ -621,6 +625,7 @@ DECL_GET_SET( CItem, dexterity )
 DECL_GET_SET( CItem, dir )
 DECL_GET_SET( CItem, divinelock )
 DECL_GET_SET( CItem, durabilityHpBonus )
+DECL_GET_SET( CItem, aosDurabilityBonus )
 DECL_GET_SET( CItem, entryMadeFrom )
 DECL_GET_SET( CItem, event )
 DECL_GET_SET( CItem, friends )
@@ -659,7 +664,8 @@ DECL_GET_SET( CItem, itemsinside )
 DECL_GET_SET( CItem, layer )
 DECL_GET_SET( CItem, lockdowns )
 DECL_GET_SET( CItem, lodamage )
-DECL_GET_SET( CItem, lowerStateReq )
+DECL_GET_SET( CItem, lowerStatReq )
+DECL_GET_SET( CItem, aosLowerRequirements )
 DECL_GET_SET( CItem, luck )
 DECL_GET_SET( CItem, madeWith )
 DECL_GET_SET( CItem, manaBonus )
@@ -1294,6 +1300,7 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, aosNightSight, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosReflectPhysicalDamage, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aosEnhancePotions, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, aosSlayerGroup, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hitChance,             JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, defenseChance,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, aitype,                JSPROP_ENUMANDPERM ),
@@ -1409,7 +1416,8 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, damagePoison,        JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, damageRain,          JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, damageSnow,          JSPROP_ENUMANDPERM ),
-  UX_PSGS( CItem, lowerStateReq,       JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, lowerStatReq,       JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosLowerRequirements, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, name2,               JSPROP_ENUMANDPERM ),
   UX_PSG( CItem, isChar, JSPROP_ENUMPERMRO ),
   UX_PSG( CItem, isItem, JSPROP_ENUMPERMRO ),
@@ -1481,6 +1489,9 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, aosEnhancePotions, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosSelfRepair, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosUseBestWeaponSkill, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosSkillBonuses, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosSlayer, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosSlayer2, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosSpellChanneling, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosMageWeapon, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, aosMageArmor, JSPROP_ENUMANDPERM ),
@@ -1507,6 +1518,7 @@ inline JSPropertySpec CItemProps[] =
   UX_PSGS( CItem, manaBonus,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, artifactRarity,      JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, durabilityHpBonus,   JSPROP_ENUMANDPERM ),
+  UX_PSGS( CItem, aosDurabilityBonus, JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, multi,               JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, maxRange,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CItem, baseRange,           JSPROP_ENUMANDPERM ),

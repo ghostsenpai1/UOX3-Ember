@@ -856,6 +856,7 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	if( aosNightSight != 0 ) outStream << "AosNightSight=" << aosNightSight << newLine;
 	if( aosReflectPhysicalDamage != 0 ) outStream << "AosReflectPhysicalDamage=" << aosReflectPhysicalDamage << newLine;
 	if( aosEnhancePotions != 0 ) outStream << "AosEnhancePotions=" << aosEnhancePotions << newLine;
+	if( aosSlayerGroup != 0 ) outStream << "AosSlayerGroup=" << aosSlayerGroup << newLine;
 	outStream << "Luck=" + std::to_string( temp_luck ) + newLine;
   outStream << "Tithing=" + std::to_string( temp_tithing ) + newLine;
 	outStream << "Race=" + std::to_string( race ) + newLine;
@@ -1164,7 +1165,7 @@ void CBaseObject::SetHP( SI16 newValue )
 //o------------------------------------------------------------------------------------------------o
 void CBaseObject::IncHP( SI16 amtToChange )
 {
-	SetHP( hitpoints + amtToChange );
+	SetHP( static_cast<SI16>( std::clamp<int>( GetHP() + amtToChange, -32768, 32767 )));
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1931,6 +1932,11 @@ void CBaseObject::SetAosReflectPhysicalDamage( SI32 newValue )
 	UpdateAosMagicAttribute();
 }
 
+void CBaseObject::SetAosSlayerGroup( SI32 value )
+{
+	aosSlayerGroup = static_cast<SI16>( std::clamp<SI32>( value, 0, 27 ));
+	UpdateRegion();
+}
 SI16 CBaseObject::GetAosEnhancePotions() const
 {
 	return aosEnhancePotions;
@@ -2396,6 +2402,10 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 			else if( UTag == "AOSREFLECTPHYSICALDAMAGE" )
 			{
 				SetAosReflectPhysicalDamage( oldstrutil::value<SI32>( data ));
+			}
+			else if( UTag == "AOSSLAYERGROUP" )
+			{
+				SetAosSlayerGroup( oldstrutil::value<SI32>( data ));
 			}
 			else if( UTag == "AOSENHANCEPOTIONS" )
 			{
@@ -3300,6 +3310,7 @@ void CBaseObject::CopyData( CBaseObject *target )
 	target->SetAosNightSight( GetAosNightSight() );
 	target->SetAosReflectPhysicalDamage( GetAosReflectPhysicalDamage() );
 	target->SetAosEnhancePotions( GetAosEnhancePotions() );
+	target->SetAosSlayerGroup( GetAosSlayerGroup() );
 	target->SetLuck( GetLuck() );
 	target->SetKarma( karma );
 	target->SetFame( fame );

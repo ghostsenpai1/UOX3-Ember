@@ -117,6 +117,7 @@ GETML=scorpion_aos
 GETSA=scorpion_aos
 GETHS=scorpion_aos
 GETTOL=scorpion_aos
+AosSlayerGroup=ScorpionsBane
 }
 
 [base_sewerrat]

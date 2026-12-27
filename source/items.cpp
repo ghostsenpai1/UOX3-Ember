@@ -124,7 +124,7 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 					Console.Warning( oldstrutil::format( "Invalid data found in AMOUNT tag inside item script [%s]", sectionId.c_str() ));
 				}
 				break;
-			case DFNTAG_DURABILITYHPBONUS:	applyTo->SetDurabilityHpBonus( static_cast<SI16>( ndata ));	break;
+			case DFNTAG_DURABILITYHPBONUS:	applyTo->SetDurabilityHpBonus( ndata );	break;
 			case DFNTAG_DAMAGE:
 			case DFNTAG_ATT:
 				if( ndata >= 0 )
@@ -213,6 +213,20 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_AOSSELFREPAIR:
 				applyTo->SetAosSelfRepair( ndata );
 				break;
+			case DFNTAG_AOSSKILLBONUS:
+				if( !applyTo->SetAosSkillBonuses( cdata, true ))
+					Console.Warning( oldstrutil::format( "Invalid AoS skill bonuses in DFN [%s]", sectionId.c_str() ));
+				break;
+			case DFNTAG_AOSSLAYER:
+			case DFNTAG_AOSSLAYER2:
+			{
+				const int slayer = AosResistance::ParseSlayer( cdata );
+				if( slayer < 0 )
+					Console.Warning( oldstrutil::format( "Invalid AoS slayer in DFN [%s]", sectionId.c_str() ));
+				else if( tag == DFNTAG_AOSSLAYER ) applyTo->SetAosSlayer( slayer );
+				else applyTo->SetAosSlayer2( slayer );
+				break;
+			}
 			case DFNTAG_AOSUSEBESTWEAPONSKILL:
 				applyTo->SetAosUseBestWeaponSkill( ndata );
 				break;
@@ -476,11 +490,11 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 				{
 					if( odata && odata > ndata )
 					{
-						applyTo->SetHP( static_cast<SI16>( RandomNum( ndata, odata )));
+						applyTo->SetBaseDurabilityHP( static_cast<SI16>( std::clamp<int>( RandomNum( ndata, odata ), 0, 32767 )));
 					}
 					else
 					{
-						applyTo->SetHP( ndata );
+						applyTo->SetBaseDurabilityHP( static_cast<SI16>( std::clamp<SI32>( ndata, 0, 32767 )));
 					}
 				}
 				else
@@ -511,9 +525,9 @@ auto ApplyItemSection( CItem *applyTo, CScriptSection *toApply, std::string sect
 			case DFNTAG_LAYER:			applyTo->SetLayer( static_cast<ItemLayers>( ndata ));	break;
 			case DFNTAG_LIGHT:			applyTo->SetWeatherDamage( LIGHT, ndata != 0 );			break;
 			case DFNTAG_LIGHTNING:		applyTo->SetWeatherDamage( LIGHTNING, ndata != 0 );		break;
-			case DFNTAG_LOWERSTATREQ:	applyTo->SetLowerStatReq( static_cast<SI16>( ndata ));	break;
+			case DFNTAG_LOWERSTATREQ:	applyTo->SetLowerStatReq( ndata );	break;
 			case DFNTAG_LUCK:			applyTo->SetLuck( static_cast<SI16>( ndata ));			break;
-			case DFNTAG_MAXHP:			applyTo->SetMaxHP( static_cast<UI16>( ndata ));			break;
+			case DFNTAG_MAXHP:			applyTo->SetBaseDurabilityMaxHP( static_cast<UI16>( std::clamp<SI32>( ndata, 0, 65535 )));			break;
 			case DFNTAG_MAXITEMS:		applyTo->SetMaxItems( static_cast<UI16>( ndata ));		break;
 			case DFNTAG_MAXRANGE:		applyTo->SetMaxRange( static_cast<UI08>( ndata ));		break;
 			case DFNTAG_MAXUSES:		applyTo->SetMaxUses( static_cast<UI16>( ndata ));		break;
@@ -1375,35 +1389,7 @@ CItem * cItem::CreateBaseScriptItem( CItem *mCont, std::string ourItem, const UI
 			Console.Error( "Trying to apply an item section failed" );
 		}
 
-		// If the durabilityhpbonus tag is on the item, it will add to its Durability (aka Health).
-		auto durabilityHpBonus = iCreated->GetDurabilityHpBonus();
-
-		// If maxHP has not been defined for a new item, set it to the same value as HP
-		if (!iCreated->GetMaxHP() && iCreated->GetHP())
-		{
-			iCreated->SetMaxHP(iCreated->GetHP());
-		}
-
-		if( durabilityHpBonus > 0 )
-		{
-			// Calculate percentage increase
-			auto baseHP = iCreated->GetHP();
-			auto baseMaxHP = iCreated->GetMaxHP();
-
-			// If maxHP has not been defined, default it to HP
-			if( baseMaxHP == 0 && baseHP > 0 )
-			{
-				baseMaxHP = baseHP;
-				iCreated->SetMaxHP( baseMaxHP );
-			}
-
-			// Apply the percentage bonus to HP and MaxHP
-			auto hpBonus = static_cast<int>( baseHP * ( durabilityHpBonus / 100.0 ));
-			auto maxHpBonus = static_cast<int>( baseMaxHP * ( durabilityHpBonus / 100.0 ));
-
-			iCreated->SetHP( baseHP + hpBonus );
-			iCreated->SetMaxHP( baseMaxHP + maxHpBonus );
-		}
+		iCreated->InitializeDurability();
 
 		// If maxUses is higher than usesLeft for a new item, randomize the amount of usesLeft the item should have!
 		if( iCreated->GetMaxUses() > iCreated->GetUsesLeft() )
@@ -1466,6 +1452,7 @@ void cItem::GetScriptItemSettings( CItem *iCreated )
 	if( toFind != nullptr )
 	{
 		ApplyItemSection( iCreated, toFind, item );
+		if( iCreated->GetDurabilityHpBonus() > 0 ) iCreated->InitializeDurability();
 	}
 }
 
@@ -2067,45 +2054,45 @@ void cItem::CheckEquipment( CChar *p )
 		if( pSock == nullptr )
 			return;
 
-		std::vector<CItem *> itemsToUnequip;
-		const SI16 StrengthToCompare = p->GetStrength();
-		for( CItem *i = p->FirstItem(); !p->FinishedItems(); i = p->NextItem() )
+		// Removing equipment may remove stat bonuses and invalidate other worn items.
+		for( UI08 pass = IL_RIGHTHAND; pass <= IL_INNERLEGGINGS; ++pass )
 		{
-			if( ValidateObject( i ))
+			CItem *iUnequip = nullptr;
+			UI16 message = 2782;
+			for( UI08 layer = IL_RIGHTHAND; layer <= IL_INNERLEGGINGS; ++layer )
 			{
-				const SI16 scaledStrength = ( i->GetStrength() * ( 100 - i->GetLowerStatReq() )) / 100;
-				if( scaledStrength > StrengthToCompare )//if strength required > character's strength
-				{
-					itemsToUnequip.push_back( i );
-				}
+				if( layer == IL_HAIR || layer == IL_FACIALHAIR || layer == IL_PACKITEM ) continue;
+				CItem *item = p->GetItemAtLayer( static_cast<ItemLayers>( layer ));
+				if( !ValidateObject( item )) continue;
+				if( item->GetEffectiveStatRequirement( item->GetStrength() ) > p->GetStrength() )
+					message = 2782;
+				else if( item->GetEffectiveStatRequirement( item->GetDexterity() ) > p->GetDexterity() )
+					message = 1189;
+				else if( item->GetEffectiveStatRequirement( item->GetIntelligence() ) > p->GetIntelligence() )
+					message = 1190;
+				else continue;
+				iUnequip = item;
+				break;
 			}
-		}
-
-		// Loop through the items we want to move out of corpse
-		std::for_each( itemsToUnequip.begin(), itemsToUnequip.end(), [p, pSock]( CItem *iUnequip )
-		{
+			if( !ValidateObject( iUnequip )) break;
 			auto pPack = p->GetPackItem();
-			if( ValidateObject( pPack ) )
+			if( ValidateObject( pPack ))
 			{
-				// Pack detected, drop to pack
 				iUnequip->SetCont( pPack );
-				iUnequip->PlaceInPack();
+				if( ValidateObject( iUnequip ) ) iUnequip->PlaceInPack();
 			}
 			else
 			{
-				// No pack detected - drop on ground
 				iUnequip->SetCont( nullptr );
-				iUnequip->SetLocation( p );
+				if( ValidateObject( iUnequip ) ) iUnequip->SetLocation( p );
 			}
-
-			for( auto &item : FindNearbyPlayers( p ))
-			{
-				p->SendWornItems( item );
-			}
-
-			pSock->SysMessage( 2782 ); // You are not strong enough to keep some of your items equipped!
+			if( !ValidateObject( p ) ) return;
+			if( !ValidateObject( iUnequip ) ) continue;
+			if( iUnequip->GetCont() == p ) break;
+			for( auto &item : FindNearbyPlayers( p )) p->SendWornItems( item );
+			pSock->SysMessage( message );
 			Effects->ItemSound( pSock, iUnequip );
-		});
+		}
 	}
 }
 

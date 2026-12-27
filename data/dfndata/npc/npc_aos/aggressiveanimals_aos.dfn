@@ -101,6 +101,7 @@ POISONSTRENGTH=3
 TOPROV=601
 TOPEACE=551 5
 TOTAME=600
+AosSlayerGroup=ScorpionsBane
 }
 
 [sewerrat_aos]

@@ -2,6 +2,7 @@
 
 #include "enums.h"
 #include "cBaseObject.h"
+#include "StringUtility.hpp"
 #include <algorithm>
 #include <array>
 #include <numeric>
@@ -15,6 +16,61 @@ namespace AosResistance
 	using AttributeGetter = SI16 ( CBaseObject::* )() const;
 	int EquipmentAttribute( CChar &character, AttributeGetter getter, int cap );
 	bool MagicAttributesEnabled();
+	int SlayerDamageMultiplier( CChar &attacker, CChar &defender, bool spell );
+	inline constexpr std::array<UI32, 28> SlayerClilocs = {
+		0, 1060479, 1060470, 1060480, 1060468, 1060472, 1060462,
+		1060478, 1060475, 1060467, 1060473, 1060460, 1060466, 1017396,
+		1060461, 1060469, 1060477, 1060474, 1060458, 1060465,
+		1060481, 1060457, 1060471, 1060463, 1060459, 1060476, 1060464, 1070855
+	};
+	inline constexpr std::array<const char *, 28> SlayerNames = {
+		"NONE", "SILVER", "ORCSLAYING", "TROLLSLAUGHTER", "OGRETRASHING", "REPOND",
+		"DRAGONSLAYING", "TERATHAN", "SNAKESBANE", "LIZARDMANSLAUGHTER", "REPTILIANDEATH",
+		"DAEMONDISMISSAL", "GARGOYLESFOE", "BALRONDAMNATION", "EXORCISM",
+		"OPHIDIAN", "SPIDERSDEATH", "SCORPIONSBANE", "ARACHNIDDOOM", "FLAMEDOUSING",
+		"WATERDISSIPATION", "VACUUM", "ELEMENTALHEALTH", "EARTHSHATTER", "BLOODDRINKING",
+		"SUMMERWIND", "ELEMENTALBAN", "FEY"
+	};
+	inline int ParseSlayer( const std::string &value )
+	{
+		const auto name = oldstrutil::upper( oldstrutil::trim( oldstrutil::removeTrailing( value, "//" )));
+		for( size_t i = 0; i < SlayerNames.size(); ++i )
+			if( name == SlayerNames[i] ) return static_cast<int>( i );
+		// Convenient creature-family names for NPC DFNs and GM commands.
+		if( name == "UNDEAD" ) return 1;
+		if( name == "ORC" ) return 2;
+		if( name == "TROLL" ) return 3;
+		if( name == "OGRE" ) return 4;
+		if( name == "HUMANOID" ) return 5;
+		if( name == "DRAGON" ) return 6;
+		if( name == "SNAKE" ) return 8;
+		if( name == "LIZARDMAN" ) return 9;
+		if( name == "REPTILE" || name == "REPTILIAN" ) return 10;
+		if( name == "DAEMON" || name == "DEMON" ) return 11;
+		if( name == "GARGOYLE" ) return 12;
+		if( name == "BALRON" ) return 13;
+		if( name == "ABYSS" ) return 14;
+		if( name == "SPIDER" ) return 16;
+		if( name == "SCORPION" ) return 17;
+		if( name == "ARACHNID" ) return 18;
+		if( name == "FIREELEMENTAL" ) return 19;
+		if( name == "WATERELEMENTAL" ) return 20;
+		if( name == "AIRELEMENTAL" ) return 21;
+		if( name == "POISONELEMENTAL" ) return 22;
+		if( name == "EARTHELEMENTAL" ) return 23;
+		if( name == "BLOODELEMENTAL" ) return 24;
+		if( name == "SNOWELEMENTAL" ) return 25;
+		if( name == "ELEMENTAL" ) return 26;
+		std::istringstream number( name );
+		int id;
+		std::string extra;
+		if( ( number >> id ) && !( number >> extra ) && id >= 0 && id < static_cast<int>( SlayerNames.size() )) return id;
+		return -1;
+	}
+	inline bool SlayerEnabled( int slayer, int era )
+	{
+		return slayer > 0 && slayer < static_cast<int>( SlayerClilocs.size() ) && ( slayer != 27 || era >= ER_ML );
+	}
 	inline constexpr UI08 WeaponProcDamageEffect = 45;
 	bool CanWeaponProcDamage( CChar &attacker, CChar &target );
 	int HitLowerAttackPenalty( CChar &character );

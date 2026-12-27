@@ -15,6 +15,7 @@
 #include <variant>
 #include <filesystem>
 #include "uox3.h"
+#include "AosResistance.h"
 #include "UOXJSPropertySpecs.h"
 #include "SEFunctions.h"
 #include "UOXJSClasses.h"
@@ -7483,6 +7484,7 @@ bool CBase_ApplySection( JSContext *cx, unsigned argc, JS::Value* vp )
 		}
 		CScriptSection *toFind = FileLookup->FindEntry( trgSection, items_def );
 		ApplyItemSection( myItem, toFind, trgSection );
+		if( myItem->GetDurabilityHpBonus() > 0 ) myItem->InitializeDurability();
 	}
 	else if( HasWrapperClass( obj, &UOXChar_class ))
 	{
@@ -9138,6 +9140,18 @@ bool CBase_SetRandomColor( JSContext *cx, unsigned argc, JS::Value* vp )
 //|	Purpose		-	Sets the skill specified by name to the value specified (name must be the same
 //|					as in skills.dfn, "ALLSKILLS" is also applicable.
 //o------------------------------------------------------------------------------------------------o
+bool CChar_GetAosSlayerMultiplier( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	auto obj = getThis( cx, args );
+	auto attacker = JS::GetMaybePtrFromReservedSlot<CChar>( obj, 0 );
+	if( argc != 1 || !ValidateObject( attacker )) return false;
+	auto target = GetBaseObject( args.get( 0 ));
+	if( !ValidateObject( target ) || !target->CanBeObjType( OT_CHAR )) return false;
+	args.rval().setInt32( AosResistance::SlayerDamageMultiplier( *attacker, *static_cast<CChar *>( target ), true ));
+	return true;
+}
+
 bool CChar_SetSkillByName( JSContext *cx, unsigned argc, JS::Value* vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);

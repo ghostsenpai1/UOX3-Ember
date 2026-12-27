@@ -1091,6 +1091,13 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 			case DFNTAG_AOSFASTERCASTING:
 				applyTo->SetAosFasterCasting( ndata );
 				break;
+			case DFNTAG_AOSSLAYERGROUP:
+			{
+				const int slayer = AosResistance::ParseSlayer( cdata );
+				if( slayer >= 0 ) applyTo->SetAosSlayerGroup( slayer );
+				else Console.Warning( "Invalid AoS creature slayer group in NPC DFN" );
+				break;
+			}
 			case DFNTAG_AOSREFLECTPHYSICALDAMAGE:
 				applyTo->SetAosReflectPhysicalDamage( ndata );
 				break;

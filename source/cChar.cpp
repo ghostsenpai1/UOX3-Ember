@@ -2238,6 +2238,18 @@ SKILLVAL CChar::GetSkill( UI08 skillToGet ) const
 			rVal			+= toAdd; // return the bonus
 		}
 	}
+	if( skillToGet < ALLSKILLS && AosResistance::MagicAttributesEnabled() )
+	{
+		int bonus = 0;
+		for( const auto &entry : itemLayers )
+		{
+			const auto layer = entry.first;
+			if( layer < IL_RIGHTHAND || layer > IL_INNERLEGGINGS || layer == IL_HAIR || layer == IL_FACIALHAIR || layer == IL_PACKITEM ||
+				( layer == IL_TALISMAN && cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_ML )) continue;
+			if( ValidateObject( entry.second )) bonus += entry.second->GetAosSkillBonuses()[skillToGet];
+		}
+		if( bonus > 0 ) rVal = static_cast<SKILLVAL>( std::max<int>( rVal, std::min<int>( GetSkillCap( skillToGet ), rVal + bonus )));
+	}
 	if( skillToGet == MAGERY && AosResistance::MagicAttributesEnabled() )
 	{
 		// Read the equipped weapon directly; never modify the underlying/base skill.
@@ -3231,6 +3243,12 @@ bool CChar::WearItem( CItem *toWear )
 		else
 		{
 			itemLayers[tLayer] = toWear;
+			if( toWear->IsPostLoaded() && AosResistance::MagicAttributesEnabled() )
+			{
+				if( auto sock = GetSocket(); sock != nullptr && sock->LoginComplete() )
+					for( UI08 i = 0; i < ALLSKILLS; ++i )
+						if( toWear->GetAosSkillBonuses()[i] > 0 ) sock->UpdateSkill( i );
+			}
 			if( toWear->IsPostLoaded() && toWear->GetAosNightSight() > 0 && AosResistance::MagicAttributesEnabled() )
 			{
 				if( auto sock = GetSocket(); sock != nullptr && sock->LoginComplete() )
@@ -3397,9 +3415,16 @@ bool CChar::TakeOffItem( ItemLayers Layer )
 			}
 		}
 
+		const auto skillBonuses = ValidateObject( itemLayers[Layer] ) ? itemLayers[Layer]->GetAosSkillBonuses() : std::array<SI16, ALLSKILLS>{};
 		const bool updateMagery = ValidateObject( itemLayers[Layer] ) && AosResistance::MageWeaponEnabled( *itemLayers[Layer] );
 		const bool updateNightSight = ValidateObject( itemLayers[Layer] ) && itemLayers[Layer]->GetAosNightSight() > 0 && AosResistance::MagicAttributesEnabled();
 		itemLayers[Layer] = nullptr;
+		if( AosResistance::MagicAttributesEnabled() )
+		{
+			if( auto sock = GetSocket(); sock != nullptr && sock->LoginComplete() )
+				for( UI08 i = 0; i < ALLSKILLS; ++i )
+					if( skillBonuses[i] > 0 ) sock->UpdateSkill( i );
+		}
 		if( updateNightSight )
 		{
 			if( auto sock = GetSocket(); sock != nullptr && sock->LoginComplete() )

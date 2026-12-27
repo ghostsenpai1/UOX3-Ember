@@ -41,6 +41,7 @@ CONTROLSLOTS=3
 RUNS
 SCRIPT=3300
 SCRIPT=3507
+AosSlayerGroup=DragonSlaying
 }
 
 [reddragon]
@@ -48,6 +49,7 @@ SCRIPT=3507
 GET=graydragon
 NAME=#//a dragon
 ID=0x003b
+AosSlayerGroup=DragonSlaying
 }
 
 [dragon]
@@ -93,6 +95,7 @@ FLAG=NEUTRAL
 CONTROLSLOTS=2
 RUNS
 SCRIPT=3300
+AosSlayerGroup=DragonSlaying
 }
 
 [reddrake]
@@ -100,6 +103,7 @@ SCRIPT=3300
 GET=graydrake
 NAME=#//a drake
 ID=0x003d
+AosSlayerGroup=DragonSlaying
 }
 
 [drake]
@@ -148,6 +152,7 @@ CONTROLSLOTS=5
 ORIGIN=uor
 SCRIPT=3300
 SCRIPT=3507
+AosSlayerGroup=DragonSlaying
 }
 
 [whitewyrm]
@@ -188,6 +193,7 @@ RACE=12
 FLAG=NEUTRAL
 CONTROLSLOTS=3
 ORIGIN=t2a
+AosSlayerGroup=DragonSlaying
 }
 
 [ancientwyrm]
@@ -227,6 +233,7 @@ RACE=12
 FLAG=EVIL
 SCRIPT=3300
 SCRIPT=3507
+AosSlayerGroup=DragonSlaying
 }
 
 [wyvern]
@@ -262,6 +269,7 @@ CARVE=96
 RACE=12
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=DragonSlaying
 }
 
 [serpentinedragon]
@@ -302,6 +310,7 @@ FLAG=NEUTRAL
 ORIGIN=td
 SCRIPT=3300
 SCRIPT=3507
+AosSlayerGroup=DragonSlaying
 }
 
 [skeletaldragon]
@@ -342,5 +351,6 @@ CONTROLSLOTS=3
 ORIGIN=td
 SCRIPT=3300
 SCRIPT=3507
+AosSlayerGroup=Silver
 }
 

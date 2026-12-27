@@ -80,6 +80,7 @@ RACE=19
 FLAG=NEUTRAL
 ORIGIN=td
 SCRIPT=3509// Pixie onDeath Spells
+AosSlayerGroup=Fey
 }
 
 [centaur]
@@ -112,6 +113,7 @@ RACE=19
 FLAG=NEUTRAL
 ORIGIN=td
 SCRIPT=3300// Magic Items
+AosSlayerGroup=Fey
 }
 
 [ethwarrior]
@@ -189,6 +191,7 @@ FLAG=NEUTRAL
 WALKINGSPEED=0.4
 ORIGIN=t2a
 SCRIPT=3300// Magic Items
+AosSlayerGroup=FlameDousing
 }
 
 [hellcat]
@@ -590,6 +593,7 @@ TOPEACE=820 5
 RACE=19
 FLAG=NEUTRAL
 SCRIPT=3001//monster speech
+AosSlayerGroup=Fey
 }
 
 [shadowwisp]

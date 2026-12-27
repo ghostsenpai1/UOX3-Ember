@@ -33,6 +33,7 @@ RACE=22
 SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 ORIGIN=uo
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc
@@ -75,6 +76,7 @@ RACE=22
 SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 ORIGIN=uo
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Captain
@@ -104,6 +106,7 @@ RACE=22
 SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 ORIGIN=uo
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Mage
@@ -137,6 +140,7 @@ RACE=22
 SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 ORIGIN=uo
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Lord
@@ -165,6 +169,7 @@ RACE=22
 SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 ORIGIN=td
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Bomber
@@ -196,6 +201,7 @@ RACE=22
 SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 ORIGIN=td
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Scout
@@ -228,6 +234,7 @@ SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 SCRIPT=3208//special orc brute AI
 ORIGIN=td
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Brute
@@ -260,6 +267,7 @@ SCRIPT=3001//monster speech
 SCRIPT=3207//generic orc AI
 SCRIPT=3210//special orc chopper ai
 ORIGIN=td
+AosSlayerGroup=OrcSlaying
 }
 
 // Orc Chopper
@@ -294,6 +302,7 @@ CARVE=73
 RACE=5
 SCRIPT=3001//monster speech
 ORIGIN=uo
+AosSlayerGroup=LizardmanSlaughter
 }
 
 // Lizardman
@@ -346,6 +355,7 @@ CARVE=85
 RACE=23
 SCRIPT=3001//monster speech
 ORIGIN=uo
+AosSlayerGroup=Repond
 }
 
 // Ratman
@@ -399,6 +409,7 @@ CARVE=87
 RACE=23
 ORIGIN=uo
 SCRIPT=3001//monster speech
+AosSlayerGroup=Repond
 }
 
 // Ratman Mage
@@ -431,6 +442,7 @@ CARVE=85
 RACE=23
 ORIGIN=uo
 SCRIPT=3001//monster speech
+AosSlayerGroup=Repond
 }
 
 // Ratman Archer

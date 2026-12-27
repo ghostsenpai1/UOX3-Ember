@@ -8029,6 +8029,27 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 					tempEntry.sortOrder = 119;
 					FinalizeData( tempEntry, totalStringLen );
 				}
+				UI32 bonusCliloc = 1060451;
+				const auto &skillBonuses = cItem.GetAosSkillBonuses();
+				for( UI08 i = 0; i < ALLSKILLS; ++i )
+				{
+					const int bonus = skillBonuses[i];
+					if( bonus <= 0 ) continue;
+					const int label = i == 16 ? 1002070 : i == 19 ? 1002078 : i == 24 ? 1002097 : 1044060 + i;
+					tempEntry.stringNum = bonusCliloc++;
+					tempEntry.ourText = "#" + oldstrutil::number( label ) + "\t" + oldstrutil::number( bonus / 10 ) +
+						( bonus % 10 ? "." + oldstrutil::number( bonus % 10 ) : "" );
+					tempEntry.sortOrder = 120;
+					FinalizeData( tempEntry, totalStringLen );
+				}
+				for( int slayer : { cItem.GetAosSlayer(), cItem.GetAosSlayer2() } )
+				{
+					if( !AosResistance::SlayerEnabled( slayer, cwmWorldState->ServerData()->ExpansionCoreShardEra() )) continue;
+					tempEntry.stringNum = AosResistance::SlayerClilocs[slayer];
+					tempEntry.ourText.clear();
+					tempEntry.sortOrder = 119;
+					FinalizeData( tempEntry, totalStringLen );
+				}
 				if( cItem.GetAosUseBestWeaponSkill() > 0 && Combat->CanUseBestWeaponSkill( &cItem ) )
 				{
 					tempEntry.stringNum = 1060400;
@@ -8427,10 +8448,10 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetDurabilityHpBonus() > 0 )
+			if( cItem.GetEffectiveDurabilityHpBonus() > 0 )
 			{
 				tempEntry.stringNum = 1151780; // durability +~1_VAL~%
-				tempEntry.ourText = oldstrutil::number( cItem.GetDurabilityHpBonus() );
+				tempEntry.ourText = oldstrutil::number( cItem.GetEffectiveDurabilityHpBonus() );
 				tempEntry.sortOrder = 225;
 				FinalizeData( tempEntry, totalStringLen );
 			}
@@ -8497,9 +8518,9 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			const SI16 strReq = ( cItem.GetStrength() * ( 100 - cItem.GetLowerStatReq() )) / 100;
-			const SI16 dexReq = ( cItem.GetDexterity() * ( 100 - cItem.GetLowerStatReq() )) / 100;
-			const SI16 intReq = ( cItem.GetIntelligence() * ( 100 - cItem.GetLowerStatReq() )) / 100;
+			const SI16 strReq = cItem.GetEffectiveStatRequirement( cItem.GetStrength() );
+			const SI16 dexReq = cItem.GetEffectiveStatRequirement( cItem.GetDexterity() );
+			const SI16 intReq = cItem.GetEffectiveStatRequirement( cItem.GetIntelligence() );
 
 			if( strReq > 0 )
 			{
@@ -8525,10 +8546,10 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				FinalizeData( tempEntry, totalStringLen );
 			}
 
-			if( cItem.GetLowerStatReq() > 0 )
+			if( cItem.GetEffectiveLowerStatReq() > 0 )
 			{
 				tempEntry.stringNum = 1060435; // lower requirements ~1_val~%
-				tempEntry.ourText = oldstrutil::number( cItem.GetLowerStatReq() );
+				tempEntry.ourText = oldstrutil::number( cItem.GetEffectiveLowerStatReq() );
 				tempEntry.sortOrder = 275;
 				FinalizeData( tempEntry, totalStringLen );
 			}

@@ -20,9 +20,7 @@ hp=255 255
 colour=0x455
 dexadd=8
 hitchance=15
-custominttag=skillBonusID 40
-custominttag=skillBonusVal 200
-script=5043// Skill_boosting_equipment.js
+AosSkillBonus=40 200
 origin=aos
 }
 
@@ -72,9 +70,7 @@ name=embroidered oak leaf cloak [replica]
 color=0x0483
 hp=150 150
 str=0
-custominttag=skillBonusID 47
-custominttag=skillBonusVal 50
-script=5043// Skill_boosting_equipment.js
+AosSkillBonus=47 50
 origin=aos
 }
 

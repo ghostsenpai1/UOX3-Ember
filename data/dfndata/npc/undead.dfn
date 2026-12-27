@@ -11,6 +11,7 @@ FX2=20
 NPCAI=2
 FLAG=NEUTRAL
 RACE=11
+AosSlayerGroup=Silver
 }
 
 //------------------------------------------------------------------------------------------------//
@@ -46,6 +47,7 @@ TOPEACE=342 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
+AosSlayerGroup=Silver
 }
 
 //liches
@@ -96,6 +98,7 @@ RACE=11
 FLAG=EVIL
 SCRIPT=3300
 SCRIPT=3226//ancient_lich.js
+AosSlayerGroup=Silver
 }
 
 [lichlord]
@@ -142,6 +145,7 @@ FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
+AosSlayerGroup=Silver
 }
 
 [lich]
@@ -186,6 +190,7 @@ FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
+AosSlayerGroup=Silver
 }
 
 //ghosts
@@ -226,6 +231,7 @@ TOPEACE=678 5
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
+AosSlayerGroup=Silver
 }
 
 [wraith]
@@ -259,6 +265,7 @@ TOPEACE=682 5
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
+AosSlayerGroup=Silver
 }
 
 [shade]
@@ -267,6 +274,7 @@ GET=spectre
 NAME=5122//a shade
 ID=0x001a
 COLOR=0x6677
+AosSlayerGroup=Silver
 }
 
 //skeletons
@@ -301,6 +309,7 @@ TOPEACE=389 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
+AosSlayerGroup=Silver
 }
 
 [boneaxeman]
@@ -309,6 +318,7 @@ get=skeleton
 NAME=5123//a bone axeman
 ID=0x0038
 PACKITEM=0x0f43
+AosSlayerGroup=Silver
 }
 
 [boneknight]
@@ -346,6 +356,7 @@ TOPEACE=691 5
 FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
+AosSlayerGroup=Silver
 }
 
 [skeletalknight]
@@ -358,6 +369,7 @@ TACTICS=850 1000
 WRESTLING=850 950
 DAMAGE=6 20
 DEF=20
+AosSlayerGroup=Silver
 }
 
 [bonemage]
@@ -398,6 +410,7 @@ FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 SCRIPT=3300
+AosSlayerGroup=Silver
 }
 
 [skeletalmage]
@@ -412,6 +425,7 @@ TACTICS=450 600
 WRESTLING=450 550
 DAMAGE=2 8
 DEF=19
+AosSlayerGroup=Silver
 }
 
 [mummy]
@@ -449,6 +463,7 @@ FLEEAT=-1
 RACE=11
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=Silver
 }
 
 [rottingcorpse]
@@ -489,6 +504,7 @@ RACE=11
 FLAG=NEUTRAL
 ORIGIN=t2a
 SCRIPT=3300
+AosSlayerGroup=Silver
 }
 
 [ghoul]
@@ -497,6 +513,7 @@ get=wraith
 NAME=#//a ghoul
 ID=0x0099
 SKIN=0x0
+AosSlayerGroup=Silver
 }
 
 [spectralarmor]
@@ -530,6 +547,7 @@ TOPROV=1359
 TOPEACE=1359 5
 FLAG=EVIL
 FLEEAT=-1
+AosSlayerGroup=Silver
 }
 
 //lady of the snow - Base NPC with shared DFN tags
@@ -539,6 +557,7 @@ GET=base_undead
 NAME=#//lady of the snow
 ID=0x0fc
 ORIGIN=se
+AosSlayerGroup=Silver
 }
 
 [ladyofthesnow]
@@ -563,6 +582,7 @@ GET=base_undead
 NAME=#//revenant lion
 ID=0x0fb
 ORIGIN=se
+AosSlayerGroup=Silver
 }
 
 [revenantlion]

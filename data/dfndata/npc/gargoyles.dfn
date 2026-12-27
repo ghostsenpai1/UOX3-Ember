@@ -37,6 +37,7 @@ TOPROV=725
 TOPEACE=725 5
 RUNS
 FLAG=NEUTRAL
+AosSlayerGroup=GargoylesFoe
 }
 
 [stonegargoyle]
@@ -71,6 +72,7 @@ RACE=3
 RUNS
 FLAG=NEUTRAL
 ORIGIN=t2a
+AosSlayerGroup=GargoylesFoe
 }
 
 [enslavedgargoyle]
@@ -141,6 +143,7 @@ FLAG=NEUTRAL
 ORIGIN=uor
 SCRIPT=3300
 SCRIPT=3507
+AosSlayerGroup=GargoylesFoe
 }
 
 [gargoyledestroyer]
@@ -181,6 +184,7 @@ RUNS
 FLAG=NEUTRAL
 ORIGIN=td
 SCRIPT=3300
+AosSlayerGroup=GargoylesFoe
 }
 
 [gargoyleenforcer]
@@ -220,6 +224,7 @@ RUNS
 FLAG=NEUTRAL
 ORIGIN=td
 SCRIPT=3300
+AosSlayerGroup=GargoylesFoe
 }
 
 // gargoyle names need to be included for shopkeepers.

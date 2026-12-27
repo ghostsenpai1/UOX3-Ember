@@ -51,6 +51,7 @@ DEF=5
 TOPEACE=889 5
 TOPROV=889 5
 SCRIPT=3213//savage_shaman.js
+AosSlayerGroup=Repond
 }
 
 [m_savagewarrior]
@@ -158,4 +159,5 @@ DAMAGE=1 1
 DEF=1
 TOPEACE=743 5
 TOPROV=743 5
+AosSlayerGroup=Repond
 }

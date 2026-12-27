@@ -688,10 +688,20 @@ SI16 CItem::GetLowerStatReq( void ) const
 {
 	return lowerStatReq;
 }
-void CItem::SetLowerStatReq( SI16 newValue )
+SI16 CItem::GetEffectiveLowerStatReq() const
 {
-	lowerStatReq = newValue;
-	UpdateRegion();
+	return lowerStatReq > 0 && AosResistance::MagicAttributesEnabled() ? lowerStatReq : 0;
+}
+
+SI16 CItem::GetEffectiveStatRequirement( SI16 requirement ) const
+{
+	return static_cast<SI16>( std::max<int>( 0, requirement ) * ( 100 - GetEffectiveLowerStatReq() ) / 100 );
+}
+
+void CItem::SetLowerStatReq( SI32 newValue )
+{
+	lowerStatReq = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 100 ));
+	UpdateAosMagicAttribute();
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1037,13 +1047,104 @@ auto CItem::IncAmount( SI32 incValue, bool noDelete ) -> bool
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Gets/Sets item's max hp property
 //o------------------------------------------------------------------------------------------------o
+SI64 CItem::BaseDurabilityUnits() const
+{
+	return static_cast<SI64>( hitpoints ) * DurabilityUnit + durabilityHpFraction;
+}
+
+SI64 CItem::BaseMaxDurabilityUnits() const
+{
+	return static_cast<SI64>( maxHp ) * DurabilityUnit + durabilityMaxFraction;
+}
+
 UI16 CItem::GetMaxHP( void ) const
 {
-	return maxHp;
+	const SI64 base = BaseMaxDurabilityUnits();
+	const int bonus = GetEffectiveDurabilityHpBonus();
+	if( bonus == 0 ) return static_cast<UI16>( std::min<SI64>( 65535, ( base + DurabilityUnit - 1 ) / DurabilityUnit ));
+	// Standard equipment has a 255 durability limit; retain explicitly larger custom bases.
+	const int cap = base <= 255 * DurabilityUnit ? 255 : 32767;
+	return static_cast<UI16>( std::min<SI64>( cap, ( base * ( 100 + bonus ) + 100 * DurabilityUnit - 1 ) / ( 100 * DurabilityUnit )));
 }
+
+SI16 CItem::GetHP( void ) const
+{
+	const SI64 base = BaseDurabilityUnits();
+	if( base <= 0 ) return hitpoints;
+	const SI64 baseMax = BaseMaxDurabilityUnits();
+	const int bonus = GetEffectiveDurabilityHpBonus();
+	const SI64 effective = bonus == 0 ? ( base + DurabilityUnit - 1 ) / DurabilityUnit :
+		( baseMax > 0 ? ( base * GetMaxHP() + baseMax - 1 ) / baseMax :
+		( base * ( 100 + bonus ) + 100 * DurabilityUnit - 1 ) / ( 100 * DurabilityUnit ));
+	return static_cast<SI16>( std::min<SI64>( bonus > 0 && baseMax > 0 ? GetMaxHP() : 32767, effective ));
+}
+
+void CItem::SetBaseDurabilityHP( SI16 newValue )
+{
+	durabilityHpFraction = 0;
+	CBaseObject::SetHP( newValue );
+}
+
+void CItem::SetBaseDurabilityMaxHP( UI16 newValue )
+{
+	durabilityMaxFraction = 0;
+	maxHp = newValue;
+	UpdateRegion();
+}
+
+void CItem::InitializeDurability()
+{
+	if( maxHp == 0 && durabilityMaxFraction == 0 && BaseDurabilityUnits() > 0 )
+	{
+		maxHp = static_cast<UI16>( hitpoints );
+		durabilityMaxFraction = durabilityHpFraction;
+		UpdateRegion();
+	}
+}
+
+void CItem::SetHP( SI16 newValue )
+{
+	if( newValue == GetHP() ) return;
+	const int bonus = GetEffectiveDurabilityHpBonus();
+	if( newValue <= 0 || bonus == 0 )
+	{
+		SetBaseDurabilityHP( newValue );
+		return;
+	}
+	const SI64 baseMax = BaseMaxDurabilityUnits();
+	const int effectiveMax = GetMaxHP();
+	if( effectiveMax > 0 ) newValue = static_cast<SI16>( std::min<int>( newValue, effectiveMax ));
+	const SI64 base = std::min<SI64>( 32767 * DurabilityUnit, baseMax > 0 && effectiveMax > 0 ?
+		static_cast<SI64>( newValue ) * baseMax / effectiveMax :
+		static_cast<SI64>( newValue ) * 100 * DurabilityUnit / ( 100 + bonus ));
+	durabilityHpFraction = static_cast<UI32>( base % DurabilityUnit );
+	CBaseObject::SetHP( static_cast<SI16>( base / DurabilityUnit ));
+}
+
 void CItem::SetMaxHP( UI16 newValue )
 {
-	maxHp = newValue;
+	if( newValue == GetMaxHP() ) return;
+	const int bonus = GetEffectiveDurabilityHpBonus();
+	if( bonus == 0 )
+	{
+		SetBaseDurabilityMaxHP( newValue );
+		return;
+	}
+	const SI16 current = GetHP();
+	const int cap = BaseMaxDurabilityUnits() <= 255 * DurabilityUnit ? 255 : 32767;
+	newValue = static_cast<UI16>( std::min<int>( newValue, cap ));
+	const SI64 base = static_cast<SI64>( newValue ) * 100 * DurabilityUnit / ( 100 + bonus );
+	maxHp = static_cast<UI16>( base / DurabilityUnit );
+	durabilityMaxFraction = static_cast<UI32>( base % DurabilityUnit );
+	if( newValue > 0 && current > 0 )
+	{
+		if( BaseDurabilityUnits() > base )
+		{
+			durabilityHpFraction = durabilityMaxFraction;
+			CBaseObject::SetHP( static_cast<SI16>( maxHp ));
+		}
+		SetHP( static_cast<SI16>( std::min<int>( current, GetMaxHP() )));
+	}
 	UpdateRegion();
 }
 
@@ -1307,6 +1408,60 @@ SI16 CItem::GetAosUseBestWeaponSkill() const
 void CItem::SetAosUseBestWeaponSkill( SI32 newValue )
 {
 	aosUseBestWeaponSkill = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 1 ));
+	UpdateRegion();
+}
+
+std::string CItem::GetAosSkillBonusText() const
+{
+	std::ostringstream result;
+	for( size_t i = 0; i < aosSkillBonuses.size(); ++i )
+	{
+		if( aosSkillBonuses[i] <= 0 ) continue;
+		if( result.tellp() > 0 ) result << ' ';
+		result << i << ' ' << aosSkillBonuses[i];
+	}
+	return result.str();
+}
+
+bool CItem::SetAosSkillBonuses( const std::string &value, bool append )
+{
+	auto bonuses = append ? aosSkillBonuses : decltype(aosSkillBonuses){};
+	std::istringstream input( oldstrutil::trim( oldstrutil::removeTrailing( value, "//" )));
+	input >> std::ws;
+	while( !input.eof() )
+	{
+		int id, amount;
+		if( !( input >> id >> amount ) || id < 0 || id >= ALLSKILLS || amount < 0 || amount > 1200 )
+			return false;
+		bonuses[id] = static_cast<SI16>( amount );
+		input >> std::ws;
+	}
+	if( std::count_if( bonuses.begin(), bonuses.end(), []( SI16 amount ){ return amount > 0; } ) > 5 ) return false;
+	const auto previous = aosSkillBonuses;
+	aosSkillBonuses = bonuses;
+	UpdateRegion();
+	if( IsPostLoaded() && AosResistance::MagicAttributesEnabled() )
+	{
+		auto wearer = GetCont();
+		if( ValidateObject( wearer ) && wearer->CanBeObjType( OT_CHAR ))
+		{
+			auto character = static_cast<CChar *>( wearer );
+			if( auto sock = character->GetSocket(); sock != nullptr && sock->LoginComplete() )
+				for( UI08 i = 0; i < ALLSKILLS; ++i )
+					if( previous[i] != bonuses[i] ) sock->UpdateSkill( i );
+		}
+	}
+	return true;
+}
+
+void CItem::SetAosSlayer( SI32 value )
+{
+	aosSlayer = static_cast<SI16>( std::clamp<SI32>( value, 0, 27 ));
+	UpdateRegion();
+}
+void CItem::SetAosSlayer2( SI32 value )
+{
+	aosSlayer2 = static_cast<SI16>( std::clamp<SI32>( value, 0, 27 ));
 	UpdateRegion();
 }
 
@@ -1614,10 +1769,17 @@ SI16 CItem::GetDurabilityHpBonus(void) const
 {
 	return durabilityHpBonus;
 }
-void CItem::SetDurabilityHpBonus(SI16 newValue)
+SI16 CItem::GetEffectiveDurabilityHpBonus() const
 {
-	durabilityHpBonus = newValue;
-	UpdateRegion();
+	return durabilityHpBonus > 0 && AosResistance::MagicAttributesEnabled() ? durabilityHpBonus : 0;
+}
+
+void CItem::SetDurabilityHpBonus( SI32 newValue )
+{
+	// HP and max HP are always kept in unscaled units, so no rescaling or repair occurs here.
+	durabilityHpBonus = static_cast<SI16>( std::clamp<SI32>( newValue, 0, 100 ));
+	UpdateAosMagicAttribute();
+	if( IsPostLoaded() ) Dirty( UT_UPDATE );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1870,7 +2032,8 @@ auto CItem::CopyData( CItem *target ) -> void
 	target->SetGood( GetGood() );
 	target->SetGumpType( GetGumpType() );
 	target->SetHiDamage( GetHiDamage() );
-	target->SetHP( GetHP() );
+	target->SetBaseDurabilityHP( hitpoints );
+	target->durabilityHpFraction = durabilityHpFraction;
 	target->SetId( GetId() );
 	target->SetIntelligence( GetIntelligence() );
 	target->SetIntelligence2( GetIntelligence2() );
@@ -1879,7 +2042,8 @@ auto CItem::CopyData( CItem *target ) -> void
 	target->SetMadeWith( GetMadeWith() );
 	target->SetMovable( GetMovable() );
 	target->SetMana( GetMana() );
-	target->SetMaxHP( GetMaxHP() );
+	target->SetBaseDurabilityMaxHP( maxHp );
+	target->durabilityMaxFraction = durabilityMaxFraction;
 	target->SetTempVar( CITV_MORE, GetTempVar( CITV_MORE ));
 	target->SetTempVar( CITV_MORE0, GetTempVar( CITV_MORE0 ));
 	target->SetTempVar( CITV_MORE1, GetTempVar( CITV_MORE1 ));
@@ -1920,6 +2084,9 @@ auto CItem::CopyData( CItem *target ) -> void
 	target->aosHitProperties = aosHitProperties;
 	target->SetAosSelfRepair( GetAosSelfRepair() );
 	target->SetAosUseBestWeaponSkill( GetAosUseBestWeaponSkill() );
+	target->aosSkillBonuses = aosSkillBonuses;
+	target->SetAosSlayer( GetAosSlayer() );
+	target->SetAosSlayer2( GetAosSlayer2() );
 	target->SetTitle( GetTitle() );
 	target->SetType( GetType() );
 	target->SetBuyValue( GetBuyValue() );
@@ -2031,6 +2198,9 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 	if( GetAosHitEnergyArea() > 0 ) outStream << "AosHitEnergyArea=" << GetAosHitEnergyArea() << newLine;
 	if( GetAosSelfRepair() > 0 ) outStream << "AosSelfRepair=" << GetAosSelfRepair() << newLine;
 	if( GetAosUseBestWeaponSkill() > 0 ) outStream << "AosUseBestWeaponSkill=" << GetAosUseBestWeaponSkill() << newLine;
+	if( const auto bonuses = GetAosSkillBonusText(); !bonuses.empty() ) outStream << "AosSkillBonus=" << bonuses << newLine;
+	if( aosSlayer > 0 ) outStream << "AosSlayer=" << aosSlayer << newLine;
+	if( aosSlayer2 > 0 ) outStream << "AosSlayer2=" << aosSlayer2 << newLine;
 	outStream << "Desc=" << GetDesc() << newLine;
 	outStream << "Event=" << GetEvent() << newLine;
 	outStream << "Type=" + std::to_string( GetType() ) + newLine;
@@ -2039,7 +2209,9 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 	outStream << "WeightMax=" + std::to_string( GetWeightMax() ) + newLine;
 	outStream << "BaseWeight=" + std::to_string( GetBaseWeight() ) + newLine;
 	outStream << "MaxItems=" + std::to_string( GetMaxItems() ) + newLine;
-	outStream << "MaxHP=" + std::to_string( GetMaxHP() ) + newLine;
+	outStream << "MaxHP=" + std::to_string( maxHp ) + newLine;
+	if( durabilityHpFraction != 0 || durabilityMaxFraction != 0 )
+		outStream << "DurabilityFraction=" << durabilityHpFraction << "," << durabilityMaxFraction << newLine;
 	outStream << "ExtPropCombat=0,0,0,0,0,0,0,0,0,0,0,0,0,0," + std::to_string( GetHealthLeech() ) + "," + std::to_string( GetStaminaLeech() ) + "," + std::to_string( GetManaLeech() ) + newLine;
 	outStream << "ExtPropDefense=0,0,0,0,0,0,0," + std::to_string( GetDurabilityHpBonus() ) + newLine;
 	outStream << "ExtPropStats=0,0,0," + std::to_string( GetHealthBonus() ) + "," + std::to_string( GetStaminaBonus() ) + "," + std::to_string( GetManaBonus() ) + ",0,0,0" + newLine;
@@ -2075,6 +2247,16 @@ bool CItem::DumpBody( std::ostream &outStream ) const
 //o------------------------------------------------------------------------------------------------o
 bool CItem::HandleLine( std::string &UTag, std::string &data )
 {
+	if( UTag == "DURABILITYFRACTION" )
+	{
+		const auto values = oldstrutil::sections( data, "," );
+		if( values.size() == 2 )
+		{
+			durabilityHpFraction = static_cast<UI32>( std::clamp<SI64>( oldstrutil::value<SI64>( values[0] ), 0, DurabilityUnit - 1 ));
+			durabilityMaxFraction = static_cast<UI32>( std::clamp<SI64>( oldstrutil::value<SI64>( values[1] ), 0, DurabilityUnit - 1 ));
+		}
+		return true;
+	}
 	bool rValue = CBaseObject::HandleLine( UTag, data );
 	if( !rValue )
 	{
@@ -2165,6 +2347,16 @@ bool CItem::HandleLine( std::string &UTag, std::string &data )
 				else if( UTag == "AOSHITPOISONAREA" )
 				{
 					SetAosHitPoisonArea( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "AOSSKILLBONUS" )
+				{
+					rValue = SetAosSkillBonuses( data, true );
+				}
+				else if( UTag == "AOSSLAYER" || UTag == "AOSSLAYER2" )
+				{
+					if( UTag == "AOSSLAYER" ) SetAosSlayer( oldstrutil::value<SI32>( data ));
+					else SetAosSlayer2( oldstrutil::value<SI32>( data ));
 					rValue = true;
 				}
 				else if( UTag == "AOSSELFREPAIR" )
@@ -2275,9 +2467,9 @@ bool CItem::HandleLine( std::string &UTag, std::string &data )
 				}
 				else if( UTag == "EXTPROPDEFENSE" )
 				{
-					if( data.find( "," ) != std::string::npos )
+					if( csecs.size() > 7 )
 					{
-						SetDurabilityHpBonus( static_cast<SI16>( std::stoi( oldstrutil::trim( oldstrutil::removeTrailing( csecs[8], "//" )), nullptr, 0 )));
+						SetDurabilityHpBonus( oldstrutil::value<SI32>( csecs[7] ));
 					}
 					rValue = true;
 				}
@@ -2295,7 +2487,7 @@ bool CItem::HandleLine( std::string &UTag, std::string &data )
 				{
 					if( data.find( "," ) != std::string::npos )
 					{
-						SetLowerStatReq( static_cast<SI16>( std::stoi( oldstrutil::trim( oldstrutil::removeTrailing( csecs[1], "//" )), nullptr, 0 )));
+						SetLowerStatReq( oldstrutil::value<SI32>( csecs[1] ));
 						SetArtifactRarity( static_cast<SI16>( std::stoi( oldstrutil::trim( oldstrutil::removeTrailing( csecs[21], "//" )), nullptr, 0 )));
 					}
 					rValue = true;
@@ -2482,7 +2674,7 @@ bool CItem::HandleLine( std::string &UTag, std::string &data )
 				}
 				else if( UTag == "MAXHP" )
 				{
-					SetMaxHP( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
+					SetBaseDurabilityMaxHP( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;
 				}
 				else if( UTag == "MAXUSES" )

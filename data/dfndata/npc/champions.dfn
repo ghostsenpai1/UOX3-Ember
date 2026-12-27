@@ -332,6 +332,7 @@ FX2=10
 RUNS
 FLAG=NEUTRAL
 ORIGIN=aos
+AosSlayerGroup=Silver
 }
 
 [dreadhorn]

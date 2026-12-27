@@ -7,6 +7,7 @@
 //|							setters for CChar
 //o------------------------------------------------------------------------------------------------o
 #include "uox3.h"
+#include "AosResistance.h"
 #include "UOXJSClasses.h"
 #include "UOXJSPropertySpecs.h"
 #include "UOXJSPropertyEnums.h"
@@ -802,6 +803,25 @@ IMPL_GET_OBJ( CItem, aosReflectPhysicalDamage, CItem, setInt32, GetAosReflectPhy
 IMPL_GET_OBJ( CItem, aosEnhancePotions, CItem, setInt32, GetAosEnhancePotions() )
 IMPL_GET_OBJ( CItem, aosSelfRepair, CItem, setInt32, GetAosSelfRepair() )
 IMPL_GET_OBJ( CItem, aosUseBestWeaponSkill, CItem, setInt32, GetAosUseBestWeaponSkill() )
+IMPL_GET_OBJ( CItem, aosSlayer, CItem, setInt32, GetAosSlayer() )
+IMPL_GET_OBJ( CItem, aosSlayer2, CItem, setInt32, GetAosSlayer2() )
+FDCLG( CItem, aosSkillBonuses )
+{
+	FNARGS
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 );
+	const auto text = item->GetAosSkillBonusText();
+	JS::RootedString value( cx, JS_NewStringCopyZ( cx, text.c_str() ));
+	if( value == nullptr ) return false;
+	args.rval().setString( value );
+	return true;
+}
+FDCLS( CItem, aosSkillBonuses )
+{
+	FNARGS
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 );
+	JS::RootedString value( cx, JS::ToString( cx, args.get( 0 )));
+	return value != nullptr && item->SetAosSkillBonuses( JSStringToString( cx, value ));
+}
 IMPL_GET_OBJ( CItem, aosSpellChanneling, CItem, setInt32, GetAosSpellChanneling() )
 IMPL_GET_OBJ( CItem, aosMageWeapon, CItem, setInt32, GetAosMageWeapon() )
 IMPL_GET_OBJ( CItem, aosMageArmor, CItem, setInt32, GetAosMageArmor() )
@@ -828,7 +848,9 @@ IMPL_GET_OBJ( CItem, staminaBonus, CItem, setInt32, GetStaminaBonus() )
 IMPL_GET_OBJ( CItem, manaBonus, CItem, setInt32, GetManaBonus() )
 IMPL_GET_OBJ( CItem, artifactRarity, CItem, setInt32, GetArtifactRarity() )
 IMPL_GET_OBJ( CItem, durabilityHpBonus, CItem, setInt32, GetDurabilityHpBonus() )
-IMPL_GET_OBJ( CItem, lowerStateReq, CItem, setInt32, GetLowerStatReq() )
+IMPL_GET_OBJ( CItem, aosDurabilityBonus, CItem, setInt32, GetDurabilityHpBonus() )
+IMPL_GET_OBJ( CItem, lowerStatReq, CItem, setInt32, GetLowerStatReq() )
+IMPL_GET_OBJ( CItem, aosLowerRequirements, CItem, setInt32, GetLowerStatReq() )
 static bool SetItemTempVariable( JSContext *cx, CItem *item, CITempVars variable, JS::HandleValue input )
 {
 	JS::RootedString converted( cx, JS::ToString( cx, input ));
@@ -897,6 +919,28 @@ ITEM_COMBAT_INT_SET( aosReflectPhysicalDamage, SI32, SetAosReflectPhysicalDamage
 ITEM_COMBAT_INT_SET( aosEnhancePotions, SI32, SetAosEnhancePotions )
 ITEM_COMBAT_INT_SET( aosSelfRepair, SI32, SetAosSelfRepair )
 ITEM_COMBAT_INT_SET( aosUseBestWeaponSkill, SI32, SetAosUseBestWeaponSkill )
+FDCLS( CItem, aosSlayer )
+{
+	FNARGS
+	auto target = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 );
+	JS::RootedString value( cx, JS::ToString( cx, args.get( 0 )));
+	if( value == nullptr ) return false;
+	const int slayer = AosResistance::ParseSlayer( JSStringToString( cx, value ));
+	if( slayer < 0 ) return false;
+	target->SetAosSlayer( slayer );
+	return true;
+}
+FDCLS( CItem, aosSlayer2 )
+{
+	FNARGS
+	auto target = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 );
+	JS::RootedString value( cx, JS::ToString( cx, args.get( 0 )));
+	if( value == nullptr ) return false;
+	const int slayer = AosResistance::ParseSlayer( JSStringToString( cx, value ));
+	if( slayer < 0 ) return false;
+	target->SetAosSlayer2( slayer );
+	return true;
+}
 ITEM_COMBAT_INT_SET( aosSpellChanneling, SI32, SetAosSpellChanneling )
 ITEM_COMBAT_INT_SET( aosMageWeapon, SI32, SetAosMageWeapon )
 ITEM_COMBAT_INT_SET( aosMageArmor, SI32, SetAosMageArmor )
@@ -922,9 +966,43 @@ ITEM_COMBAT_INT_SET( healthBonus, SI16, SetHealthBonus )
 ITEM_COMBAT_INT_SET( staminaBonus, SI16, SetStaminaBonus )
 ITEM_COMBAT_INT_SET( manaBonus, SI16, SetManaBonus )
 ITEM_COMBAT_INT_SET( artifactRarity, SI16, SetArtifactRarity )
-ITEM_COMBAT_INT_SET( durabilityHpBonus, SI16, SetDurabilityHpBonus )
-ITEM_COMBAT_INT_SET( lowerStateReq, SI16, SetLowerStatReq )
 #undef ITEM_COMBAT_INT_SET
+
+#define ITEM_DURABILITY_BONUS_SET( attr ) \
+FDCLS( CItem, attr ) \
+{ \
+	FNARGS \
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 ); \
+	int32_t value = 0; \
+	if( !JS::ToInt32( cx, args.get( 0 ), &value )) return false; \
+	item->SetDurabilityHpBonus( value ); \
+	if( item->GetDurabilityHpBonus() > 0 ) item->InitializeDurability(); \
+	return true; \
+}
+ITEM_DURABILITY_BONUS_SET( durabilityHpBonus )
+ITEM_DURABILITY_BONUS_SET( aosDurabilityBonus )
+#undef ITEM_DURABILITY_BONUS_SET
+
+#define ITEM_LOWER_REQUIREMENTS_SET( attr ) \
+FDCLS( CItem, attr ) \
+{ \
+	FNARGS \
+	auto item = JS::GetMaybePtrFromReservedSlot<CItem>( thisObj, 0 ); \
+	int32_t value = 0; \
+	if( !JS::ToInt32( cx, args.get( 0 ), &value )) return false; \
+	item->SetLowerStatReq( value ); \
+	auto wearer = item->GetCont(); \
+	if( AosResistance::MagicAttributesEnabled() && ValidateObject( wearer ) && wearer->CanBeObjType( OT_CHAR )) \
+	{ \
+		auto character = static_cast<CChar *>( wearer ); \
+		const auto layer = item->GetLayer(); \
+		if( layer >= IL_RIGHTHAND && layer <= IL_INNERLEGGINGS && layer != IL_HAIR && layer != IL_FACIALHAIR && layer != IL_PACKITEM && character->GetItemAtLayer( layer ) == item ) Items->CheckEquipment( character ); \
+	} \
+	return true; \
+}
+ITEM_LOWER_REQUIREMENTS_SET( lowerStatReq )
+ITEM_LOWER_REQUIREMENTS_SET( aosLowerRequirements )
+#undef ITEM_LOWER_REQUIREMENTS_SET
 
 #define ITEM_RESIST_SET( attr, damageType )                              \
 FDCLS( CItem, attr )                                                      \
@@ -1549,6 +1627,17 @@ CHARACTER_COMBAT_INT_SET( aosFasterCastRecovery, SI32, character->SetAosFasterCa
 CHARACTER_COMBAT_INT_SET( aosNightSight, SI32, character->SetAosNightSight( value ))
 CHARACTER_COMBAT_INT_SET( aosReflectPhysicalDamage, SI32, character->SetAosReflectPhysicalDamage( value ))
 CHARACTER_COMBAT_INT_SET( aosEnhancePotions, SI32, character->SetAosEnhancePotions( value ))
+FDCLS( CCharacter, aosSlayerGroup )
+{
+	FNARGS
+	auto target = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	JS::RootedString value( cx, JS::ToString( cx, args.get( 0 )));
+	if( value == nullptr ) return false;
+	const int slayer = AosResistance::ParseSlayer( JSStringToString( cx, value ));
+	if( slayer < 0 ) return false;
+	target->SetAosSlayerGroup( slayer );
+	return true;
+}
 CHARACTER_COMBAT_INT_SET( hitChance, SI16, character->SetHitChance( value ))
 CHARACTER_COMBAT_INT_SET( defenseChance, SI16, character->SetDefenseChance( value ))
 CHARACTER_COMBAT_BOOL_SET( allmove, character->SetAllMove( value ))
@@ -1597,6 +1686,7 @@ CHARACTER_COMBAT_GET( aosFasterCastRecovery, setInt32, GetAosFasterCastRecovery(
 CHARACTER_COMBAT_GET( aosNightSight, setInt32, GetAosNightSight() )
 CHARACTER_COMBAT_GET( aosReflectPhysicalDamage, setInt32, GetAosReflectPhysicalDamage() )
 CHARACTER_COMBAT_GET( aosEnhancePotions, setInt32, GetAosEnhancePotions() )
+CHARACTER_COMBAT_GET( aosSlayerGroup, setInt32, GetAosSlayerGroup() )
 CHARACTER_COMBAT_GET( hitChance, setInt32, GetHitChance() )
 CHARACTER_COMBAT_GET( defenseChance, setInt32, GetDefenseChance() )
 #undef CHARACTER_COMBAT_GET

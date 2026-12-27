@@ -1727,6 +1727,11 @@
           "type": "number"
         },
         {
+          "name": "aosSlayerGroup",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "aosNightSight",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
@@ -4426,6 +4431,9 @@
           { "name": "wearOff",     "type": "number",    "required": false },
           { "name": "poisoner",    "type": "Character", "required": false } 
         ] }, "returns": "void" },
+        { "name": "GetAosSlayerMultiplier", "cppName": "CChar_GetAosSlayerMultiplier", "params": { "num": 1, "list": [
+          { "name": "target", "type": "Character", "required": true }
+        ] }, "returns": "number" },
         { "name": "SetSkillByName",                "cppName": "CChar_SetSkillByName",                "params": { "num":  2, "list": [
           { "name": "skill", "type": "string", "required": true },
           { "name": "value", "type": "number", "required": true } 
@@ -4754,8 +4762,14 @@
           "type": "boolean"
         },
         {
-          "name": "lowerStateReq",
+          "name": "lowerStatReq",
           "cppName": "CIP_LOWERSTATREQ",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosLowerRequirements",
+          "cppName": "CIP_AOSLOWERREQUIREMENTS",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
         },
@@ -5097,6 +5111,24 @@
           "type": "number"
         },
         {
+          "name": "aosSkillBonuses",
+          "cppName": "CIP_AOSSKILLBONUSES",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "string"
+        },
+        {
+          "name": "aosSlayer",
+          "cppName": "CIP_AOSSLAYER",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosSlayer2",
+          "cppName": "CIP_AOSSLAYER2",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "aosHitMagicArrow",
           "cppName": "CIP_AOSHITMAGICARROW",
           "cppType": "JSPROP_ENUMANDPERM",
@@ -5183,6 +5215,12 @@
         {
           "name": "durabilityHpBonus",
           "cppName": "CIP_DURABILITYHPBONUS",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "aosDurabilityBonus",
+          "cppName": "CIP_AOSDURABILITYBONUS",
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "number"
         },

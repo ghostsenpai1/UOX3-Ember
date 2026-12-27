@@ -80,6 +80,9 @@ function onCallback0( socket, ourObj )
 	case "REFLECTPHYSICALDAMAGE":
 		socket.SysMessage( ourObj.aosReflectPhysicalDamage );
 		break;
+	case "AOSSLAYERGROUP":
+		if( ourObj.isChar ) socket.SysMessage( ourObj.aosSlayerGroup );
+		break;
 	case "AOSENHANCEPOTIONS":
 	case "ENHANCEPOTIONS":
 		socket.SysMessage( ourObj.aosEnhancePotions );
@@ -303,6 +306,16 @@ function HandleGetItem( socket, ourItem, uKey )
 	case "SELFREPAIR":
 		socket.SysMessage( ourItem.aosSelfRepair );
 		break;
+	case "AOSSKILLBONUS":
+	case "AOSSKILLBONUSES":
+		socket.SysMessage( ourItem.aosSkillBonuses || "None" );
+		break;
+	case "AOSSLAYER":
+		socket.SysMessage( ourItem.aosSlayer );
+		break;
+	case "AOSSLAYER2":
+		socket.SysMessage( ourItem.aosSlayer2 );
+		break;
 	case "AOSUSEBESTWEAPONSKILL":
 	case "USEBESTWEAPONSKILL":
 		socket.SysMessage( ourItem.aosUseBestWeaponSkill );
@@ -465,6 +478,8 @@ function HandleGetItem( socket, ourItem, uKey )
 	case "DESC":
 		socket.SysMessage( ourItem.desc );
 		break;
+	case "AOSLOWERREQUIREMENTS":
+	case "LOWERREQUIREMENTS":
 	case "LOWERSTATREQ":
 		socket.SysMessage( ourItem.lowerStatReq );
 		break;
@@ -495,6 +510,8 @@ function HandleGetItem( socket, ourItem, uKey )
 	case "ARTIFACTRARITY":
 		socket.SysMessage( ourItem.artifactRarity);
 		break;
+	case "AOSDURABILITYBONUS":
+	case "DURABILITYBONUS":
 	case "DURABILITYHPBONUS":
 		socket.SysMessage( ourItem.durabilityHpBonus );
 		break;
