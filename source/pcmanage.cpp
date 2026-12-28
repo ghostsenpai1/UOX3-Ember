@@ -20,6 +20,9 @@
 #include "ObjectFactory.h"
 #include "weight.h"
 #include <algorithm>
+#include <chrono>
+#include <sstream>
+#include "cGuild.h"
 
 using namespace std::string_literals;
 
@@ -1002,9 +1005,7 @@ void CPICreateCharacter::SetNewCharSkillsStats( CChar *mChar )
 		for( UI08 index = 0; index < 4; ++index )
 		{
 			const auto id = skill[index];
-			if( id >= ALLSKILLS || ( id >= NECROMANCY && era < ER_AOS ) ||
-				( id >= BUSHIDO && era < ER_SE ) || ( id >= SPELLWEAVING && era < ER_ML ) ||
-				( id >= IMBUING && era < ER_SA ))
+			if( !CSkills::IsSkillAvailable( id ))
 			{
 				skill[index] = 0xFF;
 				skillValue[index] = 0;
@@ -1553,6 +1554,7 @@ void StartChar( CSocket *mSock, bool onCreate )
 			}
 
 			mSock->LoginComplete( true );
+			Skills->StartPowerHour( mSock );
 
 			// Negotiate features with assistant tools like Razor and AssistUO if ASSISTANTNEGOTIATION is enabled in uox.ini
 			if( cwmWorldState->ServerData()->GetAssistantNegotiation() )
@@ -1598,6 +1600,116 @@ void StartChar( CSocket *mSock, bool onCreate )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Generates a corpse or backpack based on the character killed.
 //o------------------------------------------------------------------------------------------------o
+namespace
+{
+struct AosCorpseData
+{
+	int kind = 0; // 1: wild creature, 2: player, controlled creature or protected humanoid
+	SERIAL owner = INVALIDSERIAL;
+	UI64 publicAfter = 0;
+	unsigned flag = 0x04;
+	std::vector<SERIAL> rights;
+};
+
+UI64 CorpseWallSeconds()
+{
+	const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch() ).count();
+	return now > 0 ? static_cast<UI64>( now ) : 0;
+}
+
+AosCorpseData ReadAosCorpseData( CItem *corpse )
+{
+	AosCorpseData result;
+	std::istringstream in( corpse->GetTag( "AosCorpseRights" ).m_StringValue );
+	if( in >> result.kind >> result.owner >> result.publicAfter >> result.flag )
+	{
+		SERIAL serial;
+		while( in >> serial ) result.rights.push_back( serial );
+	}
+	return result;
+}
+
+void WriteAosCorpseData( CChar &victim, CItem *corpse )
+{
+	AosCorpseData data;
+	auto master = victim.GetOwnerObj();
+	const bool protectedNpc = victim.IsNpc() && victim.IsInnocent() &&
+		cwmWorldState->creatures[victim.GetId()].IsHuman();
+	const bool owned = ValidateObject( master ) && !master->IsNpc();
+	data.kind = !victim.IsNpc() || owned || protectedNpc ? 2 : 1;
+	if( !victim.IsNpc() ) data.owner = victim.GetSerial();
+	else if( owned ) data.owner = master->GetSerial();
+	data.flag = owned ? master->GetFlag() : victim.GetFlag();
+	if( data.flag != 0x01 && ( owned ? master->HasStolen() : victim.HasStolen() )) data.flag = 0x02;
+	data.rights = data.kind == 1 ? victim.GetAosLootRights() : victim.GetAosLawfulLooters();
+	if( data.kind == 1 ) data.publicAfter = CorpseWallSeconds() + cwmWorldState->ServerData()->AosCorpseLootRightsSeconds();
+
+	// A single saved death snapshot survives NPC deletion and world restarts.
+	std::ostringstream out;
+	out << data.kind << ' ' << data.owner << ' ' << data.publicAfter << ' ' << data.flag;
+	for( auto serial : data.rights ) out << ' ' << serial;
+	TAGMAPOBJECT tag{};
+	tag.m_ObjectType = TAGMAP_TYPE_STRING;
+	tag.m_StringValue = out.str();
+	tag.m_IntValue = static_cast<SI32>( tag.m_StringValue.size() );
+	corpse->SetTag( "AosCorpseRights", tag );
+}
+}
+
+CItem *AosCorpseRoot( CItem *item )
+{
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || !ValidateObject( item )) return nullptr;
+	if( item->IsCorpse() ) return item;
+	auto root = FindRootContainer( item );
+	return ValidateObject( root ) && root->IsCorpse() ? root : nullptr;
+}
+
+bool CanLootAosCorpse( CChar *player, CItem *corpse )
+{
+	if( !ValidateObject( player ) || !ValidateObject( corpse ) || !corpse->IsCorpse() ) return false;
+	if( player->IsGM() ) return true;
+	const auto data = ReadAosCorpseData( corpse );
+	const auto flag = data.kind != 0 ? data.flag : corpse->GetTempVar( CITV_MOREZ );
+	const auto serial = player->GetSerial();
+	if( data.kind == 1 )
+	{
+		if( data.rights.empty() || CorpseWallSeconds() >= data.publicAfter ) return true;
+		auto party = PartyFactory::GetSingleton().Get( player );
+		for( auto entitled : data.rights )
+		{
+			if( entitled == serial ) return true;
+			auto contributor = CalcCharObjFromSer( entitled );
+			if( !ValidateObject( contributor )) continue;
+			if(( party != nullptr && party->HasMember( contributor )) || GuildSys->Compare( player, contributor ) == GR_SAME )
+				return true;
+		}
+		return false;
+	}
+
+	// Player/controlled creature corpses do not become public with age.
+	const auto ownerSerial = data.kind == 2 ? data.owner : corpse->GetOwner();
+	if( ownerSerial == serial || flag == 0x01 || flag == 0x02 || ( data.kind == 0 && flag == 0x08 )) return true;
+	if( std::find( data.rights.begin(), data.rights.end(), serial ) != data.rights.end() ) return true;
+	auto owner = CalcCharObjFromSer( ownerSerial );
+	if( !ValidateObject( owner )) return false;
+	if( GuildSys->Compare( player, owner ) == GR_SAME ) return true;
+	auto party = PartyFactory::GetSingleton().Get( owner );
+	if( party == nullptr || !party->HasMember( player )) return false;
+	auto entry = party->Find( owner );
+	return entry != nullptr && entry->IsLootable();
+}
+
+FlagColors AosCorpseFlagColour( CChar *player, CItem *corpse )
+{
+	if( !CanLootAosCorpse( player, corpse )) return FC_INNOCENT;
+	const auto data = ReadAosCorpseData( corpse );
+	const auto flag = data.kind != 0 ? data.flag : corpse->GetTempVar( CITV_MOREZ );
+	if( data.owner == player->GetSerial() ) return FC_FRIEND;
+	if( flag == 0x01 ) return FC_MURDERER;
+	return FC_NEUTRAL;
+}
+
 CItem *CreateCorpseItem( CChar& mChar, CChar *killer, UI08 fallDirection )
 {
 	std::string corpseName = GetNpcDictName( &mChar, nullptr, NRS_SYSTEM );
@@ -1639,6 +1751,8 @@ CItem *CreateCorpseItem( CChar& mChar, CChar *killer, UI08 fallDirection )
 	iCorpse->SetTempVar( CITV_MOREY, 2, cwmWorldState->creatures[mChar.GetId()].IsHuman() );
 	iCorpse->SetTempVar( CITV_MOREZ, mChar.GetFlag() );
 	iCorpse->SetTempTimer( cwmWorldState->GetUICurrentTime() );
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+		WriteAosCorpseData( mChar, iCorpse );
 	if( !mChar.IsNpc() )
 	{
 		iCorpse->SetOwner( &mChar );
@@ -2179,6 +2293,8 @@ void HandleDeath( CChar *mChar, CChar *attacker )
 		}
 	}
 
+	// Keep contribution history available to the loot generator and all death scripts.
+	mChar->ClearAosDamageRights();
 	if( mChar->IsNpc() )
 	{
 		mChar->Delete();

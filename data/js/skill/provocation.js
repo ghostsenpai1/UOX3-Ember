@@ -6,7 +6,8 @@ function SkillRegistration()
 }
 
 // Override to 0/1 as desired, by default only enabled for AoS and beyond
-const isProvokeDifficultyBased = ( GetServerSetting( "CoreShardEra" ) >= EraStringToNum ( "aos" ));
+const isProvokeDifficultyBased = ( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ));
+function ProvokeRange( bard ) { return isProvokeDifficultyBased ? 8 + Math.floor( bard.skills.provocation / 150 ) : 10; }
 const useLoSCheckForProvocation = true;
 
 /** @type { ( skillUse: BaseObject, skillUsed: number, objType: 0 | 1 ) => boolean } */
@@ -78,7 +79,7 @@ function onCallback0( pSock, ourObj )
 			if( ValidateObject( pUser ))
 			{
 				// TODO: At some point, base range of all bard abilities was 8, with increase of 1 tile per 15 points of skill in the ability
-				if( !pUser.InRange( ourObj, 10 ))
+				if( !pUser.InRange( ourObj, ProvokeRange( pUser )))
 				{
 					pSock.SysMessage( GetDictionaryEntry( 393, pSock.language )); // That is too far away.
 					return;
@@ -103,7 +104,7 @@ function onCallback0( pSock, ourObj )
 /** @type { ( tSock: Socket, target: Character | Item | null ) => void } */
 function onCallback1( pSock, toAttack )
 {
-	if( ValidateObject( toAttack ))
+	if( ValidateObject( toAttack ) && ( !isProvokeDifficultyBased || toAttack.isChar ))
 	{
 		if( toAttack.aitype == 17 || toAttack.aitype == 4 || !toAttack.vulnerable )
 		{
@@ -130,7 +131,11 @@ function onCallback1( pSock, toAttack )
 			}
 
 			// TODO: At some point, base range of all bard abilities was 8, with increase of 1 tile per 15 points of skill in the ability
-			if( !pAttacker.InRange( toAttack, 10 ))
+			if( !pAttacker.InRange( toAttack, ProvokeRange( pUser )) ||
+				( isProvokeDifficultyBased && ( pUser.dead || pAttacker.dead || toAttack.dead || !toAttack.npc ||
+					!pUser.InRange( pAttacker, ProvokeRange( pUser )) || !pUser.InRange( toAttack, ProvokeRange( pUser )) ||
+					!pUser.CanSee( pAttacker ) || !pUser.CanSee( toAttack ) || ( toAttack.region && toAttack.region.isSafeZone ) ||
+					toAttack.skillToProv >= 2000 || ValidateObject( pAttacker.owner ) || ValidateObject( toAttack.owner ))))
 			{
 				// The two NPCs involved are too far away from one another
 				pSock.SysMessage( GetDictionaryEntry( 393, pSock.language )); // That is too far away.
@@ -185,9 +190,9 @@ function onCallback1( pSock, toAttack )
 				}
 
 				var myInstrument = GetInstrument( pUser );
-				if( ValidateObject( myInstrument ))
+				if( ValidateObject( myInstrument ) && ( !isProvokeDifficultyBased || TriggerEvent( 136, "AosInstrumentInPack", pUser, myInstrument )))
 				{
-					if( pUser.CheckSkill( 29, 0, pUser.skillCaps.musicianship ))	// Musicianship
+					if( isProvokeDifficultyBased ? TriggerEvent( 136, "AosCheckMusicianship", pUser ) : pUser.CheckSkill( 29, 0, pUser.skillCaps.musicianship ))	// Musicianship
 					{
 						PlayInstrument( pSock, myInstrument, true );
 
@@ -198,8 +203,10 @@ function onCallback1( pSock, toAttack )
 							// (See setting at top of file)
 							// In Publish 16 (considered AoS in UOX3) and later, difficulty to provoke is based on average of attacker & target
 							// Additionally, there's a window of -25.0 to +25.0 where player has chance of success/can still gain skill
-							minDifficulty = (( pAttacker.skillToProv + toAttack.skillToProv ) / 2 ) - 250;
-							maxDifficulty = minDifficulty + 250;
+							var difficulty = TriggerEvent( 136, "AosBardDifficulty", pUser, myInstrument,
+								pAttacker, toAttack, 0 );
+							minDifficulty = difficulty - 250;
+							maxDifficulty = difficulty + 250;
 						}
 
 						// TODO: At some point, musicianship skill started giving 1% success bonus per point of musicianship over 100.0
@@ -226,6 +233,7 @@ function onCallback1( pSock, toAttack )
 						PlayInstrument( pSock, myInstrument, false );
 						pSock.SysMessage( GetDictionaryEntry( 1452, pSock.language )); // You play rather poorly and to no effect.
 					}
+					if( isProvokeDifficultyBased ) TriggerEvent( 136, "UseAosInstrument", pUser, myInstrument );
 				}
 				else
 				{
@@ -236,9 +244,24 @@ function onCallback1( pSock, toAttack )
 
 			if( initiateAttack )
 			{
+				// Remove any previous pair before starting a new attack.
+				if( isProvokeDifficultyBased )
+				{
+					ClearAosProvoke( pAttacker );
+					if( willAttack == toAttack ) ClearAosProvoke( toAttack );
+				}
 				// Provoke action succeeded - or failed spectacularly. Make combat happen!
 				BeginAttack( pAttacker, willAttack, true );
 				BeginAttack( willAttack, pAttacker, false );
+				if( isProvokeDifficultyBased && willAttack == toAttack )
+				{
+					pAttacker.SetTempTag( "AosProvokeBard", pUser.serial );
+					pAttacker.SetTempTag( "AosProvokeTarget", toAttack.serial );
+					toAttack.SetTempTag( "AosProvokeBard", pUser.serial );
+					toAttack.SetTempTag( "AosProvokeTarget", pAttacker.serial );
+					var generation = NextAosProvokeGeneration( pAttacker );
+					pAttacker.StartTimer( 1000, generation, true );
+				}
 				pAttacker.EmoteMessage( "You see " + pAttacker.name + " attacking " + willAttack.name + "!" );
 			}
 		}
@@ -362,4 +385,50 @@ function BeginAttack( charOne, charTwo, attackFirst )
 			charOne.atWar = true;
 		}
 	}
+}
+
+function NextAosProvokeGeneration( creature )
+{
+	var previous = Number( creature.GetTempTag( "AosProvokeGeneration" )) || 1000;
+	var generation = 1000 + (( previous - 1000 + 1 ) % 59000 );
+	creature.SetTempTag( "AosProvokeGeneration", generation );
+	return generation;
+}
+
+// Only clear a reciprocal pair; do not interfere with a newer provocation.
+function ClearAosProvoke( attacker )
+{
+	NextAosProvokeGeneration( attacker );
+	var serial = Number( attacker.GetTempTag( "AosProvokeTarget" ));
+	if( !serial ) return;
+	var target = CalcCharFromSer( serial );
+	attacker.SetTempTag( "AosProvokeBard", null );
+	attacker.SetTempTag( "AosProvokeTarget", null );
+	if( ValidateObject( target ) && Number( target.GetTempTag( "AosProvokeTarget" )) == attacker.serial )
+	{
+		NextAosProvokeGeneration( target );
+		target.SetTempTag( "AosProvokeBard", null );
+		target.SetTempTag( "AosProvokeTarget", null );
+		if( attacker.target == target ) { attacker.atWar = false; attacker.target = null; attacker.attacker = null; }
+		if( target.target == attacker ) { target.atWar = false; target.target = null; target.attacker = null; }
+	}
+}
+
+function onTimer( attacker, timerID )
+{
+	if( !ValidateObject( attacker ) || timerID != Number( attacker.GetTempTag( "AosProvokeGeneration" ))) return;
+	var serial = Number( attacker.GetTempTag( "AosProvokeTarget" ));
+	if( !serial ) return;
+	var bard = CalcCharFromSer( Number( attacker.GetTempTag( "AosProvokeBard" )));
+	var target = CalcCharFromSer( serial );
+	if( !isProvokeDifficultyBased || attacker.dead || !ValidateObject( target ) || target.dead ||
+		Number( target.GetTempTag( "AosProvokeTarget" )) != attacker.serial ||
+		!ValidateObject( bard ) || bard.dead || !bard.socket || bard.visible != 0 ||
+		!bard.InRange( attacker, ProvokeRange( bard )) || !bard.InRange( target, ProvokeRange( bard )) ||
+		!bard.CanSee( attacker ) || !bard.CanSee( target ) )
+	{
+		ClearAosProvoke( attacker );
+		return;
+	}
+	attacker.StartTimer( 1000, timerID, true );
 }

@@ -1535,11 +1535,12 @@ auto PassiveStaminaRegen( CChar &mChar, UI16 maxStam ) -> SI32
 			|| ( !Races->DoesThirst( mChar.GetRace() ) && ( cwmWorldState->ServerData()->SystemTimer( tSERVER_THIRSTRATE ) == 0 || mChar.IsNpc() )))
 		{
 			R64 stamRegenBonus = 0;
+			R64 focusRegen = 0;
 			auto staminaRegenMode = cwmWorldState->ServerData()->StaminaRegenMode();
-			if( staminaRegenMode >= SREG_AOS ) // AoS and beyond
+			if( staminaRegenMode >= SREG_AOS && CSkills::IsSkillAvailable( FOCUS )) // AoS and beyond
 			{
-				Skills->CheckSkill(( &mChar ), FOCUS, 0, 1000 ); // Check FOCUS for skill gain
-				stamRegenBonus += ( 0.1 * mChar.GetSkill( FOCUS ) / 10.0 );	// Bonus for focus
+				Skills->CheckSkill( &mChar, FOCUS, 0, std::max<SI16>( 1000, mChar.GetSkillCap( FOCUS )));
+				focusRegen = std::floor( mChar.GetSkill( FOCUS ) / 100.0 ) * 0.1; // stamina per second
 			}
 
 			// Additional bonuses that should still respect cap: vampiric embrace, kirin (animal)
@@ -1573,6 +1574,8 @@ auto PassiveStaminaRegen( CChar &mChar, UI16 maxStam ) -> SI32
 			// With base regen timer of 0.7 (SA and beyond), and a bonus of 0, the result is 85 stamina per minute
 			// With base regen timer of 2.5 (prior to SA), and a bonus of 0, the result is 24 stamina per minute
 			nextStamRegen /= ( 1.0 + ( stamRegenBonus / 100.0 ));
+			if( focusRegen > 0 && nextStamRegen > 0 )
+				nextStamRegen = static_cast<SI32>( 1000.0 / ( 1000.0 / nextStamRegen + focusRegen ));
 
 			if( staminaRegenMode >= SREG_SA && mChar.IsNpc() && !cwmWorldState->creatures[mChar.GetId()].IsAnimal() ) // SA and beyond
 			{
@@ -1703,8 +1706,7 @@ auto PassiveManaRegen( CSocket *mSock, CChar &mChar, UI16 maxMana ) -> SI32
 				medPoints *= ( medSkill < 1000 ) ? 0.025 : 0.0275;
 
 				// Every 20 points in focus is worth 1 mana per 10 seconds (same as 1 mana regen point on items), or 0.1 mana per second
-				focusPoints = std::floor(( focusSkill / 10.0 ) / 200.0 ) * 0.1;
-				//focusPoints = (( focusSkill / 10 ) * 0.05 ) * 0.1;
+				focusPoints = std::floor( focusSkill / 200.0 );
 			}
 
 			if( cwmWorldState->ServerData()->ArmorAffectManaRegen() )
@@ -1810,16 +1812,16 @@ auto PassiveManaRegen( CSocket *mSock, CChar &mChar, UI16 maxMana ) -> SI32
 			mChar.IncMana( std::min( manaIncrement, maxMana - mChar.GetMana() ));
 		}
 
-		if( manaRegenMode >= MREG_AOS1 ) // AoS and beyond
+		if( manaRegenMode >= MREG_AOS1 && CSkills::IsSkillAvailable( FOCUS )) // AoS and beyond
 		{
 			// Check FOCUS for skill gain for AoS expansions and above
-			Skills->CheckSkill(( &mChar ), FOCUS, 0, 1000 );
+			Skills->CheckSkill( &mChar, FOCUS, 0, std::max<SI16>( 1000, mChar.GetSkillCap( FOCUS )));
 		}
 
 		// Check Meditation for skill gain ala OSI, as long as player is not actively meditating
 		if( !mChar.IsMeditating() )
 		{
-			Skills->CheckSkill(( &mChar ), MEDITATION, 0, 1000 );
+			Skills->CheckSkill( &mChar, MEDITATION, 0, cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS ? std::max<SI16>( 1000, mChar.GetSkillCap( MEDITATION )) : 1000 );
 		}
 
 		if( mChar.GetMana() >= maxMana && mChar.IsMeditating() )

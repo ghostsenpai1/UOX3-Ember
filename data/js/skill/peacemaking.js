@@ -13,6 +13,11 @@ function onSkill( pUser, skillUsed, objType )
 	var pSock = pUser.socket;
 	if( pSock )
 	{
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+		{
+			pSock.CustomTarget( 0, "Select yourself for area peace, or a creature to calm." );
+			return true;
+		}
 		var myInstrument = GetInstrument( pUser );
 		if( ValidateObject( myInstrument ) )
 		{
@@ -169,4 +174,81 @@ function PeaceMakeArea( pUser, targChar )
 		pUser.socket.SetTimer( Timer.SOCK_SKILLDELAY, ( skillDelay * 1000 ) / 2 );
 		return true;
 	}
+}
+
+function PeaceRange( bard ) { return 8 + Math.floor( bard.skills.peacemaking / 150 ); }
+
+function onCallback0( socket, target )
+{
+	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" )) return;
+	var bard = socket.currentChar;
+	if( !ValidateObject( bard ) || bard.dead || !ValidateObject( target ) || !target.isChar || target.dead ||
+		!bard.InRange( target, PeaceRange( bard )) || !bard.CanSee( target )) return;
+	var instrument = GetInstrument( bard );
+	if( !TriggerEvent( 136, "AosInstrumentInPack", bard, instrument ))
+	{
+		socket.SysMessage( "You need a musical instrument in your backpack." );
+		return;
+	}
+	var area = target == bard;
+	if( !area && ( !target.canAttack || !target.npc || !target.vulnerable || target.aitype == 4 || target.aitype == 17 ||
+		target.skillToPeace >= 2000 || target.GetTag( "peaceImmune" ) || ValidateObject( target.owner ) ||
+		( target.region && target.region.isSafeZone ) || ( bard.region && bard.region.isSafeZone ))) return;
+	var difficulty = area ? 0 : TriggerEvent( 136, "AosBardDifficulty", bard, instrument, target, null, -100 );
+	var success = TriggerEvent( 136, "AosCheckMusicianship", bard ) &&
+		( area ? bard.CheckSkill( 9, 0, bard.skillCaps.peacemaking ) : bard.CheckSkill( 9, difficulty - 250, difficulty + 250 ));
+	PlayInstrument( socket, instrument, success );
+	TriggerEvent( 136, "UseAosInstrument", bard, instrument );
+	if( !success ) { socket.SysMessage( GetDictionaryEntry( 1441, socket.language )); return; }
+	if( area )
+	{
+		AreaCharacterFunction( "AosAreaPeace", bard, PeaceRange( bard ));
+		return;
+	}
+	// Use Ember's existing damage-triggered peace break machinery, not a second combat system.
+	target.brkPeaceChance = Math.min( 95, Math.max( 5, Math.floor(( difficulty + 250 - bard.skills.peacemaking ) / 10 )));
+	var duration = Math.max( 10, Math.min( 120, Math.floor(( bard.skills.peacemaking - difficulty + 250 ) / 5 )));
+	target.setPeace = duration;
+	target.SetTempTag( "AosPeaceUntil", ( GetCurrentClock() + duration * 1000 ) | 0 );
+	target.SetTempTag( "AosPeaceBard", bard.serial.toString() );
+	target.StartTimer( 1000, 9, true );
+	socket.SysMessage( "Your music calms the creature." );
+}
+
+function AosAreaPeace( bard, target )
+{
+	if( !ValidateObject( target ) || target == bard || target.dead || !target.vulnerable ||
+		target.GetTag( "peaceImmune" ) || ( target.npc && target.skillToPeace >= 2000 ) || !bard.CanSee( target ) ) return false;
+	if( !target.npc && bard.skills.peacemaking < 1000 ) return false;
+	if( !TriggerEvent( 2507, "FacetRuleBardProvoke", bard, target )) return false;
+	target.target = null;
+	target.attacker = null;
+	target.atWar = false;
+	if( target.npc ) target.setPeace = RandomNumber( 2, 10 );
+	if( target.socket ) target.socket.SysMessage( GetDictionaryEntry( 1440, target.socket.language ));
+	return true;
+}
+
+function onTimer( target, timerID )
+{
+	if( timerID != 9 || !ValidateObject( target )) return;
+	if( target.canAttack || (( Number( target.GetTempTag( "AosPeaceUntil" )) - GetCurrentClock() ) | 0 ) <= 0 )
+	{
+		target.SetTempTag( "AosPeaceBard", null );
+		target.SetTempTag( "AosPeaceUntil", null );
+		return;
+	}
+	var bard = CalcCharFromSer( Number( target.GetTempTag( "AosPeaceBard" )));
+	if( !ValidateObject( bard ) || bard.dead || !bard.socket || bard.visible != 0 || target.dead ||
+		!bard.InRange( target, PeaceRange( bard )) || !bard.CanSee( target ) ||
+		EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ))
+	{
+		target.setPeace = 0;
+		target.SetTempTag( "AosPeaceBard", null );
+		target.SetTempTag( "AosPeaceUntil", null );
+		return;
+	}
+	if( target.atWar || ValidateObject( target.target )) { target.SetTempTag( "AosPeaceBard", null ); return; }
+	// A timer lease ends naturally; do not refresh the native peace duration.
+	if( target.GetTempTag( "AosPeaceBard" )) target.StartTimer( 1000, 9, true );
 }

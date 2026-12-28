@@ -568,6 +568,21 @@ bool CPIGetItem::Handle( void )
 		}
 	}
 
+	// Nested bags must not bypass the corpse's own pickup/young/facet checks.
+	CItem *aosCorpse = AosCorpseRoot( i );
+	if( ValidateObject( aosCorpse ) && aosCorpse != iCont )
+	{
+		for( auto scriptTrig : aosCorpse->GetScriptTriggers() )
+		{
+			auto toExecute = JSMapping->GetScript( scriptTrig );
+			if( toExecute != nullptr && toExecute->OnPickup( i, ourChar, aosCorpse ) == 0 )
+			{
+				Bounce( tSock, i );
+				return true;
+			}
+		}
+	}
+
 	if( i->GetAmount() > 1 && i->GetObjType() != OT_SPAWNER )
 	{
 		UI16 amount = tSock->GetWord( 5 );
@@ -613,6 +628,10 @@ bool CPIGetItem::Handle( void )
 			}
 		}
 	}
+	if( ValidateObject( aosCorpse ) && !CanLootAosCorpse( ourChar, aosCorpse ) &&
+		cwmWorldState->ServerData()->LootingIsCrime() )
+		MakeCriminal( ourChar );
+
 	Effects->PlaySound( tSock, 0x0057, true );
 
 	if( i->IsCorpse() )
@@ -3829,7 +3848,7 @@ bool ItemIsUsable( CSocket *tSock, CChar *ourChar, CItem *iUsed, ItemTypes iType
 		iChar = iUsed->GetOwnerObj();
 		if( iUsed->IsCorpse() )
 		{
-			if( cwmWorldState->ServerData()->LootingIsCrime() )
+			if( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS && cwmWorldState->ServerData()->LootingIsCrime() )
 			{
 				bool willCrim	= false;
 				if( ValidateObject( iChar ))
@@ -3943,6 +3962,20 @@ bool CPIDblClick::Handle( void )
 		return true;
 	}
 
+	if( auto corpse = AosCorpseRoot( iUsed ); ValidateObject( corpse ) && corpse != iUsed )
+	{
+		for( auto scriptTrig : corpse->GetScriptTriggers() )
+		{
+			auto script = JSMapping->GetScript( scriptTrig );
+			if( script != nullptr && script->OnUseChecked( ourChar, corpse ) == 0 ) return true;
+		}
+		if( !iUsed->IsContType() && !CanLootAosCorpse( ourChar, corpse ))
+		{
+			tSock->SysMessage( "You must take that item from the corpse before using it." );
+			return true;
+		}
+	}
+
 	ItemTypes iType		= FindItemType( iUsed );
 	bool scriptExecuted = false;
 	std::vector<UI16> scriptTriggers = iUsed->GetScriptTriggers();
@@ -3997,6 +4030,7 @@ bool CPIDblClick::Handle( void )
 				return true;
 		}
 	}
+
 
 	bool itemUsageCheckComplete = false;
 	// Then loop through all scripts again, checking for OnUseChecked event - but first run item usage check

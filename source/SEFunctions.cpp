@@ -2312,6 +2312,21 @@ bool SE_GetPackOwner( JSContext *cx, unsigned int argc, JS::Value *vp )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns root container an item is contained in (if any)
 //o------------------------------------------------------------------------------------------------o
+bool SE_CanLootAosCorpse( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 2 )
+	{
+		ScriptError( cx, "CanLootAosCorpse: expected character and corpse." );
+		return false;
+	}
+	auto player = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	auto corpse = GetWrappedObject<CItem>( args.get( 1 ), &UOXItem_class );
+	args.rval().setBoolean( ValidateObject( player ) && ValidateObject( corpse ) &&
+		cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && CanLootAosCorpse( player, corpse ));
+	return true;
+}
+
 bool SE_FindRootContainer( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);
@@ -5849,6 +5864,21 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 432: args.rval().setInt32( cwmWorldState->ServerData()->ItemInsuranceCost() ); break;
 			case 433: args.rval().setInt32( cwmWorldState->ServerData()->ItemInsurancePvpCost() ); break;
 			case 434: args.rval().setInt32( cwmWorldState->ServerData()->ItemInsurancePvpReward() ); break;
+			case 435: args.rval().setBoolean( cwmWorldState->ServerData()->GgsEnabled() ); break;
+			case 436: args.rval().setBoolean( cwmWorldState->ServerData()->GgsAllowLbr() ); break;
+			case 437: args.rval().setInt32( cwmWorldState->ServerData()->GgsTimerPercent() ); break;
+			case 438: args.rval().setBoolean( cwmWorldState->ServerData()->StatGainRestrictions() ); break;
+			case 439: args.rval().setInt32( cwmWorldState->ServerData()->StatGainInterval() ); break;
+			case 440: args.rval().setInt32( cwmWorldState->ServerData()->StatGainDailyLimit() ); break;
+			case 441: args.rval().setBoolean( cwmWorldState->ServerData()->StatGainAllowMl() ); break;
+			case 442: args.rval().setBoolean( cwmWorldState->ServerData()->PowerHourEnabled() ); break;
+			case 443: args.rval().setInt32( cwmWorldState->ServerData()->PowerHourDuration() ); break;
+			case 444: args.rval().setInt32( cwmWorldState->ServerData()->PowerHourCooldown() ); break;
+			case 445: args.rval().setInt32( cwmWorldState->ServerData()->PowerHourMultiplier() ); break;
+			case 446: args.rval().setBoolean( cwmWorldState->ServerData()->PowerHourAllowT2a() ); break;
+			case 447: args.rval().setBoolean( cwmWorldState->ServerData()->PowerHourAllowAos() ); break;
+			case 448: args.rval().setInt32( cwmWorldState->ServerData()->AosCorpseLootRightsSeconds() ); break;
+			case 449: args.rval().setInt32( cwmWorldState->ServerData()->AosPartyReputationRange() ); break;
 			default:
 				ScriptError( cx, "GetServerSetting: Invalid server setting name provided" );
 				return false;

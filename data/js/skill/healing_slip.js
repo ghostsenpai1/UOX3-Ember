@@ -1,7 +1,7 @@
 /// <reference path="../definitions.d.ts" />
 // @ts-check
 const healSlipScriptID = 4014; // script ID assigned to this script in jse_fileassociations.scp
-const coreShardEra = GetServerSetting( "CoreShardEra" );
+const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 
 // For registering "slips" when attempting to heal someone with bandages
 /** @type { ( damaged: Character, attacker: Character, damageValue: number, damageType: WeatherType ) => boolean } */

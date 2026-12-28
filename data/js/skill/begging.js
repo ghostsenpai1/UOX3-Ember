@@ -24,6 +24,13 @@ function onCallback0( pSock, ourObj )
 	if( ourObj && ourObj.isChar && pUser )
 	{
 		var pLanguage = pSock.language;
+		var aos = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+		if( aos && ( ourObj.dead || pUser.dead || !pUser.CanSee( ourObj ) || ourObj == pUser )) return;
+		if( aos && (( Number( ourObj.GetTempTag( "AosBeggingUntil" )) - GetCurrentClock() ) | 0 ) > 0 )
+		{
+			pSock.SysMessage( "That person has already been asked recently." );
+			return;
+		}
 		if( !ourObj.InRange( pUser, 3 ))
 		{
 			pSock.SysMessage( GetDictionaryEntry( 901, pLanguage )); // You are not close enough to beg.
@@ -46,6 +53,7 @@ function onCallback0( pSock, ourObj )
 		}
 		else
 		{
+			if( aos ) ourObj.SetTempTag( "AosBeggingUntil", ( GetCurrentClock() + 300000 ) | 0 );
 			ourObj.TextMessage( GetDictionaryEntry( 903, pLanguage ) ); // Ohh thou lookest so poor, here is some gold I hope this will assist thee.
 			CreateDFNItem( pSock, pUser, "0x0eed", parseInt( 10 + ( RandomNumber( 0, ( pUser.skills.begging + 1 )) / 25 )), "ITEM", true );
 			pSock.SysMessage( GetDictionaryEntry( 904, pLanguage )); // Some gold is placed in your pack.

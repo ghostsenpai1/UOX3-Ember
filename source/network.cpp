@@ -1007,7 +1007,8 @@ void CNetworkStuff::GetMsg( UOXSOCKET s )
 								++j;
 							}
 							buffer[j] = 0;
-							Skills->SkillUse( mSock, static_cast<UI08>( std::stoul( std::string(( char* )&buffer[4] ))));
+							const auto skillId = std::stoul( std::string(( char* )&buffer[4] ));
+							if( skillId < CSkills::AvailableSkillCount() ) Skills->SkillUse( mSock, static_cast<UI08>( skillId ));
 							break;
 						}
 						else if( buffer[3] == 0x27 || buffer[3] == 0x56 ) // Casting a spell
@@ -1158,7 +1159,8 @@ void CNetworkStuff::GetMsg( UOXSOCKET s )
 						mSock->Receive( 6 );	// it's always 6 so Westy tells me... let's not be intelligent =)
 						UI16 skillNum;
 						skillNum = mSock->GetWord( 3 );
-						ourChar->SetSkillLock( static_cast<SkillLock>( buffer[5] ), static_cast<UI08>( skillNum ));
+						if( CSkills::IsSkillAvailable( skillNum ) && buffer[5] <= SKILL_LOCKED )
+							ourChar->SetSkillLock( static_cast<SkillLock>( buffer[5] ), static_cast<UI08>( skillNum ));
 						break;
 					case 0x56:
 						Console << "'Plot Course' button on a map clicked." << myendl;

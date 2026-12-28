@@ -1758,7 +1758,7 @@ bool CPIStatusRequest::Handle( void )
 		}
 
 		CPSkillsValues toSend;
-		toSend.NumSkills( ALLSKILLS );
+		toSend.NumSkills( CSkills::AvailableSkillCount() );
 		toSend.SetCharacter( *( tSock->CurrcharObj() ));
 		tSock->Send( &toSend );
 	}

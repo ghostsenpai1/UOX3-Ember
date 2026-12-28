@@ -33,7 +33,7 @@ function onSkill( pUser, skillUsed, objType )
 			pUser.isMeditating = false;
 			pSock.SetTimer( Timer.SOCK_SKILLDELAY, ( pSkillDelay * 1000 ) / 2 );
 		}
-		else if( !pUser.CheckSkill( 46, 0, pUser.skillCaps.meditation ))
+		else if( !CheckMeditationSkill( pUser ))
 		{
 			pSock.SysMessage( GetDictionaryEntry( 970, pSock.language )); // You cannot focus your concentration.
 			pUser.isMeditating = false;
@@ -54,7 +54,7 @@ function CheckHands( pUser )
 	var rHand = pUser.FindItemLayer( 0x01 ); // Right Hand
 	if( ValidateObject( rHand ))
 	{
-		if( rHand.type != 9 ) // Spellbook
+		if( !MeditationHandAllowed( rHand ))
 		{
 			retVal = rHand;
 		}
@@ -62,7 +62,7 @@ function CheckHands( pUser )
 	if( !retVal )
 	{
 		var lHand = pUser.FindItemLayer( 0x02 ); // Left Hand;
-		if( ValidateObject( lHand ))
+		if( ValidateObject( lHand ) && ( coreShardEra < EraStringToNum( "aos" ) || !MeditationHandAllowed( lHand )))
 		{
 			retVal = lHand;
 		}
@@ -70,3 +70,17 @@ function CheckHands( pUser )
 	return retVal;
 }
 
+function MeditationHandAllowed( item )
+{
+	return item.type == 9 || ( coreShardEra >= EraStringToNum( "aos" ) && item.aosSpellChanneling > 0 );
+}
+
+function CheckMeditationSkill( pUser )
+{
+	if( coreShardEra < EraStringToNum( "aos" ))
+		return pUser.CheckSkill( 46, 0, pUser.skillCaps.meditation );
+
+	// Missing mana determines the difficulty of entering active meditation.
+	var missing = pUser.maxmana - pUser.mana;
+	return pUser.CheckSkill( 46, ( missing - 25 ) * 10, ( missing + 25 ) * 10 );
+}

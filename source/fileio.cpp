@@ -4,6 +4,7 @@
 #include "cSpawnRegion.h"
 #include "scriptc.h"
 #include "townregion.h"
+#include "skills.h"
 #include <stdexcept>
 #include <vector>
 #include <map>
@@ -92,82 +93,66 @@ void LoadCustomTitle( void )
 //o------------------------------------------------------------------------------------------------o
 void LoadSkills( void )
 {
-	std::string skEntry;
-	std::string tag, data, UTag;
-	UI08 i = 0;
-	for( Script *creatScp = FileLookup->FirstScript( skills_def ); !FileLookup->FinishedScripts( skills_def ); creatScp = FileLookup->NextScript( skills_def ))
+	std::vector<std::tuple<ExpansionRuleset, UI08, CScriptSection *>> sections;
+	const auto coreEra = cwmWorldState->ServerData()->ExpansionCoreShardEra();
+	for( Script *scp = FileLookup->FirstScript( skills_def ); !FileLookup->FinishedScripts( skills_def ); scp = FileLookup->NextScript( skills_def ))
 	{
-		if( creatScp == nullptr )
-			continue;
-
-		for( CScriptSection *SkillList = creatScp->FirstEntry(); SkillList != nullptr; SkillList = creatScp->NextEntry() )
+		if( scp == nullptr ) continue;
+		for( CScriptSection *list = scp->FirstEntry(); list != nullptr; list = scp->NextEntry() )
 		{
-			if( SkillList == nullptr )
-				continue;
-
-			skEntry = creatScp->EntryName();
-			auto ssecs = oldstrutil::sections( skEntry, " " );
-			if( oldstrutil::trim( oldstrutil::removeTrailing( ssecs[0], "// ")) == "SKILL" )
+			const auto parts = oldstrutil::sections( scp->EntryName(), " " );
+			if( parts.size() < 2 || parts[0] != "SKILL" ) continue;
+			const auto id = std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( parts[1], "//" )));
+			if( id > INTELLECT ) continue;
+			auto era = ER_CORE;
+			if( parts.size() > 2 && parts[2].find( "//" ) != 0 )
 			{
-				if( ssecs.size() > 1 )
-				{
-					i = static_cast<UI08>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( ssecs[1], "//" ))));
-					if( i <= INTELLECT )
-					{
-						cwmWorldState->skill[i].ResetDefaults();
-						for( tag = SkillList->First(); !SkillList->AtEnd(); tag = SkillList->Next() )
-						{
-							UTag = oldstrutil::upper( tag );
-							data = SkillList->GrabData();
-							data = oldstrutil::trim( oldstrutil::removeTrailing( data, "//" ));
-							if( UTag == "STR" )
-							{
-								cwmWorldState->skill[i].strength = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
-							}
-							else if( UTag == "DEX" )
-							{
-								cwmWorldState->skill[i].dexterity = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
-							}
-							else if( UTag == "INT" )
-							{
-								cwmWorldState->skill[i].intelligence = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
-							}
-							else if( UTag == "SKILLPOINT" )
-							{
-								Advance_st tempAdvance;
-								data = oldstrutil::simplify( data );
-								auto csecs = oldstrutil::sections( data, "," );
-								tempAdvance.base	= static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[0], "//" )), nullptr, 0 ));
-								tempAdvance.success = static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[1], "//" )), nullptr, 0 ));
-								tempAdvance.failure = static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[2], "//" )), nullptr, 0 ));
-								if( csecs.size() == 4 )
-								{
-									tempAdvance.amtToGain = static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[3], "//" )), nullptr, 0 ));
-								}
-								cwmWorldState->skill[i].advancement.push_back( tempAdvance );
-							}
-							else if( UTag == "SKILLDELAY" )
-							{
-								cwmWorldState->skill[i].skillDelay = static_cast<SI32>( std::stoi( data, nullptr, 0 ));
-							}
-							else if( UTag == "MADEWORD" )
-							{
-								cwmWorldState->skill[i].madeWord = data;
-							}
-							else if( UTag == "NAME" )
-							{
-								cwmWorldState->skill[i].name = data;
-							}
-							else
-							{
-								Console.Warning( oldstrutil::format( "Unknown tag in skills.dfn: %s", data.c_str() ));
-							}
-						}
-					}
-				}
+				era = cwmWorldState->ServerData()->EraStringToEnum( parts[2], false, false );
+				if( era == ER_CORE || era > coreEra ) continue;
 			}
+			sections.emplace_back( era, static_cast<UI08>( id ), list );
 		}
 	}
+	std::stable_sort( sections.begin(), sections.end(), []( const auto &a, const auto &b ) { return std::get<0>( a ) < std::get<0>( b ); } );
+	for( const auto &[era, id, list] : sections )
+	{
+		auto &skill = cwmWorldState->skill[id];
+		if( era == ER_CORE )
+		{
+			const auto scriptId = skill.jsScript;
+			skill.ResetDefaults();
+			skill.jsScript = scriptId;
+		}
+		for( auto tag = list->First(); !list->AtEnd(); tag = list->Next() )
+		{
+			const auto key = oldstrutil::upper( tag );
+			auto data = oldstrutil::trim( oldstrutil::removeTrailing( list->GrabData(), "//" ));
+			if( key == "STR" ) skill.strength = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
+			else if( key == "DEX" ) skill.dexterity = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
+			else if( key == "INT" ) skill.intelligence = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
+			else if( key == "SKILLDELAY" ) skill.skillDelay = static_cast<SI32>( std::stoi( data, nullptr, 0 ));
+			else if( key == "POWERHOURMINSKILL" ) skill.powerHourMinSkill = static_cast<UI16>( std::clamp<SI64>( std::stoll( data, nullptr, 0 ), 0, 65535 ));
+			else if( key == "MADEWORD" ) skill.madeWord = data;
+			else if( key == "NAME" ) skill.name = data;
+			else if( key == "SKILLPOINT" )
+			{
+				const auto points = oldstrutil::sections( oldstrutil::simplify( data ), "," );
+				if( points.size() < 3 ) continue;
+				const auto value = [&points]( size_t pos ) { return static_cast<UI16>( std::stoul( oldstrutil::trim( points[pos] ), nullptr, 0 )); };
+				Advance_st point;
+				point.base = value( 0 );
+				point.success = value( 1 );
+				point.failure = value( 2 );
+				if( points.size() >= 4 ) point.amtToGain = value( 3 );
+				auto existing = std::find_if( skill.advancement.begin(), skill.advancement.end(), [&point]( const auto &entry ) { return entry.base == point.base; } );
+				if( existing == skill.advancement.end() ) skill.advancement.push_back( point );
+				else *existing = point;
+			}
+			else Console.Warning( oldstrutil::format( "Unknown tag in skills.dfn: %s", key.c_str() ));
+		}
+		std::sort( skill.advancement.begin(), skill.advancement.end(), []( const auto &a, const auto &b ) { return a.base < b.base; } );
+	}
+	Skills->LoadGuaranteedGainTable();
 }
 
 //o------------------------------------------------------------------------------------------------o

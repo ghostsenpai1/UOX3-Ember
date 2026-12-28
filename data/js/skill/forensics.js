@@ -80,7 +80,7 @@ function onCallback0( pSock, ourObj )
 			var lockPickedSkill = ourObj.GetTempTag( "lockPickedSkill" );
 			if( pUser.CheckSkill( 19, 0, lockPickedSkill ))
 			{
-				var lockPicker = CalcCharFromSer( parseInt( lockPickedBy ));
+				var lockPicker = CalcCharFromSer( parseInt( lockPickerSer ));
 				if( ValidateObject( lockPicker ))
 				{
 					var tempMsg = GetDictionaryEntry( 9282, pSock.language ); // This lock was last picked by %s.
@@ -101,7 +101,7 @@ function onCallback0( pSock, ourObj )
 	else
 	{
 		// Difficulty of detecting a thieves guild member depends on the thief's stealing skill
-		if( pUser.CheckSkill( 19, 0, ourObj.skills.stealing ) && ourObj.npcGuild == 3 ) // Member of Thieves Guild
+		if( ValidateObject( ourObj ) && ourObj.isChar && ValidateObject( pUser ) && pUser.InRange( ourObj, 7 ) && pUser.CheckSkill( 19, 0, ourObj.skills.stealing ) && ourObj.npcGuild == 3 ) // Member of Thieves Guild
 		{
 			pSock.SysMessage( GetDictionaryEntry( 9284, pSock.language )); // This individual is a thief!
 		}

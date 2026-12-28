@@ -160,6 +160,8 @@ function SkillValue( capValue )
 /** @type { ( skillProp: string ) => string } */
 function PrettySkillName( skillProp )
 {
+	if( skillProp == "enticement" && EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+		return "Discordance";
 	var s = powerSkillDisplay[skillProp];
 	if( s )
 		return s;
@@ -181,7 +183,12 @@ function ScrollDataFromMore( iScroll )
 	var skillId = iScroll.morex | 0;
 	var bonus   = iScroll.morey | 0;
 
-	if( skillId < 0 || bonus <= 0 )
+	var era = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+	if( skillId < 0 || bonus <= 0 ||
+		( skillId >= 49 && era < EraStringToNum( "aos" )) ||
+		( skillId >= 52 && era < EraStringToNum( "se" )) ||
+		( skillId >= 54 && era < EraStringToNum( "ml" )) ||
+		( skillId >= 55 && era < EraStringToNum( "sa" )))
 		return result;
 
 	var prop = powerSkillById[skillId];

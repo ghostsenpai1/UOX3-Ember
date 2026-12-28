@@ -122,7 +122,8 @@ function onCallback0( pSock, ourObj )
 				animalLoreGump.AddHTMLGump( 53, 182, 160, 18, false, false, "<basefont color=#33310b>" + GetDictionaryEntry( 2141, pSock.language ) + "</basefont>" );			// Intelligence
 				animalLoreGump.AddHTMLGump( position, 182, 75, 18, false, false, ourObj.intelligence.toString() );
 				animalLoreGump.AddHTMLGump( 53, 200, 160, 18, false, false, "<basefont color=#33310b>" + GetDictionaryEntry( 2142, pSock.language ) + "</basefont>" );			// Barding Difficulty
-				animalLoreGump.AddHTMLGump( position, 200, 75, 18, false, false, ourObj.skillToPeace );
+				animalLoreGump.AddHTMLGump( position, 200, 75, 18, false, false, coreShardEra >= EraStringToNum( "aos" ) ?
+					( ourObj.skillToPeace >= 2000 && ourObj.skillToProv >= 2000 ? "---" : ( TriggerEvent( 136, "AosBardBaseDifficulty", ourObj ) / 10 ).toFixed( 1 )) : String( ourObj.skillToPeace ));
 				animalLoreGump.AddGump( 28, 220, 0x826 );
 
 				var aLoyalty = GetDictionaryEntry( 2188, pSock.language ); // Wild;

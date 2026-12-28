@@ -92,7 +92,7 @@ function checkSkillRequirement( pUser, requiredSkillLevel, requiredSkill, skillM
 
 // archery 31 swordsmansip 40 macefighting 41 fencing 42 wrestling 43
 // Define the RequiredSkill function
-function checkRequiredSkill( pUser, abilityID )
+function WeaponMoveDefinition( item )
 {
 	// Define weapon types and their skill requirements and if primary or secondary ability
 	var weaponTypes = {
@@ -249,7 +249,6 @@ function checkRequiredSkill( pUser, abilityID )
 		"0x26cf": { primary: 13, secondary: 5, reqSkill: 40 }
 	};
 
-    var item = MoveWeapon( pUser );
     var weapon;
     if( ValidateObject( item ))
     {
@@ -258,6 +257,20 @@ function checkRequiredSkill( pUser, abilityID )
     }
     else
         weapon = { primary: 5, secondary: 11, reqSkill: 43 };
+    return weapon;
+}
+
+function WeaponSupportsMove( item, abilityID )
+{
+    if( !ValidateObject( item )) return false;
+    var weapon = WeaponMoveDefinition( item );
+    return !!weapon && ( weapon.primary == abilityID || weapon.secondary == abilityID );
+}
+
+function checkRequiredSkill( pUser, abilityID )
+{
+    var item = MoveWeapon( pUser );
+    var weapon = WeaponMoveDefinition( item );
     if( weapon && abilityID == weapon.primary )
         return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID, item );
     if( weapon && abilityID == weapon.secondary )
@@ -543,7 +556,10 @@ function onAbility( pAttacker, pDefender, abilityID )
         }
         if( !DeductMana( pAttacker, abilityID )) return;
         // Use the applied poison, with potency limited by the wielder's skill.
-        var level = Math.max( 1, Math.min( weapon.poison, 1 + Math.floor( pAttacker.skills[30] / 200 ), 5 ));
+        var poisoning = pAttacker.skills.poisoning;
+        var maxLevel = Math.min( 5, 1 + Math.floor( poisoning / 200 ));
+        var level = Math.max( 1, Math.min( weapon.poison, maxLevel ));
+        if( level < maxLevel && RandomNumber( 1, 1000 ) <= poisoning ) ++level;
         weapon.poisonCharges -= 1;
         if( weapon.poisonCharges <= 0 )
         {

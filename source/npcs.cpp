@@ -2405,6 +2405,34 @@ void MonsterGate( CChar *s, const std::string& scriptEntry )
 //|	Purpose		-	Handle karma addition/subtraction when character kills
 //|					another Character / NPC
 //o------------------------------------------------------------------------------------------------o
+void AwardAosReputation( CChar *player, int fame, int karma )
+{
+	if( !ValidateObject( player ) || player->IsNpc() || player->IsDead() ) return;
+	auto settings = cwmWorldState->ServerData();
+	auto sock = player->GetSocket();
+	const bool young = settings->YoungPlayerSystem() && player->GetAccount().wFlags.test( AB_FLAGS_YOUNG );
+	if( karma > 0 && player->GetKarmaLock() && settings->KarmaLocking() && !young ) karma = 0;
+	const int oldFame = player->GetFame();
+	const int oldKarma = player->GetKarma();
+	const int newFame = std::clamp( oldFame + fame, 0, 10000 );
+	const int newKarma = std::clamp( oldKarma + karma, -10000, 10000 );
+	if( newFame != oldFame ) player->SetFame( static_cast<SI16>( newFame ));
+	if( newKarma != oldKarma ) player->SetKarma( static_cast<SI16>( newKarma ));
+	if( newKarma < 0 && !player->GetKarmaLock() && settings->KarmaLocking() && !young )
+	{
+		player->SetKarmaLock( true );
+		if( sock != nullptr ) sock->SysMessage( 5751 );
+	}
+	if( sock != nullptr )
+	{
+		const int gainedFame = newFame - oldFame;
+		const int changedKarma = newKarma - oldKarma;
+		if( gainedFame > 0 ) sock->SysMessage( gainedFame <= 25 ? 1373 : ( gainedFame <= 50 ? 1375 : 1377 ));
+		if( changedKarma > 0 ) sock->SysMessage( changedKarma <= 25 ? 1367 : ( changedKarma <= 50 ? 1369 : 1371 ));
+		if( changedKarma < 0 ) sock->SysMessage( changedKarma >= -25 ? 1368 : ( changedKarma >= -50 ? 1370 : 1372 ));
+	}
+}
+
 void Karma( CChar *nCharId, CChar *nKilledId, const SI16 nKarma )
 {
 	SI16 nChange	= 0;

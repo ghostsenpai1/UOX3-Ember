@@ -1,5 +1,6 @@
 #include <algorithm>
 #include "uox3.h"
+#include "skills.h"
 #include "CPacketSend.h"
 #include "speech.h"
 #include "cRaces.h"
@@ -2257,7 +2258,12 @@ void CSocket::ObjMessage( const std::string& txt, CBaseObject *getObj, R32 secsF
 			if( getItem->IsCorpse() )
 			{
 				CChar *targChar = getItem->GetOwnerObj();
-				if( ValidateObject( targChar ))
+				if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+				{
+					const auto flag = AosCorpseFlagColour( mChar, getItem );
+					targColour = flag == FC_INNOCENT ? 0x005A : ( flag == FC_MURDERER ? 0x0026 : ( flag == FC_FRIEND ? 0x003F : 0x03B2 ));
+				}
+				else if( ValidateObject( targChar ))
 				{
 					targColour = GetFlagColour( mChar, targChar );
 				}
@@ -2305,7 +2311,12 @@ void CSocket::ObjMessage( const std::string& txt, CBaseObject *getObj, R32 secsF
 			if( getItem->IsCorpse() )
 			{
 				CChar *targChar = getItem->GetOwnerObj();
-				if( ValidateObject( targChar ))
+				if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+				{
+					const auto flag = AosCorpseFlagColour( mChar, getItem );
+					targColour = flag == FC_INNOCENT ? 0x005A : ( flag == FC_MURDERER ? 0x0026 : ( flag == FC_FRIEND ? 0x003F : 0x03B2 ));
+				}
+				else if( ValidateObject( targChar ))
 				{
 					targColour = GetFlagColour( mChar, targChar );
 				}
@@ -2809,6 +2820,7 @@ void CSocket::StatWindow( CBaseObject *targObj, bool updateParty )
 void CSocket::UpdateSkill( UI08 skillnum )
 {
 	CChar *mChar = CurrcharObj();
+	if( !ValidateObject( mChar ) || !CSkills::IsSkillAvailable( skillnum )) return;
 	CPUpdIndSkill toSend(( *mChar ), static_cast<UI08>( skillnum ));
 	Send( &toSend );
 }

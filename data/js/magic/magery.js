@@ -695,6 +695,13 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 	var castSkill = IsNecromancySpell( spellNum ) ? 49 : IsChivalrySpell( spellNum ) ? 51 : 25;
 	if( IsNecromancySpell( spellNum ) && spellType == 1 ) { lowSkill = mSpell.lowSkill; highSkill = mSpell.highSkill; }
 	if( IsAosSchoolSpell( spellNum ) && !TriggerEvent( 6006, "ValidateSchoolTarget", mChar, ourTarg, spellNum )) return;
+	if( TriggerEvent( 6005, "IsAosCombatEra" ) && spellType == 0 && mChar.commandlevel < GetCommandLevelVal( "CNS" ))
+	{
+		if( castSkill == 25 && ( mSpell.aggressiveSpell || spellID == 9 || spellID == 10 || spellID == 16 || spellID == 17 ) )
+			mChar.CheckSkill( 16, 0, mChar.skillCaps.evaluatingintel );
+		else if( castSkill == 49 )
+			mChar.CheckSkill( 32, 0, mChar.skillCaps.spiritspeak );
+	}
 	if(( mChar.commandlevel < GetCommandLevelVal( "CNS" )) && ( !mChar.CheckSkill( castSkill, lowSkill, highSkill )))
 	{
 		if( spellType == 0 || IsAosSchoolSpell( spellNum ))

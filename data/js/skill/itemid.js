@@ -11,6 +11,11 @@ function onSkill( pUser, skillUsed, objType )
 	var pSock = pUser.socket;
 	if( pSock )
 	{
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+		{
+			pSock.SysMessage( "Item properties are already visible on the item tooltip." );
+			return true;
+		}
 		pSock.CustomTarget( 0, GetDictionaryEntry( 857, pSock.language )); // What do you wish to appraise and identify?
 	}
 

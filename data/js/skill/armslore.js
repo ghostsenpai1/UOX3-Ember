@@ -24,6 +24,14 @@ function onCallback0( pSock, ourObj )
 	if( ourObj && ourObj.isItem && pUser )
 	{
 		var pLanguage = pSock.language;
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+		{
+			if( !pUser.InRange( ourObj, 3 ) || !pUser.CanSee( ourObj )) return;
+			if( ourObj.maxhp <= 0 || ( ourObj.lodamage == 0 && ourObj.hidamage == 0 && ourObj.Resist( 1 ) == 0 )) return;
+			pUser.CheckSkill( 4, 0, pUser.skillCaps.armslore );
+			pSock.SysMessage( "The item's combat properties are visible on its tooltip." );
+			return;
+		}
 		var ourDef = ourObj.Resist( 1 );
 		var ourLoDmg = ourObj.lodamage;
 		var ourHiDmg = ourObj.hidamage;

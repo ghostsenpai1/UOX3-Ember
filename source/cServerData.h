@@ -382,6 +382,21 @@ private:
 	SI16		vendorItemFeeAmount;			// Fee added per divisor step
 	bool		onlyReturnToBank;				// returned vendor belongings skip player backpack entirely
 	bool        itemInsuranceEnabled = true;
+	bool		ggsEnabled = true;
+	bool		ggsAllowLbr = false;
+	UI32		ggsTimerPercent = 100;
+	bool		statGainRestrictions = true;
+	bool		statGainAllowMl = false;
+	UI32		statGainInterval = 30; // minutes
+	UI32		statGainDailyLimit = 6;
+	bool		powerHourEnabled = true;
+	UI32		powerHourDuration = 60;
+	UI32		powerHourCooldown = 1440;
+	UI32		powerHourMultiplier = 200;
+	bool		powerHourAllowT2a = false;
+	bool		powerHourAllowAos = false;
+	UI32		aosCorpseLootRightsSeconds = 120;
+	UI16		aosPartyReputationRange = 18;
     UI32        itemInsuranceCost = 600, itemInsurancePvpCost = 300, itemInsurancePvpReward = 300;
 	UI32		vendorMaxFunds;					// Max amount of money the vendor can hold in the bank.
 
@@ -1492,6 +1507,21 @@ public:
 	auto		VendorMaxFunds( UI32 value ) -> void;
 	UI32		VendorMaxFunds() const;
     bool ItemInsuranceEnabled() const { return itemInsuranceEnabled; }
+	bool GgsEnabled() const { return ggsEnabled; }
+	bool GgsAllowLbr() const { return ggsAllowLbr; }
+	UI32 GgsTimerPercent() const { return ggsTimerPercent; }
+	bool StatGainRestrictions() const { return statGainRestrictions; }
+	bool StatGainAllowMl() const { return statGainAllowMl; }
+	UI32 StatGainInterval() const { return statGainInterval; }
+	UI32 StatGainDailyLimit() const { return statGainDailyLimit; }
+	bool PowerHourEnabled() const { return powerHourEnabled; }
+	UI32 PowerHourDuration() const { return powerHourDuration; }
+	UI32 PowerHourCooldown() const { return powerHourCooldown; }
+	UI32 PowerHourMultiplier() const { return powerHourMultiplier; }
+	bool PowerHourAllowT2a() const { return powerHourAllowT2a; }
+	bool PowerHourAllowAos() const { return powerHourAllowAos; }
+	UI32 AosCorpseLootRightsSeconds() const { return aosCorpseLootRightsSeconds; }
+	UI16 AosPartyReputationRange() const { return aosPartyReputationRange; }
     UI32 ItemInsuranceCost() const { return itemInsuranceCost; }
     UI32 ItemInsurancePvpCost() const { return itemInsurancePvpCost; }
     UI32 ItemInsurancePvpReward() const { return itemInsurancePvpReward; }

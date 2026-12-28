@@ -1852,6 +1852,8 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 		if( form == 116 ) total += resistType == PHYSICAL ? 15 : ( resistType == HEAT || resistType == LIGHTNING ) ? -5 : 0;
 		if( !mChar->IsNpc() )
 			total = std::max<SI32>( total, AosResistance::MinimumPlayerResistance( mChar->GetSkill( MAGICRESISTANCE )));
+		if( mChar->IsNpc() && static_cast<SI32>( static_cast<UI32>( mChar->GetTempTag( "AosDiscordUntil" ).m_IntValue ) - cwmWorldState->GetUICurrentTime() ) > 0 )
+			total -= std::clamp<int>( mChar->GetTempTag( "AosDiscordPenalty" ).m_IntValue, 0, 30 );
 		total = AosResistance::Effective( total, GetResistanceCap( mChar, resistType ), mChar->IsNpc() );
 	}
 	return static_cast<UI16>( total );
@@ -2968,7 +2970,10 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 				if( mWeapon )
 				{
 					// Perform a skillcheck for Bushido regardless of weapon equipped
-					Skills->CheckSkill( ourTarg, BUSHIDO, 0, ourTarg->GetSkillCap( BUSHIDO ) );
+					if( serverData->ExpansionCoreShardEra() >= ER_AOS )
+						Skills->CheckSkill( ourTarg, PARRYING, 0, ourTarg->GetSkillCap( PARRYING ));
+					if( serverData->ExpansionCoreShardEra() >= ER_SE )
+						Skills->CheckSkill( ourTarg, BUSHIDO, 0, ourTarg->GetSkillCap( BUSHIDO ));
 
 					// Fetch relevant skill values
 					UI16 defendParry = ourTarg->GetSkill( PARRYING );
@@ -2989,7 +2994,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 					}
 
 					// Legacy = (Parrying * 10) / 80 (Add 5% if Parrying skill if 100 or above)
-					R32 parryChanceLegacy = static_cast<R32>( defendParry / 80 );
+					R32 parryChanceLegacy = static_cast<R32>( defendParry / 8.0 );
 					if( defendParry >= 1000 )
 					{
 						parryChanceLegacy += 50;
@@ -3518,7 +3523,13 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, 
 	//Defender Skill values
 	CItem *defWeapon			= GetWeapon( ourTarg );
 	const UI08 defendCheckSkill = GetEffectiveWeaponSkill( *ourTarg, defWeapon );
-	const UI16 defendSkill = std::min( ourTarg->GetSkillCap( defendCheckSkill ), ourTarg->GetSkill( defendCheckSkill ));
+	UI16 defendSkill = std::min( ourTarg->GetSkillCap( defendCheckSkill ), ourTarg->GetSkill( defendCheckSkill ));
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+	{
+		// Anatomy and Evaluate Intelligence provide an alternate defensive skill.
+		const auto defensiveWrestling = std::min<int>( 1200, ( ourTarg->GetSkill( ANATOMY ) + ourTarg->GetSkill( EVALUATINGINTEL ) + 200 ) / 2 );
+		defendSkill = static_cast<UI16>( std::max<int>( defendSkill, defensiveWrestling ));
+	}
 
 	bool checkDist = ( ourDist <= 1 && abs( mChar.GetZ() - ourTarg->GetZ() ) <= 15 );
 
@@ -3795,7 +3806,10 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, 
 			CSocket *targSock = ourTarg->GetSocket();
 
 			Skills->CheckSkill( &mChar, TACTICS, 0, mChar.GetSkillCap( TACTICS ) );
-			Skills->CheckSkill( ourTarg, TACTICS, 0, ourTarg->GetSkillCap( TACTICS ) );
+			if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+				Skills->CheckSkill( &mChar, ANATOMY, 0, mChar.GetSkillCap( ANATOMY ));
+			else
+				Skills->CheckSkill( ourTarg, TACTICS, 0, ourTarg->GetSkillCap( TACTICS ) );
 
 			// Play the "get hit" SFX for the target, but only 50% of the time (too spammy otherwise)
 			if( RandomNum( 0, 3 ) == 3 )

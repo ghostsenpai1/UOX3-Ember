@@ -664,6 +664,7 @@
 818=skill/itemid.js
 819=skill/tasteid.js
 820=skill/stealing.js
+821=skill/tracking.js
 }
 
 [PACKET_SCRIPTS]

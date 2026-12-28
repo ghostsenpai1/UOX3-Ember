@@ -1571,6 +1571,15 @@
       "returns": "boolean"
     },
     {
+      "name": "CanLootAosCorpse",
+      "cppName": "SE_CanLootAosCorpse",
+      "params": { "num": 2, "list": [
+        { "name": "player", "type": "Character", "required": true },
+        { "name": "corpse", "type": "Item", "required": true }
+      ] },
+      "returns": "boolean"
+    },
+    {
       "name": "GetAosLootDefinition",
       "cppName": "SE_GetAosLootDefinition",
       "params": { "num": 2, "list": [
@@ -2489,6 +2498,12 @@
           "name": "enticement",
           "cppID": "ENTICEMENT",
           "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "discordance",
+          "cppID": "ENTICEMENT",
+          "cppType": "JSPROP_PERMANENT",
           "type": "number"
         },
         {
@@ -4473,6 +4488,7 @@
           { "name": "poisoner",    "type": "Character", "required": false } 
         ] }, "returns": "void" },
         { "name": "GetAosLootLuck", "cppName": "CChar_GetAosLootLuck", "params": { "num": 0, "list": [] }, "returns": "number" },
+        { "name": "TrackingArrow", "cppName": "CChar_TrackingArrow", "params": { "num": 2, "list": [{ "name": "serial", "type": "number" }, { "name": "active", "type": "boolean" }] }, "returns": "boolean" },
         { "name": "GetAosSlayerMultiplier", "cppName": "CChar_GetAosSlayerMultiplier", "params": { "num": 1, "list": [
           { "name": "target", "type": "Character", "required": true }
         ] }, "returns": "number" },

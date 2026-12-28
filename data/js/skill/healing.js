@@ -36,7 +36,7 @@ const validVetTargets = [ 0x0004,0x0005,0x0006,0x0008,0x000b,0x000c,0x0014,0x001
 // If CoreShardEra is set to T2A or lower, skillgain from healing damage caps out at ~65.0
 // Further increases in skill have to come from curing poison (60-80)
 // and resurrecting (80-100+)
-const coreShardEra = GetServerSetting( "CoreShardEra" );
+const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 const healingSkillGainCap = 650;
 const cureSkillGainCap = 850;
 

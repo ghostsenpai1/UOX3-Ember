@@ -67,7 +67,7 @@ function onCallback0( pSock, ourObj )
 				if( pUser.skills.evaluatingintel >= 760 )
 				{
 					var ourMana = ourObj.mana;
-					var mentalStrength = parseInt( ourMana / 10 );
+					var mentalStrength = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) ? Math.floor( 100 * ourMana / Math.max( 1, ourObj.maxmana )) : parseInt( ourMana / 10 );
 					var manaString = GetDictionaryEntry( 9081, pSock.language ); // This being is at %d percent mental strength.
 					pSock.SysMessage( manaString.replace( /%d/gi, mentalStrength ));
 				}

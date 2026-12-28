@@ -2,6 +2,37 @@
 // @ts-check
 // This script is assigned to all corpses by default, in code, but can be overridden on individual items and/or via global script
 const youngPlayerSystem = GetServerSetting( "YoungPlayerSystem" );
+const aosCorpseRules = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+
+function CheckAosCorpsePermission( pChar, corpse, opening )
+{
+	if( !aosCorpseRules || CanLootAosCorpse( pChar, corpse ))
+		return true;
+
+	var socket = pChar.socket;
+	if( TriggerEvent( 2507, "CheckAosCorpseAccess", pChar ))
+	{
+		if( socket )
+			socket.SysMessage( GetDictionaryEntry( 9064, socket.language ));
+		return false;
+	}
+	if( opening && socket && GetServerSetting( "LootingIsCrime" ))
+		socket.SysMessage( "Taking items from this corpse is a criminal act." );
+	return true;
+}
+
+function onUseChecked( pChar, corpse )
+{
+	return CheckAosCorpsePermission( pChar, corpse, true );
+}
+
+function GetAosCorpseOwner( corpse )
+{
+	if( !aosCorpseRules || ValidateObject( corpse.owner ))
+		return corpse.owner;
+	var data = String( corpse.GetTag( "AosCorpseRights" ) || "" ).split( " " );
+	return data[0] == "2" ? CalcCharFromSer( Number( data[1] )) : null;
+}
 
 /** @type { ( player: Character, corpse: Item ) => boolean } */
 function onCarveCorpse( pChar, iCorpse )
@@ -9,10 +40,13 @@ function onCarveCorpse( pChar, iCorpse )
 	if( !ValidateObject( pChar ))
 		return false;
 
-	var corpseOwner = iCorpse.owner;
+	if( !CheckAosCorpsePermission( pChar, iCorpse, false ))
+		return false;
+
+	var corpseOwner = GetAosCorpseOwner( iCorpse );
 	if( ValidateObject( corpseOwner ))
 	{
-		if( !corpseOwner.npc )
+		if( !corpseOwner.npc && ValidateObject( iCorpse.owner ))
 		{
 			// Disallow young players from carving player corpses
 			if( pChar.account.isYoung )
@@ -44,7 +78,10 @@ function onPickup( iPickedUp, pGrabber, containerObj )
 		return true;
 
 	var pSock = pGrabber.socket;
-	var corpseOwner = containerObj.owner;
+	if( !CheckAosCorpsePermission( pGrabber, containerObj, false ))
+		return false;
+
+	var corpseOwner = GetAosCorpseOwner( containerObj );
 	// Is corpse owned by a character who is not pGrabber?
 	if( ValidateObject( corpseOwner ) && corpseOwner != pGrabber )
 	{
@@ -81,6 +118,30 @@ function onPickup( iPickedUp, pGrabber, containerObj )
 				}
 			}
 		}
+	}
+
+	// For AoS, the saved damage-rights list replaces the unreliable last-hit owner.
+	if( aosCorpseRules )
+	{
+		var data = String( containerObj.GetTag( "AosCorpseRights" ) || "" ).split( " " );
+		if( youngPlayerSystem && data[0] == "1" && Date.now() / 1000 < Number( data[2] ) && !CanLootAosCorpse( pGrabber, containerObj ))
+		{
+			if( pGrabber.account.isYoung )
+			{
+				if( pSock ) pSock.SysMessage( GetDictionaryEntry( 18743, pSock.language ));
+				return false;
+			}
+			for( var n = 4; n < data.length; n++ )
+			{
+				var contributor = CalcCharFromSer( Number( data[n] ));
+				if( ValidateObject( contributor ) && !contributor.npc && contributor.account.isYoung )
+				{
+					if( pSock ) pSock.SysMessage( GetDictionaryEntry( 18742, pSock.language ));
+					return false;
+				}
+			}
+		}
+		return true;
 	}
 
 	// Don't allow elder players to loot monsters killed by Young players

@@ -253,6 +253,13 @@ function onFlagChange( pChanging, newStatus, oldStatus )
 	return false;
 }
 
+// Shared protected-facet policy for AoS corpse opening, pickup and carving.
+function CheckAosCorpseAccess( pChar )
+{
+	return regionLootingOverride.indexOf( pChar.region.id ) == -1 &&
+		facetLootingRestrict.indexOf( pChar.worldnumber ) != -1;
+}
+
 // Handle corpse-looting rules
 /** @type { ( item: Item, pickerUpper: Character, objCont: BaseObject ) => boolean } */
 function onPickup( iPickedUp, pGrabber )
@@ -260,6 +267,14 @@ function onPickup( iPickedUp, pGrabber )
 	var pSock = pGrabber.socket;
 	if( pSock == null)
 		return false;
+
+	// AoS corpse rules are enforced by the corpse script, including nested containers.
+	if( EraStringToNum( coreShardEra ) >= EraStringToNum( "aos" ))
+	{
+		var root = FindRootContainer( iPickedUp, 0 );
+		if( ValidateObject( root ) && root.corpse )
+			return true;
+	}
 
 	var worldNum = pGrabber.worldnumber;
 	if( regionLootingOverride.indexOf( pGrabber.region.id ) == -1 && facetLootingRestrict.indexOf( pGrabber.worldnumber ) != -1 )
@@ -543,7 +558,13 @@ function CheckCorpseCarving( pChar, corpseOwner, iCorpse )
 	}
 	else // Felucca, Tokuno?
 	{
-		if( !corpseOwner.npc && !corpseOwner.murderer && !pChar.murderer )
+		var corpseMurderer = corpseOwner.murderer;
+		if( EraStringToNum( coreShardEra ) >= EraStringToNum( "aos" ))
+		{
+			var data = String( iCorpse.GetTag( "AosCorpseRights" ) || "" ).split( " " );
+			if( data[0] == "2" && data.length >= 4 ) corpseMurderer = Number( data[3] ) == 1;
+		}
+		if( !corpseOwner.npc && !corpseMurderer && !pChar.murderer )
 		{
 			// Disallow carving up corpses of non-murderers in Felucca, unless pChar is a murderer
 			return false;

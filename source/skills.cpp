@@ -19,6 +19,8 @@
 #include "StringUtility.hpp"
 #include "weight.h"
 #include <algorithm>
+#include <chrono>
+#include <stdexcept>
 
 using namespace std::string_literals;
 
@@ -534,8 +536,97 @@ UI16 CSkills::CalculatePetControlChance( CChar *mChar, CChar *Npc )
 //|					with.  If skill is < than lowskill check will fail, but player will gain in the
 //|					skill, if the players skill is > than highskill player will not gain
 //o------------------------------------------------------------------------------------------------o
+UI08 CSkills::AvailableSkillCount()
+{
+	const auto era = cwmWorldState->ServerData()->ExpansionCoreShardEra();
+	if( era >= ER_SA ) return ALLSKILLS;
+	if( era >= ER_ML ) return IMBUING;
+	if( era >= ER_SE ) return SPELLWEAVING;
+	if( era >= ER_AOS ) return BUSHIDO;
+	return NECROMANCY;
+}
+
+bool CSkills::IsSkillAvailable( UI16 skillId )
+{
+	return skillId < AvailableSkillCount();
+}
+
+// Publish 16 Guaranteed Gain System. All intervals are loaded from the skills DFNs.
+void CSkills::LoadGuaranteedGainTable()
+{
+	ggsTableLoaded = false;
+	ggsIntervals = {};
+	auto section = FileLookup->FindEntry( "GGS", skills_def );
+	if( section == nullptr )
+	{
+		if( cwmWorldState->ServerData()->GgsEnabled() )
+			Console.Warning( "GGS: missing [GGS] skill DFN section; guaranteed gains disabled." );
+		return;
+	}
+
+	decltype( ggsIntervals ) intervals{};
+	std::array<bool, 24> seen{};
+	try
+	{
+		for( auto tag = section->First(); !section->AtEnd(); tag = section->Next() )
+		{
+			if( oldstrutil::upper( tag ) != "INTERVAL" )
+				throw std::invalid_argument( "expected INTERVAL" );
+			const auto fields = oldstrutil::sections( oldstrutil::removeTrailing( section->GrabData(), "//" ), "," );
+			if( fields.size() != 4 ) throw std::invalid_argument( "expected skill,350,500,700" );
+			const auto number = [&fields]( size_t index )
+			{
+				const auto field = oldstrutil::trim( fields[index] );
+				size_t consumed = 0;
+				const auto val = std::stoll( field, &consumed, 10 );
+				if( consumed != field.size() || val < 0 ) throw std::invalid_argument( "invalid number" );
+				return val;
+			};
+			const auto base = number( 0 );
+			if( base >= 1200 || base % 50 != 0 ) throw std::invalid_argument( "invalid skill bracket" );
+			const auto row = static_cast<size_t>( base / 50 );
+			if( seen[row] ) throw std::invalid_argument( "duplicate skill bracket" );
+			for( size_t column = 0; column < intervals[row].size(); ++column )
+			{
+				const auto minutes = number( column + 1 );
+				if( minutes < 1 || minutes > 10080 ) throw std::invalid_argument( "interval outside 1-10080 minutes" );
+				intervals[row][column] = static_cast<UI32>( minutes );
+			}
+			seen[row] = true;
+		}
+		if( std::find( seen.begin(), seen.end(), false ) != seen.end() )
+			throw std::invalid_argument( "missing skill brackets" );
+	}
+	catch( const std::exception &error )
+	{
+		Console.Warning( oldstrutil::format( "GGS: invalid skill DFN table (%s); guaranteed gains disabled.", error.what() ));
+		return;
+	}
+	ggsIntervals = intervals;
+	ggsTableLoaded = true;
+}
+
+UI64 CSkills::GgsIntervalSeconds( CChar *chr, UI08 sk ) const
+{
+	if( !ggsTableLoaded || sk >= ALLSKILLS ) return 0;
+	UI32 total = 0;
+	for( UI08 i = 0; i < ALLSKILLS; ++i )
+		if( IsSkillAvailable( i )) total += chr->GetBaseSkill( i );
+
+	const auto &row = ggsIntervals[std::min<size_t>( chr->GetBaseSkill( sk ) / 50, ggsIntervals.size() - 1 )];
+	// Intermediate totals interpolate the published brackets; outside them use the nearest column.
+	const UI32 clampedTotal = std::clamp<UI32>( total, 3500, 7000 );
+	const UI32 left = clampedTotal <= 5000 ? 0 : 1;
+	const UI32 lower = left == 0 ? 3500 : 5000;
+	const UI32 upper = left == 0 ? 5000 : 7000;
+	const UI64 seconds = ( static_cast<UI64>( row[left] ) * 60 * ( upper - clampedTotal ) +
+		static_cast<UI64>( row[left + 1] ) * 60 * ( clampedTotal - lower )) / ( upper - lower );
+	return std::max<UI64>( 1, seconds * cwmWorldState->ServerData()->GgsTimerPercent() / 100 );
+}
+
 bool CSkills::CheckSkill( CChar *s, UI08 sk, SI16 lowSkill, SI16 highSkill, bool isCraftSkill, SI08 forceResult )
 {
+	if( !ValidateObject( s ) || !IsSkillAvailable( sk )) return false;
 	bool skillCheck		= false;
 	bool exists			= false;
 	std::vector<UI16> scriptTriggers = s->GetScriptTriggers();
@@ -642,10 +733,10 @@ bool CSkills::CheckSkill( CChar *s, UI08 sk, SI16 lowSkill, SI16 highSkill, bool
 			else
 			{
 				// Generate a random number between 0 and highSkill (if less than 1000) or 1000 (if higher than 1000)
-				SI16 rnd = RandomNum( 0, std::min( 1000, ( highSkill + 100 )));
-
-				// Compare to chanceOfSkillSuccess to see if player succeeds!
-				skillCheck = ( static_cast<SI16>( chanceSkillSuccess ) >= rnd );
+				if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+					skillCheck = RandomNum( 0, 999 ) < chanceSkillSuccess;
+				else
+					skillCheck = static_cast<SI16>( chanceSkillSuccess ) >= RandomNum( 0, std::min( 1000, ( highSkill + 100 )));
 			}
 		}
 
@@ -658,8 +749,10 @@ bool CSkills::CheckSkill( CChar *s, UI08 sk, SI16 lowSkill, SI16 highSkill, bool
 			{
 				if( sk != MAGERY || mageryUp )
 				{
-					// Advance player's skill based on result of skillCheck
-					if( AdvanceSkill( s, sk, skillCheck ))
+					// GGS is only eligible for a successful, appropriately challenging action.
+					const bool ggsEligible = skillCheck && s->GetSkill( sk ) >= lowSkill && s->GetSkill( sk ) < highSkill &&
+						( forceResult != 0 || chanceSkillSuccess < 1000 ) && s->GetCommandLevel() <= CL_CNS;
+					if( AdvanceSkill( s, sk, skillCheck, 0, true, ggsEligible ))
 					{
 						UpdateSkillLevel( s, sk );
 						mSock->UpdateSkill( sk );
@@ -698,7 +791,7 @@ bool CSkills::CheckSkill( CChar *s, UI08 sk, SI16 lowSkill, SI16 highSkill, bool
 //|					skills for a skill that can be lowered, if one is found lower it and increase
 //|					sk, if we can't find one, do nothing if atrophy is not need, increase sk.
 //o------------------------------------------------------------------------------------------------o
-void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool success, SKILLVAL skAmt, bool triggerEvent )
+void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool success, SKILLVAL skAmt, bool triggerEvent, bool guaranteedGain )
 {
 	UI32 totalSkill			= 0;
 	UI08 rem				= 0;
@@ -718,7 +811,13 @@ void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool succ
 	{
 		amtToGain			= cwmWorldState->skill[sk].advancement[skillAdvance].amtToGain;
 	}
-	UI16 skillCap			= cwmWorldState->ServerData()->ServerSkillTotalCapStatus();
+	const bool aos = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS || guaranteedGain;
+	if( aos )
+	{
+		amtToGain = static_cast<SKILLVAL>( std::min<int>( amtToGain, std::max<int>( 0, c->GetSkillCap( sk ) - c->GetBaseSkill( sk ))));
+		if( amtToGain == 0 ) return;
+	}
+	UI16 skillCap = cwmWorldState->ServerData()->ServerSkillTotalCapStatus();
 	// Veteran reward script stores the account-age bonus in tenths of a skill point.
 	if( !c->IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_UOR )
 	{
@@ -779,12 +878,12 @@ void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool succ
 		// add up skills and find the one being increased
 		UI08 atrSkill = c->GetAtrophy( static_cast<UI08>( counter - 1 ));
 
-		if( c->GetBaseSkill( atrSkill ) >= amtToGain && c->GetSkillLock( atrSkill ) == SKILL_DECREASE && atrSkill != sk )
+		if( IsSkillAvailable( atrSkill ) && c->GetBaseSkill( atrSkill ) >= ( aos ? 1 : amtToGain ) && c->GetSkillLock( atrSkill ) == SKILL_DECREASE && atrSkill != sk )
 		{
 			toDec = atrSkill; // we found a skill that can be decreased, save it for later.
 		}
 
-		totalSkill += c->GetBaseSkill( static_cast<UI08>( counter - 1 ));
+		if( IsSkillAvailable( counter - 1 )) totalSkill += c->GetBaseSkill( static_cast<UI08>( counter - 1 ));
 
 		atrop[counter] = atrop[counter-1];
 
@@ -807,6 +906,46 @@ void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool succ
 		{
 			c->SetAtrophy( atrop[counter], ( counter -1 ));
 		}
+	}
+
+	// In AoS, only lower a skill when a gain would exceed the total cap.
+	if( aos )
+	{
+		const UI32 free = totalSkill < skillCap ? skillCap - totalSkill : 0;
+		if( totalSkill > skillCap ) return;
+		const UI32 reducible = toDec == 0xFF ? 0 : c->GetBaseSkill( toDec );
+		amtToGain = static_cast<SKILLVAL>( std::min<UI32>( amtToGain, free + reducible ));
+		if( amtToGain == 0 ) return;
+		const auto loss = static_cast<SKILLVAL>( amtToGain > free ? amtToGain - free : 0 );
+		if( triggerEvent )
+		{
+			for( auto scriptTrig : scriptTriggers )
+			{
+				cScript *script = JSMapping->GetScript( scriptTrig );
+				if( script != nullptr && !script->OnSkillGain( c, sk, amtToGain )) return;
+				if( loss > 0 && script != nullptr && !script->OnSkillLoss( c, toDec, loss )) return;
+			}
+		}
+		if( loss > 0 )
+		{
+			c->SetBaseSkill( c->GetBaseSkill( toDec ) - loss, toDec );
+			UpdateSkillLevel( c, toDec );
+			mSock->UpdateSkill( toDec );
+		}
+		c->SetBaseSkill( c->GetBaseSkill( sk ) + amtToGain, sk );
+		UpdateSkillLevel( c, sk );
+		if( triggerEvent )
+		{
+			for( auto scriptTrig : scriptTriggers )
+			{
+				cScript *script = JSMapping->GetScript( scriptTrig );
+				if( script == nullptr ) continue;
+				if( loss > 0 ) script->OnSkillChange( c, toDec, -static_cast<SI32>( loss ));
+				script->OnSkillChange( c, sk, amtToGain );
+			}
+		}
+		mSock->UpdateSkill( sk );
+		return;
 	}
 
 	if( RandomNum( static_cast<UI16>( 0 ), skillCap ) <= static_cast<UI16>( totalSkill ))
@@ -901,6 +1040,11 @@ void CSkills::HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool succ
 void CSkills::SkillUse( CSocket *s, UI08 x )
 {
 	VALIDATESOCKET( s );
+	if( !IsSkillAvailable( x ))
+	{
+		s->SysMessage( "That skill is not available in this era." );
+		return;
+	}
 	if( HC_GetSession( s ) != nullptr )
 	{
 		s->SysMessage( "You cannot use skills while customizing a house." );
@@ -914,7 +1058,12 @@ void CSkills::SkillUse( CSocket *s, UI08 x )
 		s->SysMessage( 9054 ); // You cannot use skills while dead.
 		return;
 	}
-	if(( x != STEALTH && mChar->GetVisible() == VT_TEMPHIDDEN ) || mChar->GetVisible() == VT_INVISIBLE )
+	const bool aos = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
+	// In AoS, examination and other quiet utility skills do not break ordinary hiding.
+	const bool quietSkill = x == STEALTH || ( aos && ( x == DETECTINGHIDDEN || x == LOCKPICKING ||
+		x == ITEMID || x == ANATOMY || x == ARMSLORE || x == ANIMALLORE || x == EVALUATINGINTEL ||
+		x == FORENSICS || x == POISONING || x == HIDING ));
+	if(( !quietSkill && mChar->GetVisible() == VT_TEMPHIDDEN ) || mChar->GetVisible() == VT_INVISIBLE )
 	{
 		mChar->ExposeToView();
 	}
@@ -945,7 +1094,7 @@ void CSkills::SkillUse( CSocket *s, UI08 x )
 
 		// If no onSkill event was found in a script already, check if skill has a script
 		// attached directly, with onSkill event
-		if( doSwitch && cwmWorldState->skill[x].jsScript != 0xFFFF )
+		if( doSwitch && ( x != TRACKING || aos ) && cwmWorldState->skill[x].jsScript != 0xFFFF )
 		{
 			cScript *toExecute = JSMapping->GetScript( cwmWorldState->skill[x].jsScript );
 			if( toExecute != nullptr )
@@ -1194,6 +1343,11 @@ void CSkills::UpdateSkillLevel( CChar *c, UI08 s ) const
 	const UI32 sInt = cwmWorldState->skill[s].intelligence;
 	const UI32 aInt = std::max<SI32>( 0, c->ActualIntelligence() );
 	const UI32 bSkill = c->GetBaseSkill( s );
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS || bSkill >= 1000 )
+	{
+		c->SetSkill( static_cast<UI16>( bSkill ), s );
+		return;
+	}
 
 	// Calculate weighted stat contribution sum
 	const UI32 statSum = ( sStr * aStr ) + ( sDex * aDex ) + ( sInt * aInt );
@@ -1812,17 +1966,74 @@ auto CSkills::LoadCreateMenus() -> void
 	}
 }
 
+// Power Hour is a player-specific wall-clock bonus, independent of GGS.
+static bool PowerHourAllowed()
+{
+	const auto serverData = cwmWorldState->ServerData();
+	const auto era = serverData->ExpansionCoreShardEra();
+	return serverData->PowerHourEnabled() &&
+		(( era >= ER_UOR && era <= ER_LBR ) ||
+		 ( era == ER_T2A && serverData->PowerHourAllowT2a() ) ||
+		 ( era >= ER_AOS && serverData->PowerHourAllowAos() ));
+}
+
+static UI64 PowerHourNow()
+{
+	const auto wallSeconds = std::chrono::duration_cast<std::chrono::seconds>(
+		std::chrono::system_clock::now().time_since_epoch() ).count();
+	return wallSeconds > 0 ? static_cast<UI64>( wallSeconds ) : 0;
+}
+
+bool CSkills::PowerHourActive( CChar *chr ) const
+{
+	if( !PowerHourAllowed() || chr->IsNpc() || chr->GetSocket() == nullptr || chr->IsDead() )
+		return false;
+	const auto start = chr->GetPowerHourStart();
+	const auto now = PowerHourNow();
+	const UI64 duration = static_cast<UI64>( cwmWorldState->ServerData()->PowerHourDuration() ) * 60;
+	return start != 0 && now >= start && now - start < duration;
+}
+
+void CSkills::StartPowerHour( CSocket *sock )
+{
+	if( sock == nullptr || !PowerHourAllowed() ) return;
+	auto chr = sock->CurrcharObj();
+	if( !ValidateObject( chr ) || chr->IsNpc() ) return;
+
+	const auto now = PowerHourNow();
+	const auto start = chr->GetPowerHourStart();
+	const auto serverData = cwmWorldState->ServerData();
+	const UI64 duration = static_cast<UI64>( serverData->PowerHourDuration() ) * 60;
+	const UI64 cooldown = static_cast<UI64>( std::max( serverData->PowerHourDuration(), serverData->PowerHourCooldown() )) * 60;
+	// Clock rollback cannot grant another Power Hour.
+	if( now == 0 || start > now ) return;
+	if( start == 0 || now - start >= cooldown )
+	{
+		chr->SetPowerHourStart( now );
+		sock->SysMessage( "Your Power Hour has begun." );
+		Effects->PlaySound( sock, 0x01E9, false ); // existing advancement sound, player only
+	}
+	else if( now - start < duration )
+	{
+		const auto remaining = static_cast<unsigned>( ( duration - ( now - start ) + 59 ) / 60 );
+		sock->SysMessage( "Your Power Hour is active for another %u minute(s).", remaining );
+	}
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CSkills::AdvanceSkill()
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Advance players skill based on success or failure in CheckSkill()
 //o------------------------------------------------------------------------------------------------o
-bool CSkills::AdvanceSkill( CChar *s, UI08 sk, bool skillUsed, SKILLVAL skAmt, bool triggerEvent )
+bool CSkills::AdvanceSkill( CChar *s, UI08 sk, bool skillUsed, SKILLVAL skAmt, bool triggerEvent, bool ggsEligible )
 {
+	if( !ValidateObject( s ) || !IsSkillAvailable( sk )) return false;
+	const auto previousSkill = s->GetBaseSkill( sk );
 	bool advSkill = false;
 	SI16 skillGain = 0;
 
 	SI08 skillAdvance = FindSkillPoint( sk, s->GetBaseSkill( sk ));
+	if( skillAdvance < 0 ) return false;
 
 	if( skAmt == 0 )
 	{
@@ -1836,7 +2047,26 @@ bool CSkills::AdvanceSkill( CChar *s, UI08 sk, bool skillUsed, SKILLVAL skAmt, b
 		}
 	}
 
-	if( skAmt > 0 || skillGain > RandomNum( 1, 100 ))
+	const auto serverData = cwmWorldState->ServerData();
+	const auto era = serverData->ExpansionCoreShardEra();
+	const bool aos = era >= ER_AOS;
+	const bool ggs = ggsTableLoaded && serverData->GgsEnabled() && !s->IsNpc() && s->GetSocket() != nullptr &&
+		( aos || ( era == ER_LBR && serverData->GgsAllowLbr() ));
+	// Boost only the normal gain probability; the skill's success roll and gain amount are unchanged.
+	bool normalRoll = skAmt > 0;
+	if( !normalRoll )
+	{
+		if( previousSkill >= cwmWorldState->skill[sk].powerHourMinSkill && PowerHourActive( s ))
+		{
+			// Legacy gain comparisons use > while AoS uses >=. Scale the actual probability.
+			const SI32 normalChance = std::clamp<SI32>( static_cast<SI32>( skillGain ) - ( aos ? 0 : 1 ), 0, 100 );
+			const UI32 boostedChance = std::min<UI32>( 100, static_cast<UI32>( normalChance ) * serverData->PowerHourMultiplier() / 100 );
+			normalRoll = boostedChance >= static_cast<UI32>( RandomNum( 1, 100 ));
+		}
+		else
+			normalRoll = aos ? skillGain >= RandomNum( 1, 100 ) : skillGain > RandomNum( 1, 100 );
+	}
+	if( normalRoll )
 	{
 		advSkill = true;
 		if( s->GetSkillLock( sk ) == SKILL_INCREASE )
@@ -1845,11 +2075,43 @@ bool CSkills::AdvanceSkill( CChar *s, UI08 sk, bool skillUsed, SKILLVAL skAmt, b
 		}
 	}
 
+	// Any actual gain resets the timer. Ordinary gains are never limited by GGS.
+	if( ggs )
+	{
+		const auto wallSeconds = std::chrono::duration_cast<std::chrono::seconds>(
+			std::chrono::system_clock::now().time_since_epoch() ).count();
+		if( wallSeconds > 0 )
+		{
+			const auto now = static_cast<UI64>( wallSeconds );
+			if( s->GetBaseSkill( sk ) > previousSkill )
+				s->SetGgsLastGain( sk, now );
+			else if( skAmt == 0 && skillUsed && ggsEligible && !s->IsDead() &&
+				s->GetSkillLock( sk ) == SKILL_INCREASE && previousSkill < s->GetSkillCap( sk ))
+			{
+				const auto last = s->GetGgsLastGain( sk );
+				// First qualifying action establishes the baseline; also recover from a clock rollback.
+				if( last == 0 || last > now )
+					s->SetGgsLastGain( sk, now );
+				else if( !normalRoll && now - last >= GgsIntervalSeconds( s, sk ))
+				{
+					// Same cap, atrophy, veto and notification path as an ordinary gain.
+					// Do not retry a normal roll vetoed by a script, or consume a timer without a gain.
+					HandleSkillChange( s, sk, skillAdvance, true, 1, triggerEvent, true );
+					if( s->GetBaseSkill( sk ) > previousSkill )
+					{
+						s->SetGgsLastGain( sk, now );
+						advSkill = true;
+					}
+				}
+			}
+		}
+	}
+
 	if( triggerEvent && s->GetSkillLock( sk ) != SKILL_LOCKED ) // if it's locked, stats can't advance
 	{
 		AdvanceStats( s, sk, skillUsed );
 	}
-	return advSkill;
+	return aos ? s->GetBaseSkill( sk ) > previousSkill : advSkill;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1860,6 +2122,7 @@ bool CSkills::AdvanceSkill( CChar *s, UI08 sk, bool skillUsed, SKILLVAL skAmt, b
 //o------------------------------------------------------------------------------------------------o
 SI08 CSkills::FindSkillPoint( UI08 sk, SI32 value )
 {
+	if( sk > INTELLECT || cwmWorldState->skill[sk].advancement.empty() ) return -1;
 	SI08 retVal = -1;
 	for( size_t iCounter = 0; iCounter < cwmWorldState->skill[sk].advancement.size() - 1; ++iCounter )
 	{
@@ -1895,7 +2158,34 @@ void CSkills::AdvanceStats( CChar *s, UI08 sk, bool skillsuccess )
 	if( s->IsNpc() )
 		return;
 
-	UI32 serverStatCap = cwmWorldState->ServerData()->ServerStatCapStatus();
+	const auto serverData = cwmWorldState->ServerData();
+	const auto era = serverData->ExpansionCoreShardEra();
+	const bool restrictStatGains = serverData->StatGainRestrictions() &&
+		( era == ER_AOS || era == ER_SE || ( era == ER_ML && serverData->StatGainAllowMl() ));
+	UI64 statGainNow = 0;
+	UI32 statGainsToday = 0;
+	if( restrictStatGains )
+	{
+		constexpr UI64 secondsPerDay = 86400;
+		const auto wallSeconds = std::chrono::duration_cast<std::chrono::seconds>(
+			std::chrono::system_clock::now().time_since_epoch() ).count();
+		if( wallSeconds <= 0 ) return;
+		statGainNow = static_cast<UI64>( wallSeconds );
+		const auto last = s->GetStatGainLast();
+		// A clock rollback must not reset the cooldown or daily allowance.
+		if( last > statGainNow ) return;
+		if( last != 0 )
+		{
+			const UI64 intervalSeconds = static_cast<UI64>( serverData->StatGainInterval() ) * 60;
+			if( statGainNow - last < intervalSeconds ) return;
+			if( last / secondsPerDay == statGainNow / secondsPerDay )
+				statGainsToday = s->GetStatGainDailyCount();
+		}
+		const auto dailyLimit = serverData->StatGainDailyLimit();
+		if( dailyLimit != 0 && statGainsToday >= dailyLimit ) return;
+	}
+
+	UI32 serverStatCap = serverData->ServerStatCapStatus();
 	// The one-time Ember launch gift is independent of veteran bonuses.
 	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
 	{
@@ -2095,6 +2385,11 @@ void CSkills::AdvanceStats( CChar *s, UI08 sk, bool skillsuccess )
 						default:
 							break;
 					}
+
+					// Consume the shared allowance only after a permanent stat point was awarded.
+					// Record before OnStatChange so subsequent skill use from a script sees the new limits.
+					if( restrictStatGains )
+						s->SetStatGainHistory( statGainNow, std::min<UI32>( statGainsToday + 1, 10000 ));
 
 					// Trigger onStatChange event if onStatGained either didn't exist, or returned true
 					for( auto skillTrig : skillUpdTriggers )

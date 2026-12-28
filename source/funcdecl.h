@@ -133,6 +133,7 @@ CItem *			FindItem( CChar *toFind, UI16 itemId );
 //o------------------------------------------------------------------------------------------------o
 void	Karma( CChar *nCharId, CChar *nKilledId, const SI16 nKarma );
 void	Fame( CChar *nCharId, const SI16 nFame );
+void	AwardAosReputation( CChar *player, int fame, int karma );
 void	UpdateFlag( CChar *mChar );
 
 //o------------------------------------------------------------------------------------------------o
@@ -239,6 +240,9 @@ bool		LineOfSight( CSocket *s, CChar *mChar, SI16 x2, SI16 y2, SI08 z2, UI08 che
 bool		CheckItemLineOfSight( CChar *mChar, CItem *i );
 void		Shutdown( SI32 retCode );
 void		HandleDeath( CChar *mChar, CChar *attacker );
+CItem *AosCorpseRoot( CItem *item );
+bool CanLootAosCorpse( CChar *player, CItem *corpse );
+FlagColors AosCorpseFlagColour( CChar *player, CItem *corpse );
 void		NpcResurrectTarget( CChar *s );
 
 bool ValidateObject( const CBaseObject *toValidate );

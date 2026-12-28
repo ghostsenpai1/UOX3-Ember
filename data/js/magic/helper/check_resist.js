@@ -44,3 +44,13 @@ function CheckResist( sourceChar, targetChar, spellCircle )
 	}
 	return resistSuccess;
 }
+// AoS stat spells use Evaluate Intelligence and the target's actual stats.
+function AosStatOffset( caster, target, stat, curse, train )
+{
+	if( curse && train )
+		target.CheckSkill( 26, 0, Math.max( 1000, target.skillCaps.magicresistance ));
+	var percent = Math.max( 0, ( curse ? 8 : 1 ) + caster.skills.evaluatingintel / 100 -
+		( curse ? target.skills.magicresistance / 100 : 0 ));
+	var value = stat == 0 ? target.actualStrength : ( stat == 1 ? target.actualDexterity : target.actualIntelligence );
+	return Math.min( 255, Math.ceil( value * percent / 100 ));
+}

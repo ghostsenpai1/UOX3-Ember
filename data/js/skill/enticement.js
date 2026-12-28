@@ -13,6 +13,14 @@ function onSkill( pUser, skillUsed, objType )
 	var pSock = pUser.socket;
 	if( pSock )
 	{
+		if( IsDiscordanceEra() )
+		{
+			if( pUser.region && pUser.region.isSafeZone )
+				pSock.SysMessage( GetDictionaryEntry( 1799, pSock.language ));
+			else
+				pSock.CustomTarget( 2, "Select a creature to discord.", 1 );
+			return true;
+		}
 		var pRegion = pUser.region;
 		if( pRegion )
 		{
@@ -254,3 +262,88 @@ function PlayInstrument( pSock, myInstrument, wellPlayed )
 	pSock.SoundEffect( soundID, true );
 }
 
+// The AoS skill shares the existing skill slot, but weakens a creature instead
+// of making it follow another target. Legacy enticement remains unchanged.
+function IsDiscordanceEra()
+{
+	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+}
+
+function DiscordanceRange( bard )
+{
+	return 8 + Math.floor( bard.skills.discordance / 150 );
+}
+
+function onCallback2( pSock, target )
+{
+	var bard = pSock.currentChar;
+	if( !IsDiscordanceEra() || !ValidateObject( bard ) || bard.dead || !ValidateObject( target ) ||
+		!target.isChar || target.dead || !target.npc || !target.vulnerable || target.aitype == 4 || target.aitype == 17 ||
+		ValidateObject( target.owner ) || ( bard.region && bard.region.isSafeZone ) || ( target.region && target.region.isSafeZone ))
+		return;
+	if( !bard.InRange( target, DiscordanceRange( bard )) || !bard.CanSee( target ))
+	{
+		pSock.SysMessage( "You are too far away or cannot see that creature." );
+		return;
+	}
+	if( target.GetTempTag( "AosDiscordPenalty" ) && (( Number( target.GetTempTag( "AosDiscordUntil" )) - GetCurrentClock() ) | 0 ) > 0 )
+	{
+		pSock.SysMessage( "That creature is already affected by discordance." );
+		return;
+	}
+	var instrument = GetInstrument( bard );
+	if( !TriggerEvent( 136, "AosInstrumentInPack", bard, instrument ))
+	{
+		pSock.SysMessage( "Play an instrument in your backpack first." );
+		return;
+	}
+	var difficulty = Number( target.skillToProv );
+	if( difficulty >= 2000 )
+	{
+		pSock.SysMessage( "That creature cannot be affected by your music." );
+		return;
+	}
+	difficulty = TriggerEvent( 136, "AosBardDifficulty", bard, instrument, target, null, -100 );
+	var success = TriggerEvent( 136, "AosCheckMusicianship", bard ) && bard.CheckSkill( 15, difficulty - 250, difficulty + 250 );
+	PlayInstrument( pSock, instrument, success );
+	TriggerEvent( 136, "UseAosInstrument", bard, instrument );
+	if( !success )
+	{
+		pSock.SysMessage( "Your music fails to weaken the creature." );
+		return;
+	}
+	var penalty = Math.min( 30, Math.floor( bard.skills.discordance / ( EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "se" ) ? 50 : 40 )));
+	if( penalty <= 0 ) return;
+	target.SetTempTag( "AosDiscordBard", bard.serial.toString() );
+	target.SetTempTag( "AosDiscordPenalty", penalty );
+	target.SetTempTag( "AosDiscordUntil", ( GetCurrentClock() + 5000 ) | 0 );
+	target.SetTempTag( "AosDiscordLost", null );
+	target.StartTimer( 2000, 15, true );
+	target.StaticEffect( 0x374A, 10, 15 );
+	pSock.SysMessage( "Your music weakens the creature." );
+}
+
+function onTimer( target, timerID )
+{
+	if( timerID != 15 || !ValidateObject( target )) return;
+	var bard = CalcCharFromSer( Number( target.GetTempTag( "AosDiscordBard" )));
+	var now = GetCurrentClock();
+	var lost = Number( target.GetTempTag( "AosDiscordLost" )) >>> 0;
+	if( !IsDiscordanceEra() || target.dead || !target.vulnerable || ValidateObject( target.owner ) )
+		lost = now - 15000;
+	else if( ValidateObject( bard ) && bard.socket && !bard.dead && bard.visible == 0 && bard.InRange( target, DiscordanceRange( bard )) &&
+		bard.CanSee( target ) && !( target.region && target.region.isSafeZone ) && !( bard.region && bard.region.isSafeZone ))
+		lost = 0;
+	else if( !lost ) lost = now;
+	if( lost && now - lost >= 15000 )
+	{
+		target.SetTempTag( "AosDiscordBard", null );
+		target.SetTempTag( "AosDiscordPenalty", null );
+		target.SetTempTag( "AosDiscordUntil", null );
+		target.SetTempTag( "AosDiscordLost", null );
+		return;
+	}
+	target.SetTempTag( "AosDiscordLost", lost | 0 );
+	target.SetTempTag( "AosDiscordUntil", ( now + 5000 ) | 0 );
+	target.StartTimer( 2000, 15, true );
+}

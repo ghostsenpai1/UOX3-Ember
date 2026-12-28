@@ -137,6 +137,7 @@ public:
 		UI16 dexterity;
 		UI16 intelligence;
 		SI32 skillDelay;
+		UI16 powerHourMinSkill; // tenths of a skill point
 		std::string madeWord;
 		std::vector<Advance_st> advancement;
 		UI16 jsScript;
@@ -152,6 +153,7 @@ public:
 			dexterity = 0;
 			intelligence = 0;
 			skillDelay = -1;
+			powerHourMinSkill = 0;
 			madeWord = "made";
 			jsScript = 0xFFFF;
 			name = "";

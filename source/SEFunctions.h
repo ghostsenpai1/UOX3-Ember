@@ -186,6 +186,7 @@ bool SE_GetClientFeature( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetServerFeature( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetServerSetting( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetAosLootDefinition( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_CanLootAosCorpse( JSContext *cx, unsigned argc, JS::Value *vp );
 
 bool SE_DeleteFile( JSContext *cx, unsigned argc, JS::Value *vp );
 

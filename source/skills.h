@@ -1,5 +1,6 @@
 #ifndef __SKILLS_H__
 #define __SKILLS_H__
+#include <array>
 
 
 // create DFN revisions
@@ -138,7 +139,11 @@ private:
 
 	SI08 FindSkillPoint( UI08 sk, SI32 value );
 	void AnvilTarget( CSocket *s, CItem& item, MiningData_st *oreType );
-	void HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool success, SKILLVAL skAmt = 0, bool triggerEvent = true );
+	void HandleSkillChange( CChar *c, UI08 sk, SI08 skillAdvance, bool success, SKILLVAL skAmt = 0, bool triggerEvent = true, bool guaranteedGain = false );
+	std::array<std::array<UI32, 3>, 24> ggsIntervals{}; // minutes, for 350/500/700 total skill
+	bool ggsTableLoaded = false;
+	UI64 GgsIntervalSeconds( CChar *chr, UI08 sk ) const;
+	bool PowerHourActive( CChar *chr ) const;
 
 	bool LoadMiningData( void );
 	void LoadCreateMenus( void );
@@ -172,11 +177,15 @@ public:
 	void Snooping( CSocket *s, CChar *target, CItem *pack );
 
 	UI16 CalculatePetControlChance( CChar *mChar, CChar *Npc );
+	static UI08 AvailableSkillCount();
+	static bool IsSkillAvailable( UI16 skillId );
 	bool CheckSkill( CChar *s, UI08 sk, SI16 lowSkill, SI16 highSkill, bool isCraftSkill = false, SI08 forceResult = 0 );
 	void SkillUse( CSocket *s, UI08 x );
 	void UpdateSkillLevel( CChar *c, UI08 s) const;
 	void AdvanceStats( CChar *s, UI08 sk, bool skillsuccess );
-	bool AdvanceSkill( CChar *s, UI08 sk, bool skillused, SKILLVAL skAmt = 0, bool triggerEvent = true );
+	bool AdvanceSkill( CChar *s, UI08 sk, bool skillused, SKILLVAL skAmt = 0, bool triggerEvent = true, bool ggsEligible = false );
+	void LoadGuaranteedGainTable();
+	void StartPowerHour( CSocket *sock );
 
 	size_t		GetNumberOfOres( void );
 	MiningData_st *GetOre( size_t number );

@@ -696,7 +696,13 @@ function ApplyAreaSpellTarget( source, target )
 			? Math.floor( gAreaCaster.skills.magery / 200 ) : Math.floor( gAreaCaster.skills.magery / 75 ));
 		target.StaticEffect( 0x374a, 0, 15 );
 		target.SoundEffect( 0x01fc, true );
-		DoTempEffect( 0, gAreaCaster, target, 12, curseAmount, curseAmount, curseAmount );
+		if( IsAosCombatEra())
+			DoTempEffect( 0, gAreaCaster, target, 12,
+				TriggerEvent( 6000, "AosStatOffset", gAreaCaster, target, 0, true, true ),
+				TriggerEvent( 6000, "AosStatOffset", gAreaCaster, target, 1, true, false ),
+				TriggerEvent( 6000, "AosStatOffset", gAreaCaster, target, 2, true, false ));
+		else
+			DoTempEffect( 0, gAreaCaster, target, 12, curseAmount, curseAmount, curseAmount );
 	}
 	else if( gAreaSpellNum == 49 || gAreaSpellNum == 55 )
 	{

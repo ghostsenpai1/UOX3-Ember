@@ -185,6 +185,10 @@ private:
 
 		UI08		atrophy[INTELLECT+1];
 		SkillLock	lockState[INTELLECT+1];	// state of the skill locks
+		std::array<UI64, ALLSKILLS> ggsLastGain{}; // Unix seconds; zero until a qualifying use or gain
+		UI64 statGainLast = 0; // UTC Unix seconds
+		UI32 statGainDailyCount = 0; // combined STR/DEX/INT gains on the day of statGainLast
+		UI64 powerHourStart = 0; // UTC Unix seconds; zero before first activation
 
 		// speechMode valid values
 		// 0 normal speech
@@ -277,6 +281,7 @@ protected:
 	DAMAGETRACK		damageHealed;
 	// Player-attributed damage, credited to a controlled pet's owner at hit time.
 	std::unordered_map<SERIAL, DamageTrackEntry_st> aosLootDamage;
+	std::unordered_map<SERIAL, TIMERVAL> aosLawfulDamage; // lawful hits on protected victims
 
 	virtual bool	DumpHeader( std::ostream &outStream ) const override;
 	virtual bool	DumpBody( std::ostream &outStream ) const override;
@@ -308,6 +313,9 @@ public:
 
 	SI16 GetLuck() const override;
 	int GetAosLootLuck();
+	std::vector<SERIAL> GetAosLootRights();
+	std::vector<SERIAL> GetAosLawfulLooters() const;
+	void ClearAosDamageRights() { aosLootDamage.clear(); aosLawfulDamage.clear(); }
 	bool CanGenerateAosLoot();
 	void		UpdateDamageTrack( void );
 	auto		CheckDamageTrack( SERIAL serialToCheck, TIMERVAL lastXSeconds ) -> bool;
@@ -582,6 +590,13 @@ public:
 
 	UI16		GetBaseSkill( UI08 skillToGet ) const;
 	UI16		GetSkillCap( UI08 skillToGet ) const;
+	UI64		GetGgsLastGain( UI08 skill ) const;
+	void		SetGgsLastGain( UI08 skill, UI64 timestamp );
+	UI64		GetStatGainLast() const;
+	UI32		GetStatGainDailyCount() const;
+	void		SetStatGainHistory( UI64 timestamp, UI32 count );
+	UI64		GetPowerHourStart() const;
+	void		SetPowerHourStart( UI64 timestamp );
 	UI16		GetSkill( UI08 skillToGet ) const;
 
 	void		SetBaseSkill( SKILLVAL newSkillValue, UI08 skillToSet );

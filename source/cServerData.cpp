@@ -450,6 +450,21 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
     {"ITEMINSURANCECOST", 432},
     {"ITEMINSURANCEPVPCOST", 433},
     {"ITEMINSURANCEPVPREWARD", 434},
+	{"GGSENABLED", 435},
+	{"GGSALLOWLBR", 436},
+	{"GGSTIMERPERCENT", 437},
+	{"STATGAINRESTRICTIONS", 438},
+	{"STATGAININTERVAL", 439},
+	{"STATGAINDAILYLIMIT", 440},
+	{"STATGAINALLOWML", 441},
+	{"POWERHOURENABLED", 442},
+	{"POWERHOURDURATION", 443},
+	{"POWERHOURCOOLDOWN", 444},
+	{"POWERHOURMULTIPLIER", 445},
+	{"POWERHOURALLOWT2A", 446},
+	{"POWERHOURALLOWAOS", 447},
+	{"AOSCORPSELOOTRIGHTSSECONDS", 448},
+	{"AOSPARTYREPUTATIONRANGE", 449},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -749,6 +764,21 @@ auto CServerData::ResetDefaults() -> void
 	SystemTimer( tSERVER_DECAY, 300 );
 	SystemTimer( tSERVER_DECAYINHOUSE, 3600 );
 	ServerSkillTotalCap( 7000 );
+	ggsEnabled = true;
+	ggsAllowLbr = false;
+	ggsTimerPercent = 100;
+	statGainRestrictions = true;
+	statGainInterval = 30;
+	statGainDailyLimit = 6;
+	statGainAllowMl = false;
+	powerHourEnabled = true;
+	powerHourDuration = 60;
+	powerHourCooldown = 1440;
+	powerHourMultiplier = 200;
+	powerHourAllowT2a = false;
+	powerHourAllowAos = false;
+	aosCorpseLootRightsSeconds = 120;
+	aosPartyReputationRange = 18;
 	ServerSkillCap( 1000 );
 	ServerStatCap( 225 );
 	StatsAffectSkillChecks( false );
@@ -6134,6 +6164,19 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "SKILLLEVEL=" << static_cast<UI16>( SkillLevel() ) << '\n';
 		ofsOutput << "SKILLCAP=" << ServerSkillTotalCapStatus() << '\n';
 		ofsOutput << "SKILLCAPSINGLE=" << ServerSkillCapStatus() << '\n';
+		ofsOutput << "GGSENABLED=" << GgsEnabled() << '\n';
+		ofsOutput << "GGSALLOWLBR=" << GgsAllowLbr() << '\n';
+		ofsOutput << "GGSTIMERPERCENT=" << GgsTimerPercent() << '\n';
+		ofsOutput << "STATGAINRESTRICTIONS=" << StatGainRestrictions() << '\n';
+		ofsOutput << "STATGAININTERVAL=" << StatGainInterval() << '\n';
+		ofsOutput << "STATGAINDAILYLIMIT=" << StatGainDailyLimit() << '\n';
+		ofsOutput << "STATGAINALLOWML=" << StatGainAllowMl() << '\n';
+		ofsOutput << "POWERHOURENABLED=" << PowerHourEnabled() << '\n';
+		ofsOutput << "POWERHOURDURATION=" << PowerHourDuration() << '\n';
+		ofsOutput << "POWERHOURCOOLDOWN=" << PowerHourCooldown() << '\n';
+		ofsOutput << "POWERHOURMULTIPLIER=" << PowerHourMultiplier() << '\n';
+		ofsOutput << "POWERHOURALLOWT2A=" << PowerHourAllowT2a() << '\n';
+		ofsOutput << "POWERHOURALLOWAOS=" << PowerHourAllowAos() << '\n';
 		ofsOutput << "SKILLDELAY=" << static_cast<UI16>( ServerSkillDelayStatus() ) << '\n';
 		ofsOutput << "STATCAP=" << ServerStatCapStatus() << '\n';
 		ofsOutput << "STATSAFFECTSKILLCHECKS=" << ( StatsAffectSkillChecks() ? 1 : 0 ) << '\n';
@@ -6240,6 +6283,8 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "OVERLOADPACKETS=" << ( ServerOverloadPackets() ? 1 : 0 ) << '\n';
 		ofsOutput << "ADVANCEDPATHFINDING=" << ( AdvancedPathfinding() ? 1 : 0 ) << '\n';
 		ofsOutput << "LOOTINGISCRIME=" << ( LootingIsCrime() ? 1 : 0 ) << '\n';
+		ofsOutput << "AOSCORPSELOOTRIGHTSSECONDS=" << AosCorpseLootRightsSeconds() << '\n';
+		ofsOutput << "AOSPARTYREPUTATIONRANGE=" << AosPartyReputationRange() << '\n';
 		ofsOutput << "BASICTOOLTIPSONLY=" << ( BasicTooltipsOnly() ? 1 : 0 ) << '\n';
 		ofsOutput << "SHOWREPUTATIONTITLEINTOOLTIP=" << ( ShowReputationTitleInTooltip() ? 1 : 0 ) << '\n';
 		ofsOutput << "SHOWGUILDINFOINTOOLTIP=" << ( ShowGuildInfoInTooltip() ? 1 : 0 ) << '\n';
@@ -8165,6 +8210,21 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
         case 432: itemInsuranceCost = static_cast<UI32>( std::min<UI64>( 1000000, std::stoull( value, nullptr, 0 ))); break;
         case 433: itemInsurancePvpCost = static_cast<UI32>( std::min<UI64>( 1000000, std::stoull( value, nullptr, 0 ))); break;
         case 434: itemInsurancePvpReward = static_cast<UI32>( std::min<UI64>( 1000000, std::stoull( value, nullptr, 0 ))); break;
+		case 435: ggsEnabled = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 436: ggsAllowLbr = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 437: ggsTimerPercent = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 1, 10000 )); break;
+		case 438: statGainRestrictions = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 439: statGainInterval = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 0, 10080 )); break;
+		case 440: statGainDailyLimit = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 0, 10000 )); break;
+		case 441: statGainAllowMl = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 442: powerHourEnabled = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 443: powerHourDuration = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 1, 10080 )); break;
+		case 444: powerHourCooldown = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 1, 10080 )); break;
+		case 445: powerHourMultiplier = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 100, 10000 )); break;
+		case 446: powerHourAllowT2a = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 447: powerHourAllowAos = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
+		case 448: aosCorpseLootRightsSeconds = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 0, 86400 )); break;
+		case 449: aosPartyReputationRange = static_cast<UI16>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 1, 64 )); break;
         case 430: // LOCALADMINIPS
 			if( !LocalAdminIPs( value ))
 			{

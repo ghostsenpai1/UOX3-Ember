@@ -1041,7 +1041,8 @@ bool CMovement::CheckForStealth( CChar *c )
 		if( c->GetStealth() != -1 )
 		{
 			c->SetStealth( c->GetStealth() + 1 );
-			if( c->GetStealth() > ( cwmWorldState->ServerData()->MaxStealthMovement() * c->GetSkill( STEALTH ) / 1000 ))
+			const int maxSteps = cwmWorldState->ServerData()->MaxStealthMovement() * c->GetSkill( STEALTH ) / 1000;
+			if( c->GetStealth() > ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS ? std::max( 1, maxSteps ) : maxSteps ))
 			{
 				c->ExposeToView();
 				auto cSock = c->GetSocket();

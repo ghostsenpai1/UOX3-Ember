@@ -59,6 +59,7 @@
 #include "StringUtility.hpp"
 #include "cEffects.h"
 #include <algorithm>
+#include "PartySystem.h"
 
 void RestockNPC( CChar &i, bool stockAll );
 
@@ -2200,6 +2201,60 @@ void CChar::SetBaseSkill( SKILLVAL newSkillValue, UI08 skillToSet )
 	}
 }
 
+UI64 CChar::GetGgsLastGain( UI08 skill ) const
+{
+	return skill < ALLSKILLS && IsValidPlayer() ? mPlayer->ggsLastGain[skill] : 0;
+}
+
+void CChar::SetGgsLastGain( UI08 skill, UI64 timestamp )
+{
+	if( skill >= ALLSKILLS || IsNpc() ) return;
+	if( !IsValidPlayer() ) CreatePlayer();
+	if( mPlayer->ggsLastGain[skill] != timestamp )
+	{
+		mPlayer->ggsLastGain[skill] = timestamp;
+		UpdateRegion();
+	}
+}
+
+UI64 CChar::GetStatGainLast() const
+{
+	return IsValidPlayer() ? mPlayer->statGainLast : 0;
+}
+
+UI32 CChar::GetStatGainDailyCount() const
+{
+	return IsValidPlayer() ? mPlayer->statGainDailyCount : 0;
+}
+
+void CChar::SetStatGainHistory( UI64 timestamp, UI32 count )
+{
+	if( IsNpc() ) return;
+	if( !IsValidPlayer() ) CreatePlayer();
+	if( mPlayer->statGainLast != timestamp || mPlayer->statGainDailyCount != count )
+	{
+		mPlayer->statGainLast = timestamp;
+		mPlayer->statGainDailyCount = count;
+		UpdateRegion();
+	}
+}
+
+UI64 CChar::GetPowerHourStart() const
+{
+	return IsValidPlayer() ? mPlayer->powerHourStart : 0;
+}
+
+void CChar::SetPowerHourStart( UI64 timestamp )
+{
+	if( IsNpc() ) return;
+	if( !IsValidPlayer() ) CreatePlayer();
+	if( mPlayer->powerHourStart != timestamp )
+	{
+		mPlayer->powerHourStart = timestamp;
+		UpdateRegion();
+	}
+}
+
 //o------------------------------------------------------------------------------------------------o
 //| Function	-	CChar::GetSkillCap()
 //|					CChar::SetSkillCap()
@@ -2231,6 +2286,7 @@ void CChar::SetSkillCap( SKILLVAL newSkillCapValue, UI08 skillToSet )
 //o------------------------------------------------------------------------------------------------o
 SKILLVAL CChar::GetSkill( UI08 skillToGet ) const
 {
+	if( skillToGet < ALLSKILLS && !CSkills::IsSkillAvailable( skillToGet )) return 0;
 	SKILLVAL rVal = 0;
 	if( skillToGet <= INTELLECT )
 	{
@@ -2266,6 +2322,12 @@ SKILLVAL CChar::GetSkill( UI08 skillToGet ) const
 	}
 	if( skillToGet == MAGICRESISTANCE && AosResistance::RulesEnabled( cwmWorldState->ServerData()->ExpansionCoreShardEra(), cwmWorldState->ServerData()->ExpansionArmorCalculation() ))
 		rVal = static_cast<SKILLVAL>( std::max<int>( 0, static_cast<int>( rVal ) - AosResistance::ProtectionResistPenalty( *this )));
+	if( skillToGet < ALLSKILLS && IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+		static_cast<SI32>( static_cast<UI32>( GetTempTag( "AosDiscordUntil" ).m_IntValue ) - cwmWorldState->GetUICurrentTime() ) > 0 )
+	{
+		const auto penalty = std::clamp<int>( GetTempTag( "AosDiscordPenalty" ).m_IntValue, 0, 30 );
+		rVal = static_cast<SKILLVAL>( rVal * ( 100 - penalty ) / 100 );
+	}
 	return rVal;
 }
 void CChar::SetSkill( SKILLVAL newSkillValue, UI08 skillToSet )
@@ -3703,6 +3765,14 @@ void CChar::PlayerValues_st::DumpBody( std::ostream& outStream )
 	outStream << "ControlSlotsUsed=" + std::to_string( controlSlotsUsed ) + newLine;
 	outStream << "FixedLight=" + std::to_string( fixedLight ) + newLine;
 	outStream << "TownPrivileges=" + std::to_string( townPriv ) + newLine;
+	// Only persist initialized timers; each entry is skill ID and UTC Unix seconds.
+	for( UI08 i = 0; i < ALLSKILLS; ++i )
+		if( ggsLastGain[i] != 0 )
+			outStream << "GgsLastGain=" << static_cast<unsigned>( i ) << ',' << ggsLastGain[i] << newLine;
+	if( statGainLast != 0 )
+		outStream << "StatGainHistory=" << statGainLast << ',' << statGainDailyCount << newLine;
+	if( powerHourStart != 0 )
+		outStream << "PowerHourStart=" << powerHourStart << newLine;
 	outStream << "Atrophy=";
 
 	for( UI08 atc = 0; atc <= INTELLECT; ++atc )
@@ -4903,7 +4973,17 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 				}
 				break;
 			case 'G':
-				if( UTag == "GUILDFEALTY" )
+				if( UTag == "GGSLASTGAIN" )
+				{
+					if( csecs.size() == 2 )
+					{
+						const auto skill = std::stoul( oldstrutil::trim( csecs[0] ), nullptr, 10 );
+						const auto timestamp = std::stoull( oldstrutil::trim( oldstrutil::removeTrailing( csecs[1], "//" )), nullptr, 10 );
+						if( skill < ALLSKILLS ) SetGgsLastGain( static_cast<UI08>( skill ), timestamp );
+					}
+					rValue = true;
+				}
+				else if( UTag == "GUILDFEALTY" )
 				{
 					SetGuildFealty( static_cast<UI32>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;
@@ -5101,7 +5181,12 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 				}
 				break;
 			case 'P':
-				if( UTag == "PRIVILEGES" )
+				if( UTag == "POWERHOURSTART" )
+				{
+					SetPowerHourStart( std::stoull( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 10 ));
+					rValue = true;
+				}
+				else if( UTag == "PRIVILEGES" )
 				{
 					SetPriv( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;
@@ -5212,7 +5297,17 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 				}
 				break;
 			case 'S':
-				if( UTag == "SPLIT" )
+				if( UTag == "STATGAINHISTORY" )
+				{
+					if( csecs.size() == 2 )
+					{
+						const auto timestamp = std::stoull( oldstrutil::trim( csecs[0] ), nullptr, 10 );
+						const auto count = std::stoull( oldstrutil::trim( oldstrutil::removeTrailing( csecs[1], "//" )), nullptr, 10 );
+						SetStatGainHistory( timestamp, static_cast<UI32>( std::min<UI64>( count, 10000 )));
+					}
+					rValue = true;
+				}
+				else if( UTag == "SPLIT" )
 				{
 					if( csecs.size() >= 2 )
 					{
@@ -9787,10 +9882,48 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		damageDealt.Sort( DTEgreater );
 	}
 
+	// Remember lawful PvP/pet damage at hit time, before death clears aggression flags.
+	if( appliedDamage > 0 && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+		ValidateObject( attacker ) && attacker != this )
+	{
+		auto principal = attacker->IsNpc() ? attacker->GetOwnerObj() : attacker;
+		if( ValidateObject( principal ) && !principal->IsNpc() && principal != this &&
+			( !IsNpc() || ValidateObject( GetOwnerObj() ) || ( IsInnocent() && cwmWorldState->creatures[GetId()].IsHuman() )))
+		{
+			auto protectedOwner = IsNpc() ? GetOwnerObj() : nullptr;
+			auto victimPrincipal = ValidateObject( protectedOwner ) ? protectedOwner : this;
+			const auto relation = GuildSys->Compare( principal, victimPrincipal );
+			if( victimPrincipal->IsCriminal() || victimPrincipal->IsMurderer() || relation == GR_WAR ||
+				CheckAggressorFlag( principal->GetSerial() ) || CheckPermaGreyFlag( principal->GetSerial() ) ||
+				victimPrincipal->CheckAggressorFlag( principal->GetSerial() ) || victimPrincipal->CheckPermaGreyFlag( principal->GetSerial() ))
+				aosLawfulDamage[principal->GetSerial()] = cwmWorldState->GetUICurrentTime();
+		}
+	}
+
 	// Credit real damage (not overkill) to the player controlling the source at the time of the hit.
-	if( IsNpc() && appliedDamage > 0 && AosResistance::MagicAttributesEnabled() && ValidateObject( attacker ) && attacker != this )
+	if( IsNpc() && appliedDamage > 0 && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && ValidateObject( attacker ) && attacker != this )
 	{
 		CChar *player = attacker->IsNpc() ? attacker->GetOwnerObj() : attacker;
+		if( attacker->IsNpc() && !ValidateObject( player ))
+		{
+			auto opponent = static_cast<SERIAL>( attacker->GetTempTag( "AosProvokeTarget" ).m_IntValue );
+			auto bardSerial = static_cast<SERIAL>( attacker->GetTempTag( "AosProvokeBard" ).m_IntValue );
+			if( opponent == GetSerial() && bardSerial != 0 &&
+				static_cast<SERIAL>( GetTempTag( "AosProvokeTarget" ).m_IntValue ) == attacker->GetSerial() &&
+				static_cast<SERIAL>( GetTempTag( "AosProvokeBard" ).m_IntValue ) == bardSerial )
+			{
+				auto bard = CalcCharObjFromSer( bardSerial );
+				if( ValidateObject( bard ) && !bard->IsNpc() && !bard->IsDead() && IsOnline( *bard ) &&
+					bard->GetVisible() == VT_VISIBLE && bard->WorldNumber() == WorldNumber() && bard->GetInstanceId() == GetInstanceId() &&
+					ObjInRange( bard, attacker, 8 + bard->GetSkill( PROVOCATION ) / 150 ) &&
+					ObjInRange( bard, this, 8 + bard->GetSkill( PROVOCATION ) / 150 ) &&
+					LineOfSight( bard->GetSocket(), bard, attacker->GetX(), attacker->GetY(), attacker->GetZ(), WALLS_CHIMNEYS + DOORS + FLOORS_FLAT_ROOFING, false ) &&
+					LineOfSight( bard->GetSocket(), bard, GetX(), GetY(), GetZ(), WALLS_CHIMNEYS + DOORS + FLOORS_FLAT_ROOFING, false ))
+				{
+					player = bard;
+				}
+			}
+		}
 		if( ValidateObject( player ) && !player->IsNpc() )
 		{
 			const auto now = cwmWorldState->GetUICurrentTime();
@@ -9883,6 +10016,56 @@ void CChar::Die( CChar *attacker, bool doRepsys )
 		}
 	}
 
+	// All qualifying AoS creature kills share the same damage-rights calculation.
+	// Player deaths and controlled/summoned creatures keep their earlier reputation path.
+	const bool aosReputationHandled = doRepsys && IsNpc() && !IsTamed() && !IsDispellable() &&
+		!ValidateObject( GetOwnerObj() ) && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
+	if( aosReputationHandled )
+	{
+		int fameAward = std::max( 0, static_cast<int>( GetFame() ) / 100 );
+		int karmaAward = -static_cast<int>( GetKarma() ) / 100;
+		if( WorldNumber() == 0 )
+		{
+			fameAward += fameAward * 30 / 100;
+			karmaAward += karmaAward * 30 / 100;
+		}
+
+		// Each qualifying contributor earns one award; their nearby party shares that award.
+		// Accumulate first to avoid duplicate messages and repeated cap/lock processing.
+		std::map<SERIAL, std::pair<int, int>> awards;
+		auto eligible = [this]( CChar *player )
+		{
+			return ValidateObject( player ) && !player->IsNpc() && !player->IsDead() && IsOnline( *player ) &&
+				player->WorldNumber() == WorldNumber() && player->GetInstanceId() == GetInstanceId() &&
+				ObjInRange( player, this, cwmWorldState->ServerData()->AosPartyReputationRange() );
+		};
+		for( auto serial : GetAosLootRights() )
+		{
+			auto contributor = CalcCharObjFromSer( serial );
+			if( !eligible( contributor )) continue;
+			std::vector<CChar *> recipients;
+			auto party = PartyFactory::GetSingleton().Get( contributor );
+			if( party != nullptr )
+			{
+				for( auto member : *party->MemberList() )
+					if( member != nullptr && eligible( member->Member() )) recipients.push_back( member->Member() );
+			}
+			if( recipients.empty() ) recipients.push_back( contributor );
+			const auto count = static_cast<int>( recipients.size() );
+			for( auto player : recipients )
+			{
+				auto &award = awards[player->GetSerial()];
+				award.first += fameAward / count;
+				award.second += karmaAward / count;
+			}
+		}
+		for( const auto &entry : awards )
+		{
+			auto player = CalcCharObjFromSer( entry.first );
+			if( eligible( player )) AwardAosReputation( player, entry.second.first, entry.second.second );
+		}
+	}
+
 	if( ValidateObject( attacker ))
 	{
 		std::vector<UI16> attScriptTriggers = attacker->GetScriptTriggers();
@@ -9918,8 +10101,11 @@ void CChar::Die( CChar *attacker, bool doRepsys )
 				}
 				UpdateFlag( attacker );
 			}
-			Karma( attacker, this, ( 0 - ( GetKarma() )));
-			Fame( attacker, GetFame() );
+			if( !aosReputationHandled )
+			{
+				Karma( attacker, this, ( 0 - ( GetKarma() )));
+				Fame( attacker, GetFame() );
+			}
 		}
 		if(( !attacker->IsNpc() ) && (!IsNpc() ))
 		{
@@ -9965,6 +10151,40 @@ bool CChar::CanGenerateAosLoot()
 	const auto scripts = GetScriptTriggers();
 	return ai == AI_EVIL || ai == AI_EVIL_CASTER || ai == AI_CHAOTIC ||
 		std::find( scripts.begin(), scripts.end(), 3300 ) != scripts.end();
+}
+
+std::vector<SERIAL> CChar::GetAosLootRights()
+{
+	const auto now = cwmWorldState->GetUICurrentTime();
+	std::vector<std::pair<SERIAL, SI32>> contributors;
+	for( const auto &entry : aosLootDamage )
+	{
+		if( now - entry.second.lastDamageDone > 300000 || entry.second.damageDone <= 0 ) continue;
+		auto player = CalcCharObjFromSer( entry.first );
+		if( ValidateObject( player ) && !player->IsNpc() )
+			contributors.emplace_back( entry.first, entry.second.damageDone );
+	}
+	std::sort( contributors.begin(), contributors.end(), []( const auto &a, const auto &b )
+	{
+		return a.second != b.second ? a.second > b.second : a.first < b.first;
+	});
+	std::vector<SERIAL> rights;
+	if( contributors.empty() ) return rights;
+	const int hp = GetMaxHP();
+	const int divisor = hp >= 3000 ? 16 : ( hp >= 1000 ? 8 : ( hp >= 200 ? 4 : 2 ));
+	const SI32 minimum = std::max<SI32>( 1, contributors.front().second / divisor );
+	for( const auto &entry : contributors )
+		if( entry.second >= minimum ) rights.push_back( entry.first );
+	return rights;
+}
+
+std::vector<SERIAL> CChar::GetAosLawfulLooters() const
+{
+	std::vector<SERIAL> rights;
+	const auto now = cwmWorldState->GetUICurrentTime();
+	for( const auto &entry : aosLawfulDamage )
+		if( now - entry.second <= 300000 ) rights.push_back( entry.first );
+	return rights;
 }
 
 int CChar::GetAosLootLuck()
@@ -10015,6 +10235,11 @@ auto CChar::CheckDamageTrack( SERIAL serialToCheck, TIMERVAL lastXSeconds ) -> b
 void CChar::UpdateDamageTrack( void )
 {
 	TIMERVAL currentTime	= cwmWorldState->GetUICurrentTime();
+	for( auto iter = aosLawfulDamage.begin(); iter != aosLawfulDamage.end(); )
+	{
+		if( currentTime - iter->second > 300000 ) iter = aosLawfulDamage.erase( iter );
+		else ++iter;
+	}
 	for( auto iter = aosLootDamage.begin(); iter != aosLootDamage.end(); )
 	{
 		if( currentTime - iter->second.lastDamageDone > 300000 ) iter = aosLootDamage.erase( iter );

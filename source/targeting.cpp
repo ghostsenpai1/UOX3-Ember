@@ -852,6 +852,10 @@ auto NewCarveTarget( CSocket *s, CItem *i ) -> bool
 		}
 	}
 
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+		cwmWorldState->ServerData()->LootingIsCrime() && !CanLootAosCorpse( mChar, i ))
+		MakeCriminal( mChar );
+
 	auto c = Items->CreateItem( nullptr, mChar, 0x122A, 1, 0, OT_ITEM ); // add the blood puddle
 	if( c == nullptr )
 		return false;

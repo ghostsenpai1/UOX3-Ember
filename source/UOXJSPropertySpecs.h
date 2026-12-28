@@ -826,6 +826,7 @@ DECL_GET_SET( CSkills, chivalry )
 DECL_GET_SET( CSkills, cooking )
 DECL_GET_SET( CSkills, detectinghidden )
 DECL_GET_SET( CSkills, enticement )
+DECL_GET_SET( CSkills, discordance )
 DECL_GET_SET( CSkills, evaluatingintel )
 DECL_GET_SET( CSkills, fencing )
 DECL_GET_SET( CSkills, fishing )
@@ -1669,6 +1670,7 @@ inline JSPropertySpec CSkillsProps[] =
   UX_PSGS( CSkills, cooking,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CSkills, detectinghidden, JSPROP_ENUMANDPERM ),
   UX_PSGS( CSkills, enticement,      JSPROP_ENUMANDPERM ),
+  UX_PSGS( CSkills, discordance,     JSPROP_PERMANENT ),
   UX_PSGS( CSkills, evaluatingintel, JSPROP_ENUMANDPERM ),
   UX_PSGS( CSkills, healing,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CSkills, fishing,         JSPROP_ENUMANDPERM ),

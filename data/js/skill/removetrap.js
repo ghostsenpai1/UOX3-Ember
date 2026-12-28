@@ -85,7 +85,15 @@ function onCallback0( pSock, ourObj )
 			skillCheckModifier = iGloves.weight;
 		}
 
-		if( pUser.skills.removetrap >= iMoreZPart4 || pUser.CheckSkill( 48, ( iMoreZPart3 + skillCheckModifier ), pUser.skillCaps.removetrap ))
+		var aos = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+		var minSkill = iMoreZPart3 + skillCheckModifier;
+		var maxSkill = iMoreZPart4 + skillCheckModifier;
+		// Trap DFNs store whole skill points in the packed MOREZ bytes.
+		var aosMin = iMoreZPart3 * 10 + skillCheckModifier;
+		var aosMax = iMoreZPart4 > iMoreZPart3 ? iMoreZPart4 * 10 + skillCheckModifier : Math.max( aosMin + 100, pUser.skillCaps.removetrap );
+		var trapSuccess = aos ? pUser.CheckSkill( 48, aosMin, aosMax ) :
+			( pUser.skills.removetrap >= iMoreZPart4 || pUser.CheckSkill( 48, minSkill, pUser.skillCaps.removetrap ));
+		if( trapSuccess )
 		{
 			// You successfully render the trap harmless
 			pSock.SysMessage( GetDictionaryEntry( 2096, pSock.language ));

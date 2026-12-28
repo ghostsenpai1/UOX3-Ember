@@ -15,6 +15,7 @@
 #include <variant>
 #include <filesystem>
 #include "uox3.h"
+#include <algorithm>
 #include "AosResistance.h"
 #include "UOXJSPropertySpecs.h"
 #include "SEFunctions.h"
@@ -5238,9 +5239,15 @@ bool CChar_CheckSkill( JSContext *cx, unsigned argc, JS::Value* vp )
 		return false;
 	}
 
-	UI08 skillNum = static_cast<UI08>( args.get(0).toInt32());
-	UI16 minSkill = static_cast<UI16>( args.get(1).toInt32());
-	UI16 maxSkill = static_cast<UI16>( args.get(2).toInt32());
+	const auto rawSkill = args.get(0).toInt32();
+	if( rawSkill < 0 || rawSkill >= ALLSKILLS || !CSkills::IsSkillAvailable( static_cast<UI16>( rawSkill )))
+	{
+		args.rval().setBoolean( false );
+		return true;
+	}
+	const auto skillNum = static_cast<UI08>( rawSkill );
+	const auto minSkill = static_cast<SI16>( std::clamp<int>( args.get(1).toInt32(), -32768, 32767 ));
+	const auto maxSkill = static_cast<SI16>( std::clamp<int>( args.get(2).toInt32(), -32768, 32767 ));
 	bool isCraftSkill = false;
 	SI08 forceResult = 0;
 	if( argc == 4 )
@@ -9220,6 +9227,35 @@ bool CBase_SetRandomColor( JSContext *cx, unsigned argc, JS::Value* vp )
 //|	Purpose		-	Sets the skill specified by name to the value specified (name must be the same
 //|					as in skills.dfn, "ALLSKILLS" is also applicable.
 //o------------------------------------------------------------------------------------------------o
+// Packet transport for scripted tracking. Selection, difficulty and duration belong in JS.
+bool CChar_TrackingArrow( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 2 ) return false;
+	auto obj = getThis( cx, args );
+	auto tracker = JS::GetMaybePtrFromReservedSlot<CChar>( obj, 0 );
+	if( !ValidateObject( tracker ) || tracker->GetSocket() == nullptr ) return false;
+	UI32 serial = 0;
+	if( !JS::ToUint32( cx, args.get( 0 ), &serial )) return false;
+	auto target = CalcCharObjFromSer( serial );
+	const bool active = JS::ToBoolean( args.get( 1 ));
+	if( active && ( !ValidateObject( target ) || target->IsDead() || tracker->IsDead() ||
+		target->WorldNumber() != tracker->WorldNumber() || target->GetInstanceId() != tracker->GetInstanceId() ||
+		target->GetCommandLevel() > tracker->GetCommandLevel() ))
+	{
+		args.rval().setBoolean( false );
+		return true;
+	}
+	CPTrackingArrow packet( 0, 0 );
+	if( active ) packet.Location( target->GetX(), target->GetY() );
+	packet.Active( active ? 1 : 0 );
+	auto socket = tracker->GetSocket();
+	if( socket->ClientType() >= CV_HS2D ) packet.AddSerial( serial );
+	socket->Send( &packet );
+	args.rval().setBoolean( true );
+	return true;
+}
+
 bool CChar_GetAosLootLuck( JSContext *cx, unsigned argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp( argc, vp );

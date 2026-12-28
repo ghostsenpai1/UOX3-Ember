@@ -211,6 +211,7 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "GetServerFeature",			SE_GetServerFeature,		1, JSPROP_ENUMERATE ),
 	JS_FN( "GetServerSetting",			SE_GetServerSetting,		1, JSPROP_ENUMERATE ),
 	JS_FN( "GetAosLootDefinition", SE_GetAosLootDefinition, 2, JSPROP_ENUMERATE ),
+	JS_FN( "CanLootAosCorpse", SE_CanLootAosCorpse, 2, JSPROP_ENUMERATE ),
 
 	JS_FN( "DeleteFile",					SE_DeleteFile,				2, JSPROP_ENUMERATE ),
 

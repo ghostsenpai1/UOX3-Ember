@@ -33,6 +33,12 @@ function onCallback0( pSock, ourObj )
 			pSock.SysMessage( GetDictionaryEntry( 678, pSock.language )); // That does not have a lock.
 			return;
 		}
+		if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
+			( FindRootContainer( bItem, 0 ) != pUser.pack || !pUser.InRange( ourObj, 2 ) || !pUser.CanSee( ourObj )))
+		{
+			pSock.SysMessage( "You need a lockpick in your backpack and must be near the lock." );
+			return;
+		}
 		var iType = ourObj.type;
 		switch( iType )
 		{

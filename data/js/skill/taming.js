@@ -172,7 +172,11 @@ function CheckTameSuccess( pUser, toTame )
 {
 	var hasBeenOwner = toTame.HasBeenOwner( pUser );
 
-	if( !hasBeenOwner && !pUser.CheckSkill( 35, toTame.orneriness, pUser.skillCaps.taming ))
+	var aos = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+	if( aos && ( toTame.dead || toTame.tamed || ValidateObject( toTame.owner ) ||
+		( maxControlSlots > 0 && pUser.controlSlotsUsed + toTame.controlSlots > maxControlSlots ) ||
+		( maxControlSlots == 0 && maxFollowers > 0 && pUser.followerCount >= maxFollowers ))) return false;
+	if( !hasBeenOwner && !pUser.CheckSkill( 35, toTame.orneriness, aos ? Math.max( toTame.orneriness + 500, pUser.skillCaps.taming ) : pUser.skillCaps.taming ))
 	{
 		return false;
 	}

@@ -121,6 +121,10 @@ function onCallback1( socket, myTarget )
 			}
 		}
 
+		if( !ValidateObject( targetChar ) || !ValidateObject( pUser )) return;
+		var aos = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+		if( aos && ( targetChar.dead || !pUser.InRange( targetChar, 10 ) || !pUser.CanSee( targetChar ) ||
+			Math.max( Math.abs( targX - pUser.x ), Math.abs( targY - pUser.y )) > 12 )) return;
 		var skillToHerd = targetChar.skillToTame;
 		var minSkill = 0;
 		var maxSkill = skillToHerd;
@@ -133,7 +137,7 @@ function onCallback1( socket, myTarget )
 				return;
 			}
 
-			if( pUser.CheckSkill( 24, minSkill, maxSkill ))
+			if( aos ? pUser.CheckSkill( 20, Math.max( 0, skillToHerd - 250 ), Math.max( 500, skillToHerd + 250 )) : pUser.CheckSkill( 24, minSkill, maxSkill ))
 			{
 				if( ValidateObject( myTarget ) && myTarget == pUser )
 				{

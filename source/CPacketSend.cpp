@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "skills.h"
 #include "CPacketSend.h"
 #include "speech.h"
 #include "combat.h"
@@ -3662,7 +3663,7 @@ void CPSkillsValues::InternalReset( void )
 }
 void CPSkillsValues::CopyData( CChar &toCopy )
 {
-	NumSkills( ALLSKILLS );
+	NumSkills( CSkills::AvailableSkillCount() );
 	SetCharacter( toCopy );
 }
 
@@ -7853,7 +7854,12 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 				{
 					std::string iFlagColor;
 					CChar *iOwner = cItem.GetOwnerObj();
-					if( ValidateObject( iOwner ))
+					if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+					{
+						const auto flag = AosCorpseFlagColour( tSock->CurrcharObj(), &cItem );
+						iFlagColor = flag == FC_INNOCENT ? "#00FFFF" : ( flag == FC_MURDERER ? "#FF0000" : ( flag == FC_FRIEND ? "#00FF00" : "#808080" ));
+					}
+					else if( ValidateObject( iOwner ))
 					{
 						// Match up corpse's flag color to that of the owner
 						iFlagColor = tSock->GetHtmlFlagColour( tSock->CurrcharObj(), iOwner );
