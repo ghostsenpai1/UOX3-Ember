@@ -6719,7 +6719,9 @@ bool CPIAOSCommand::Handle( void )
 		}
 		case 0x0019: //Special Moves :: Activate / Deactivate
 		{
-			//UI32 unknown = tSock->GetDWord( 9 );
+			if( len < 15 || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS ||
+                !ValidateObject( tSock->CurrcharObj() ) || tSock->CurrcharObj()->GetSerial() != playerSer )
+                return true;
 			UI08 abilityId = tSock->GetByte( 13 );
 			//UI08 unknown2 = tSock->GetByte( 15 );
 

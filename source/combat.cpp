@@ -2756,7 +2756,7 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Applies defense modifiers based on shields/parrying, armor values and elemental damage
 //o------------------------------------------------------------------------------------------------o
-SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage, bool *fullParry )
+SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage, bool *fullParry, bool ignorePhysicalResistance )
 {
 	if( !ValidateObject( ourTarg ))
 		return baseDamage;
@@ -3106,7 +3106,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 			break;
 	}
 
-	if( getDef > 0 )
+	if( getDef > 0 && !( ignorePhysicalResistance && aosResistance && damageType == PHYSICAL ))
 	{
 		if( aosResistance )
 			damage = AosResistance::Reduce( damage, getDef );
@@ -3122,7 +3122,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Calculate damage based on hit location, damage bonuses, defense modifiers
 //o------------------------------------------------------------------------------------------------o
-SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, std::array<SI32, 5> *breakdown )
+SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, std::array<SI32, 5> *breakdown, UI08 followupMove, int followupDamageBonus )
 {
 	if( breakdown != nullptr ) breakdown->fill( 0 );
 	AosResistance::DamageProfile mitigated{};
@@ -3131,12 +3131,15 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 	std::vector<UI16> scriptTriggers = mChar->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
 	{
+		// The extra strike cannot activate another selected special move.
+		if( followupMove != 0 && scriptTrig == 7001 ) continue;
 		cScript *toExecute = JSMapping->GetScript( scriptTrig );
 		if( toExecute != nullptr )
 		{
 			// -1 == event doesn't exist, default to hard code
 			// Other value = calculated damage from script
-			damage = toExecute->OnCombatDamageCalc( mChar, ourTarg, getFightSkill, hitLoc );
+			const auto scriptDamage = toExecute->OnCombatDamageCalc( mChar, ourTarg, getFightSkill, hitLoc );
+			if( scriptDamage >= 0 ) damage = scriptDamage;
 		}
 	}
 
@@ -3150,6 +3153,8 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 		damage = 0;
 	}
 
+	const auto ability = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS ?
+        ( followupMove != 0 ? followupMove : ( mChar->HasScriptTrigger( 7001 ) ? mChar->GetTempTag( "AosValidatedMove" ).m_IntValue : 0 )) : 0;
 	const SI16 baseDamage = CalcAttackPower( mChar, true );
 
 	if( baseDamage == -1 )  // No damage if weapon breaks
@@ -3220,6 +3225,15 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 			profile[weakest] = 100;
 		}
 	}
+	if( aosDamage || ability == 7 )
+    {
+        int scaled = damage;
+        if( ability == 1 || ability == 7 ) scaled = damage * 90 / 100;
+        else if( ability == 4 ) scaled = damage * 150 / 100;
+        else if( ability == 12 ) scaled = damage * 125 / 100;
+        else if( followupMove == 13 ) scaled = damage * ( 100 + followupDamageBonus ) / 100;
+        damage = static_cast<SI16>( std::clamp( scaled, 0, 32767 ));
+    }
 	if( aosDamage && profile[0] != 100 )
 	{
 		// Split one fully bonused hit, keeping the total intact through rounding.
@@ -3229,7 +3243,7 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 		SI32 cumulative = profile[0];
 		bool parried = false;
 		bool armorDamaged = allocated > 0;
-		mitigated[0] = std::max<SI32>( 0, ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, static_cast<SI16>( allocated ), armorDamaged, &parried ));
+		mitigated[0] = std::max<SI32>( 0, ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, static_cast<SI16>( allocated ), armorDamaged, &parried, ability == 1 ));
 		SI32 combined = mitigated[0];
 		if( parried )
 			return 0;
@@ -3249,10 +3263,21 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
 	}
 	else
 	{
-		damage = ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, damage, true );
+		damage = ApplyDefenseModifiers( PHYSICAL, mChar, ourTarg, getFightSkill, hitLoc, damage, true, nullptr, ability == 1 );
 		mitigated[0] = std::max<SI32>( 0, damage );
 	}
 
+    // The original armor-ignore PvP caps are applied to the final damage, not PvM.
+    if( aosDamage && ability == 1 && !mChar->IsNpc() && !ourTarg->IsNpc() )
+        damage = std::min<SI16>( damage, getFightSkill == ARCHERY ? 30 : 35 );
+	if( aosDamage && damage > 0 && ability == 3 && ourTarg->GetMaxHP() > 0 && ourTarg->GetMaxMana() > 0 )
+    {
+        const int hp = ourTarg->GetHP() * 100 / ourTarg->GetMaxHP();
+        const int mana = ourTarg->GetMana() * 100 / ourTarg->GetMaxMana();
+        const int bonus = std::min( 20, std::abs( hp - mana ) / 4 );
+        damage = static_cast<SI16>( std::min( 32767, damage + bonus ));
+        mitigated[0] += bonus;
+    }
 	if( damage <= 0 )
 	{
 		damage = UsesAosResistance( PHYSICAL ) ? 0 : RandomNum( 0, 4 );
@@ -3302,10 +3327,20 @@ namespace
 		return chance > 0 && RandomNum( 1, 100 ) <= chance;
 	}
 
-	bool CanSplashWeaponHit( CChar &attacker, CChar &candidate )
+	bool CanSplashWeaponHit( CChar &attacker, CChar &candidate, bool whirlwind = false )
 	{
-		if( !AosResistance::CanWeaponProcDamage( attacker, candidate ) || candidate.GetNpcAiType() == AI_GUARD )
-			return false;
+		if( candidate.GetNpcAiType() == AI_GUARD ) return false;
+		if( whirlwind )
+		{
+			// Physical special moves follow the core era and safe zones, not spell/armor-era settings.
+			if( !ValidateObject( &attacker ) || !ValidateObject( &candidate ) || &attacker == &candidate ||
+				attacker.IsDead() || candidate.IsDead() || candidate.GetHP() <= 0 || candidate.IsInvulnerable() ||
+				attacker.WorldNumber() != candidate.WorldNumber() || attacker.GetInstanceId() != candidate.GetInstanceId() ||
+				( !candidate.IsNpc() && !IsOnline( candidate )) ||
+				attacker.GetRegion() == nullptr || candidate.GetRegion() == nullptr ||
+				attacker.GetRegion()->IsSafeZone() || candidate.GetRegion()->IsSafeZone() ) return false;
+		}
+		else if( !AosResistance::CanWeaponProcDamage( attacker, candidate )) return false;
 		const auto owner = attacker.GetOwnerObj();
 		const auto candidateOwner = candidate.GetOwnerObj();
 		if( candidateOwner == &attacker || owner == &candidate ||
@@ -3315,15 +3350,21 @@ namespace
 		CChar *attackerPrincipal = ValidateObject( owner ) ? owner : &attacker;
 		CChar *candidatePrincipal = ValidateObject( candidateOwner ) ? candidateOwner : &candidate;
 		if( attackerPrincipal == candidatePrincipal ) return false;
+		if( whirlwind && (( attacker.IsTamed() && Npcs->CheckPetFriend( candidatePrincipal, &attacker )) ||
+			( candidate.IsTamed() && Npcs->CheckPetFriend( attackerPrincipal, &candidate )) )) return false;
 		if( auto party = PartyFactory::GetSingleton().Get( attackerPrincipal ); party != nullptr && party->HasMember( candidatePrincipal ))
 			return false;
 		const auto relation = GuildSys->Compare( attackerPrincipal, candidatePrincipal );
 		if( relation == GR_ALLY || relation == GR_SAME ) return false;
-		if( attacker.IsNpc() && candidate.IsNpc() && attacker.GetNPCFlag() == candidate.GetNPCFlag() )
+		// Unowned NPCs can strike other opponents already engaged with them, even if those players are innocent.
+		const bool engagedNpcEnemy = whirlwind && attacker.IsNpc() && !ValidateObject( owner ) &&
+			( candidate.GetTarg() == &attacker || candidate.CheckAggressorFlag( attacker.GetSerial() ) ||
+				attacker.CheckAggressorFlag( candidate.GetSerial() ));
+		if( !engagedNpcEnemy && attacker.IsNpc() && candidate.IsNpc() && attacker.GetNPCFlag() == candidate.GetNPCFlag() )
 			return false;
 		// Indirect weapon damage must not initiate an attack on innocent bystanders.
-		if( WillResultInCriminal( attackerPrincipal, candidatePrincipal )) return false;
-		if( candidatePrincipal->IsInnocent() && relation != GR_WAR &&
+		if( !engagedNpcEnemy && WillResultInCriminal( attackerPrincipal, candidatePrincipal )) return false;
+		if( !engagedNpcEnemy && candidatePrincipal->IsInnocent() && relation != GR_WAR &&
 			!candidatePrincipal->CheckAggressorFlag( attackerPrincipal->GetSerial() ) &&
 			!attackerPrincipal->CheckAggressorFlag( candidatePrincipal->GetSerial() ))
 			return false;
@@ -3451,11 +3492,16 @@ namespace
 	}
 }
 
-bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
+bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, UI08 followupMove, int followupDamageBonus )
 {
+	UI08 completedMultiHitMove = 0;
+	const bool whirlwindHit = followupMove == 13;
 	AosHitProperties pendingHitProperties{};
 	SI16 procDamage = 0;
 	const SERIAL procTarget = ourTarg->GetSerial();
+	const SI16 swingX = mChar.GetX(), swingY = mChar.GetY();
+	const UI08 swingWorld = mChar.WorldNumber();
+	const UI16 swingInstance = mChar.GetInstanceId();
 	const SI16 procX = ourTarg->GetX(), procY = ourTarg->GetY();
 	const SI08 procZ = ourTarg->GetZ();
 	const UI08 procWorld = ourTarg->WorldNumber();
@@ -3463,6 +3509,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 	const UI16 ourDist			= GetDist( &mChar, ourTarg );
 	//Attacker Skill values
 	CItem *mWeapon				= GetWeapon( &mChar );
+	const SERIAL swingWeaponSerial = ValidateObject( mWeapon ) ? mWeapon->GetSerial() : INVALIDSERIAL;
 	const UI08 getFightSkill	= GetCombatSkill( mWeapon );
 	// Effective skill is only for accuracy, defense and training.
 	const UI08 attackCheckSkill = GetEffectiveWeaponSkill( mChar, mWeapon );
@@ -3475,10 +3522,16 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 	bool checkDist = ( ourDist <= 1 && abs( mChar.GetZ() - ourTarg->GetZ() ) <= 15 );
 
-	// Trigger onSwing for scripts attached to attacker
+	// Configured NPCs share the player ability script; no DFN SCRIPT entry is necessary.
+	if( followupMove == 0 && mChar.IsNpc() && mChar.GetSpecialMove() != 0 &&
+		cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && !mChar.HasScriptTrigger( 7001 ))
+		mChar.AddScriptTrigger( 7001 );
+
+	// Trigger onSwing for scripts attached to attacker (Whirlwind secondary targets are part of the same swing).
 	std::vector<UI16> scriptTriggers = mChar.GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
 	{
+		if( whirlwindHit ) break;
 		cScript *toExecute = JSMapping->GetScript( scriptTrig );
 		if( toExecute != nullptr )
 		{
@@ -3490,7 +3543,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 	}
 
 	// Trigger onSwing for scripts attached to attacker's weapon
-	if( mWeapon != nullptr )
+	if( !whirlwindHit && mWeapon != nullptr )
 	{
 		std::vector<UI16> weaponScriptTriggers = mWeapon->GetScriptTriggers();
 		for( auto scriptTrig : weaponScriptTriggers )
@@ -3527,6 +3580,29 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 	if( checkDist )
 	{
 		bool ammoConsumed = true;
+        bool movingShot = false;
+        if( mChar.HasScriptTrigger( 7001 ))
+        {
+            TAGMAPOBJECT reset{};
+            reset.m_Destroy = true;
+            mChar.SetTempTag( "AosValidatedMove", reset );
+        }
+        if( followupMove == 0 && mChar.IsNpc() && mChar.HasScriptTrigger( 7001 ) &&
+            cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+        {
+            if( auto script = JSMapping->GetScript( static_cast<UI16>( 7001 )); script != nullptr )
+                script->OnSpecialMove( &mChar, mChar.GetSpecialMove() );
+        }
+        // Validate before bypassing the normal archery movement delay.
+        if( followupMove == 0 && getFightSkill == ARCHERY && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+            mChar.HasScriptTrigger( 7001 ) && mChar.GetTempTag( "abilityID" ).m_IntValue == 10 )
+        {
+            if( auto script = JSMapping->GetScript( static_cast<UI16>( 7001 )); script != nullptr )
+            {
+                script->OnCombatDamageCalc( &mChar, ourTarg, getFightSkill, 0 );
+                movingShot = mChar.GetTempTag( "AosValidatedMove" ).m_IntValue == 10;
+            }
+        }
 		CPFightOccurring tSend( mChar, ( *ourTarg ));
 		for( auto &tSock : FindNearbyPlayers( &mChar ))
 		{
@@ -3536,7 +3612,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			}
 		}
 
-		if( mChar.IsNpc() )
+		if( !whirlwindHit && mChar.IsNpc() )
 		{
 			if( mChar.GetNpcWander() != WT_FLEE && mChar.GetNpcWander() != WT_SCARED )
 			{
@@ -3548,10 +3624,10 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			}
 		}
 
-		if( getFightSkill == ARCHERY && mWeapon != nullptr )
+		if( !whirlwindHit && getFightSkill == ARCHERY && mWeapon != nullptr )
 		{
 			// If amount of time since character last moved is less than the minimum delay for shooting after coming to a halt, return
-			if(( cwmWorldState->GetUICurrentTime() - mChar.LastMoveTime() ) < static_cast<TIMERVAL>( cwmWorldState->ServerData()->CombatArcheryShootDelay() * 1000 ))
+			if( !movingShot && ( cwmWorldState->GetUICurrentTime() - mChar.LastMoveTime() ) < static_cast<TIMERVAL>( cwmWorldState->ServerData()->CombatArcheryShootDelay() * 1000 ))
 				return false;
 
 			UI16 ammoId = mWeapon->GetAmmoId();
@@ -3590,13 +3666,13 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				return false;
 			}
 		}
-		else
+		else if( !whirlwindHit )
 		{
 			PlaySwingAnimations( &mChar );
 		}
 
 		SI16 staminaToLose = cwmWorldState->ServerData()->CombatAttackStamina();
-		if( staminaToLose && ( !mChar.IsGM() && !mChar.IsCounselor() ))
+		if( !whirlwindHit && staminaToLose && ( !mChar.IsGM() && !mChar.IsCounselor() ))
 		{
 			mChar.IncStamina( staminaToLose );
 		}
@@ -3605,7 +3681,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 		bool skillPassed = false;
 
 		// Do a skill check so the fight skill is increased
-		Skills->CheckSkill( &mChar, attackCheckSkill, 0, std::min(static_cast<SI32>( mChar.GetSkillCap( attackCheckSkill )), static_cast<SI32>(( getDefTactics * 1.25 ) + 100 )));
+		if( !whirlwindHit ) Skills->CheckSkill( &mChar, attackCheckSkill, 0, std::min(static_cast<SI32>( mChar.GetSkillCap( attackCheckSkill )), static_cast<SI32>(( getDefTactics * 1.25 ) + 100 )));
 
 		// Calculate Hit Chance
 		R32 hitChance = 0;
@@ -3658,6 +3734,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 				// Clamp to ensure valid bonus ranges (e.g., no multiplier below 1)
 				R32 effectiveAttHitChanceBonus = std::max(-99.0f, std::min( attHitChanceBonus, maxAttHitChanceBonus ) - AosResistance::HitLowerAttackPenalty( mChar )); // Cap at -99 and maxAttHitChanceBonus
+				if( movingShot ) effectiveAttHitChanceBonus = std::max( -99.0f, effectiveAttHitChanceBonus - 35.0f );
 				R32 effectiveDefDefenseChanceBonus = std::max(-99.0f, std::min( defDefenseChanceBonus, 45.0f ) - AosResistance::HitLowerDefensePenalty( *ourTarg )); // Cap at -99 and 45
 
 				// Calculate the attacker's hit chance and defender's defense chance
@@ -3677,7 +3754,8 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				break;
 		}
 
-		skillPassed = ( RandomNum( 1, 100 ) <= hitChance );
+		// Whirlwind is one successful swing hitting multiple foes; each can still parry or mitigate damage.
+		skillPassed = whirlwindHit || ( RandomNum( 1, 100 ) <= hitChance );
 
 		if( !skillPassed )
 		{
@@ -3693,6 +3771,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 			for( auto scriptTrig : scriptTriggers )
 			{
+				if( followupMove != 0 && scriptTrig == 7001 ) continue;
 				cScript *toExecute = JSMapping->GetScript( scriptTrig );
 				if( toExecute != nullptr )
 				{
@@ -3744,7 +3823,11 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			}
 
 			UI08 poisonStrength = mChar.GetPoisonStrength();
-			if( poisonStrength && ourTarg->GetPoisoned() < poisonStrength )
+			// An NPC using Infectious Strike must not spend the same weapon's poison charge before the move.
+			const bool npcInfectiousStrike = mChar.IsNpc() && followupMove == 0 && mChar.HasScriptTrigger( 7001 ) &&
+				cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && mChar.GetTempTag( "abilityID" ).m_IntValue == 8;
+			if( poisonStrength && ourTarg->GetPoisoned() < poisonStrength && !npcInfectiousStrike &&
+                ( mChar.IsNpc() || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS ))
 			{
 				if( mChar.IsNpc() || mChar.GetSkill( POISONING ) / 4 >= RandomNum( 1, 1000 ))
 				{
@@ -3872,7 +3955,20 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 			const int staminaLeech = leechWeapon ? mWeapon->GetStaminaLeech() : 0;
 			const int manaLeech = leechWeapon ? mWeapon->GetManaLeech() : 0;
 			if( leechWeapon ) pendingHitProperties = mWeapon->GetAosHitProperties();
-			UI16 ourDamage = CalcDamage( &mChar, ourTarg, getFightSkill, hitLoc, aosHit ? &damageBreakdown : nullptr );
+			UI16 ourDamage = CalcDamage( &mChar, ourTarg, getFightSkill, hitLoc, aosHit ? &damageBreakdown : nullptr, followupMove, followupDamageBonus );
+			const auto selectedMove = followupMove == 0 && swingWeaponSerial != INVALIDSERIAL &&
+				cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && mChar.HasScriptTrigger( 7001 ) ?
+				mChar.GetTempTag( "AosValidatedMove" ).m_IntValue : 0;
+			const auto completeMultiHitMove = [&]( SI16 damageApplied )
+			{
+				if( damageApplied > 0 && ( selectedMove == 7 || selectedMove == 13 ) && ValidateObject( &mChar ) && !mChar.IsDead() )
+				{
+					// JS owns mana cost and selection; consume once for the entire move.
+					if( auto script = JSMapping->GetScript( static_cast<UI16>( 7001 )); script != nullptr &&
+						script->CompleteMultiHitMove( &mChar, static_cast<UI08>( selectedMove )))
+						completedMultiHitMove = static_cast<UI08>( selectedMove );
+				}
+			};
 			WeatherType hitType = PHYSICAL;
 			if( aosHit )
 			{
@@ -3899,8 +3995,10 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				if( ourTarg->GetReactiveArmour() && !UsesAosResistance( PHYSICAL ))
 				{
 					SI32 retDamage = static_cast<SI32>( ourDamage * ( ourTarg->GetSkill( MAGERY ) / 2000.0 ));
-					if( ourTarg->Damage( ourDamage - retDamage, PHYSICAL, &mChar ))
+					SI16 damageApplied = 0;
+					if( ourTarg->Damage( ourDamage - retDamage, PHYSICAL, &mChar, true, nullptr, &damageApplied ))
 					{
+						completeMultiHitMove( damageApplied );
 						if( ourTarg->IsNpc() && !mChar.IsNpc() )
 						{
 							// Divide reactive damage dealt by NPCs to players by NPCDAMAGERATE value in uox.ini
@@ -3913,8 +4011,9 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 				else
 				{
 					SI16 damageApplied = 0;
-					if( ourTarg->Damage( ourDamage, hitType, &mChar, true, aosHit ? &damageBreakdown : nullptr, &damageApplied ) &&
-						damageApplied > 0 && leechWeapon && ValidateObject( &mChar ) && !mChar.IsDead() )
+					const bool damageLanded = ourTarg->Damage( ourDamage, hitType, &mChar, true, aosHit ? &damageBreakdown : nullptr, &damageApplied );
+					if( damageLanded ) completeMultiHitMove( damageApplied );
+					if( damageLanded && damageApplied > 0 && leechWeapon && ValidateObject( &mChar ) && !mChar.IsDead() )
 					{
 						procDamage = damageApplied;
 						// Original AoS leeches roll independently; the amount is based on damage actually inflicted.
@@ -3945,6 +4044,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 			for( auto scriptTrig : scriptTriggers )
 			{
+				if( followupMove != 0 && scriptTrig == 7001 ) continue;
 				cScript *toExecute = JSMapping->GetScript( scriptTrig );
 				if( toExecute != nullptr )
 				{
@@ -3972,6 +4072,96 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg )
 
 	if( procDamage > 0 && std::any_of( pendingHitProperties.begin(), pendingHitProperties.end(), []( SI16 chance ){ return chance > 0; } ))
 		ApplyWeaponHitProperties( mChar, procTarget, procX, procY, procZ, procWorld, procInstance, pendingHitProperties, procDamage );
+
+	// A genuine second swing uses the entire combat pipeline, but cannot chain another special move.
+	// Reacquire the target and weapon after damage, death, hit properties and script callbacks.
+	if( completedMultiHitMove == 7 && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && ValidateObject( &mChar ) && !mChar.IsDead() && mChar.GetHP() > 0 &&
+		mChar.GetCanAttack() && ( mChar.IsNpc() || !mChar.IsPassive() ) && !mChar.IsEvading() && !mChar.IsFrozen() &&
+		!mChar.IsCasting() && !mChar.IsJSCasting() )
+	{
+		auto target = CalcCharObjFromSer( procTarget );
+		auto weapon = GetWeapon( &mChar );
+		if( ValidateObject( target ) && mChar.GetTarg() == target && !target->IsDead() && target->GetHP() > 0 &&
+			!target->IsInvulnerable() && !target->IsEvading() && target->GetVisible() == VT_VISIBLE &&
+			( target->IsNpc() || IsOnline( *target )) && target->GetNpcAiType() != AI_PLAYERVENDOR &&
+			mChar.WorldNumber() == target->WorldNumber() && mChar.GetInstanceId() == target->GetInstanceId() &&
+			mChar.GetRegion() != nullptr && target->GetRegion() != nullptr &&
+			!mChar.GetRegion()->IsSafeZone() && !target->GetRegion()->IsSafeZone() &&
+			ValidateObject( weapon ) && weapon->GetSerial() == swingWeaponSerial )
+		{
+			const auto distance = GetDist( &mChar, target );
+			const auto height = abs( mChar.GetZ() - target->GetZ() );
+			if(( ( distance <= 1 && height <= 15 ) || ( weapon->GetMaxRange() > 1 && distance <= weapon->GetMaxRange() && height <= 20 )) &&
+				LineOfSight( mChar.GetSocket(), &mChar, target->GetX(), target->GetY(), target->GetZ(), WALLS_CHIMNEYS + DOORS + FLOORS_FLAT_ROOFING, false ))
+			{
+				if( auto socket = mChar.GetSocket(); socket != nullptr ) socket->SysMessage( "You follow up with a second strike." );
+				if( auto socket = target->GetSocket(); socket != nullptr ) socket->SysMessage( "Your attacker follows up with a second strike." );
+				Effects->PlaySound( target, 0x3BB );
+				Effects->PlayStaticAnimation( target, 0x37B9, 10, 5 );
+				HandleCombat( mChar.GetSocket(), mChar, target, 7 );
+			}
+		}
+	}
+
+	// Whirlwind targets the eight adjacent tiles around the attacker, excluding the original defender.
+	// Snapshot serials, then recheck eligibility after each individual hit and all of its scripts/procs.
+	if( completedMultiHitMove == 13 && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+	{
+		const auto canContinue = [&]()
+		{
+			if( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS || !ValidateObject( &mChar ) ||
+				mChar.IsDead() || mChar.GetHP() <= 0 || !mChar.GetCanAttack() ||
+				( !mChar.IsNpc() && mChar.IsPassive() ) || mChar.IsEvading() || mChar.IsFrozen() || mChar.IsCasting() || mChar.IsJSCasting() ||
+				mChar.WorldNumber() != swingWorld || mChar.GetInstanceId() != swingInstance ||
+				mChar.GetX() != swingX || mChar.GetY() != swingY ||
+				mChar.GetRegion() == nullptr || mChar.GetRegion()->IsSafeZone() ) return false;
+			auto weapon = GetWeapon( &mChar );
+			return ValidateObject( weapon ) && weapon->GetSerial() == swingWeaponSerial &&
+				GetCombatSkill( weapon ) != ARCHERY && GetCombatSkill( weapon ) != THROWING;
+		};
+		const auto eligible = [&]( CChar *target )
+		{
+			return ValidateObject( target ) && target->GetSerial() != procTarget && target->GetVisible() == VT_VISIBLE &&
+				!target->IsEvading() && target->GetNpcAiType() != AI_PLAYERVENDOR &&
+				target->GetTag( "isPetDead" ).m_IntValue != 1 &&
+				std::max( std::abs( mChar.GetX() - target->GetX() ), std::abs( mChar.GetY() - target->GetY() )) <= 1 &&
+				std::abs( mChar.GetZ() - target->GetZ() ) <= 15 && CanSplashWeaponHit( mChar, *target, true ) &&
+				LineOfSight( mChar.GetSocket(), &mChar, target->GetX(), target->GetY(), target->GetZ(),
+					WALLS_CHIMNEYS + DOORS + FLOORS_FLAT_ROOFING, false );
+		};
+		if( canContinue() )
+		{
+			Effects->PlayStaticAnimation( &mChar, 0x3728, 10, 15 );
+			Effects->PlaySound( &mChar, 0x2A1 );
+			std::vector<SERIAL> nearby;
+			for( auto region : MapRegion->PopulateList( mChar.GetX(), mChar.GetY(), mChar.WorldNumber() ))
+			{
+				if( region == nullptr ) continue;
+				for( auto target : region->GetCharList()->collection() )
+					if( eligible( target )) nearby.push_back( target->GetSerial() );
+			}
+			std::sort( nearby.begin(), nearby.end() );
+			nearby.erase( std::unique( nearby.begin(), nearby.end() ), nearby.end() );
+
+			// Bushido enhances later-era Whirlwind only; AoS uses normal weapon damage.
+			int bonus = 0;
+			if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE )
+			{
+				const double skill = mChar.GetSkill( BUSHIDO ) / 10.0;
+				const double product = nearby.size() * skill;
+				bonus = static_cast<int>( std::min( 100.0, product * product / 3600.0 ));
+			}
+			for( SERIAL serial : nearby )
+			{
+				if( !canContinue() ) break;
+				auto target = CalcCharObjFromSer( serial );
+				if( !eligible( target )) continue;
+				if( auto socket = mChar.GetSocket(); socket != nullptr ) socket->SysMessage( "Your whirling attack strikes another enemy." );
+				if( auto socket = target->GetSocket(); socket != nullptr ) socket->SysMessage( "You are caught in a whirling attack." );
+				HandleCombat( mChar.GetSocket(), mChar, target, 13, bonus );
+			}
+		}
+	}
 
 	return true;
 }

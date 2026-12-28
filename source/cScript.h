@@ -310,6 +310,7 @@ public:
 	SI08		OnContextMenuSelect( CSocket *tSock, CBaseObject *baseObj, UI16 popupEntry );
 	SI08		OnWarModeToggle( CChar *mChar );
 	SI08		OnSpecialMove( CChar *mChar, UI08 abilityId );
+	bool		CompleteMultiHitMove( CChar *attacker, UI08 abilityId );
 	SI08		OnFacetChange( CChar *mChar, const UI08 oldFacet, const UI08 newFacet );
 	SI08		OnFieldEffect( CChar *mChar, CItem *fieldItem, UI16 id );
 

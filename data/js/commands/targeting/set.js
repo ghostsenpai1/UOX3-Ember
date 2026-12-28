@@ -899,6 +899,22 @@ function HandleSetChar( socket, ourChar, uKey, splitString )
 		ourChar.font = nVal;
 		okMsg( socket );
 		break;
+	case "SPECIALMOVE":
+		if( ourChar.npc && nVal >= 0 && nVal <= 13 )
+		{
+			ourChar.specialMove = nVal;
+			okMsg( socket );
+		}
+		else socket.SysMessage( "Select an NPC and a supported special move ID (0-13)." );
+		break;
+	case "SPECIALMOVECHANCE":
+		if( ourChar.npc && nVal >= 0 && nVal <= 100 )
+		{
+			ourChar.specialMoveChance = nVal;
+			okMsg( socket );
+		}
+		else socket.SysMessage( "Select an NPC and a chance from 0 to 100." );
+		break;
 	case "SPATTACK":
 		ourChar.spattack = nVal;
 		okMsg( socket );

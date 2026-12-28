@@ -729,6 +729,12 @@ function HandleGetChar( socket, ourChar, uKey )
 	case "FONT":
 		socket.SysMessage( ourChar.font );
 		break;
+	case "SPECIALMOVE":
+		socket.SysMessage( ourChar.specialMove );
+		break;
+	case "SPECIALMOVECHANCE":
+		socket.SysMessage( ourChar.specialMoveChance );
+		break;
 	case "SPATTACK":
 		socket.SysMessage( ourChar.spattack );
 		break;

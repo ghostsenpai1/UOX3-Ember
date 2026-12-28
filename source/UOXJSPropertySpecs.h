@@ -507,6 +507,8 @@ DECL_GET_SET( CCharacter, spawnX )
 DECL_GET_SET( CCharacter, spawnY )
 DECL_GET_SET( CCharacter, spawnZ )
 DECL_GET_SET( CCharacter, spdelay )
+DECL_GET_SET( CCharacter, specialMove )
+DECL_GET_SET( CCharacter, specialMoveChance )
 DECL_GET_SET( CCharacter, spellCast )
 DECL_GET_SET( CCharacter, split )
 DECL_GET_SET( CCharacter, splitchance )
@@ -1309,6 +1311,8 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, houseicons,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, spattack,              JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, spdelay,               JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, specialMove,           JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, specialMoveChance,     JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, swingSpeedIncrease,    JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, luck,                  JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, damageIncrease,        JSPROP_ENUMANDPERM ),

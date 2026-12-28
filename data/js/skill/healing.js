@@ -797,7 +797,8 @@ function onTimer( mChar, timerID )
 							{
 								socket.SysMessage( GetDictionaryEntry( 8258, socket.language )); // You bind the wound and stop the bleeding
 							}
-							ourObj.KillJSTimer( 9300, 7001 ); // Stop the bleed timer on target
+							for( var bleedTick = 9300; bleedTick <= 9304; ++bleedTick ) ourObj.KillJSTimer( bleedTick, 7001 ); // Stop remaining bleed ticks.
+						ourObj.SetTempTag( "bleedAttacker", null );
 							ourObj.SetTempTag( "doBleed", null );
 						}
 						else

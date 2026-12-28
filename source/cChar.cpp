@@ -2736,6 +2736,8 @@ void CChar::CopyData( CChar *target )
 		target->SetNPCAiType( GetNpcAiType() );
 		target->SetSpAttack( GetSpAttack() );
 		target->SetSpDelay( GetSpDelay() );
+		target->SetSpecialMove( GetSpecialMove() );
+		target->SetSpecialMoveChance( GetSpecialMoveChance() );
 		target->SetSplit( GetSplit() );
 		target->SetSplitChance( GetSplitChance() );
 		target->SetTrainingPlayerIn( GetTrainingPlayerIn() );
@@ -3640,6 +3642,8 @@ void CChar::NPCValues_st::DumpBody( std::ostream& outStream )
 	outStream << "NpcWander=" + std::to_string( wanderMode ) + "," + std::to_string( oldWanderMode ) + newLine;
 	outStream << "SpawnLoc=" + std::to_string( spawnX ) + "," + std::to_string( spawnY ) + "," + std::to_string( spawnZ ) + newLine;
 	outStream << "SPAttack=" + std::to_string( spellAttack ) + "," + std::to_string( spellDelay ) + newLine;
+	if( specialMove != 0 ) outStream << "SpecialMove=" << static_cast<int>( specialMove ) << newLine;
+	if( specialMoveChance != 25 ) outStream << "SpecialMoveChance=" << static_cast<int>( specialMoveChance ) << newLine;
 	outStream << "QuestType=" + std::to_string( questType ) + newLine;
 	outStream << "QuestRegions=" + std::to_string( questOrigRegion ) + "," + std::to_string( questDestRegion ) + newLine;
 	outStream << "FleeAt=" + std::to_string( fleeAt ) + newLine;
@@ -5260,6 +5264,16 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 					{
 						SetSpAttack( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					}
+					rValue = true;
+				}
+				else if( UTag == "SPECIALMOVE" )
+				{
+					SetSpecialMove( oldstrutil::value<SI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "SPECIALMOVECHANCE" )
+				{
+					SetSpecialMoveChance( oldstrutil::value<SI32>( data ));
 					rValue = true;
 				}
 				else if( UTag == "SPECIALATTACKDELAY" )
@@ -8571,6 +8585,36 @@ void CChar::SetSpDelay( SI08 newValue )
 	}
 }
 
+UI08 CChar::GetSpecialMove() const
+{
+	return IsValidNPC() ? mNPC->specialMove : 0;
+}
+
+UI08 CChar::GetSpecialMoveChance() const
+{
+	return IsValidNPC() ? mNPC->specialMoveChance : 25;
+}
+
+void CChar::SetSpecialMove( SI32 value )
+{
+	if( !IsValidNPC() && value != 0 ) CreateNPC();
+	if( IsValidNPC() )
+	{
+		mNPC->specialMove = static_cast<UI08>( value >= 0 && value <= 255 ? value : 0 );
+		UpdateRegion();
+	}
+}
+
+void CChar::SetSpecialMoveChance( SI32 value )
+{
+	if( !IsValidNPC() && value != 25 ) CreateNPC();
+	if( IsValidNPC() )
+	{
+		mNPC->specialMoveChance = static_cast<UI08>( std::clamp<SI32>( value, 0, 100 ));
+		UpdateRegion();
+	}
+}
+
 //o------------------------------------------------------------------------------------------------o
 //| Function	-	CChar::GetQuestType()
 //|					CChar::SetQuestType()
@@ -9462,6 +9506,9 @@ bool DTEgreater( DamageTrackEntry_st *elem1, DamageTrackEntry_st *elem2 )
 //o------------------------------------------------------------------------------------------------o
 void CChar::Heal( SI16 healValue, CChar *healer )
 {
+    if( healValue > 0 && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
+        GetTempTag( "blockHeal" ).m_IntValue != 0 )
+        return;
 	SetHP( hitpoints + healValue );
 	if( healer != nullptr )
 	{

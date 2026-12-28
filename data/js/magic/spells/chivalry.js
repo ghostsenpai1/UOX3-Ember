@@ -19,7 +19,7 @@ function CastSpell( caster, sourceChar, target, spell, x, y, z )
 			}
 			break;
 		case 202:
-			target.health += Math.max( 1, Math.floor( 5 + skill / 7 + karma ));
+			target.Heal( Math.max( 1, Math.floor( 5 + skill / 7 + karma )), caster );
 			TriggerEvent( 6005, "FlagBeneficialCrime", caster, target ); break;
 		case 203:
 			var weapon = TriggerEvent( 6006, "WeaponInHand", caster );

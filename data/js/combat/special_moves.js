@@ -1,51 +1,93 @@
 /// <reference path="../definitions.d.ts" />
 // @ts-check
 /** @type { ( mChar: Character, abilityId: number ) => boolean } */
+// Weapon selections are client requests, never authority. Only AoS abilities are implemented.
+
 function onSpecialMove( pUser, abilityID )
 {
-	// Define the array of restricted ability IDs
-	var restrictedAbilities = [14, 15, 16, 17,18,19,20,21,22,23,24,25,29];
+    if( !ValidateObject( pUser )) return true;
+    if( pUser.npc )
+    {
+        // Native combat calls this once per eligible NPC swing; never keep a stale selection.
+        TriggerEvent( 2206, "ClearSpecialMove", pUser, 0 );
+        if( abilityID == 0 || pUser.specialMove != abilityID ||
+            RandomNumber( 1, 100 ) > pUser.specialMoveChance ) return true;
+    }
+    if( abilityID == 0 )
+    {
+        TriggerEvent( 2206, "ClearSpecialMove", pUser, 0 );
+        return true;
+    }
+    if( !ValidateMove( pUser, abilityID ))
+    {
+        TriggerEvent( 2206, "DeactivateSpecialMove", pUser, abilityID );
+        return true;
+    }
+    pUser.SetTempTag( "abilityID", abilityID );
+    var weapon = MoveWeapon( pUser );
+    pUser.SetTempTag( "abilityWeapon", ValidateObject( weapon ) ? weapon.serial : 0 );
+    return true;
+}
 
-	// Check if the abilityID is in the array of restricted abilities
-	if( restrictedAbilities.indexOf( abilityID ) != -1 )
-	{
-		pUser.SysMessage( "This ability is not yet available." );
-		TriggerEvent( 2206, "DeactivateSpecialMove", pUser, abilityID );
-		return false;
-	}
+function MoveWeapon( pUser )
+{
+    var weapon = pUser.FindItemLayer( 1 );
+    if( ValidateObject( weapon )) return weapon.isSpellBook ? null : weapon;
+    weapon = pUser.FindItemLayer( 2 );
+    return ValidateObject( weapon ) && !weapon.isShieldType && !weapon.isSpellBook ? weapon : null;
+}
 
-	// Check Skills
-	if( !checkRequiredSkill( pUser, abilityID ))
-		return true;
+function MoveMessage( pUser, text )
+{
+    if( pUser.socket ) pUser.socket.SysMessage( text );
+}
 
-	// Check Mana
-	if( !CheckMana(  pUser, abilityID ))
-		return true;
-
-	if( abilityID >= 1 )
-		pUser.SetTempTag( "abilityID", abilityID );
-
-	return true;
+function ValidateMove( pUser, abilityID )
+{
+    if( EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ) ||
+        ( !pUser.npc && !pUser.socket ) || pUser.dead || pUser.isCasting || abilityID < 1 || abilityID > 13 ||
+        ( pUser.npc && ( pUser.specialMove != abilityID || pUser.specialMoveChance <= 0 )))
+    {
+        MoveMessage( pUser, "This ability is not currently available." );
+        return false;
+    }
+    if( !checkRequiredSkill( pUser, abilityID )) return false;
+    if( abilityID == 12 && pUser.baseskills[47] < 800 )
+    {
+        MoveMessage( pUser, "You lack the required stealth to perform that attack." );
+        return false;
+    }
+    if( abilityID == 8 )
+    {
+        var weapon = MoveWeapon( pUser );
+        if( !ValidateObject( weapon ) || weapon.poison <= 0 || weapon.poisonCharges <= 0 )
+        {
+            MoveMessage( pUser, "Your weapon must have a dose of poison." );
+            return false;
+        }
+    }
+    return CheckMana( pUser, abilityID );
 }
 
 function checkSkillRequirement( pUser, requiredSkillLevel, requiredSkill, skillMessage, abilityID, weaponItem )
 {
-	var pSock = pUser.socket;
-	var skillValue = pUser.skills[requiredSkill];
-	// UBWS substitutes melee skills for special-move requirements; Mage Weapon does not.
-	if( weaponItem != null && ValidateObject( weaponItem ) && weaponItem.aosUseBestWeaponSkill > 0 &&
-		( requiredSkill == 40 || requiredSkill == 41 || requiredSkill == 42 ) && TriggerEvent( 6005, "IsAosCombatEra" ))
-	{
-		skillValue = Math.max( pUser.skills[40], pUser.skills[41], pUser.skills[42] );
-	}
-	if( skillValue < requiredSkillLevel )
-	{
-		pSock.SysMessage( GetDictionaryEntry( 19201, pSock.language), skillMessage); // You need %i weapon skill to perform that attack
-
-		TriggerEvent( 2206, "DeactivateSpecialMove", pUser, abilityID );
-		return false;
-	}
-	return true;
+    var skillValue = pUser.baseskills[requiredSkill];
+    if( ValidateObject( weaponItem ) && weaponItem.aosUseBestWeaponSkill > 0 &&
+        ( requiredSkill == 40 || requiredSkill == 41 || requiredSkill == 42 ) && TriggerEvent( 6005, "IsAosCombatEra" ))
+        skillValue = Math.max( pUser.baseskills[40], pUser.baseskills[41], pUser.baseskills[42] );
+    if( skillValue < requiredSkillLevel )
+    {
+        MoveMessage( pUser, "You need " + skillMessage + " weapon skill to perform that attack." );
+        return false;
+    }
+    // Later-era tactics requirement; original AoS only requires weapon skill.
+    if( abilityID != 8 && EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "ml" ) &&
+        pUser.baseskills[27] < ( requiredSkillLevel == 700 ? 300 : 600 ))
+    {
+        MoveMessage( pUser, "You lack the required tactics skill." );
+        return false;
+    }
+    return true;
 }
 
 // archery 31 swordsmansip 40 macefighting 41 fencing 42 wrestling 43
@@ -95,14 +137,14 @@ function checkRequiredSkill( pUser, abilityID )
 		"0x0f4b": { primary: 7, secondary: 13, reqSkill: 40 },
 		"0x0f4c": { primary: 7, secondary: 13, reqSkill: 40 },	// Double Axe  // DoubleStrike, WhirlwindAttack
 
-		"0x0f4e": { primary: 11, secondary: 6, reqSkill: 40 },
+		"0x0f4d": { primary: 11, secondary: 6, reqSkill: 40 },
 		"0x0f4e": { primary: 11, secondary: 6, reqSkill: 40 },	// Bardiches  // ParalyzingBlow, Dismount
 
 		"0x0f4f": { primary: 3, secondary: 9, reqSkill: 31 },
 		"0x0f50": { primary: 3, secondary: 9, reqSkill: 31 },	// Crossbows  // ConcussionBlow, MortalStrike
 
-		"0x0f51": { primary: 8, secondary: 12, reqSkill: 40 },
-		"0x0f52": { primary: 8, secondary: 12, reqSkill: 40 },	// Daggers  // InfectiousStrike, ShadowStrike
+		"0x0f51": { primary: 8, secondary: 12, reqSkill: 42 },
+		"0x0f52": { primary: 8, secondary: 12, reqSkill: 42 },	// Daggers  // InfectiousStrike, ShadowStrike
 
 		"0x0f5c": { primary: 3, secondary: 5, reqSkill: 41 },
 		"0x0f5d": { primary: 3, secondary: 5, reqSkill: 41 },	// Maces  // ConcussionBlow, Disarm
@@ -182,61 +224,46 @@ function checkRequiredSkill( pUser, abilityID )
 		"0x1441": { primary: 2, secondary: 12, reqSkill: 40 },	// Cutlasses // BleedAttack,ShadowStrike
 
 		"0x1442": { primary: 7, secondary: 12, reqSkill: 40 },
-		"0x1443": { primary: 7, secondary: 12, reqSkill: 40 }	// Two Handed Axes // DoubleStrike,ShadowStrike
+		"0x1443": { primary: 7, secondary: 12, reqSkill: 40 },	// Two Handed Axes // DoubleStrike,ShadowStrike
+		"0x26ba": { primary: 2, secondary: 11, reqSkill: 40 },
+		"0x26c4": { primary: 2, secondary: 11, reqSkill: 40 },
+		"0x26bb": { primary: 11, secondary: 9, reqSkill: 40 },
+		"0x26c5": { primary: 11, secondary: 9, reqSkill: 40 },
+		"0x26bc": { primary: 4, secondary: 9, reqSkill: 41 },
+		"0x26c6": { primary: 4, secondary: 9, reqSkill: 41 },
+		"0x26bd": { primary: 1, secondary: 6, reqSkill: 40 },
+		"0x26c7": { primary: 1, secondary: 6, reqSkill: 40 },
+		"0x26be": { primary: 11, secondary: 8, reqSkill: 42 },
+		"0x26c8": { primary: 11, secondary: 8, reqSkill: 42 },
+		"0x26bf": { primary: 7, secondary: 8, reqSkill: 42 },
+		"0x26c9": { primary: 7, secondary: 8, reqSkill: 42 },
+		"0x26c0": { primary: 6, secondary: 3, reqSkill: 42 },
+		"0x26ca": { primary: 6, secondary: 3, reqSkill: 42 },
+		"0x26c1": { primary: 7, secondary: 9, reqSkill: 40 },
+		"0x26cb": { primary: 7, secondary: 9, reqSkill: 40 },
+		"0x26c2": { primary: 1, secondary: 10, reqSkill: 31 },
+		"0x26cc": { primary: 1, secondary: 10, reqSkill: 31 },
+		"0x26c3": { primary: 7, secondary: 10, reqSkill: 31 },
+		"0x26cd": { primary: 7, secondary: 10, reqSkill: 31 },
+		"0x26ce": { primary: 13, secondary: 5, reqSkill: 40 },
+		"0x26cf": { primary: 13, secondary: 5, reqSkill: 40 }
 	};
 
-	// Get items in user's hands
-	var itemRHand = pUser.FindItemLayer( 0x01 );
-	var itemLHand = pUser.FindItemLayer( 0x02 );
-
-	// Check if either hand has an item
-	if( itemRHand != null )
-	{
-		// Check item in the right hand
-		if( weaponTypes[itemRHand.sectionID] )
-		{
-			var weapon = weaponTypes[itemRHand.sectionID];
-
-			if( abilityID == weapon.primary )
-			{
-				return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID, itemRHand );
-			}
-			else if( abilityID == weapon.secondary )
-			{
-				return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID, itemRHand );
-			}
-		}
-	}
-	else if( itemLHand != null )
-	{
-		// Check item in the left hand
-		if( weaponTypes[itemLHand.sectionID] )
-		{
-			var weapon = weaponTypes[itemLHand.sectionID];
-
-			if(  abilityID == weapon.primary )
-			{
-				return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID, itemLHand );
-			}
-			else if( abilityID == weapon.secondary )
-			{
-				return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID, itemLHand );
-			}
-		}
-	}
-	else// checking if both hands null if so, it is a wrestling skill
-	{
-		if( abilityID == 5 )
-		{
-			return checkSkillRequirement( pUser, 700, 43, "70" );
-		}
-		else if( abilityID == 11 )
-		{
-			return checkSkillRequirement( pUser, 900, 43, "90" );
-		}
-	}
-
-	return true;
+    var item = MoveWeapon( pUser );
+    var weapon;
+    if( ValidateObject( item ))
+    {
+        var key = "0x" + ("0000" + item.id.toString( 16 )).slice( -4 );
+        weapon = weaponTypes[key];
+    }
+    else
+        weapon = { primary: 5, secondary: 11, reqSkill: 43 };
+    if( weapon && abilityID == weapon.primary )
+        return checkSkillRequirement( pUser, 700, weapon.reqSkill, "70", abilityID, item );
+    if( weapon && abilityID == weapon.secondary )
+        return checkSkillRequirement( pUser, 900, weapon.reqSkill, "90", abilityID, item );
+    MoveMessage( pUser, "That move is not available with your current weapon." );
+    return false;
 }
 
 function getAbilityManaTable()
@@ -276,146 +303,96 @@ function getAbilityManaTable()
 	};
 }
 
+function AbilityManaCost( pUser, abilityID )
+{
+    var entry = getAbilityManaTable()[abilityID];
+    if( !entry ) return -1;
+    var skills = [40, 41, 42, 31, 5, 44, 47, 30];
+    var era = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+    if( era >= EraStringToNum( "se" )) skills.push( 52, 53 );
+    if( era >= EraStringToNum( "sa" )) skills.push( 57 );
+    var total = skills.reduce( function( sum, id ) { return sum + pUser.skills[id]; }, 0 );
+    var mana = entry.manaAmount - ( total >= 3000 ? 10 : total >= 2000 ? 5 : 0 );
+    var lmc = TriggerEvent( 6004, "GetAosEquipmentAttribute", pUser, "aosLowerManaCost", 40 );
+    mana = Math.floor( mana * ( 100 - ( Number(lmc) || 0 )) / 100 );
+    if( TriggerEvent( 6006, "ActiveEffect", pUser, 108 ) > 0 ) mana = Math.ceil( mana * 1.25 );
+    var last = Number( pUser.GetTempTag( "doubleMana" )) || 0;
+    if( last > 0 && GetCurrentClock() - last < 3000 ) mana *= 2;
+    return Math.max( 0, mana );
+}
+
 function CheckMana( pUser, abilityID )
 {
-	var pSock = pUser.socket;
-	var abilitieMana = getAbilityManaTable();
-	var NextUse = parseInt( pUser.GetTempTag( "doubleMana" ));
-	var iTime = GetCurrentClock();
-	var Delay = 3000; // If ability is performed within 3 seconds of the last ability, it will then cost double mana
-	var requiredMana = abilitieMana[abilityID].manaAmount;
-
-	if( NextUse == null )
-	{
-		NextUse = 0;
-	}
-
-	var isDoubleMana = ( iTime - NextUse ) < Delay;
-	if( isDoubleMana )
-	{
-		requiredMana *= 2;
-	}
-
-	if( pUser.mana < requiredMana )
-	{
-		pSock.SysMessage( GetDictionaryEntry( 19202, pSock.language), requiredMana); // You need %i mana to perform that attack
-		TriggerEvent( 2206, "DeactivateSpecialMove", pUser, abilityID );
-		return false;
-	}
-	else
-	{
-		return true;
-	}
+    var cost = AbilityManaCost( pUser, abilityID );
+    if( cost >= 0 && pUser.mana >= cost ) return true;
+    MoveMessage( pUser, "You do not have enough mana to perform that attack." );
+    return false;
 }
 
-function DeductMana(  pUser, abilityID )
+function DeductMana( pUser, abilityID )
 {
-	var abilitieMana = getAbilityManaTable();
-	var NextUse = parseInt( pUser.GetTempTag( "doubleMana" ));
-	var iTime = GetCurrentClock();
-	var Delay = 3000; // If ability is performed within 3 seconds of the last ability, it will then cost double mana
-	var requiredMana = abilitieMana[abilityID].manaAmount;
-
-	if( NextUse == null )
-	{
-		NextUse = 0;
-	}
-
-	var isDoubleMana = ( iTime - NextUse ) < Delay;
-	if( isDoubleMana )
-	{
-		requiredMana *= 2;
-	}
-
-	pUser.mana -= requiredMana;
-	pUser.SetTempTag( "doubleMana", iTime.toString() );
+    var cost = AbilityManaCost( pUser, abilityID );
+    if( cost < 0 || pUser.mana < cost ) return false;
+    pUser.mana -= cost;
+    pUser.SetTempTag( "doubleMana", GetCurrentClock().toString() );
+    return true;
 }
 
-/** @type { ( attacker: Character, defender: Character, getFightSkill: number, hitLoc: number ) => number } */
+// Validate immediately before native damage calculation without replacing it.
 function onCombatDamageCalc( pAttacker, pDefender, fightSkill, hitLoc )
 {
-	var abilityID = pAttacker.GetTempTag( "abilityID" );
-	var baseDamage = pAttacker.attack;
-
-	if( baseDamage == -1 )  // No damage if weapon breaks
-		return 0;
-
-	var damage = ApplyDamageBonuses( 1, pAttacker, pDefender, fightSkill, hitLoc, baseDamage );
-
-	if( damage < 1 )
-		return 0;
-
-	// Check if attacker has armor ignore enabled
-	if( abilityID == 1 ) // armorignore
-	{
-		// Armor Ignore ignores defense modifiers, but deals only 90% of potential damage
-		damage *= 0.9;
-
-		if( fightSkill == 31 ) // Archery
-		{
-			// Cap damage from Armor Strike attack at 30 for archery weapons
-			if( damage > 30 )
-				damage = 30;
-		}
-		else
-		{
-			// For all othe rfighting skills, cap damage from Armor Strike at 35
-			if( damage > 35 )
-				damage = 35;
-		}
-	}
-	else if( abilityID == 12 )// shadowstrike
-	{
-		damage *= 1.25;
-	}
-	else if( abilityID == 4 )// crushingblow
-	{
-		damage *= 1.5;
-	}
-	else if( abilityID == 3 )// ConcussionBlow
-	{	
-		if( pDefender.maxhp > 0) 
-		{
-			var hitsPercent = ( pDefender.hp / pDefender.maxhp ) * 100.0;
-
-			var manaPercent = 0;
-
-			if( pDefender.maxmana > 0 )
-				manaPercent = ( pDefender.mana / pDefender.maxmana ) * 100.0;
-
-			damage += Math.min(Math.floor(Math.abs(hitsPercent - manaPercent) / 4), 20);
-		}
-	}
-	else
-	{
-		// Otherwise, apply normal defense modifiers
-		damage = ApplyDefenseModifiers( 1, pAttacker, pDefender, fightSkill, hitLoc, damage, true );
-	}
-
-	// If damage after defense modifiers is below 0, do a small random amount of damage still
-	if( damage <= 0 )
-		damage = RandomNumber( 0, 4 );
-
-	// If defender is a player, damage is divided by this modifier from uox.ini
-	if( pAttacker.npc && !pDefender.npc )
-		damage /= GetServerSetting( "NPCDAMAGERATE" );
-
-	return damage;
+    pAttacker.SetTempTag( "AosValidatedMove", null );
+    var abilityID = Number( pAttacker.GetTempTag( "abilityID" ));
+    if( !abilityID ) return -1;
+    var weapon = MoveWeapon( pAttacker );
+    var serial = ValidateObject( weapon ) ? weapon.serial : 0;
+    if( Number( pAttacker.GetTempTag( "abilityWeapon" )) != serial || !ValidateMove( pAttacker, abilityID ))
+        TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
+    else
+        pAttacker.SetTempTag( "AosValidatedMove", abilityID );
+    return -1;
 }
 
-function onCombatHit( pAttacker, pDefender )
+// Called by native combat only after the initial strike actually inflicts damage.
+function CompleteMultiHitMove( pAttacker, abilityID )
 {
-	var abilityID = pAttacker.GetTempTag( "abilityID" );
+    if( !ValidateObject( pAttacker ) || ( !pAttacker.npc && !pAttacker.socket ) ||
+        ( abilityID != 7 && abilityID != 13 ) ||
+        Number( pAttacker.GetTempTag( "AosValidatedMove" )) != abilityID ||
+        Number( pAttacker.GetTempTag( "abilityID" )) != abilityID )
+        return false;
 
-	onAbility( pAttacker, pDefender, abilityID );
+    var paid = DeductMana( pAttacker, abilityID );
+    TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );
+    return paid;
 }
 
-/** @type { ( attacker: Character, defender: Character, hitStatus: boolean, hitLoc: number, damageDealt: number ) => void } */
-function onAttack( pAttacker, pDefender )
+function onAttack( pAttacker, pDefender, hitStatus, hitLoc, damageDealt )
 {
-	var abilityID = pAttacker.GetTempTag( "abilityID" );
-
-	onAbility( pAttacker, pDefender, abilityID );
+    var abilityID = Number( pAttacker.GetTempTag( "AosValidatedMove" ));
+    pAttacker.SetTempTag( "AosValidatedMove", null );
+    if( !abilityID || !ValidateObject( pAttacker ) || ( !pAttacker.npc && !pAttacker.socket )) return;
+    // Multi-hit moves are completed by native combat using actual damage inflicted.
+    if( abilityID == 7 || abilityID == 13 ) return;
+    // Moving Shot consumes mana on a fired shot, including misses and parries.
+    if( abilityID == 10 )
+    {
+        if( DeductMana( pAttacker, abilityID )) MoveMessage( pAttacker, hitStatus ? "Your moving shot was successful." : "Your moving shot missed." );
+        TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );
+        return;
+    }
+    if( !hitStatus || damageDealt <= 0 ) return;
+    if( !ValidateObject( pDefender ) || pDefender.dead )
+    {
+        if( DeductMana( pAttacker, abilityID )) TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );
+        return;
+    }
+    if( !CheckMana( pAttacker, abilityID ))
+    {
+        TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
+        return;
+    }
+    onAbility( pAttacker, pDefender, abilityID );
 }
 
 function onAbility( pAttacker, pDefender, abilityID )
@@ -425,17 +402,10 @@ function onAbility( pAttacker, pDefender, abilityID )
 
 	if( abilityID == 1 ) // armnor ignore
 	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 1 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19203, pSockAttacker.language ));// Your attack penetrates their armor!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19203, pSockAttacker.language ));// Your attack penetrates their armor!
 		if( pSockDefender != null )
 			pSockDefender.SysMessage( GetDictionaryEntry( 19204, pSockDefender.language ));// The blow penetrated your armor!
 
@@ -446,27 +416,21 @@ function onAbility( pAttacker, pDefender, abilityID )
 	}
 	else if( abilityID == 2 ) // bleedattack
 	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 2 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19205, pSockAttacker.language ));// Your target is bleeding!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19205, pSockAttacker.language ));// Your target is bleeding!
 		if( pSockDefender != null )
 		{
 			pSockDefender.SysMessage(GetDictionaryEntry(19206, pSockDefender.language));// You are bleeding!
 
-			pSockDefender.TextMessage(GetDictionaryEntry(19207, pSockDefender.language), false, 0x21);// You are bleeding profusely
-			pSockDefender.TextMessage(pDefender.name, GetDictionaryEntry(19208, pSockDefender.language), true, 0x21, 1);// %i is bleeding profusely
 		}
 
+		pDefender.KillJSTimer( 9300, 7001 );
+		for( var tick = 9301; tick <= 9304; ++tick ) pDefender.KillJSTimer( tick, 7001 );
 		pDefender.StartTimer( 2000, 9300, 7001 ); // Start 2 second timer for blood and damage last total 10 seconds
 		pDefender.SetTempTag( "doBleed", true );
+		pDefender.SetTempTag( "bleedAttacker", pAttacker.serial.toString() );
 
 		if( pDefender.socket)
 			TriggerEvent(50104, "AddBuff", pDefender, 1039, 1075829, 1075830, 10, " 1, 10 ,2" );
@@ -478,17 +442,10 @@ function onAbility( pAttacker, pDefender, abilityID )
 	}
 	else if( abilityID == 3 ) // ConcussionBlow
 	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 3 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19209, pSockAttacker.language ));// You have delivered a concussion!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19209, pSockAttacker.language ));// You have delivered a concussion!
 
 		if( pSockDefender != null )
 			pSockDefender.SysMessage( GetDictionaryEntry( 19210, pSockDefender.language ));// You feel disoriented!
@@ -501,17 +458,10 @@ function onAbility( pAttacker, pDefender, abilityID )
 	else if( abilityID == 4 ) // crushingblow
 	{
 
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 4 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19211, pSockAttacker.language ));// You have delivered a crushing blow!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19211, pSockAttacker.language ));// You have delivered a crushing blow!
 		if( pSockDefender != null )
 			pSockDefender.SysMessage( GetDictionaryEntry( 19212, pSockDefender.language ));// You take extra damage from the crushing attack!
 
@@ -520,92 +470,61 @@ function onAbility( pAttacker, pDefender, abilityID )
 	}
 	else if( abilityID == 5 ) // Disarm
 	{
-		var itemRHand = pDefender.FindItemLayer( 0x01 );
-		var itemLHand = pDefender.FindItemLayer( 0x02 );
+        var weapon = MoveWeapon( pDefender );
+        if( !ValidateObject( pDefender.pack ) || !ValidateObject( weapon ) || weapon.movable >= 2 )
+        {
+            MoveMessage( pAttacker, "You cannot disarm that target." );
+            TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
+            return;
+        }
 
-		if( pDefender.pack == null || itemLHand != null && itemLHand.movable >= 2 || itemRHand != null && itemRHand.movable >= 2 )
-		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19213, pSockAttacker.language ));// You cannot disarm your opponent.
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-			return false;
-		}
-
-		if( itemLHand != null && itemLHand.type == 9 || itemRHand != null && itemRHand.type == 9 ) 
-		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19214, pSockAttacker.language ));// Your target is already unarmed!
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-			return false;
-		}
-
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 5 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
 		pAttacker.SoundEffect( 0x3B9, true );
 		pDefender.StaticEffect( 0x37BE, 0x09, 0x32 );
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19215, pSockAttacker.language ));// You disarm their weapon!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19215, pSockAttacker.language ));// You disarm their weapon!
 		if( pSockDefender != null )
 			pSockDefender.SysMessage( GetDictionaryEntry( 19216, pSockDefender.language ));// Your weapon has been disarmed!
 
-		if( itemLHand != null ) 
-		{
-			itemLHand.container = pDefender.pack;
-		}
-
-		if( itemRHand != null )
-		{
-			itemRHand.container = pDefender.pack;
-		}
+		weapon.container = pDefender.pack;
+		weapon.Refresh();
 
 		pDefender.AddScriptTrigger(7002);//block equip for 5 seconds script added
 		pDefender.SetTempTag( "blockEquip", true );
 		pDefender.StartTimer( 5000, 9100, 7001 );
 
-		TriggerEvent(50104, "AddBuff", pDefender, 0x3ea, 1075637, 0, 5, " " );
+		if( pDefender.socket ) TriggerEvent(50104, "AddBuff", pDefender, 0x3ea, 1075637, 0, 5, " " );
 
 		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );// Clear the Ability after success
 	}
 	else if( abilityID == 6 ) // Dismount
 	{
 		// Check to see if player is mount or flying.
-		if( pAttacker.isonhorse || pAttacker.isflying )
+		if( pAttacker.isonhorse || pAttacker.isFlying )
 		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19217, pSockAttacker.language ));// You cannot perform that attack while mounted or flying!
+			if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19217, pSockAttacker.language ));// You cannot perform that attack while mounted or flying!
 			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 			return true;
 		}
 
 		// Only Can work on players or npcs that is mounted
-		if( !pDefender.isonhorse || !pDefender.isflying )
+		if( !pDefender.isonhorse && !pDefender.isFlying )
 		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19218, pSockAttacker.language ));// This attack only works on mounted or flying targets
+			if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19218, pSockAttacker.language ));// This attack only works on mounted or flying targets
 			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 			return true;
 		}
 
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 6 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID )) 
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
 		//Lesser Hiryu have an 80% chance of missing this attack needs added
 
 		//This is the Dismount Information sent to Attacker and Defender
 		pDefender.SoundEffect( 0x140, true );
 		pDefender.StaticEffect( 0x3728, 0x09, 0x06 );
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19219, pSockAttacker.language ));// The force of your attack has dislodged them from their mount!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19219, pSockAttacker.language ));// The force of your attack has dislodged them from their mount!
 		pDefender.Dismount();
 
 		if( pSockDefender != null )
@@ -613,83 +532,26 @@ function onAbility( pAttacker, pDefender, abilityID )
 
 		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );// Clear the Ability after success
 	}
-	else if( abilityID == 7 ) // Double Strike
-	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 7 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
-
-		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );// Clear the Ability after success
-	}
 	else if( abilityID == 8 ) // Infectious Strike
 	{
-		var itemRHand = pAttacker.FindItemLayer(0x01);
-		var itemLHand = pAttacker.FindItemLayer(0x02);
-
-		if( itemLHand != null && itemLHand.poison <= 0 || itemRHand != null && itemRHand.poison <= 0 )
-		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19221, pSockAttacker.language ));// Your weapon must have a dose of poison to perform an infectious strike!
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-			return;
-		}
-
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 8 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
-
-		var level = 0;
-		var chance = Math.random();
-		if( pAttacker.skills[30] >= 0 && pAttacker.skills[30] <= 199 )
-		{
-			level = 1;
-		}
-		else if( pAttacker.skills[30] >= 200 && pAttacker.skills[30] <= 399 )
-		{
-			level = 2;
-		}
-		else if( pAttacker.skills[30] >= 400 && pAttacker.skills[30] <= 599 )
-		{
-			level = 3;
-		}
-		else if( pAttacker.skills[30] >= 600 && pAttacker.skills[30] <= 1000 )
-		{
-			level = 4;
-		}
-
-		// Adjust the poison level based on chance
-		if( chance < 0.2 )
-		{
-			level--; // Decrease the level by 1
-			if( level < 0 )
-			{
-				level = 1; // Ensure the level doesn't go below 0 and is always set to least 1
-			}
-		}
-		else if( chance > 0.8 )
-		{
-			level++; // Increase the level by 1
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19222, pSockAttacker.language ));// Your precise strike has increased the level of the poison by 1
-			if( pSockDefender != null )
-				pSockDefender.SysMessage( GetDictionaryEntry( 19223, pSockDefender.language ));// The poison seems extra effective!
-		}
-
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19224, pSockAttacker.language), pDefender.name);// You have poisoned your target : 
-		if( pSockDefender != null )
-			pSockDefender.SysMessage( pAttacker.name, GetDictionaryEntry( 19225, pSockDefender.language ));// %i : poisoned you!
-
-		pDefender.poison = level;
+        var weapon = MoveWeapon( pAttacker );
+        if( !ValidateObject( weapon ) || weapon.poison <= 0 || weapon.poisonCharges <= 0 )
+        {
+            MoveMessage( pAttacker, "Your weapon must have a dose of poison." );
+            TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
+            return;
+        }
+        if( !DeductMana( pAttacker, abilityID )) return;
+        // Use the applied poison, with potency limited by the wielder's skill.
+        var level = Math.max( 1, Math.min( weapon.poison, 1 + Math.floor( pAttacker.skills[30] / 200 ), 5 ));
+        weapon.poisonCharges -= 1;
+        if( weapon.poisonCharges <= 0 )
+        {
+            pAttacker.poisonStrength = Math.max( 0, pAttacker.poisonStrength - weapon.poison );
+            weapon.poison = 0;
+        }
+        if( !GetServerSetting( "YoungPlayerSystem" ) || (( pAttacker.npc || !pAttacker.account.isYoung ) && ( pDefender.npc || !pDefender.account.isYoung )))
+            TriggerEvent( 6005, "ApplyPoisonDamage", pDefender, level, pAttacker );
 
 		pAttacker.SoundEffect( 0xDD, true );
 		pDefender.StaticEffect( 0x3728, 0x09, 0x32 );
@@ -698,17 +560,10 @@ function onAbility( pAttacker, pDefender, abilityID )
 	else if( abilityID == 9 ) // Mortal Strike
 	{
 
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 9 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19226, pSockAttacker.language ));// You deliver a mortal wound!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19226, pSockAttacker.language ));// You deliver a mortal wound!
 
 		if( pSockDefender != null )
 			pSockDefender.SysMessage( GetDictionaryEntry( 19227, pSockDefender.language ));// You have been mortally wounded!
@@ -723,38 +578,17 @@ function onAbility( pAttacker, pDefender, abilityID )
 		{
 			seconds = 12000;
 		}
-		pDefender.StartTimer(seconds, 9200, true );
+		pDefender.StartTimer( seconds, 9200, 7001 );
 
 		if( pDefender.socket )
 			TriggerEvent( 50104, "AddBuff", pDefender, 1027, 1075810, 1075811, 6, " " );
 
 		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );// Clear the Ability after success
 	}
-	else if( abilityID == 10 ) //  Moving Shot
-	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 10 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
-
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
-
-		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );// Clear the Ability after success
-	}
 	else if( abilityID == 11 ) // ParalyzingBlow
 	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 11 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
 		pAttacker.SoundEffect( 0x204, true );
 		pDefender.StaticEffect( 0x376A, 0x09, 0x32 );
@@ -762,9 +596,10 @@ function onAbility( pAttacker, pDefender, abilityID )
 
 		if( isImmune != null && isImmune == true )
 		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19228, pSockAttacker.language ));// Your target resists paralysis.
+			if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19228, pSockAttacker.language ));// Your target resists paralysis.
 			if( pSockDefender != null )
 				pSockDefender.SysMessage( GetDictionaryEntry( 19229, pSockDefender.language ));// You resist paralysis.
+			TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );
 			return true;
 		}
 
@@ -775,7 +610,7 @@ function onAbility( pAttacker, pDefender, abilityID )
 		}
 		else if( pDefender.socket ) 
 		{
-			pSockDefender.TextMessage( GetDictionaryEntry( 19230, pSockDefender.language ), false, 0x3b2, 0, pDefender.serial );// The attack has temporarily paralyzed you!
+			pDefender.TextMessage( GetDictionaryEntry( 19230, pSockDefender.language ), false, 0x3b2, 0, pDefender.serial );// The attack has temporarily paralyzed you!
 		}
 
 		pDefender.SetTempTag( "isImmune", true );
@@ -791,24 +626,17 @@ function onAbility( pAttacker, pDefender, abilityID )
 	}
 	else if( abilityID == 12 ) // shadowstrike
 	{
-		if( pAttacker.skills[47] < 800 ) // Stealth
+		if( pAttacker.baseskills[47] < 800 ) // Stealth
 		{
-			pSockAttacker.SysMessage( GetDictionaryEntry( 19231, pSockAttacker.language ));// "You lack the required stealth to perform that attack
+			if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19231, pSockAttacker.language ));// "You lack the required stealth to perform that attack
 			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 			return true;
 		}
 
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 12 )
-			TriggerEvent( 2206, "DeactivateSpecialMove", pAttacker, abilityID );
 
-		//checking mana
-		if( CheckMana( pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
+		if( !DeductMana( pAttacker, abilityID )) return;
 
-		pSockAttacker.SysMessage( GetDictionaryEntry( 19232, pSockAttacker.language ));// You strike and hide in the shadows!
+		if( pSockAttacker ) pSockAttacker.SysMessage( GetDictionaryEntry( 19232, pSockAttacker.language ));// You strike and hide in the shadows!
 		if( pSockDefender != null )
 			pSockDefender.SysMessage( GetDictionaryEntry( 19233, pSockDefender.language ));// You are dazed by the attack and your attacker vanishes!
 
@@ -818,30 +646,17 @@ function onAbility( pAttacker, pDefender, abilityID )
 		pDefender.StaticEffect( 0x37BE, 0x09, 0x06 );
 
 		pAttacker.atWar = false;
-		pDefender.atWar = false;
+		// Do not force the defender out of war mode.
 		pAttacker.visible = 1;
 
 		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );
-	}
-	else if( abilityID == 13 ) //  Whirlwind Attack
-	{
-		// Clear out any current ability the player is doing when he switches abilities
-		if( abilityID != 13 )
-			TriggerEvent(2206, "DeactivateSpecialMove", pAttacker, abilityID);
-
-		//checking mana
-		if( CheckMana(pAttacker, abilityID ))
-		{
-			DeductMana( pAttacker, abilityID );
-		}
-
-		TriggerEvent( 2206, "ClearSpecialMove", pAttacker, abilityID );// Clear the Ability after success
 	}
 }
 
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( timerObj, timerID )
 {
+	if( !ValidateObject( timerObj )) return;
 	var socket = timerObj.socket;
 	var abilityID = timerObj.GetTempTag( "abilityID" );
 	var damage = 31;
@@ -855,6 +670,7 @@ function onTimer( timerObj, timerID )
 		timerObj.SetTempTag( "blockHeal", null );
 		timerObj.KillJSTimer( 9400, 7001 );
 		timerObj.SetTempTag( "doBleed", null );
+        timerObj.SetTempTag( "bleedAttacker", null );
 		TriggerEvent( 2206, "ClearSpecialMove", timerObj, abilityID );
 		return;
 	}
@@ -876,21 +692,22 @@ function onTimer( timerObj, timerID )
 	else if( timerID == 9200 )
 	{
 		timerObj.SetTempTag("blockHeal", null );
-		socket.SysMessage( GetDictionaryEntry( 19235, socket.language ));// You are no longer mortally wounded.
+		if( socket ) socket.SysMessage( GetDictionaryEntry( 19235, socket.language ));// You are no longer mortally wounded.
 	}
 
-	if( timerID >= 9300 && timerID < 9310 )
-	{
-		var damage = RandomNumber( 1, 10 );
-		//timerObj.StaticEffect( 0x122A, 0, 15); // blood effect got to figure how to add it to ground.
-		timerObj.health -= damage;
-		timerObj.StartTimer( 2000, 9300 + 1, 7001 );//restart timer every 2 seconds until it shuts off
-	}
-	else if( timerID == 9310 ) 
-	{
-		timerObj.SetTempTag( "doBleed", null );
-		timerObj.KillJSTimer( 9400, 7001 );
-		if( socket != null )
-			socket.SysMessage( GetDictionaryEntry( 19236, socket.language ));// The bleeding wounds have healed, you are no longer bleeding!
-	}
+	if( timerID >= 9300 && timerID <= 9304 && timerObj.GetTempTag( "doBleed" ))
+    {
+        var tickDamage = RandomNumber( 1, 10 );
+        var source = CalcCharFromSer( Number( timerObj.GetTempTag( "bleedAttacker" )) );
+        if( ValidateObject( source )) timerObj.Damage( tickDamage, 0, source );
+        else timerObj.Damage( tickDamage, 0 );
+        if( timerID < 9304 && !timerObj.dead )
+            timerObj.StartTimer( 2000, timerID + 1, 7001 );
+        else
+        {
+            timerObj.SetTempTag( "doBleed", null );
+        timerObj.SetTempTag( "bleedAttacker", null );
+            if( socket ) socket.SysMessage( GetDictionaryEntry( 19236, socket.language ));
+        }
+    }
 }

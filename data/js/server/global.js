@@ -68,6 +68,12 @@ function onLogin( socket, pChar )
 		pChar.AddScriptTrigger( 7001 );
 	}
 
+    else if( coreShardEra < EraStringToNum( "aos" ) && pChar.HasScriptTrigger( 7001 ))
+    {
+        TriggerEvent( 2206, "ClearSpecialMove", pChar, 0 );
+        pChar.RemoveScriptTrigger( 7001 );
+    }
+
 	// Re-adds Buff for disguise kit if player still has time left.
 	var disguiseKitTime = pChar.GetJSTimer( 1, 5023 );
 	if( disguiseKitTime > 0 )

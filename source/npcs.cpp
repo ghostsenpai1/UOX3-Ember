@@ -1845,6 +1845,12 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 					applyTo->SetSayColour( static_cast<UI16>( ndata ));
 				}
 				break;
+			case DFNTAG_SPECIALMOVE:
+				if( !isGate ) applyTo->SetSpecialMove( ndata );
+				break;
+			case DFNTAG_SPECIALMOVECHANCE:
+				if( !isGate ) applyTo->SetSpecialMoveChance( ndata );
+				break;
 			case DFNTAG_SPATTACK:
 				if( !isGate )
 				{

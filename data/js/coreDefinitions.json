@@ -4134,6 +4134,18 @@
           "type": "number"
         },
         {
+          "name": "specialMove",
+          "cppName": "CCP_SPECIALMOVE",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
+          "name": "specialMoveChance",
+          "cppName": "CCP_SPECIALMOVECHANCE",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "spellCast",
           "cppName": "CCP_SPELLCAST",
           "cppType": "JSPROP_ENUMANDPERM",

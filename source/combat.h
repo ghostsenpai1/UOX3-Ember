@@ -27,11 +27,11 @@ enum WeaponTypes
 class CHandleCombat
 {
 private:
-	bool	HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg );
+	bool	HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, UI08 followupMove = 0, int followupDamageBonus = 0 );
 
 	bool	CastSpell( CChar *mChar, CChar *ourTarg, SI32 spellNum );
 
-	SI16	CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, std::array<SI32, 5> *breakdown = nullptr );
+	SI16	CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, std::array<SI32, 5> *breakdown = nullptr, UI08 followupMove = 0, int followupDamageBonus = 0 );
 
 	void	PlaySwingAnimations( CChar *mChar );
 	void	PlayHitAnimations( CChar *mChar );
@@ -72,7 +72,7 @@ public:
 	CItem *	GetWeapon( CChar *mChar );
 
 	SI16	ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage );
-	SI16	ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage, bool *fullParry = nullptr );
+	SI16	ApplyDefenseModifiers( WeatherType damageType, CChar *mChar, CChar *ourTarg, UI08 getFightSkill, UI08 hitLoc, SI16 baseDamage, bool doArmorDamage, bool *fullParry = nullptr, bool ignorePhysicalResistance = false );
 
 	SI16	AdjustRaceDamage( CChar *attack, CChar *defend, CItem *weapon, SI16 bDamage, UI08 hitLoc, UI08 getFightSkill );
 	SI16	AdjustArmorClassDamage( CChar *attack, CChar *defend, CItem *weapon, SI16 bDamage, UI08 hitLoc );

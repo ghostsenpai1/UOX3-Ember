@@ -2,35 +2,25 @@
 // @ts-check
 function ClearSpecialMove( pUser, abilityID )
 {
-	var socket = pUser.socket;
-	var toSend = new Packet;
-
-	toSend.ReserveSize( 7 )
-	toSend.WriteByte( 0, 0xbf ); // Packet
-	toSend.WriteShort( 1, 0x07 ); // Length
-	toSend.WriteShort( 3, 0x21 ); // SubCmd
-	toSend.WriteByte( 5, abilityID ); // Ability ID
-	toSend.WriteByte( 6, 0 ); // On/off
-	socket.Send( toSend );
-	toSend.Free();
-
-	pUser.SetTempTag( "abilityID", null );
-	pUser.SetTempTag( "doubleMana", null );
+    if( !ValidateObject( pUser )) return;
+    var socket = pUser.socket;
+    if( socket )
+    {
+        var toSend = new Packet;
+        toSend.ReserveSize( 5 );
+        toSend.WriteByte( 0, 0xbf );
+        toSend.WriteShort( 1, 5 );
+        toSend.WriteShort( 3, 0x21 ); // Clear current weapon ability.
+        socket.Send( toSend );
+        toSend.Free();
+    }
+    pUser.SetTempTag( "abilityID", null );
+    pUser.SetTempTag( "abilityWeapon", null );
+    pUser.SetTempTag( "AosValidatedMove", null );
+    // Keep the timestamp of the last paid ability for repeated-use mana cost.
 }
 
-function DeactivateSpecialMove( pUser, abilityID ) 
+function DeactivateSpecialMove( pUser, abilityID )
 {
-	var socket = pUser.socket;
-	var toSend = new Packet;
-
-	toSend.ReserveSize( 7 )
-	toSend.WriteByte( 0, 0xbf ); // Packet
-	toSend.WriteShort( 1, 0x07 ); // Length
-	toSend.WriteShort( 3, 0x21 ); // SubCmd
-	toSend.WriteByte( 5, abilityID ); // Ability ID
-	toSend.WriteByte( 6, 0); // On/off
-	socket.Send( toSend );
-	toSend.Free();
-
-	pUser.SetTempTag( "abilityID", null );
+    ClearSpecialMove( pUser, abilityID );
 }

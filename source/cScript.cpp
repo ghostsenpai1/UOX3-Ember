@@ -4973,6 +4973,18 @@ SI08 cScript::OnHouseCommand( CSocket *tSock, CMultiObj *objMulti, UI08 cmdId )
 	return TryParseJSVal( rval );
 }
 
+bool cScript::CompleteMultiHitMove( CChar *attacker, UI08 abilityId )
+{
+    if( !ValidateObject( attacker )) return false;
+    JS::RootedValue rval( targContext );
+    JS::RootedValueArray<2> params( targContext );
+    JS::RootedObject attackerObj( targContext, JSEngine->AcquireObject( IUE_CHAR, attacker, runTime ));
+    if( !attackerObj ) return false;
+    params[0].set( JS::ObjectOrNullValue( attackerObj ));
+    params[1].set( JS::Int32Value( abilityId ));
+    return InvokeEvent( "CompleteMultiHitMove", 2, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
+}
+
 bool cScript::OnInsuranceEligible( CChar *player, CItem *item )
 {
     if( !ValidateObject( player ) || !ValidateObject( item )) return false;

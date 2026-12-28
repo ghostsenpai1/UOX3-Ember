@@ -91,6 +91,8 @@ private:
 		SI16				aiType;
 		SI16				spellAttack;
 		SI08				spellDelay; // won't time out for more than 255 seconds!
+		UI08 specialMove = 0;
+		UI08 specialMoveChance = 25;
 		SI16				taming;
 		SI16				fleeAt;     // HP Level to flee at
 		SI16				reAttackAt; // HP Level to re-Attack at
@@ -818,6 +820,10 @@ public:
 
 	void		SetSpAttack( SI16 newValue );
 	void		SetSpDelay( SI08 newValue );
+	UI08 GetSpecialMove() const;
+	UI08 GetSpecialMoveChance() const;
+	void SetSpecialMove( SI32 value );
+	void SetSpecialMoveChance( SI32 value );
 
 	UI08		GetQuestType( void ) const;
 	UI08		GetQuestOrigRegion( void ) const;
