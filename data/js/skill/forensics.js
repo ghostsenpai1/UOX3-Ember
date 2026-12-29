@@ -27,8 +27,23 @@ function onCallback0( pSock, ourObj )
 		if( !ourObj.InRange( pUser, 7 ))
 		{
 			pSock.SysMessage( GetDictionaryEntry( 393, pLanguage )); // That is too far away.
+			return;
 		}
-		else if( ourObj.corpse && pUser.CheckSkill( 19, 0, 550 )) // Skill gain from corpses only possible until 55.0
+		if( Number( ourObj.GetTag( "HonestyQuest" )) == 1 && TriggerEvent( 8020, "Virtue_Enabled", 7 ))
+		{
+			if( !pUser.CanSee( ourObj )) return;
+			var forensicSkill = pUser.skills.forensics;
+			pUser.CheckSkill( 19, 0, 1000 );
+			var town = ourObj.GetTag( "HonestyTown" ), owner = ourObj.GetTag( "HonestyOwner" );
+			if( forensicSkill < 400 ) pSock.SysMessage( GetDictionaryEntry( 30147, pLanguage ));
+			else
+			{
+				pSock.SysMessage( town ? GetDictionaryEntry( 30148, pLanguage ).replace( /%s/gi, String( town )) : GetDictionaryEntry( 30149, pLanguage ));
+				if( forensicSkill >= 650 ) pSock.SysMessage( owner ? GetDictionaryEntry( 30150, pLanguage ).replace( /%s/gi, String( owner )) : GetDictionaryEntry( 30151, pLanguage ));
+			}
+			return;
+		}
+		if( ourObj.corpse && pUser.CheckSkill( 19, 0, 550 )) // Skill gain from corpses only possible until 55.0
 		{
 			pSock.SysMessage( GetDictionaryEntry( 6007, pLanguage )); // You examine the body..."
 

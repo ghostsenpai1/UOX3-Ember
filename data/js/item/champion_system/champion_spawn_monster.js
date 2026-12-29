@@ -60,12 +60,33 @@ function onDeathBlow( pKilled, pKiller )
 	if( !ValidateObject( altar ))
 		return true;
 
-	if( pKilled.GetTag( "championBoss" ) == true )
+	if( pKilled.GetTag("championMiniBoss") ) return true;
+	const participants=EligibleChampionPlayers(pKilled);
+	const boss=!!pKilled.GetTag("championBoss");
+	const stageAtSpawn=Number(pKilled.GetTag("championRank"))||Number(altar.GetTag("spawnStage"))||1;
+	for(const entry of participants)
+		TriggerEvent(8029,"AwardValor",CalcCharFromSer(entry[0]),stageAtSpawn,boss);
+	if( boss )
 	{
 		if( !disableTopDamager )
 		{
 			RewardTopDamagers( pKilled, altar );
 		}
+		// Power scrolls are independent of the optional extra loot rewards.
+		const spawnData=TriggerEvent(7503,"ChampionSpawnData",Number(altar.GetTag("championType")));
+		if(spawnData && altar.worldnumber==0 && coreShardEra>=EraStringToNum("lbr"))
+		{
+			let recipients=participants.map(entry=>entry[0]);
+			for(let i=recipients.length-1;i>0;i--)
+			{
+				const j=RandomNumber(0,i), temp=recipients[i]; recipients[i]=recipients[j]; recipients[j]=temp;
+			}
+			if(recipients.length) for(let i=0;i<powerScrollMaxReceivers;i++)
+				GiveChampionPowerScroll(CalcCharFromSer(recipients[i%recipients.length]),spawnData,altar);
+		}
+		altar.SetTag("ChampionBossActive",null);
+		altar.SetTag("ValorAdvanced",null);
+		altar.SetTag("spawnActive",0);
 		// Delay restart in 30 mins (1800000ms)
 		altar.StartTimer( 1800000, 12, 7500 ); // Timer ID 12 = Auto-Restart
 
@@ -73,7 +94,8 @@ function onDeathBlow( pKilled, pKiller )
 		return true;
 	}
 
-	var stage = parseInt( altar.GetTag( "spawnStage" ));
+	if( !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive") || pKilled.GetTag("championMiniBoss") ) return true;
+	var stage = Number( altar.GetTag( "spawnStage" )) || 1;
 	var kills = parseInt( altar.GetTag( "killCount" ));
 	var spawnData = TriggerEvent( 7500, "GetSpawnRankData", stage );
 	var threshold = spawnData.maxKills;
@@ -94,96 +116,44 @@ function onDeathBlow( pKilled, pKiller )
 
 	if( expectedWhite >= 5 || kills >= threshold )
 	{
-		// At 100% progress, gain 1 red skull
-		altar.SetTag( "killCount", 0 );
-		altar.SetTag( "whiteSkullCount", 0 );
-		TriggerEvent( 7500, "RemoveWhiteSkulls", altar );
+		TriggerEvent(7500,"AdvanceChampionSkull",altar);
 
-		altar.SetTag( "redSkullCount", redSkulls + 1 );
-		TriggerEvent( 7500, "PlaceRedSkulls", altar, redSkulls + 1 );
-
-		if( redSkulls >= 16 )
-		{
-			altar.KillJSTimer( 1, 7500 );
-			// Clear everything for boss fight
-			altar.KillJSTimer( 1, 7500 );
-			TriggerEvent( 7500, "RemoveRedSkulls", altar );
-
-			TriggerEvent( 7500, "SummonBoss", altar );
-		}
-		else
-		{
-			// Move to next stage ONLY every 4 red skulls (4,8,12)
-			if(( redSkulls % 4) == 0 )
-			{
-				stage += 1;
-				altar.SetTag( "spawnStage", stage );
-			}
-		}
 	}
 
 	return true;
 }
 
 /** @type { ( damaged: Character, attacker: CharOrNull, damageValue: number, damageType: WeatherType ) => boolean } */
-function onDamage( damaged, attacker, damageValue, damageType )
+function RecordChampionDamage( attacker, damaged, amount )
 {
-	if( !disableTopDamager || !ValidateObject( attacker ) || !ValidateObject( damaged ))
-		return true;
-
-	let attackerSerial = attacker.serial.toString();
-	let mapRaw = damaged.GetTag( "damageMap" ) || "";
-	let damageMap = {};
-
-	let entries = mapRaw.split( ";" );
-	for( let i = 0; i < entries.length; ++i )
+	if( !ValidateObject(attacker) || !ValidateObject(damaged) || amount<=0 || !damaged.GetTag("championSpawnID") ) return;
+	const player=attacker.npc ? attacker.owner : attacker;
+	if(!ValidateObject(player) || player.npc || !player.socket) return;
+	let map={};
+	try { map=JSON.parse(damaged.GetTempTag("ChampionContributors")||"{}"); } catch(e) {}
+	const now=Date.now(), serial=String(player.serial);
+	for(const key in map) if(now-map[key][1]>300000) delete map[key];
+	const old=map[serial]||[0,now];
+	map[serial]=[old[0]+amount,now];
+	damaged.SetTempTag("ChampionContributors",JSON.stringify(map));
+}
+function EligibleChampionPlayers(killed)
+{
+	let map={};
+	try { map=JSON.parse(killed.GetTempTag("ChampionContributors")||"{}"); } catch(e) {}
+	const now=Date.now(), entries=[];
+	for(const serial in map)
 	{
-		let parts = entries[i].split( ":" );
-		if( parts.length == 2 )
-		{
-			let ser = parts[0];
-			let dmg = parseInt( parts[1] );
-			if( !isNaN( dmg ))
-				damageMap[ser] = dmg;
-		}
+		const player=CalcCharFromSer(Number(serial));
+		if( now-map[serial][1]<=300000 && map[serial][0]>0 && ValidateObject(player) && !player.npc &&
+			player.socket && !player.dead && player.worldnumber==killed.worldnumber &&
+			player.instanceID==killed.instanceID && player.InRange(killed,100) )
+			entries.push([player.serial,map[serial][0]]);
 	}
-
-	if( !damageMap.hasOwnProperty( attackerSerial ))
-		damageMap[attackerSerial] = 0;
-
-	damageMap[attackerSerial] += damageValue;
-
-	let topList = [];
-
-	for( let ser in damageMap )
-	{
-		let dmg = damageMap[ser];
-
-		let inserted = false;
-		for( let j = 0; j < topList.length; ++j )
-		{
-			if( dmg > topList[j][1] )
-			{
-				topList.splice(j, 0, [ser, dmg] );
-				inserted = true;
-				break;
-			}
-		}
-
-		if( !inserted && topList.length < 5 )
-			topList.push([ser, dmg]);
-
-		if( topList.length > 5 )
-			topList.length = 5;
-	}
-
-	// Rebuild the damageMap tag
-	let newTag = [];
-	for( let i = 0; i < topList.length; ++i )
-		newTag.push( topList[i][0] + ":" + topList[i][1] );
-
-	damaged.SetTag("damageMap", newTag.join(";"));
-	return true;
+	entries.sort((a,b)=>b[1]-a[1]);
+	if(!entries.length) return entries;
+	const divisor=killed.maxhp>=3000?16:killed.maxhp>=1000?8:killed.maxhp>=200?4:2;
+	return entries.filter(row=>row[1]>=Math.max(1,Math.floor(entries[0][1]/divisor)));
 }
 
 /** @type { ( pKilled: Character, altar: Item ) => void } */
@@ -194,43 +164,10 @@ function RewardTopDamagers( pKilled, altar )
 		return;
 	}
 
-	let damageMapRaw = pKilled.GetTag( "damageMap" ) || "";
-	let entries = damageMapRaw.split( ";" );
-	let top5 = [];
-
-	// Manual insert-sort to build top 5 damagers
-	for( let i = 0; i < entries.length; ++i )
-	{
-		let entry = entries[i].split(":");
-		if( entry.length != 2)
-			continue;
-
-		let serial = parseInt( entry[0] );
-		let damage = parseInt( entry[1] );
-		if( isNaN( serial ) || isNaN( damage ))
-			continue;
-
-		let inserted = false;
-
-		for( let j = 0; j < top5.length; ++j )
-		{
-			if( damage > top5[j][1] )
-			{
-				top5.splice(j, 0, [serial, damage]);
-				inserted = true;
-				break;
-			}
-		}
-
-		if( !inserted && top5.length < 5 )
-			top5.push( [serial, damage] );
-
-		if( top5.length > 5 )
-			top5.length = 5;
-	}
-
-	let champType = altar.GetTag( "championType" ) || 0;
-	let spawnData = TriggerEvent( 7502, "ChampionSpawnData", champType );
+	const top5=EligibleChampionPlayers(pKilled).slice(0,5);
+	const champType=Number(altar.GetTag("championType"))||0;
+	const spawnData=TriggerEvent(7503,"ChampionSpawnData",champType);
+	if(!spawnData) return;
 	let rewards = spawnData.rewards || [];
 
 	// Announce and reward
@@ -291,18 +228,7 @@ function RewardTopDamagers( pKilled, altar )
 			}
 		}
 
-		// Power scrolls to top N (Fel only)
-		if( spawnData && spawnData.powerScrollSkills && spawnData.powerScrollSkills.length > 0 )
-		{
-			var maxPS = Math.min( powerScrollMaxReceivers, top5.length );
-			for( var idx = 0; idx < maxPS; ++idx )
-			{
-				var powerScrollSerial = top5[idx][0];
-				var powerScrolPlayer = CalcCharFromSer( powerScrollSerial );
-				if( ValidateObject( powerScrolPlayer ))
-					GiveChampionPowerScroll( powerScrolPlayer, spawnData, altar );
-			}
-		}
+
 	}
 	else
 	{
@@ -388,6 +314,7 @@ function GiveChampionPowerScroll( player, spawnData, altar )
 		if( ValidateObject( scroll ))
 		{
 			scroll.Refresh();
+			TriggerEvent(8030,"DuplicateScroll",player,sectionID,altar);
 			player.socket.SysMessage( GetDictionaryEntry( 30002, player.socket.language ));// "You have been rewarded with a Scroll of Power!" 
 		}
 	}

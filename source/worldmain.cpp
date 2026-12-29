@@ -28,6 +28,8 @@
 #include "jail.h"
 #include "Dictionary.h"
 #include "ObjectFactory.h"
+#include "cScript.h"
+#include "CJSMapping.h"
 #include "osunique.hpp"
 
 #include <sstream>
@@ -689,6 +691,11 @@ void CWorldMain::FinishWorldSave( AtomicFile::BatchResult result )
 	else
 	{
 		Console << "World save failed on " << saveTimestamp << myendl;
+	}
+	// Only the running game world should replenish content; shutdown saves must not mutate the world.
+	if( result.success && GetKeepRun() && GetLoaded() && ServerData()->GetServerRole() != ServerRole::Login )
+	{
+		if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 ))) script->OnWorldSave();
 	}
 	Console.PrintSectionBegin();
 }

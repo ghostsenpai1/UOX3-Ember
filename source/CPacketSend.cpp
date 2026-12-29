@@ -9381,33 +9381,22 @@ void CPOpenMsgBoardPost::CopyData( CSocket *mSock, const MsgBoardPost_st& mbPost
 	}
 	else if( bFullPost ) //full post
 	{
-		for( pIter = mbPost.msgBoardLine.begin(); pIter != mbPost.msgBoardLine.end(); ++pIter )
-		{
-			totSize += ( *pIter ).size() + 5;
-		}
-		totSize += 1;
-		pStream.ReserveSize( totSize );
-		pStream.WriteShort( 1, static_cast<UI16>( totSize )); //packet size
-		pStream.WriteLong( 4, mSock->GetDWord( 4 )); //board serial
-		pStream.WriteLong( 8, ( mbPost.serial + BASEITEMSERIAL )); //message serial
-		size_t offset = 12;
-
 		CChar *mChar = mSock->CurrcharObj();
 		TAGMAPOBJECT modboards = mChar->GetTag( "modboards" );
-		if( mChar->IsGM() && modboards.m_IntValue == 1 )
-		{
-			// If character is a GM, and has used the MSGMOD ON command, send their username instead of poster's,
-			// to allow removing messages from the message board
-			pStream.WriteByte( offset, static_cast<UI08>( mChar->GetName().length() + 1 ));
-			pStream.WriteString( ++offset, mChar->GetName(), mChar->GetName().length() + 1 );
-			offset += mChar->GetName().length() + 1;
-		}
-		else
-		{
-			pStream.WriteByte( offset, mbPost.posterLen + 1 );
-			pStream.WriteString( ++offset, ( char * )mbPost.poster, mbPost.posterLen + 1 );
-			offset += mbPost.posterLen + 1;
-		}
+		std::string poster( mbPost.poster, mbPost.posterLen - 1 );
+		if( mChar->IsGM() && modboards.m_IntValue == 1 ) poster = mChar->GetName();
+		if( poster.size() > 254 ) poster.resize( 254 );
+		poster.push_back( '\0' );
+		totSize = 21 + poster.size() + mbPost.subjectLen + mbPost.dateLen;
+		for( const auto &line : mbPost.msgBoardLine ) totSize += line.size() + 3;
+		pStream.ReserveSize( totSize );
+		pStream.WriteShort( 1, static_cast<UI16>( totSize ));
+		pStream.WriteLong( 4, mSock->GetDWord( 4 ));
+		pStream.WriteLong( 8, mbPost.serial + BASEITEMSERIAL );
+		size_t offset = 12;
+		pStream.WriteByte( offset, static_cast<UI08>( poster.size() ));
+		pStream.WriteString( ++offset, poster, poster.size() );
+		offset += poster.size();
 
 		pStream.WriteByte( offset, mbPost.subjectLen );
 		pStream.WriteString( ++offset, ( char * )mbPost.subject, mbPost.subjectLen );

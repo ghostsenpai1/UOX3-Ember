@@ -532,6 +532,80 @@ MAXITEMS=65535
 SCRIPT=15010
 }
 
+[base_lost_and_Found]
+{
+get=base_item
+name=lost and found box
+id=0x9A9
+weight=3000
+weightmax=40000
+movable=2
+type=1
+decay=0
+maxitems=125
+script=8028
+custominttag=LostTownBox 1
+}
+
+[honesty_lost_item]
+{
+get=base_item
+name=lost personal item
+id=0x0f51
+weight=100
+value=0 0
+script=8027
+}
+
+[Britain_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox Britain
+}
+
+[Yew_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox Yew
+}
+
+[Moonglow_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox Moonglow
+}
+
+[Trinsic_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox Trinsic
+}
+
+[Skara_Brae_lost_and_found]
+{
+get=base_lost_and_Found
+name=lost and found box
+customstringtag=HonestyTownBox Skara Brae
+}
+
+[New_Magincia_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox New Magincia
+}
+
+[Jhelom_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox Jhelom
+}
+
+[Minoc_lost_and_found]
+{
+get=base_lost_and_Found
+customstringtag=HonestyTownBox Minoc
+}
+
 [aospackingbox]
 {
 GET=base_item

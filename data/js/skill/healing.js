@@ -721,6 +721,7 @@ function onTimer( mChar, timerID )
 							{
 								resResult = 1;
 								ourObj.Resurrect();
+								if( !ourObj.dead ) TriggerEvent( 8026, "Compassion_OnPlayerResurrect", mChar, ourObj );
 								ourObj.StaticEffect( 0x376A, 10, 16 );
 								ourObj.SoundEffect( 0x214, true );
 								socket.SysMessage( GetDictionaryEntry( 1272, socket.language )); // You successfully resurrected the patient!
@@ -999,6 +1000,7 @@ function ResurrectBondedPet( socket, deadPet )
 	deadPet.attacker = null;
 	deadPet.noCharCollide = false;
 	deadPet.SetTag( "isPetDead", false );
+	if( socket && ValidateObject( socket.currentChar )) TriggerEvent( 8026, "Compassion_OnPetResurrect", socket.currentChar, deadPet );
 }
 
 /** @type { ( myObj: Socket, pressed: number, gump: GumpData ) => void } */
@@ -1017,7 +1019,13 @@ function onGumpPress( socket, pButton, gumpData )
 			resurrectTarg.frozen = false;
 			break;
 		case 1: // Continue button pressed
+			if( !resurrectTarg.dead || !ValidateObject( healer ) || healer.dead || !healer.InRange( resurrectTarg, overrideMaxBandageRange || ( coreShardEra >= EraStringToNum( "se" ) ? 2 : 1 )) || !healer.CanSee( resurrectTarg ))
+			{
+				resurrectTarg.frozen = false;
+				break;
+			}
 			resurrectTarg.Resurrect();
+			if( !resurrectTarg.dead ) TriggerEvent( 8026, "Compassion_OnPlayerResurrect", healer, resurrectTarg );
 			resurrectTarg.StaticEffect( 0x376A, 10, 16 );
 			resurrectTarg.SoundEffect( 0x214, true );
 			resurrectTarg.frozen = false;

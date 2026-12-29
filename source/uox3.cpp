@@ -31,6 +31,7 @@
  */
  //o------------------------------------------------------------------------------------------------o
 
+#include <algorithm>
 #include <chrono>
 #include <random>
 #include <thread>
@@ -804,6 +805,21 @@ auto StartInitialize( CServerData &serverdata ) -> void
 	// Trigger onStart event for all baseobjects
 	auto runOnStartFunctor = []( CBaseObject *a, UI32 &b, void *extraData ) -> bool
 	{
+		if( a->GetObjType() == OT_CHAR )
+		{
+			auto npc = static_cast<CChar *>( a );
+			if( npc->IsNpc() && npc->GetSpawn() < BASEITEMSERIAL &&
+				npc->GetTag( "TownEscortState" ).m_ObjectType == TAGMAP_TYPE_STRING )
+			{
+				auto found = cwmWorldState->spawnRegions.find( static_cast<UI16>( npc->GetSpawn() ));
+				if( found != cwmWorldState->spawnRegions.end() && found->second )
+				{
+					npc->SetSpawned( true );
+					found->second->GetSpawnedCharsList()->Add( npc, false );
+					found->second->IncCurrentCharAmt();
+				}
+			}
+		}
 		// Trigger onStart event in global script attached to object
 		cScript *toExecuteGlobal = JSMapping->GetScript( static_cast<UI16>( 0 ));
 		if( toExecuteGlobal != nullptr )
@@ -829,6 +845,7 @@ auto StartInitialize( CServerData &serverdata ) -> void
 	ObjectFactory::GetSingleton().IterateOver( OT_CHAR, count, nullptr, runOnStartFunctor );
 	ObjectFactory::GetSingleton().IterateOver( OT_ITEM, count, nullptr, runOnStartFunctor );
 	ObjectFactory::GetSingleton().IterateOver( OT_MULTI, count, nullptr, runOnStartFunctor );
+	MsgBoardMaintenance();
 
 	// Trigger onStart event in all scripts attached to regions
 	for( auto & regionPair : cwmWorldState->townRegions )
@@ -1489,6 +1506,9 @@ auto PassiveHealthRegen( CChar &mChar, UI16 maxHP ) -> SI32
 
 			// Include health regen bonus from character/from items equipped on character
 			healthRegenBonus += std::min( mChar.GetHealthRegenBonus(), cwmWorldState->ServerData()->HealthRegenCap() ); // Publish 42 (ML) and beyond: capped at 18
+			if( mChar.IsNpc() && cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->HumilityVirtueEnabled() &&
+				ValidateObject( mChar.GetOwnerObj() ) && static_cast<SERIAL>( mChar.GetTempTag( "HumilityPet" ).m_IntValue ) == mChar.GetOwnerObj()->GetSerial() )
+				healthRegenBonus += std::clamp<int>( mChar.GetTempTag( "HumilityPetRegenBonus" ).m_IntValue, 0, 1000 );
 
 			// +2 health regen if human, in ML and beyond (on top of cap)
 			healthRegenBonus += Races->Race( mChar.GetRace() )->HPRegenBonus();

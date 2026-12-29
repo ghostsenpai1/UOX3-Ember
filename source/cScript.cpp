@@ -152,6 +152,7 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "StaticAt",					SE_StaticAt,				4, JSPROP_ENUMERATE ),
 	JS_FN( "StaticInRange",				SE_StaticInRange,			5, JSPROP_ENUMERATE ),
 
+	JS_FN( "IsValidMapLocation", SE_IsValidMapLocation, 3, JSPROP_ENUMERATE ),
 	JS_FN( "GetMapElevation",			SE_GetMapElevation,			3, JSPROP_ENUMERATE ),
 	JS_FN( "IsInBuilding",				SE_IsInBuilding,			6, JSPROP_ENUMERATE ),
 	JS_FN( "CheckStaticFlag",			SE_CheckStaticFlag,			5, JSPROP_ENUMERATE ),
@@ -169,6 +170,9 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "ResourceRegion",				SE_ResourceRegion,			3, JSPROP_ENUMERATE ),
 	JS_FN( "Moon",						SE_Moon,					2, JSPROP_ENUMERATE ),
 
+	JS_FN( "GetEscortDestinations", SE_GetEscortDestinations, 1, JSPROP_ENUMERATE ),
+	JS_FN( "PostEscortNotice", SE_PostEscortNotice, 1, JSPROP_ENUMERATE ),
+	JS_FN( "RemoveEscortNotice", SE_RemoveEscortNotice, 1, JSPROP_ENUMERATE ),
 	JS_FN( "GetTownRegion",				SE_GetTownRegion,			1, JSPROP_ENUMERATE ),
 	JS_FN( "GetTownRegionFromXY",		SE_GetTownRegionFromXY,		4, JSPROP_ENUMERATE ),
 	JS_FN( "GetSpawnRegion",				SE_GetSpawnRegion,			1, JSPROP_ENUMERATE ),
@@ -621,6 +625,39 @@ bool cScript::OnStart( void *myObj, SI32 objType )
 //|	Purpose		-	Executes once for any script with onScriptLoad event as soon as shard has
 //|					completed startup and world has fully loaded. No object context.
 //o------------------------------------------------------------------------------------------------o
+void cScript::OnWorldSave()
+{
+	if( !ExistAndVerify( seOnWorldSave, "onWorldSave" )) return;
+	JS::RootedValue rval( targContext );
+	if( !InvokeEvent( "onWorldSave", 0, nullptr, rval.address() )) SetEventExists( seOnWorldSave, false );
+}
+
+bool cScript::OnEscortAction( CChar *player, CChar *escort, const char *action )
+{
+	if( !ExistAndVerify( seOnEscortAction, "onEscortAction" )) return false;
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<3> params( targContext );
+	JS::RootedObject p( targContext, player ? JSEngine->AcquireObject( IUE_CHAR, player, runTime ) : nullptr );
+	JS::RootedObject e( targContext, JSEngine->AcquireObject( IUE_CHAR, escort, runTime ));
+	JS::RootedString a( targContext, JS_NewStringCopyZ( targContext, action ));
+	if( !a || !e ) return false;
+	params[0].set( JS::ObjectOrNullValue( p )); params[1].set( JS::ObjectOrNullValue( e )); params[2].set( JS::StringValue( a ));
+	return InvokeEvent( "onEscortAction", 3, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
+}
+
+bool cScript::OnMessageBoardAccess( CChar *player, CItem *board, const char *action, UI08 scope )
+{
+	if( !ExistAndVerify( seOnMessageBoardAccess, "onMessageBoardAccess" )) return false;
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<4> params( targContext );
+	JS::RootedObject p( targContext, JSEngine->AcquireObject( IUE_CHAR, player, runTime ));
+	JS::RootedObject b( targContext, JSEngine->AcquireObject( IUE_ITEM, board, runTime ));
+	JS::RootedString a( targContext, JS_NewStringCopyZ( targContext, action ));
+	if( !p || !b || !a ) return false;
+	params[0].set( JS::ObjectOrNullValue( p )); params[1].set( JS::ObjectOrNullValue( b )); params[2].set( JS::StringValue( a )); params[3].set( JS::Int32Value( scope ));
+	return InvokeEvent( "onMessageBoardAccess", 4, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
+}
+
 bool cScript::OnScriptLoad( void )
 {
 	if( !ExistAndVerify( seOnScriptLoad, "onScriptLoad" ))
@@ -4557,6 +4594,34 @@ SI08 cScript::OnDeathBlow( CChar *mKilled, CChar *mKiller )
 //| Notes       -   This is called after onDeathBlow on the victim has allowed death to proceed
 //|                 Return value is currently ignored by the core, but kept for consistency
 //o------------------------------------------------------------------------------------------------o
+void cScript::OnCharacterAmount( ScriptEvent event, const char *name, CChar *source, CChar *target, SI16 amount )
+{
+	if( !ValidateObject( source ) || !ValidateObject( target ) || !ExistAndVerify( event, name )) return;
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<3> params( targContext );
+	JS::RootedObject sourceObj( targContext, JSEngine->AcquireObject( IUE_CHAR, source, runTime ));
+	JS::RootedObject targetObj( targContext, JSEngine->AcquireObject( IUE_CHAR, target, runTime ));
+	params[0].set( JS::ObjectOrNullValue( sourceObj ));
+	params[1].set( JS::ObjectOrNullValue( targetObj ));
+	params[2].set( JS::Int32Value( amount ));
+	if( !InvokeEvent( name, 3, params.begin(), rval.address() )) SetEventExists( event, false );
+}
+
+void cScript::OnEscortComplete( CChar *player, CChar *escort, bool newHaven )
+{
+	if( !ValidateObject( player ) || !ValidateObject( escort ) || !ExistAndVerify( seOnEscortComplete, "onEscortComplete" ))
+		return;
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<3> params( targContext );
+	JS::RootedObject playerObj( targContext, JSEngine->AcquireObject( IUE_CHAR, player, runTime ));
+	JS::RootedObject escortObj( targContext, JSEngine->AcquireObject( IUE_CHAR, escort, runTime ));
+	params[0].set( JS::ObjectOrNullValue( playerObj ));
+	params[1].set( JS::ObjectOrNullValue( escortObj ));
+	params[2].set( JS::BooleanValue( newHaven ));
+	if( !InvokeEvent( "onEscortComplete", 3, params.begin(), rval.address() ))
+		SetEventExists( seOnEscortComplete, false );
+}
+
 SI08 cScript::OnKill( CChar *mKiller, CChar *mKilled )
 {
 	if( !ValidateObject( mKiller )) // || !ValidateObject( mKilled ))

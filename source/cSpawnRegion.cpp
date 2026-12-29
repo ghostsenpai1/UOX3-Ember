@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "msgboard.h"
 #include "cSpawnRegion.h"
 #include "cServerDefinitions.h"
 #include "ssection.h"
@@ -657,7 +658,11 @@ bool CSpawnRegion::Load( CScriptSection *toScan, bool isParentSpawnRegion )
 				}
 				case 'E':
 				{
-					if( UTag == "EXCLUDEAREA" )
+					if( UTag == "ESCORT" )
+					{
+						escortSpawn = std::stoul( data, nullptr, 0 ) != 0;
+					}
+					else if( UTag == "EXCLUDEAREA" )
 					{
 						// For every "EXCLUDEAREA" tag that contains 4 comma-separated coordinates (EXCLUDEAREA=X1,Y1,X2,Y2), push them back into a list of exclusion areas that will be avoided during spawning
 						data = oldstrutil::simplify( data );
@@ -1032,7 +1037,8 @@ void CSpawnRegion::BuildParsedLists()
 //|	Purpose		-	Do a char spawn
 //o------------------------------------------------------------------------------------------------o
 auto CSpawnRegion::RegionSpawnChar() -> CChar *
-{	
+{
+	if( escortSpawn && !cwmWorldState->ServerData()->EscortsEnabled() ) return nullptr;
 	if( parsedNpcList.empty() )
 		return nullptr;
 
@@ -1101,10 +1107,9 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 			CSpawn->SetSpawnY( y );
 			CSpawn->SetSpawnZ( z );
 			CSpawn->SetSpawned( true );
-			CSpawn->ShouldSave( false );
+			CSpawn->ShouldSave( escortSpawn );
 			CSpawn->SetSpawn( static_cast<UI32>( regionNum ));
 			Npcs->PostSpawnUpdate( CSpawn );
-			IncCurrentCharAmt();
 
 			TAGMAPOBJECT tagvalObject;
 			tagvalObject.m_ObjectType	= TAGMAP_TYPE_INT;
@@ -1112,6 +1117,14 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 			tagvalObject.m_Destroy		= false;
 			tagvalObject.m_StringValue	= "";
 			CSpawn->SetTag( "spawnRegion", tagvalObject );
+
+			if( escortSpawn && !MsgBoardQuestEscortCreate( CSpawn ))
+			{
+				CSpawn->Delete();
+				return nullptr;
+			}
+
+			IncCurrentCharAmt();
 
 			// Extra scripts applied from REGIONSPAWN ADDSCRIPT tag
 			for( auto scriptId : spawnRegionScripts )
@@ -1663,7 +1676,7 @@ void CSpawnRegion::CheckSpawned( void )
 	{
 		if( ValidateObject( cCheck ))
 		{
-			if( ValidateObject( cCheck->GetOwnerObj() ))
+			if( ValidateObject( cCheck->GetOwnerObj() ) && !escortSpawn )
 			{
 				cCheck->ShouldSave( true );
 				spawnedChars.Remove( cCheck );

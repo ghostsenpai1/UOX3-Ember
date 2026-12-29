@@ -1115,6 +1115,8 @@ function CompleteQuest( player, questID )
 
 		if( quest.type == "escort" )
 		{
+			if( !quest.rewards || !quest.rewards.some( reward => reward.type == "virtue" && Number( reward.virtueIndex ) == 2 ))
+				TriggerEvent( 8026, "Compassion_AwardEscort", player, !!quest.prisonerEscort, !!quest.newHavenEscort );
 			CleanupEscortQuestNPC( player, questID );
 		}
 
@@ -1226,7 +1228,7 @@ function QuestRewards( player, quest, socket )
 						break;
 					}
 
-					var result = TriggerEvent(8003, "Virtue_Award", player, vIdx, amt);
+					var result = TriggerEvent(8020, "Virtue_Award", player, vIdx, amt);
 
 					if( result && result.success )
 					{

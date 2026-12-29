@@ -344,61 +344,17 @@ CEscortResponse::CEscortResponse( bool newVal )
 //o------------------------------------------------------------------------------------------------o
 void CEscortResponse::Handle( [[maybe_unused]] CSocket *mSock, CChar *mChar )
 {
-	// If the PC is dead then break out, The dead cannot accept quests
-	if( mChar->IsDead() )
-		return;
-
-	for( auto &nearbyNpc : FindNearbyNPCs( mChar, DIST_NEARBY ))
+	if( mChar->IsDead() ) return;
+	CChar *nearest = nullptr;
+	int distance = 4;
+	for( auto npc : FindNearbyNPCs( mChar, DIST_NEARBY ))
 	{
-		if( nearbyNpc->GetQuestType() == QT_ESCORTQUEST )
-		{
-			// I WILL TAKE THEE
-			// If this is a request for hire and the PC is within range of the NPC and the NPC is waiting for an ESCORT
-			if( !findDest )
-			{
-				if( !ValidateObject( nearbyNpc->GetFTarg() ))
-				{
-					nearbyNpc->SetOwner( mChar );
-					nearbyNpc->SetFTarg( mChar ); // Set the NPC to follow the PC
-					nearbyNpc->SetNpcWander( WT_FOLLOW );
-					nearbyNpc->SetTimer( tNPC_SUMMONTIME, cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_ESCORTACTIVE )); // Set the expire time if nobody excepts the quest
-
-					// Send out the rant about accepting the escort
-					nearbyNpc->TextMessage( nullptr, 1294, TALK, 0, cwmWorldState->townRegions[nearbyNpc->GetQuestDestRegion()]->GetName().c_str() );
-
-					// Remove post from message board (Mark for deletion only - will be cleaned during cleanup)
-					MsgBoardQuestEscortRemovePost( nearbyNpc );
-					return;
-				}
-				else
-				{
-					findDest = true; // If the current NPC already has an ftarg then respond to query for quest
-				}
-			}
-
-			// DESTINATION
-			// If this is a request to find out where a NPC wants to go and the PC is within range of the NPC and the NPC is waiting for an ESCORT
-			if( findDest )
-			{
-				if( nearbyNpc->GetFTarg() == mChar )
-				{
-					// Send out the rant about accepting the escort
-					nearbyNpc->TextMessage( nullptr, 1295, TALK, 0, cwmWorldState->townRegions[nearbyNpc->GetQuestDestRegion()]->GetName().c_str() );
-				}
-				else if( !ValidateObject( nearbyNpc->GetFTarg() ))  // If nobody has been accepted for the quest yet
-				{
-					// Send out the rant about accepting the escort
-					nearbyNpc->TextMessage( nullptr, 1296, TALK, 0, cwmWorldState->townRegions[nearbyNpc->GetQuestDestRegion()]->GetName().c_str() );
-				}
-				else // The must be enroute
-				{
-					// Send out a message saying we are already being escorted
-					nearbyNpc->TextMessage( nullptr, 1297, TALK, 0, cwmWorldState->townRegions[nearbyNpc->GetQuestDestRegion()]->GetName().c_str(), nearbyNpc->GetFTarg()->GetNameRequest( mChar, NRS_SPEECH ).c_str() );
-				}
-				return;
-			}
-		}
+		if( !ValidateObject( npc ) || npc->GetQuestType() != QT_ESCORTQUEST ||
+			npc->WorldNumber() != mChar->WorldNumber() || npc->GetInstanceId() != mChar->GetInstanceId() ) continue;
+		int dist = std::max( std::abs( npc->GetX() - mChar->GetX() ), std::abs( npc->GetY() - mChar->GetY() ));
+		if( dist < distance ) { nearest = npc; distance = dist; }
 	}
+	if( nearest ) EscortAction( mChar, nearest, findDest ? "destination" : "accept" );
 }
 
 CKillsResponse::CKillsResponse( void )

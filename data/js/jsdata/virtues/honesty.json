@@ -1,0 +1,79 @@
+{
+  "bounds": {
+    "width": 5120,
+    "height": 4096
+  },
+  "attemptsPerItem": 100,
+  "houseBuffer": 5,
+  "championBuffer": 60,
+  "lootCategories": [
+    "WEAPON",
+    "RANGED",
+    "ARMOR",
+    "SHIELD"
+  ],
+  "magicProperties": {
+    "minCount": 1,
+    "maxCount": 4,
+    "minIntensity": 1,
+    "maxIntensity": 100
+  },
+  "boxes": [
+    {
+      "town": "Trinsic",
+      "section": "Trinsic_lost_and_found",
+      "x": 1809,
+      "y": 2825,
+      "z": 0
+    },
+    {
+      "town": "Jhelom",
+      "section": "Jhelom_lost_and_found",
+      "x": 1323,
+      "y": 3768,
+      "z": 0
+    },
+    {
+      "town": "Magincia",
+      "section": "New_Magincia_lost_and_found",
+      "x": 3784,
+      "y": 2247,
+      "z": 20
+    },
+    {
+      "town": "Skara Brae",
+      "section": "Skara_Brae_lost_and_found",
+      "x": 591,
+      "y": 2144,
+      "z": 0
+    },
+    {
+      "town": "Britain",
+      "section": "Britain_lost_and_found",
+      "x": 1648,
+      "y": 1603,
+      "z": 20
+    },
+    {
+      "town": "Minoc",
+      "section": "Minoc_lost_and_found",
+      "x": 2509,
+      "y": 544,
+      "z": 0
+    },
+    {
+      "town": "Moonglow",
+      "section": "Moonglow_lost_and_found",
+      "x": 4463,
+      "y": 1156,
+      "z": 0
+    },
+    {
+      "town": "Yew",
+      "section": "Yew_lost_and_found",
+      "x": 650,
+      "y": 824,
+      "z": 0
+    }
+  ]
+}

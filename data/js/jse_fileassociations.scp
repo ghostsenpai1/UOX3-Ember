@@ -537,6 +537,22 @@
 8001=player/young_player.js
 8002=player/death/resurrectpenalty.js
 8003=player/itemInsurance.js
+8020=player/virtue/virtue_helper.js
+8021=player/virtue/virtue_gumps.js
+8022=player/virtue/humility_virtue.js
+8023=player/virtue/humility_registerkill.js
+8024=player/virtue/virtue_ontalk.js
+8025=player/virtue/sacrifice_virtue.js
+8026=player/virtue/compassion_virtue.js
+8027=player/virtue/honesty_virtue.js
+8028=player/virtue/honesty_virtue_container.js
+8029=player/virtue/valor_virtue.js
+8030=player/virtue/justice_virtue.js
+8031=player/virtue/honor_virtue.js
+8032=player/virtue/spirituality_virtue.js
+8033=player/virtue/honesty_manager.js
+8034=server/quest/town_escort.js
+8035=server/misc/messageboard.js
 
 // House Scripts [15000-15500]
 15000=server/house/house.js

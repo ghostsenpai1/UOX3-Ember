@@ -804,6 +804,8 @@ void CSocket::InternalReset( void )
 	trigWords.resize( 0 );
 	twIter = trigWords.end();
 	postAcked.clear();
+	postAckCount = 0;
+	messageBoardSerial = INVALIDSERIAL;
 	ackIter = postAcked.end();
 	largeBuffer.resize( 0 );
 	largePackBuffer.resize( 0 );
@@ -1727,6 +1729,8 @@ void CSocket::PostAckCount( size_t newValue )
 void CSocket::PostClear( void )
 {
 	postAcked.clear();
+	postAckCount = 0;
+	ackIter = postAcked.end();
 }
 
 //o------------------------------------------------------------------------------------------------o

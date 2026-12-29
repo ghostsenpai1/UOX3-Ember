@@ -156,6 +156,9 @@ bool SE_ResourceTime( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_ResourceRegion( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_Moon( JSContext *cx, unsigned argc, JS::Value *vp );
 
+bool SE_GetEscortDestinations( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_PostEscortNotice( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_RemoveEscortNotice( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetTownRegion( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetTownRegionFromXY( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetSpawnRegion( JSContext *cx, unsigned argc, JS::Value *vp );
@@ -166,6 +169,7 @@ bool SE_ReloadJSFile( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_StaticInRange( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_StaticAt( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetMapElevation( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_IsValidMapLocation( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_IsInBuilding( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_CheckStaticFlag( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_CheckDynamicFlag( JSContext *cx, unsigned argc, JS::Value *vp );

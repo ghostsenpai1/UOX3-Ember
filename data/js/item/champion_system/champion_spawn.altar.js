@@ -5,7 +5,7 @@
 
 // Champion spawn difficulty scaling
 var spawnEditorTooltipClilocID = 1042971; // Cliloc ID to use for tooltips. 1042971 should work with clients from ~v3.0.x to modern day
-const rankBreaks = [2, 3, 4]; // Level Rank mapping breakpoints
+const rankBreaks = [1, 2, 3]; // Level Rank mapping breakpoints
 const maxKillsByRank = [256, 128, 64, 32]; // Max kills per rank
 const radiusMods = [1.0, 0.75, 0.5, 0.25]; // Radius scaling per rank
 const baseSpawnRadius = 30; // Max radius at rank 0
@@ -42,7 +42,7 @@ function onCreateDFN( objMade, objType )
 /** @type { ( user: Character, iUsing: Item ) => boolean } */
 function onUseChecked( pUser, altar )
 {
-	if( !ValidateObject( altar ) || !ValidateObject( pUser ))
+	if( !ValidateObject( altar ) || !ValidateObject( pUser ) || !pUser.isGM )
 		return false;
 
 	var pSocket = pUser.socket;
@@ -127,6 +127,7 @@ function StartChampionWave( altar, stage )
 		if( ValidateObject( npc ))
 		{
 			npc.SetTag( "championSpawnID", altar.serial.toString() );
+			npc.SetTag("championRank",stage);
 			npc.AddScriptTrigger( 7501 );
 			npc.Wander( x, y, 10 );
 		}
@@ -175,6 +176,7 @@ function SummonBoss( altar )
 		return;
 	}
 
+	altar.SetTag("ChampionBossActive",1);
 	boss.SetTag( "championBoss", true ); // mark it
 	boss.SetTag( "championSpawnID", altar.serial.toString() );
 	boss.AddScriptTrigger( 7501 );
@@ -233,7 +235,7 @@ function onTimer( altar, timerID )
 	switch( timerID )
 	{
 		case 1:
-			if( altar.GetTag( "spawnActive" ))
+			if( altar.GetTag( "spawnActive" ) && !altar.GetTag("ChampionBossActive"))
 			{
 				let stage = parseInt( altar.GetTag( "spawnStage" ));
 				let kills = parseInt( altar.GetTag( "killCount" ));
@@ -257,6 +259,8 @@ function onTimer( altar, timerID )
 			{
 				// Reset state
 				altar.SetTag( "spawnActive", 1 );
+				altar.SetTag("ValorAdvanced",null);
+				altar.SetTag("ChampionBossActive",null);
 				altar.SetTag( "killCount", 0 );
 				altar.SetTag( "spawnStage", 1 );
 				altar.SetTag( "redSkullCount", 1 );
@@ -309,6 +313,8 @@ function onTimer( altar, timerID )
 
 				// Reset state
 				altar.SetTag( "spawnActive", 1 );
+				altar.SetTag("ValorAdvanced",null);
+				altar.SetTag("ChampionBossActive",null);
 				altar.SetTag( "killCount", 0 );
 				altar.SetTag( "spawnStage", 1 );
 				altar.SetTag( "redSkullCount", 1 );
@@ -330,7 +336,7 @@ function onTimer( altar, timerID )
 /** @type { ( altar: Item ) => void } */
 function DecayChampionProgressIfEmpty( altar )
 {
-	if( !ValidateObject( altar ))
+	if( !ValidateObject( altar ) || !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive"))
 		return;
 
 	// If players are nearby, no decay
@@ -372,7 +378,7 @@ function DecayChampionProgressIfEmpty( altar )
 	else if( redSkulls > 1 ) // Don't remove last red skull (stage 1)
 	{
 		redSkulls -= 1;
-		stage = Math.max( 1, stage - 1 );
+		stage = Math.min(4,Math.floor((redSkulls-1)/4)+1);
 		altar.SetTag( "redSkullCount", redSkulls );
 		altar.SetTag( "spawnStage", stage );
 		TriggerEvent( 7500, "PlaceRedSkulls", altar, redSkulls );
@@ -741,7 +747,7 @@ function onGumpPress( socket, pButton, gumpData )
 	var maxGold = parseInt( gumpData.getEdit( 3 ));
 	var radiobtnGroup1 = gumpData.getButton( 0 );
 
-	if( !ValidateObject( pUser ))
+	if( !ValidateObject( pUser ) || !pUser.isGM )
 	{
 		return;
 	}
@@ -814,6 +820,8 @@ function onGumpPress( socket, pButton, gumpData )
 				return;
 			}
 			altar.SetTag( "spawnActive", 1 );
+				altar.SetTag("ValorAdvanced",null);
+				altar.SetTag("ChampionBossActive",null);
 			altar.SetTag( "killCount", 0 );
 			altar.SetTag( "spawnStage", 1 );
 			altar.SetTag( "redSkullCount", 1 );
@@ -880,4 +888,39 @@ function onTooltip( altar, pSocket )
 		"Kills: " + kills;
 
 	return tooltipText;
+}
+
+function AdvanceChampionSkull(altar)
+{
+	if(!ValidateObject(altar) || !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive")) return false;
+	const red=Number(altar.GetTag("redSkullCount"))||1;
+	altar.SetTag("killCount",0); altar.SetTag("whiteSkullCount",0); RemoveWhiteSkulls(altar);
+	if(red>=16)
+	{
+		altar.KillJSTimer(1,7500); RemoveRedSkulls(altar);
+		SummonBoss(altar);
+		if(!altar.GetTag("ChampionBossActive"))
+		{
+			PlaceRedSkulls(altar,red); altar.StartTimer(30000,1,7500); return false;
+		}
+		return true;
+	}
+	const next=red+1;
+	altar.SetTag("redSkullCount",next);
+	altar.SetTag("spawnStage",Math.min(4,Math.floor((next-1)/4)+1));
+	PlaceRedSkulls(altar,next);
+	return true;
+}
+function ValorChallenge(altar,active)
+{
+	if(!ValidateObject(altar) || !altar.GetTag("championType") || altar.GetTag("ChampionBossActive") || altar.GetTag("ValorAdvanced")) return false;
+	if(!!altar.GetTag("spawnActive")!=active) return false;
+	if(!active)
+	{
+		altar.KillJSTimer(12,7500); altar.KillJSTimer(1,7500); altar.KillJSTimer(10,7500);
+		onTimer(altar,12);
+		return true;
+	}
+	if(!AdvanceChampionSkull(altar)) return false;
+	altar.SetTag("ValorAdvanced",1); return true;
 }

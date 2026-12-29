@@ -50,6 +50,26 @@ function onBoughtFromVendor( pSock, npcShopkeep, iBought, iAmount )
 	}
 
 	// Add a custom tag to items bought from NPC shopkeepers
+	if( TriggerEvent( 8020, "Virtue_Enabled", 7 ) && !( youngPlayerSystem && pChar.account.isYoung ))
+	{
+		var honestyLevel = TriggerEvent( 8020, "Virtue_GetLevel", pChar, 7 );
+		var refund = Math.floor( iBought.buyvalue * iAmount * TriggerEvent( 8027, "Honesty_Discount", honestyLevel ));
+		// Avoid stacking guild and virtue discounts into a profitable buy/sell loop.
+		const sameGuild = pChar.npcGuild != 0 && pChar.npcGuild == npcShopkeep.npcGuild;
+		const guildDiscount = sameGuild && enableNPCGuildDiscounts ? Math.round( iBought.buyvalue * iAmount * 0.1 ) : 0;
+		const guildPremium = sameGuild && enableNPCGuildPremiums ? Math.round( iBought.sellvalue * iAmount * 0.1 ) : 0;
+		refund = Math.max( 0, Math.min( refund, ( iBought.buyvalue - iBought.sellvalue ) * iAmount - guildDiscount - guildPremium ));
+		if( refund > 0 )
+		{
+			var rebate = CreateDFNItem( pSock, pChar, "0x0eed", refund, "ITEM", true );
+			if( ValidateObject( rebate ))
+			{
+				rebate.PlaceInPack();
+				pSock.SysMessage( "Your Honesty earned you a discount of " + refund + " gold." );
+			}
+		}
+	}
+
 	if( !iBought.isPileable )
 	{
 		iBought.SetTag( "boughtFromNPC", true );
@@ -119,4 +139,12 @@ function onSoldToVendor( pSock, npcShopkeep, iSold, iAmount )
 	}
 
 	return false;
+}
+
+// Lost items are handled by the NPC as the destination, allowing safe consumption.
+function onDropItemOnNpc( player, npc, item )
+{
+	if( !ValidateObject( item ) || Number( item.GetTag( "HonestyQuest" )) !== 1 || !TriggerEvent( 8020, "Virtue_Enabled", 7 ))
+		return 1;
+	return TriggerEvent( 8027, "Honesty_ReturnToOwner", player, npc, item ) ? 2 : 0;
 }

@@ -230,7 +230,7 @@ private:
 
 	// Once over 62, bitsets are costly.  std::vector<bool> has a special exception in the c++ specificaiton, to minimize wasted space for bools
 	// These should be updated
-	std::bitset<126>	boolVals;			// Many values stored this way, rather than using bools.
+	std::bitset<130>	boolVals;			// Many values stored this way, rather than using bools.
 	std::bitset<64>		spawnRegionsFacets;	// Used to determine which facets to enable spawn regions for, set in UOX>INI
 	std::bitset<64>		moongateFacets;		// Used to determine which facets to enable moongates for, set in UOX>INI
 
@@ -397,6 +397,8 @@ private:
 	bool		powerHourAllowAos = false;
 	UI32		aosCorpseLootRightsSeconds = 120;
 	UI16		aosPartyReputationRange = 18;
+	UI16 honestyMaxGeneration = 1000;
+	bool honestyFeluccaGeneration = true, honestyTrammelGeneration = true, honestyAutoPlaceBoxes = true;
     UI32        itemInsuranceCost = 600, itemInsurancePvpCost = 300, itemInsurancePvpReward = 300;
 	UI32		vendorMaxFunds;					// Max amount of money the vendor can hold in the bank.
 
@@ -671,6 +673,28 @@ public:
 	SI16		MaxStaminaMovement() const;
 	auto		PetBondingEnabled( bool setting ) -> void;
 	auto		PetBondingEnabled() const -> bool;
+	auto		VirtueSystemEnabled( bool setting ) -> void;
+	auto		VirtueSystemEnabled() const -> bool;
+	auto		CompassionVirtueEnabled( bool setting ) -> void;
+	auto		CompassionVirtueEnabled() const -> bool;
+	auto		HonestyVirtueEnabled( bool setting ) -> void;
+	auto		HonestyVirtueEnabled() const -> bool;
+	UI16 HonestyMaxGeneration() const { return honestyMaxGeneration; }
+	bool HonestyFeluccaGeneration() const { return honestyFeluccaGeneration; }
+	bool HonestyTrammelGeneration() const { return honestyTrammelGeneration; }
+	bool HonestyAutoPlaceBoxes() const { return honestyAutoPlaceBoxes; }
+	auto		HumilityVirtueEnabled( bool setting ) -> void;
+	auto		HumilityVirtueEnabled() const -> bool;
+	auto		SacrificeVirtueEnabled( bool setting ) -> void;
+	auto		SacrificeVirtueEnabled() const -> bool;
+	bool SpiritualityVirtueEnabled() const;
+	void SpiritualityVirtueEnabled( bool setting );
+	bool ValorVirtueEnabled() const;
+	void ValorVirtueEnabled( bool setting );
+	bool HonorVirtueEnabled() const;
+	void HonorVirtueEnabled( bool setting );
+	bool JusticeVirtueEnabled() const;
+	void JusticeVirtueEnabled( bool setting );
 	auto		SystemTimer( cSD_TID timerId, UI16 value ) -> void;
 	auto		SystemTimer( cSD_TID timerId ) const -> UI16;
 	TIMERVAL	BuildSystemTimeValue( cSD_TID timerId ) const;

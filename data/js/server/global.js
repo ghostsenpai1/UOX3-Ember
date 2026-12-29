@@ -110,6 +110,19 @@ function onLogin( socket, pChar )
 	TriggerEvent( 7602, "HandleVetRewardLogin", socket, pChar );
 	TriggerEvent( 7701, "NotifyLaunchGift", pChar );
 	TriggerEvent( 7704, "HandleAnniversaryLogin", pChar );
+	TriggerEvent( 8022, "Humility_OnLogin", pChar );
+	TriggerEvent( 8030, "ClearProtection", pChar );
+	TriggerEvent( 8031, "ClearHonor", pChar, true );
+	if( TriggerEvent( 8020, "Virtue_Enabled", 0 ) )
+	{
+		if( !pChar.HasScriptTrigger( 8024 )) pChar.AddScriptTrigger( 8024 );
+	}
+	else if( pChar.HasScriptTrigger( 8024 )) pChar.RemoveScriptTrigger( 8024 );
+	if( TriggerEvent( 8020, "Virtue_Enabled", 1 )) TriggerEvent( 8025, "Sacrifice_CheckAtrophy", pChar );
+	if( TriggerEvent( 8020, "Virtue_Enabled", 2 )) TriggerEvent( 8026, "Compassion_CheckAtrophy", pChar );
+	TriggerEvent( 8020, "Virtue_WeeklyDecay", pChar, 4, 250 );
+	TriggerEvent( 8020, "Virtue_WeeklyDecay", pChar, 6, 950 );
+	if( TriggerEvent( 8020, "Virtue_Enabled", 5 ) && !pChar.HasScriptTrigger( 8031 )) pChar.AddScriptTrigger( 8031 );
 	if( coreShardEra >= EraStringToNum( "aos" ) && ValidateObject( pChar.multi ))
 		TriggerEvent( 15010, "NotifyStoredVendors", pChar, pChar.multi );
 }
@@ -117,6 +130,9 @@ function onLogin( socket, pChar )
 /** @type { ( sockPlayer: Socket, pPlayer: Character ) => boolean } */
 function onLogout( pSock, pChar )
 {
+	TriggerEvent( 8022, "Humility_OnLogin", pChar );
+	TriggerEvent( 8030, "ClearProtection", pChar );
+	TriggerEvent( 8031, "ClearHonor", pChar, true );
 	var minSinceLogin = Math.round( GetCurrentClock() / 1000 / 60 ) - parseInt( pChar.GetTempTag( "loginTime" ));
 	pChar.playTime += minSinceLogin;
 	pChar.account.totalPlayTime += minSinceLogin;
@@ -276,6 +292,16 @@ function onSnoopAttempt( snoopTarget, targCont, pUser )
 /** @type { ( pDead: Character, iCorpse: Item ) => boolean } */
 function onDeath( pDead, iCorpse )
 {
+	if( ValidateObject(pDead) )
+	{
+		pDead.SetTempTag("SpiritualityPool",null);
+		pDead.SetTempTag("SpiritualityReduction",null);
+		if(!pDead.npc)
+		{
+			TriggerEvent(8025,"Sacrifice_RecordCorpse",pDead,iCorpse);
+			TriggerEvent(8031,"ClearHonor",pDead,true);
+		}
+	}
 	if( !ValidateObject( pDead ) || pDead.npc || !pDead.online )
 		return false;
 
@@ -294,6 +320,14 @@ function onUseBandageMacro( pSock, targChar, bandageItem )
 			TriggerEvent( 4000, "onUseCheckedTriggered", pUser, targChar, bandageItem );
 		}
 	}
+	return true;
+}
+
+function onVirtueGumpPress( pUser, tChar, buttonID )
+{
+	if( !TriggerEvent( 8020, "Virtue_SystemEnabled" ) || !ValidateObject( pUser ) || !ValidateObject( tChar ) || tChar.npc ) return false;
+	if( tChar.serial != pUser.serial && ( !pUser.InRange( tChar, 18 ) || !pUser.CanSee( tChar ))) return false;
+	TriggerEvent( 8021, "VirtueGump", pUser, tChar );
 	return true;
 }
 
@@ -396,4 +430,33 @@ function onContextMenuSelect( socket, targObj, popupEntry )
         TriggerEvent( 15010, "SelectGetVendorMenu", socket, targObj, popupEntry ))
         return false;
     return true;
+}
+
+// Native message-board escorts, independent of the scripted quest system.
+function onEscortComplete( player, escort, newHaven )
+{
+	TriggerEvent( 8026, "Compassion_AwardEscort", player, !!escort.GetTag( "CompassionPrisoner" ), newHaven || !!escort.GetTag( "CompassionNoGain" ));
+}
+
+function onDamageApplied( attacker, victim, amount )
+{
+	TriggerEvent( 8031, "RecordDamage", attacker, victim, amount );
+	if( victim.GetTag("championSpawnID") ) TriggerEvent(7501,"RecordChampionDamage",attacker,victim,amount);
+}
+function onHealApplied( healer, patient, amount )
+{
+	TriggerEvent( 8032, "AwardHealing", healer, patient, amount );
+}
+function onKill( attacker, victim )
+{
+	TriggerEvent( 8031, "FinishHonor", victim );
+	TriggerEvent( 8030, "AwardJustice", attacker, victim );
+	return true;
+}
+
+// Called only after a successful world-save commit on the running game shard.
+function onWorldSave()
+{
+	if(TriggerEvent(8020,"Virtue_Enabled",7))
+		TriggerEvent(8033,"RefreshHonestyWorld");
 }

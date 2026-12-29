@@ -113,6 +113,7 @@ private:
 	size_t			cliSocket;		// client
 	SI16			walkSequence;
 	size_t			postAckCount;
+	SERIAL messageBoardSerial = INVALIDSERIAL;
 	PickupLocations	pSpot;
 	SERIAL			pFrom;
 
@@ -352,6 +353,8 @@ public:
 	void			PostAcked( SERIAL newValue );
 	void			PostAckCount( size_t newValue );
 	void			PostClear();
+	SERIAL MessageBoardSerial() const { return messageBoardSerial; }
+	void MessageBoardSerial( SERIAL serial ) { messageBoardSerial = serial; }
 	void			XText( const std::string &newValue );
 	void			XText2( const std::string &newValue );
 

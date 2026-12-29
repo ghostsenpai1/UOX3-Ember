@@ -200,8 +200,8 @@ const UI08			DEFNPC_SPLITCHANCE 			= 0;
 const UI08			DEFNPC_TRAININGPLAYERIN		= 0;
 const UI32			DEFNPC_HOLDG 				= 0;
 const UI08			DEFNPC_QUESTTYPE			= 0;
-const UI08			DEFNPC_QUESTDESTREGION 		= 0;
-const UI08			DEFNPC_QUESTORIGREGION		= 0;
+const UI16			DEFNPC_QUESTDESTREGION 		= 0;
+const UI16			DEFNPC_QUESTORIGREGION		= 0;
 const SI16			DEFNPC_WANDERAREA			= -1;
 const cNPC_FLAG		DEFNPC_NPCFLAG				= fNPC_NEUTRAL;
 const UI16			DEFNPC_BOOLFLAG				= 0;
@@ -5245,18 +5245,18 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 				}
 				else if( UTag == "QUESTDESTINATIONREGION" )
 				{
-					SetQuestDestRegion( static_cast<UI08>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
+					SetQuestDestRegion( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;
 				}
 				else if( UTag == "QUESTORIGINALREGION" )
 				{
-					SetQuestOrigRegion( static_cast<UI08>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
+					SetQuestOrigRegion( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;
 				}
 				else if( UTag == "QUESTREGIONS" )
 				{
-					SetQuestOrigRegion( static_cast<UI08>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[0], "//" )), nullptr, 0 )));
-					SetQuestDestRegion( static_cast<UI08>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[1], "//" )), nullptr, 0 )));
+					SetQuestOrigRegion( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[0], "//" )), nullptr, 0 )));
+					SetQuestDestRegion( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( csecs[1], "//" )), nullptr, 0 )));
 					rValue = true;
 				}
 				break;
@@ -8747,16 +8747,16 @@ void CChar::SetQuestType( UI08 newValue )
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Gets/Sets NPC's Quest Origin Region - used for escort quests
 //o------------------------------------------------------------------------------------------------o
-UI08 CChar::GetQuestOrigRegion( void ) const
+UI16 CChar::GetQuestOrigRegion( void ) const
 {
-	UI08 rVal = DEFNPC_QUESTORIGREGION;
+	UI16 rVal = DEFNPC_QUESTORIGREGION;
 	if( IsValidNPC() )
 	{
 		rVal = mNPC->questOrigRegion;
 	}
 	return rVal;
 }
-void CChar::SetQuestOrigRegion( UI08 newValue )
+void CChar::SetQuestOrigRegion( UI16 newValue )
 {
 	if( !IsValidNPC() )
 	{
@@ -8778,16 +8778,16 @@ void CChar::SetQuestOrigRegion( UI08 newValue )
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Gets/Sets NPC's Quest Destination Region
 //o------------------------------------------------------------------------------------------------o
-UI08 CChar::GetQuestDestRegion( void ) const
+UI16 CChar::GetQuestDestRegion( void ) const
 {
-	UI08 rVal = DEFNPC_QUESTDESTREGION;
+	UI16 rVal = DEFNPC_QUESTDESTREGION;
 	if( IsValidNPC() )
 	{
 		rVal = mNPC->questDestRegion;
 	}
 	return rVal;
 }
-void CChar::SetQuestDestRegion( UI08 newValue )
+void CChar::SetQuestDestRegion( UI16 newValue )
 {
 	if( !IsValidNPC() )
 	{
@@ -9604,7 +9604,14 @@ void CChar::Heal( SI16 healValue, CChar *healer )
     if( healValue > 0 && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS &&
         GetTempTag( "blockHeal" ).m_IntValue != 0 )
         return;
+	const auto previousHP = GetHP();
 	SetHP( hitpoints + healValue );
+	if( GetHP() > previousHP && ValidateObject( healer ) && healer != this &&
+		cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_TOL )
+	{
+		if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 )))
+			script->OnCharacterAmount( seOnHealApplied, "onHealApplied", healer, this, GetHP() - previousHP );
+	}
 	if( healer != nullptr )
 	{
 		const SERIAL healerSerial	= healer->GetSerial();
@@ -9776,6 +9783,21 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		}
 	}
 
+	// Spirituality absorbs a configurable portion of post-mitigation damage.
+	if( damageValue > 0 && cwmWorldState->ServerData()->VirtueSystemEnabled() &&
+		cwmWorldState->ServerData()->SpiritualityVirtueEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_TOL )
+	{
+		auto pool = GetTempTag( "SpiritualityPool" );
+		if( pool.m_IntValue > 0 )
+		{
+			const int absorbed = std::min<int>( pool.m_IntValue, damageValue * std::clamp<int>( GetTempTag( "SpiritualityReduction" ).m_IntValue, 0, 100 ) / 100 );
+			damageValue -= absorbed;
+			pool.m_IntValue -= absorbed;
+			SetTempTag( "SpiritualityPool", pool );
+			if( pool.m_IntValue == 0 && mSock != nullptr ) mSock->SysMessage( "Your Spirituality shield has expired." );
+		}
+	}
+
 	// Display damage numbers
 	if( cwmWorldState->ServerData()->CombatDisplayDamageNumbers() )
 	{
@@ -9810,6 +9832,12 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	SetHP( hitpoints - damageValue );
 	const SI16 appliedDamage = static_cast<SI16>( std::max<int>( 0, hpBeforeDamage - GetHP() ));
 	if( damageApplied != nullptr ) *damageApplied = appliedDamage;
+	if( appliedDamage > 0 && ValidateObject( attacker ) && attacker != this &&
+		( HasScriptTrigger( 7501 ) || ( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE )))
+	{
+		if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 )))
+			script->OnCharacterAmount( seOnDamageApplied, "onDamageApplied", attacker, this, appliedDamage );
+	}
 
 	// Spawn blood effects
 	if( damageValue >= std::max( static_cast<SI16>( 1 ), static_cast<SI16>( floor( GetMaxHP() * 0.01 )))) // Only display blood effects if damage done is higher than 1, or 1% of max health - whichever is higher
@@ -10103,6 +10131,11 @@ void CChar::Die( CChar *attacker, bool doRepsys )
 			}
 		}
 
+		if( this != attacker && doRepsys && cwmWorldState->ServerData()->VirtueSystemEnabled() )
+		{
+			if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 ))) script->OnKill( attacker, this );
+		}
+
 		if( this != attacker && doRepsys )	// can't gain fame and karma for suicide :>
 		{
 			CSocket *attSock = attacker->GetSocket();
@@ -10229,7 +10262,13 @@ int CChar::GetAosLootLuck()
 			bestDamage = damage.damageDone;
 		}
 	}
-	return ValidateObject( best ) ? best->GetLuck() : -1;
+	if( !ValidateObject( best )) return -1;
+	int luck = best->GetLuck();
+	if( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->HonorVirtueEnabled() &&
+		cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE &&
+		static_cast<SERIAL>( GetTempTag( "HonorLootSource" ).m_IntValue ) == best->GetSerial() )
+		luck += std::clamp<int>( GetTempTag( "HonorLootLuck" ).m_IntValue, 0, 1000 );
+	return luck;
 }
 
 auto CChar::CheckDamageTrack( SERIAL serialToCheck, TIMERVAL lastXSeconds ) -> bool

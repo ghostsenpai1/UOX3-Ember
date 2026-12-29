@@ -51,8 +51,9 @@ struct MsgBoardPost_st
 };
 
 // Function Prototypes
-void	MsgBoardQuestEscortCreate( CChar *mNPC );
-void	MsgBoardQuestEscortArrive( CSocket *mSock, CChar *mNPC );
+bool MsgBoardQuestEscortCreate( CChar *mNPC );
+bool EscortAction( CChar *player, CChar *escort, const char *action );
+bool MsgBoardPostQuest( CChar *mNPC, QuestTypes questType );
 void	MsgBoardQuestEscortRemovePost( CChar *mNPC );
 void	MsgBoardRemoveFile( const SERIAL msgBoardSer );
 void	MsgBoardMaintenance( void );

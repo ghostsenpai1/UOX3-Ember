@@ -533,6 +533,9 @@ DECL_GET_SET( CCharacter, townPriv )
 DECL_GET_SET( CCharacter, trainer )
 DECL_GET_SET( CCharacter, vulnerable )
 DECL_GET_SET( CCharacter, wandertype )
+DECL_GET_SET( CCharacter, questType )
+DECL_GET_SET( CCharacter, questOrigRegion )
+DECL_GET_SET( CCharacter, questDestRegion )
 DECL_GET_SET( CCharacter, weight )
 DECL_GET_SET( CCharacter, weightMax )
 DECL_GET_SET( CCharacter, willhunger )
@@ -1258,6 +1261,9 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, maxmana,               JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, oldWandertype,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, wandertype,            JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, questType, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, questOrigRegion, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, questDestRegion, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, fx1,                   JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, fy1,                   JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, fx2,                   JSPROP_ENUMANDPERM ),

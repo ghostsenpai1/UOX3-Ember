@@ -11,6 +11,12 @@ function onSkill( pUser, skillUsed, objType )
 	var pSock = pUser.socket;
 	if( pSock )
 	{
+		if( pUser.GetTempTag( "HumilityResistPenalty" ) && TriggerEvent( 8020, "Virtue_Enabled", 0 ))
+		{
+			pSock.SysMessage( "You cannot hide while on the Path of Humility." );
+			return true;
+		}
+
 		// Fetch skill-specific skill delay to use on failure
 		var pSkillDelay = Skills[21].skillDelay;
 

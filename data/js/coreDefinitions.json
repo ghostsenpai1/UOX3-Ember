@@ -1016,6 +1016,19 @@
       "returns": "boolean"
     },
     {
+      "name": "IsValidMapLocation",
+      "cppName": "SE_IsValidMapLocation",
+      "params": {
+        "num": 3,
+        "list": [
+          { "name": "x", "type": "number", "required": true },
+          { "name": "y", "type": "number", "required": true },
+          { "name": "world", "type": "number", "required": true }
+        ]
+      },
+      "returns": "boolean"
+    },
+    {
       "name": "GetMapElevation",
       "cppName": "SE_GetMapElevation",
       "params": {
@@ -1257,6 +1270,9 @@
       },
       "returns": "number"
     },
+    { "name": "GetEscortDestinations", "cppName": "SE_GetEscortDestinations", "params": { "num": 1, "list": [{ "name": "npc", "type": "Character", "required": true }] }, "returns": "number[]" },
+    { "name": "PostEscortNotice", "cppName": "SE_PostEscortNotice", "params": { "num": 1, "list": [{ "name": "npc", "type": "Character", "required": true }] }, "returns": "boolean" },
+    { "name": "RemoveEscortNotice", "cppName": "SE_RemoveEscortNotice", "params": { "num": 1, "list": [{ "name": "npc", "type": "Character", "required": true }] }, "returns": "void" },
     {
       "name": "GetTownRegion",
       "cppName": "SE_GetTownRegion",
@@ -4305,6 +4321,9 @@
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "boolean"
         },
+        { "name": "questType", "cppName": "questType", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
+        { "name": "questOrigRegion", "cppName": "questOrigRegion", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
+        { "name": "questDestRegion", "cppName": "questDestRegion", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
         {
           "name": "wandertype",
           "cppName": "CCP_WANDERTYPE",
@@ -8785,6 +8804,44 @@
       "returns": "boolean"
     },
     {
+      "name": "onDamageApplied",
+      "cppName": "OnCharacterAmount",
+      "params": {
+        "list": [
+          { "name": "attacker", "type": "Character", "required": true },
+          { "name": "victim", "type": "Character", "required": true },
+          { "name": "amount", "type": "number", "required": true }
+        ]
+      },
+      "returns": "void"
+    },
+    {
+      "name": "onHealApplied",
+      "cppName": "OnCharacterAmount",
+      "params": {
+        "list": [
+          { "name": "healer", "type": "Character", "required": true },
+          { "name": "patient", "type": "Character", "required": true },
+          { "name": "amount", "type": "number", "required": true }
+        ]
+      },
+      "returns": "void"
+    },
+    { "name": "onEscortAction", "cppName": "OnEscortAction", "params": { "list": [{ "name": "player", "type": "Character", "required": false }, { "name": "npc", "type": "Character", "required": true }, { "name": "action", "type": "string", "required": true }] }, "returns": "boolean" },
+    { "name": "onMessageBoardAccess", "cppName": "OnMessageBoardAccess", "params": { "list": [{ "name": "player", "type": "Character", "required": true }, { "name": "board", "type": "Item", "required": true }, { "name": "action", "type": "string", "required": true }, { "name": "scope", "type": "number", "required": true }] }, "returns": "boolean" },
+    {
+      "name": "onEscortComplete",
+      "cppName": "OnEscortComplete",
+      "params": {
+        "list": [
+          { "name": "player", "type": "Character", "required": true },
+          { "name": "escort", "type": "Character", "required": true },
+          { "name": "newHaven", "type": "boolean", "required": true }
+        ]
+      },
+      "returns": "void"
+    },
+    {
       "name": "onLeaveRegion",
       "cppName": "OnLeaveRegion",
       "params": {
@@ -8977,6 +9034,11 @@
         ]
       },
       "returns": "boolean"
+    },
+    {
+      "name": "onWorldSave",
+      "cppName": "OnWorldSave",
+      "returns": "void"
     },
     {
       "name": "onScriptLoad",

@@ -32,6 +32,7 @@ private:
 	SI08		prefZ;				// Maximum Z influence static and dynamic items can have on spawning.
 	SI08		defZ;				// Definite Z to attempt to spawn object at
 
+	bool		escortSpawn = false;
 	bool		forceSpawn;			// Force spawning character, don't validate location
 	bool		onlyOutside;		// Should Chars, Items only spawn outside of buildings
 	bool		isSpawner;			// Whether the items spawned are spawner objects or not

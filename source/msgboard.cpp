@@ -24,6 +24,8 @@
 //o------------------------------------------------------------------------------------------------o
 #include "uox3.h"
 #include "msgboard.h"
+#include "CJSMapping.h"
+#include "cScript.h"
 #include "townregion.h"
 #include "cServerDefinitions.h"
 #include "ssection.h"
@@ -34,8 +36,100 @@
 #include "StringUtility.hpp"
 #include "osunique.hpp"
 #include <filesystem>
+#include <sstream>
+#include <set>
+#include <cstring>
+#include "AtomicFile.h"
 
 using namespace std::string_literals;
+// Packet framing and the existing BBF record format remain native. Gameplay
+// permissions are delegated to the board policy script after structural checks.
+static auto BoardPath( const std::string &name ) -> std::filesystem::path
+{
+	const auto dir = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD );
+	return std::filesystem::path( dir.empty() ? "./msgboards" : dir ) / name;
+}
+
+static bool BoardAccess( CSocket *sock, SERIAL serial, const char *action, UI08 scope = PT_LOCAL )
+{
+	auto player = sock->CurrcharObj();
+	auto board = CalcItemObjFromSer( serial );
+	if( !ValidateObject( player ) || !ValidateObject( board ) || board->GetType() != IT_MESSAGEBOARD ||
+		player->WorldNumber() != board->WorldNumber() || player->GetInstanceId() != board->GetInstanceId() ||
+		!ObjInRange( player, board, 3 ) || scope < PT_GLOBAL || scope > PT_LOCAL ) return false;
+	auto script = JSMapping->GetScript( static_cast<UI16>( 8035 ));
+	return script != nullptr && script->OnMessageBoardAccess( player, board, action, scope );
+}
+
+// Read exactly one bounded record. A false return with failbit means corrupt
+// or truncated data, not a deleted post. Never seek backwards on untrusted sizes.
+static bool ReadBoardRecord( std::istream &file, MsgBoardPost_st &post )
+{
+	post = MsgBoardPost_st{};
+	unsigned char header[2]{};
+	if( !file.read( reinterpret_cast<char *>( header ), 2 )) return false;
+	const size_t size = ( static_cast<size_t>( header[0] ) << 8 ) | header[1];
+	if( size < 15 ) { file.setstate( std::ios::failbit ); return false; }
+	std::vector<unsigned char> bytes( size - 2 );
+	if( !file.read( reinterpret_cast<char *>( bytes.data() ), bytes.size() )) return false;
+	size_t offset = 0, end = bytes.size() - 4;
+	auto serialAt = [&bytes]( size_t pos ) -> SERIAL
+	{
+		return ( static_cast<SERIAL>( bytes[pos] ) << 24 ) | ( static_cast<SERIAL>( bytes[pos+1] ) << 16 ) |
+			( static_cast<SERIAL>( bytes[pos+2] ) << 8 ) | bytes[pos+3];
+	};
+	auto readString = [&]( char *dest, size_t capacity, UI08 &length )
+	{
+		if( offset >= end ) return false;
+		length = bytes[offset++];
+		if( length == 0 || length > capacity || length > end - offset ) return false;
+		std::memcpy( dest, bytes.data() + offset, length );
+		dest[length-1] = 0;
+		offset += length;
+		return true;
+	};
+	post.size = static_cast<UI16>( size );
+	post.toggle = bytes[offset++];
+	post.parentSerial = serialAt( offset ); offset += 4;
+	post.serial = serialAt( end );
+	if( !readString( post.poster, sizeof( post.poster ), post.posterLen ) ||
+		!readString( post.subject, sizeof( post.subject ), post.subjectLen ) ||
+		!readString( post.date, sizeof( post.date ), post.dateLen ) || offset >= end )
+	{
+		file.setstate( std::ios::failbit ); return false;
+	}
+	post.lines = bytes[offset++];
+	for( unsigned i = 0; i < post.lines; ++i )
+	{
+		if( offset >= end ) { file.setstate( std::ios::failbit ); return false; }
+		const size_t len = bytes[offset++];
+		if( len == 0 || len > end - offset ) { file.setstate( std::ios::failbit ); return false; }
+		std::string line( reinterpret_cast<const char *>( bytes.data() + offset ), len );
+		line.back() = '\0'; post.msgBoardLine.push_back( std::move( line )); offset += len;
+	}
+	if( offset != end ) { file.setstate( std::ios::failbit ); return false; }
+	return true;
+}
+
+static bool LoadBoardRecords( const std::filesystem::path &path, std::vector<MsgBoardPost_st> &posts )
+{
+	std::ifstream file( path, std::ios::binary );
+	if( !file ) return false;
+	while( file.peek() != std::char_traits<char>::eof() )
+	{
+		MsgBoardPost_st post;
+		if( !ReadBoardRecord( file, post )) return false;
+		posts.push_back( std::move( post ));
+	}
+	return !file.bad();
+}
+
+static UI08 CopyBoardString( char *dest, size_t capacity, const std::string &src )
+{
+	const size_t length = std::min( src.find( '\0' ), std::min( src.size(), std::min( capacity - 1, size_t( 254 ))));
+	std::memcpy( dest, src.data(), length ); dest[length] = 0;
+	return static_cast<UI08>( length + 1 );
+}
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	GetMsgBoardFile()
 //|	Date		-	8/6/2005
@@ -44,27 +138,19 @@ using namespace std::string_literals;
 //o------------------------------------------------------------------------------------------------o
 std::string GetMsgBoardFile( const SERIAL msgBoardSer, const UI08 msgType )
 {
-	std::string fileName;
+	auto board = CalcItemObjFromSer( msgBoardSer );
+	if( !ValidateObject( board ) || board->GetType() != IT_MESSAGEBOARD ) return {};
 	switch( msgType )
 	{
-		case PT_GLOBAL:
-			fileName = "global.bbf";
-			break;
+		case PT_GLOBAL: return "global.bbf";
 		case PT_REGIONAL:
-			CItem *msgBoard;
-			CTownRegion *mbRegion;
-			msgBoard = CalcItemObjFromSer( msgBoardSer );
-			mbRegion = CalcRegionFromXY( msgBoard->GetX(), msgBoard->GetY(), msgBoard->WorldNumber(), msgBoard->GetInstanceId() );
-			fileName = std::string( "region" ) + oldstrutil::number( mbRegion->GetRegionNum() ) + std::string( ".bbf" );
-			break;
-		case PT_LOCAL:
-			fileName = oldstrutil::number( msgBoardSer, 16 ) + std::string( ".bbf" );
-			break;
-		default:
-			Console.Error( "GetMsgBoardFile() Invalid post type, aborting" );
-			break;
+		{
+			auto region = CalcRegionFromXY( board->GetX(), board->GetY(), board->WorldNumber(), board->GetInstanceId() );
+			return region ? "region"s + oldstrutil::number( region->GetRegionNum() ) + ".bbf" : std::string{};
+		}
+		case PT_LOCAL: return oldstrutil::number( msgBoardSer, 16 ) + ".bbf";
+		default: return {};
 	}
-	return fileName;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -75,78 +161,27 @@ std::string GetMsgBoardFile( const SERIAL msgBoardSer, const UI08 msgType )
 //o------------------------------------------------------------------------------------------------o
 void MsgBoardOpen( CSocket *mSock )
 {
-	const SERIAL boardSer = mSock->GetDWord( 1 );
-
-	CItem *msgBoard = CalcItemObjFromSer( boardSer );
-	if( !ValidateObject( msgBoard ))
-	{
-		return;
-	}
-
-	char buffer[4];
-	std::string fileName, dirPath;
-
+	const SERIAL board = mSock->GetDWord( 1 );
+	if( !BoardAccess( mSock, board, "open" )) return;
 	mSock->PostClear();
-
-	CPOpenMessageBoard mbPost( mSock );
-	mSock->Send( &mbPost );
-
-	CPSendMsgBoardPosts mbSend;
-
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
+	mSock->PostAckCount( 0 );
+	mSock->MessageBoardSerial( board );
+	CPOpenMessageBoard open( mSock ); mSock->Send( &open );
+	CPSendMsgBoardPosts list;
+	for( UI08 scope = PT_GLOBAL; scope <= PT_LOCAL && mSock->PostCount() < MAXPOSTS; ++scope )
 	{
-		dirPath = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD );
-	}
-
-	for( UI08 currentFile = 1; currentFile < 4 && mSock->PostCount() < MAXPOSTS; ++currentFile )
-	{
-		fileName = dirPath + GetMsgBoardFile( boardSer, currentFile );
-
-		std::ifstream file ( fileName.c_str(), std::ios::in | std::ios::binary );
-		if( file.is_open() )
+		const auto name = GetMsgBoardFile( board, scope );
+		if( name.empty() ) continue;
+		std::ifstream file( BoardPath( name ), std::ios::binary );
+		while( file && file.peek() != std::char_traits<char>::eof() && mSock->PostCount() < MAXPOSTS )
 		{
-			MsgBoardPost_st msgBoardPost;
-
-			file.seekg( 0, std::ios::beg );
-			while( file && mSock->PostCount() < MAXPOSTS )
-			{
-				SERIAL tmpSerial	= 0;
-				UI08 tmpToggle		= 0;
-				UI16 tmpSize		= 0;
-				[[maybe_unused]] SERIAL repliedTo	= 0;
-
-				file.read( buffer, 2 );
-				tmpSize = static_cast<UI16>(( buffer[0] << 8 ) + buffer[1] );
-
-				file.read( buffer, 1 );
-				tmpToggle = buffer[0];
-
-				file.read( buffer, 4 );
-				repliedTo = CalcSerial( buffer[0], buffer[1], buffer[2], buffer[3] );
-
-				file.seekg( tmpSize - 11, std::ios::cur );
-
-				file.read( buffer, 4 );
-				tmpSerial = CalcSerial( buffer[0], buffer[1], buffer[2], buffer[3] );
-
-				if( !file.fail() )
-				{
-					if( tmpToggle )	// If it's 0, flagged for deletion
-					{
-						mbSend.CopyData( mSock, tmpSerial, tmpToggle, boardSer );
-						mSock->PostAcked( tmpSerial );
-					}
-				}
-			}
-			file.close();
+			MsgBoardPost_st post;
+			if( !ReadBoardRecord( file, post )) break;
+			if( !post.toggle ) continue;
+			list.CopyData( mSock, post.serial, post.toggle, board ); mSock->PostAcked( post.serial );
 		}
 	}
-	if( mSock->PostCount() > 0 )
-	{
-		mbSend.Finalize();
-		mSock->Send( &mbSend );
-		mSock->PostAckCount( 0 );
-	}
+	if( mSock->PostCount() ) { list.Finalize(); mSock->Send( &list ); }
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -157,104 +192,31 @@ void MsgBoardOpen( CSocket *mSock )
 //o------------------------------------------------------------------------------------------------o
 void MsgBoardList( CSocket *mSock )
 {
-	char buffer[4];
-	std::string fileName, dirPath;
-
-	CItem *msgBoard = CalcItemObjFromSer( mSock->GetDWord( 4 ));
-	if( !ValidateObject( msgBoard ))
+	const SERIAL board = mSock->GetDWord( 4 );
+	if( !BoardAccess( mSock, board, "read" ) || mSock->MessageBoardSerial() != board ) return;
+	for( UI08 scope = PT_GLOBAL; scope <= PT_LOCAL && mSock->PostCount(); ++scope )
 	{
-		return;
-	}
-
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
-	{
-		dirPath = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD );
-	}
-
-	for( UI08 currentFile = 1; currentFile < 4 && mSock->PostCount() > 0; ++currentFile )
-	{
-		fileName = dirPath + GetMsgBoardFile( msgBoard->GetSerial(), currentFile );
-
-		std::ifstream file ( fileName.c_str(), std::ios::in | std::ios::binary );
-		if( file.is_open() )
+		const auto name = GetMsgBoardFile( board, scope );
+		if( name.empty() ) continue;
+		std::ifstream file( BoardPath( name ), std::ios::binary );
+		while( file && mSock->PostCount() && file.peek() != std::char_traits<char>::eof() )
 		{
-			size_t totalSize = 0;
-			MsgBoardPost_st msgBoardPost;
-
-			file.seekg( 0, std::ios::beg );
-			while( file )
+			MsgBoardPost_st post;
+			if( !ReadBoardRecord( file, post )) break;
+			for( auto ack = mSock->FirstPostAck(); !mSock->FinishedPostAck(); ack = mSock->NextPostAck() )
 			{
-				file.read( buffer, 2 );
-				msgBoardPost.size = static_cast<UI16>(( buffer[0] << 8 ) + buffer[1] );
-
-				file.seekg( msgBoardPost.size - 6, std::ios::cur );
-
-				file.read( buffer, 4 );
-				msgBoardPost.serial = CalcSerial( buffer[0], buffer[1], buffer[2], buffer[3] );
-				for( SERIAL postAck = mSock->FirstPostAck(); !mSock->FinishedPostAck(); )
+				if( post.serial != ack ) continue;
+				mSock->RemovePostAck();
+				if( post.toggle )
 				{
-					if( msgBoardPost.serial == postAck )
-					{
-						postAck = mSock->RemovePostAck();
-
-						file.seekg( totalSize + 2, std::ios::beg );
-
-						file.read( buffer, 1 );
-						if( buffer[0] == 0x05 )
-						{
-							file.read( buffer, 4 );
-							msgBoardPost.parentSerial = CalcSerial( buffer[0], buffer[1], buffer[2], buffer[3] );
-						}
-						else
-						{
-							file.seekg( 4, std::ios::cur );
-						}
-
-						file.read( buffer, 1 );
-						file.read( msgBoardPost.poster, buffer[0] );
-						msgBoardPost.posterLen = buffer[0];
-
-						file.read( buffer, 1 );
-						file.read( msgBoardPost.subject, buffer[0] );
-						msgBoardPost.subjectLen = buffer[0];
-
-						file.read( buffer, 1 );
-						file.read( msgBoardPost.date, buffer[0] );
-						msgBoardPost.dateLen = buffer[0];
-
-						if( file.fail() )
-						{
-							Console.Warning( oldstrutil::format( "Malformed MessageBoard post, MessageID: 0x%X", msgBoardPost.serial ));
-							file.close();
-						}
-						else
-						{
-							CPOpenMsgBoardPost mbPost( mSock, msgBoardPost, false );
-							mSock->Send( &mbPost );
-						}
-						break;
-					}
-					else
-					{
-						postAck = mSock->NextPostAck();
-					}
+					if( post.toggle != 0x05 ) post.parentSerial = 0;
+					CPOpenMsgBoardPost packet( mSock, post, false ); mSock->Send( &packet );
 				}
-				totalSize += msgBoardPost.size;
-				file.seekg( totalSize, std::ios::beg );
-				if( totalSize > 3000 || msgBoardPost.serial == 0 ) //HACCKKKK!!!1one. Without this in place, it will loop for ever :(
-				{
-					file.close();
-				}
+				break;
 			}
-			file.close();
 		}
 	}
-
-	if( !mSock->FinishedPostAck() )
-	{
-		mSock->PostClear();
-		Console.Error( oldstrutil::format( "Failed to list all posts for MessageBoard ID: 0x%X", mSock->GetDWord( 4 )));
-	}
+	mSock->PostClear(); mSock->PostAckCount( 0 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -263,36 +225,7 @@ void MsgBoardList( CSocket *mSock )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Updates nextMsgId with the next available message serial.
 //o------------------------------------------------------------------------------------------------o
-bool GetMaxSerial( const std::string& fileName, UI08 *nextMsgId, const PostTypes msgType )
-{
-	SERIAL msgIdSer = ( CalcSerial( nextMsgId[0], nextMsgId[1], nextMsgId[2], nextMsgId[3] ));
-	if( msgIdSer == INVALIDSERIAL )
-	{
-		switch( msgType )
-		{
-			case PT_GLOBAL:		msgIdSer = BASEGLOBALPOST;		break;
-			case PT_REGIONAL:	msgIdSer = BASEREGIONPOST;		break;
-			case PT_LOCAL:		msgIdSer = BASELOCALPOST;		break;
-		}
-	}
-	else
-	{
-		++msgIdSer;
-	}
 
-	nextMsgId[0] = static_cast<UI08>( msgIdSer >> 24 );
-	nextMsgId[1] = static_cast<UI08>( msgIdSer >> 16 );
-	nextMsgId[2] = static_cast<UI08>( msgIdSer >> 8 );
-	nextMsgId[3] = static_cast<UI08>( msgIdSer % 256 );
-
-	if( nextMsgId[1] == 0xFF && nextMsgId[2] == 0xFF && nextMsgId[3] == 0xFF )
-	{
-		Console.Warning( oldstrutil::format( "Maximum Posts reached for board %s, no further posts can be created", fileName.c_str() ));
-		return false;
-	}
-
-	return true;
-}
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	MsgBoardWritePost()
@@ -360,62 +293,41 @@ void MsgBoardWritePost( std::ostream& mFile, const MsgBoardPost_st& msgBoardPost
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Writes a new post to the .bbf file, returning the messages SERIAL
 //o------------------------------------------------------------------------------------------------o
-SERIAL MsgBoardWritePost( MsgBoardPost_st& msgBoardPost, const std::string& fileName, const PostTypes msgType )
+SERIAL MsgBoardWritePost( MsgBoardPost_st& post, const std::string& fileName, const PostTypes scope )
 {
-	SERIAL msgId = INVALIDSERIAL;
-
-	std::string fullFile;
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
+	if( fileName.empty() || post.msgBoardLine.size() > 255 ) return INVALIDSERIAL;
+	const auto path = BoardPath( fileName );
+	std::error_code error;
+	const bool exists = std::filesystem::exists( path, error );
+	if( error ) return INVALIDSERIAL;
+	std::vector<MsgBoardPost_st> previous;
+	if( exists && !LoadBoardRecords( path, previous )) return INVALIDSERIAL;
+	const SERIAL base = static_cast<SERIAL>( scope ) << 24;
+	SERIAL next = base;
+	for( const auto &old : previous )
 	{
-		fullFile = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ) + fileName;
+		if(( old.serial >> 24 ) != static_cast<SERIAL>( scope ) || old.serial >= base + 0x00FFFFFE ) return INVALIDSERIAL;
+		next = std::max( next, old.serial + 1 );
 	}
-
-	std::ifstream file ( fullFile.c_str(), std::ios::in | std::ios::ate | std::ios::binary );
-
-	UI08 nextMsgId[4];
-	memset( nextMsgId, 0xFF, 4 );
-	if( file.is_open() )
+	auto now = std::chrono::system_clock::to_time_t( std::chrono::system_clock::now() );
+	struct tm stamp{}; lcltime( now, stamp );
+	post.dateLen = CopyBoardString( post.date, sizeof( post.date ), oldstrutil::format( "Day %i @ %i:%02i", stamp.tm_yday+1, stamp.tm_hour, stamp.tm_min ));
+	size_t size = 15 + post.posterLen + post.subjectLen + post.dateLen;
+	for( const auto &line : post.msgBoardLine )
 	{
-		file.seekg( -4, std::ios::cur );
-		file.read(( char * )&nextMsgId, 4 );
-		file.close();
+		if( line.empty() || line.size() > 253 ) return INVALIDSERIAL;
+		size += 1 + line.size();
 	}
-
-	if( !GetMaxSerial( fileName, &nextMsgId[0], msgType ))
-	{
-		return msgId;
-	}
-	else
-	{
-		msgId = CalcSerial( nextMsgId[0], nextMsgId[1], nextMsgId[2], nextMsgId[3] );
-	}
-
-	auto timet = std::chrono::system_clock::to_time_t( std::chrono::system_clock::now() );
-	struct tm timeOfPost;
-	lcltime( timet, timeOfPost );
-
-	lcltime( timet, timeOfPost );
-	auto time = oldstrutil::format( "Day %i @ %i:%02i\0", ( timeOfPost.tm_yday + 1 ), timeOfPost.tm_hour, timeOfPost.tm_min );
-	time.resize( time.size() + 1 );
-	const UI08 timeSize		= static_cast<UI08>( time.size() );
-	const UI08 posterSize	= static_cast<UI08>( msgBoardPost.posterLen );
-	const UI08 subjSize		= static_cast<UI08>( msgBoardPost.subjectLen );
-	auto totalSize			= static_cast<UI16>( 15 + posterSize + subjSize + timeSize );
-	std::for_each( msgBoardPost.msgBoardLine.begin(), msgBoardPost.msgBoardLine.end(), [&totalSize]( const std::string &entry )
-	{
-		totalSize += 1 + static_cast<UI16>( entry.size() );
-	});
-
-	msgBoardPost.size			= totalSize;
-	msgBoardPost.dateLen		= timeSize;
-	strncopy( msgBoardPost.date, 256, time.c_str(), timeSize );
-	msgBoardPost.serial			= msgId;
-
-	std::ofstream mFile ( fullFile.c_str(), std::ios::out | std::ios::app | std::ios::binary );
-	MsgBoardWritePost( mFile, msgBoardPost );
-	mFile.close();
-
-	return msgId;
+	// Full-post packets add client-specific formatting bytes to each line.
+	if( size + 16 + 5 * post.msgBoardLine.size() > 65535 ) return INVALIDSERIAL;
+	post.size = static_cast<UI16>( size ); post.serial = next; post.lines = static_cast<UI08>( post.msgBoardLine.size() );
+	std::ostringstream encoded( std::ios::binary | std::ios::out );
+	for( const auto &old : previous ) MsgBoardWritePost( encoded, old );
+	MsgBoardWritePost( encoded, post );
+	if( !encoded ) return INVALIDSERIAL;
+	auto result = AtomicFile::CommitBatch({ { path, encoded.str() } });
+	if( !result.success ) { Console.Error( "Failed to commit message board post" ); return INVALIDSERIAL; }
+	return next;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -424,99 +336,57 @@ SERIAL MsgBoardWritePost( MsgBoardPost_st& msgBoardPost, const std::string& file
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Handles the client requesting to post a new message
 //o------------------------------------------------------------------------------------------------o
-void MsgBoardPost( CSocket *tSock )
+void MsgBoardPost( CSocket *sock )
 {
-	CChar *tChar = tSock->CurrcharObj();
-	if( !ValidateObject( tChar ))
+	auto player = sock->CurrcharObj();
+	if( !ValidateObject( player )) return;
+	const auto scope = static_cast<PostTypes>( player->GetPostType() );
+	const auto board = sock->GetDWord( 4 );
+	if( !BoardAccess( sock, board, "post", scope ) || sock->MessageBoardSerial() != board ) return;
+	const size_t length = sock->GetWord( 1 );
+	if( length < 14 || length > static_cast<size_t>( sock->InLength() )) return;
+	const UI08 *data = sock->Buffer();
+	size_t offset = 12;
+	auto readText = [&]( std::string &text )
 	{
-		return;
+		if( offset >= length ) return false;
+		const size_t n = data[offset++];
+		if( n > length-offset ) return false;
+		text.assign( reinterpret_cast<const char *>( data+offset ), n ); offset += n;
+		const auto nullPos = text.find( '\0' ); if( nullPos != std::string::npos ) text.resize( nullPos );
+		return true;
+	};
+	MsgBoardPost_st post; post.toggle = 0x05;
+	post.parentSerial = sock->GetDWord( 8 ) & ~BASEITEMSERIAL;
+	const auto name = GetMsgBoardFile( board, scope );
+	if( name.empty() ) return;
+	if( post.parentSerial )
+	{
+		if( scope != PT_LOCAL || ( post.parentSerial >> 24 ) != PT_LOCAL )
+		{ sock->SysMessage( 729 ); return; }
+		std::vector<MsgBoardPost_st> records;
+		if( !LoadBoardRecords( BoardPath( name ), records ) ||
+			std::none_of( records.begin(), records.end(), [&](const auto &p){ return p.toggle == 0x05 && p.serial == post.parentSerial; })) return;
 	}
-
-	const PostTypes msgType = static_cast<PostTypes>( tChar->GetPostType() );
-	if( msgType != PT_LOCAL && tChar->GetCommandLevel() < CL_GM )
+	std::string subject;
+	if( !readText( subject ) || subject.empty() || offset >= length ) return;
+	post.posterLen = CopyBoardString( post.poster, sizeof( post.poster ), player->GetName() );
+	post.subjectLen = CopyBoardString( post.subject, sizeof( post.subject ), subject );
+	const unsigned count = data[offset++];
+	for( unsigned i = 0; i < count; ++i )
 	{
-		tSock->SysMessage( 9036 ); // Only GM's may post Global or Regional messages
-		return;
+		std::string line;
+		if( !readText( line ) || line.size() > 252 ) return;
+		line.push_back( '\0' ); post.msgBoardLine.push_back( std::move( line ));
 	}
-
-	SERIAL repliedTo = tSock->GetDWord( 8 );
-	if(( repliedTo & BASEITEMSERIAL ) == BASEITEMSERIAL )
+	if( offset != length ) return;
+	const auto id = MsgBoardWritePost( post, name, scope );
+	if( id != INVALIDSERIAL )
 	{
-		repliedTo -= BASEITEMSERIAL;
-	}
-
-	if( repliedTo != 0 && repliedTo < BASELOCALPOST )
-	{
-		tSock->SysMessage( 729 ); // You can not reply to global or regional posts.
-		return;
-	}
-
-	std::string fileName = GetMsgBoardFile( tSock->GetDWord( 4 ), msgType );
-	if( fileName.empty() )
-	{
-		tSock->SysMessage( 725 ); // Invalid post type.
-		return;
-	}
-
-	std::vector<UI08> internalBuffer;
-
-	const UI16 length = tSock->GetWord( 1 );
-	internalBuffer.resize( length );
-	memcpy( &internalBuffer[0], tSock->Buffer(), length );
-
-	MsgBoardPost_st msgBoardPost;
-	msgBoardPost.toggle = 0x05;
-	msgBoardPost.parentSerial = repliedTo;
-
-	UI08 i		= 0;
-	UI16 offset = 11;
-
-	msgBoardPost.posterLen = static_cast<UI08>( tChar->GetName().size() ) + 1;
-	strncopy( msgBoardPost.poster, 128, tChar->GetName().c_str(), msgBoardPost.posterLen );
-
-	msgBoardPost.subjectLen = internalBuffer[++offset];
-	strncopy( msgBoardPost.subject, 256, ( const char* )&internalBuffer[++offset], msgBoardPost.subjectLen );
-
-	offset += msgBoardPost.subjectLen;
-
-	msgBoardPost.msgBoardLine.resize( internalBuffer[offset] );
-	msgBoardPost.lines = internalBuffer[offset];
-	std::vector<std::string>::iterator lIter;
-	UI08 j = 0;
-	for( lIter = msgBoardPost.msgBoardLine.begin(); lIter != msgBoardPost.msgBoardLine.end(); ++lIter )
-	{
-		( *lIter ).resize( internalBuffer[++offset] );
-		for( i = 0; i < ( *lIter ).size(); ++i )
-		{
-			( *lIter )[i] = internalBuffer[++offset];
-		}
-
-		// Check if line is null-terminated, and null-terminate it if not
-		if( msgBoardPost.msgBoardLine[j][msgBoardPost.msgBoardLine[j].size()] > 0 )
-		{
-			auto checkForNullTerminator = msgBoardPost.msgBoardLine[j][msgBoardPost.msgBoardLine[j].size() - 1];
-			if( checkForNullTerminator != '\0' )
-			{
-				msgBoardPost.msgBoardLine[j][msgBoardPost.msgBoardLine[j].size() - 1] = '\0';
-			}
-		}
-		j++;
-	}
-
-	const SERIAL msgId = MsgBoardWritePost( msgBoardPost, fileName, msgType );
-	if( msgId != INVALIDSERIAL )
-	{
-		CPAddItemToCont toAdd;
-		if( tSock->ClientVerShort() >= CVS_6017 )
-		{
-			toAdd.UOKRFlag( true );
-		}
-		toAdd.Serial(( msgId | BASEITEMSERIAL ));
-		toAdd.Container( tSock->GetDWord( 4 ));
-		tSock->Send( &toAdd );
-
-		// Setup buffer to expect to receive an ACK from the client for this posting
-		tSock->PostAcked( msgId );
+		CPAddItemToCont packet;
+		if( sock->ClientVerShort() >= CVS_6017 ) packet.UOKRFlag( true );
+		packet.Serial( id | BASEITEMSERIAL ); packet.Container( board ); sock->Send( &packet );
+		sock->PostClear(); sock->PostAckCount( 0 ); sock->PostAcked( id );
 	}
 }
 
@@ -526,79 +396,7 @@ void MsgBoardPost( CSocket *tSock )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Reads in a post from its specified file.
 //o------------------------------------------------------------------------------------------------o
-bool MsgBoardReadPost( std::istream& file, MsgBoardPost_st& msgBoardPost, SERIAL msgSerial = INVALIDSERIAL )
-{
-	char buffer[4];
 
-	// Read two first bytes of post, which contains total size
-	file.read( buffer, 2 );
-
-	if( file.gcount() != 2 )
-	{
-		// Return early if we failed to read 2 bytes into buffer
-		return false;
-	}
-
-	msgBoardPost.size = (( buffer[0] << 8 ) + buffer[1] );
-
-	// Seek to position of msgboardpost serial stored at end of the post, and read it into buffer
-	file.seekg( msgBoardPost.size - 6, std::ios::cur );
-	file.read( buffer, 4 );
-	msgBoardPost.serial = CalcSerial( buffer[0], buffer[1], buffer[2], buffer[3] );
-	if( !file.fail() && ( msgBoardPost.serial == msgSerial || msgSerial == INVALIDSERIAL ))
-	{
-		char tmpLine[256];
-		// Seek to start of post, right after 2 bytes containing size
-		file.seekg( -( msgBoardPost.size - 2 ), std::ios::cur );
-
-		// Get toggle value from next byte
-		file.read( buffer, 1 );
-		msgBoardPost.toggle = buffer[0];
-
-		// Get parent serial from next 4 bytes
-		file.read( buffer, 4 );
-		msgBoardPost.parentSerial = CalcSerial( buffer[0], buffer[1], buffer[2], buffer[3] );
-
-		// Get size of poster's name from next byte, and then get poster's name
-		file.read( buffer, 1 );
-		file.read( msgBoardPost.poster, buffer[0] );
-		msgBoardPost.posterLen = buffer[0];
-
-		// Get size of post's subject from next byte, and then get subject string
-		file.read( buffer, 1 );
-		file.read( msgBoardPost.subject, buffer[0] );
-		msgBoardPost.subjectLen = buffer[0];
-
-		// Get size of post's date string from next byte, and then get date string
-		file.read( buffer, 1 );
-		file.read( msgBoardPost.date, buffer[0] );
-		msgBoardPost.dateLen = buffer[0];
-
-		// Get number of lines from next byte, then read each line from post
-		file.read( buffer, 1 );
-		msgBoardPost.lines = buffer[0];
-		for( UI08 i = 0; i < msgBoardPost.lines; ++i )
-		{
-			// Get line length from next byte, then read line string into tmpLine
-			file.read( buffer, 1 );
-			file.read( tmpLine, buffer[0]);
-
-			// Stuff contents of tmpLine into msgBoardLine std::vector<std::string> in msgBoardPost struct, then add null terminator
-			msgBoardPost.msgBoardLine.push_back( tmpLine );
-			msgBoardPost.msgBoardLine[msgBoardPost.msgBoardLine.size() - 1] += '\0';
-		}
-
-		file.seekg( 4, std::ios::cur );
-
-		if( msgBoardPost.toggle != 0x00 )
-		{
-			return true;
-		}
-	}
-
-	// If Toggle value has been set to 0x00 for a post, return false so it won't be included when writing posts back to file later
-	return false;
-}
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	MsgBoardOpenPost()
@@ -606,51 +404,28 @@ bool MsgBoardReadPost( std::istream& file, MsgBoardPost_st& msgBoardPost, SERIAL
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Opens a post on a message board when double clicked.
 //o------------------------------------------------------------------------------------------------o
-void MsgBoardOpenPost( CSocket *mSock )
+void MsgBoardOpenPost( CSocket *sock )
 {
-	std::string fileName = GetMsgBoardFile( mSock->GetDWord( 4 ), ( mSock->GetByte( 8 ) - 0x40 ));
-	if( fileName.empty() )
+	const auto board = sock->GetDWord( 4 );
+	const auto scope = static_cast<UI08>( sock->GetByte( 8 ) - 0x40 );
+	if( !BoardAccess( sock, board, "read", scope ) || sock->MessageBoardSerial() != board ) return;
+	const auto name = GetMsgBoardFile( board, scope );
+	if( name.empty() ) return;
+	const SERIAL id = sock->GetDWord( 8 ) - BASEITEMSERIAL;
+	std::ifstream file( BoardPath( name ), std::ios::binary );
+	while( file && file.peek() != std::char_traits<char>::eof() )
 	{
-		mSock->SysMessage( 732 ); // Post not valid, please notify GM!
-		return;
-	}
-
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
-	{
-		fileName = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ) + fileName;
-	}
-
-	MsgBoardPost_st msgBoardPost;
-	bool foundEntry		= false;
-
-	const SERIAL msgSerial = (mSock->GetDWord( 8 ) - BASEITEMSERIAL );
-	std::ifstream file( fileName.c_str(), std::ios::in | std::ios::binary );
-	if( file.is_open() )
-	{
-		file.seekg( 0, std::ios::beg );
-		while( file && !foundEntry )
+		MsgBoardPost_st post;
+		if( !ReadBoardRecord( file, post )) break;
+		if( post.toggle && post.serial == id )
 		{
-			if( MsgBoardReadPost( file, msgBoardPost, msgSerial ))
-			{
-				foundEntry = true;
-			}
+			// The full post protocol adds two bytes to each line's length.
+			for( auto &line : post.msgBoardLine ) if( line.size() > 253 ) { line.resize( 253 ); line.back() = 0; }
+			if( static_cast<size_t>( post.size ) + 256 + 5 * post.msgBoardLine.size() > 65535 ) return;
+			CPOpenMsgBoardPost packet( sock, post, true ); sock->Send( &packet ); return;
 		}
-		file.close();
 	}
-	else
-	{
-		Console.Error( oldstrutil::format( "Failed to open MessageBoard file for reading MessageID: 0x%X", msgSerial) );
-	}
-
-	if( foundEntry )
-	{
-		CPOpenMsgBoardPost mbPost( mSock, msgBoardPost, true );
-		mSock->Send( &mbPost );
-	}
-	else
-	{
-		Console.Warning( oldstrutil::format( "Failed to find MessageBoard file for MessageID: 0x%X", msgSerial ));
-	}
+	sock->SysMessage( 732 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -663,157 +438,38 @@ void MsgBoardOpenPost( CSocket *mSock )
 //|						been unable to find a way through the client to send the
 //|						remove post packet.
 //o------------------------------------------------------------------------------------------------o
-void MsgBoardRemovePost( CSocket *mSock )
+void MsgBoardRemovePost( CSocket *sock )
 {
-	CChar *mChar = mSock->CurrcharObj();
-	if( !ValidateObject( mChar ) || ( ValidateObject( mChar ) && !mChar->IsGM() ))
+	const auto board = sock->GetDWord( 4 );
+	const auto scope = static_cast<UI08>( sock->GetByte( 8 ) - 0x40 );
+	if( !BoardAccess( sock, board, "remove", scope ) || sock->MessageBoardSerial() != board ) return;
+	const auto name = GetMsgBoardFile( board, scope );
+	if( name.empty() ) return;
+	const auto path = BoardPath( name );
+	std::vector<MsgBoardPost_st> posts;
+	if( !LoadBoardRecords( path, posts )) return;
+	const SERIAL id = sock->GetDWord( 8 ) - BASEITEMSERIAL;
+	if( std::none_of( posts.begin(), posts.end(), [id]( const auto &p ){ return p.toggle && p.serial == id; })) return;
+	std::set<SERIAL> remove{ id };
+	// Resolve the entire reply tree, not just direct replies.
+	for( bool changed = true; changed; )
 	{
-		mSock->SysMessage( 9037 ); // Only GMs may delete posts!
-		return;
+		changed = false;
+		for( const auto &p : posts )
+			if( p.toggle == 0x05 && remove.count( p.parentSerial ) && remove.insert( p.serial ).second ) changed = true;
 	}
-
-	// If the messageboard is not found, do nothing
-	CItem *msgBoard = CalcItemObjFromSer( mSock->GetDWord( 4 ));
-	if( !ValidateObject( msgBoard ))
+	std::ostringstream encoded( std::ios::binary | std::ios::out );
+	for( auto &p : posts )
 	{
-		return;
+		if( remove.count( p.serial )) p.toggle = 0;
+		MsgBoardWritePost( encoded, p );
 	}
-
-	// If the messageboard filename is not returned properly, do nothing
-	std::string fileName = GetMsgBoardFile( msgBoard->GetSerial(), ( mSock->GetByte( 8 ) - 0x40 ));
-	if( fileName.empty() )
+	if( !AtomicFile::CommitBatch({ { path, encoded.str() } }).success ) return;
+	for( auto serial : remove )
 	{
-		return;
+		CPRemoveItem packet; packet.Serial( serial | BASEITEMSERIAL ); sock->Send( &packet );
 	}
-
-	// If the folder storing messageboard files exists, construct a path for the filename
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
-	{
-		fileName = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ) + fileName;
-	}
-
-	bool foundPost = false;
-
-	// Fetch the serial of the messageboard post in need of removal
-	const SERIAL msgSer = ( mSock->GetDWord( 8 ) - BASEITEMSERIAL );
-
-	// Let's grab the size of the file so we can use it later
-	std::size_t fileSize = 0;
-	try
-	{
-		fileSize = std::filesystem::file_size( fileName );
-	}
-	catch( ... )
-	{
-		fileSize = 0;
-	} 
-
-	// If file size is zero, not much point in continuing!
-	if( fileSize == 0 )
-	{
-		if( ValidateObject( mChar ))
-		{
-			mSock->SysMessage( 9038 ); // Failed to remove post; file size not found! Check server log for more details.
-		}
-		Console.Error( oldstrutil::format( "Could not fetch file size for file %s", fileName.c_str() ));
-		return;
-	}
-
-	// Open a filestream in binary mode to read in data from the messageboard file
-	std::fstream file ( fileName.c_str(), std::ios::in | std::ios::out | std::ios::binary );
-	if( file.is_open() )
-	{
-		SERIAL tmpSerial	= 0;
-		size_t totalSize	= 0;
-		UI16 tmpSize		= 0;
-		char rBuffer[4];
-		bool removeReply	= true;
-
-		while( !file.eof() )
-		{
-			removeReply = false;
-
-			// Read first 2 characters from filestream into rBuffer, starting from first line in file
-			file.read( rBuffer, 2 );
-
-			// Shift first byte up eight bytes, add to second byte
-			tmpSize = (( rBuffer[0] << 8 ) + rBuffer[1] );
-
-			// Move stream's "get" position relative to current position
-			file.seekg( 1, std::ios::cur );
-
-			// Read the next 4 characters from filestream into rBuffer, and use this to attempt calculating post serial
-			file.read( rBuffer, 4 );
-			tmpSerial = CalcSerial( rBuffer[0], rBuffer[1], rBuffer[2], rBuffer[3] );
-
-			// If the serial matches the serial of post to be removed, prepare to check for
-			// any replies to the post/thread as well, which will also need to be removed
-			if( tmpSerial == msgSer )
-			{
-				removeReply = true;
-
-				// Move stream's "set" position to the start of the post in question, and overwrite first 2 bytes with 0x00 to mark it for deletion
-				// This will hide it from view, but not actually delete it from the file itself; that's handled by message board maintenance
-				file.seekp( totalSize + 2, std::ios::beg );
-				file.put( 0x00 );
-			}
-
-			// If looking for replies to remove, or we haven't found the post to remove yet
-			if( removeReply || !foundPost )
-			{
-				// Move stream's "get" position relative to current position, to... what? Look for a reply?
-				file.seekg( tmpSize - 11, std::ios::cur );
-				
-				// Read another serial candidate into the buffer, and try to calculate post serial from buffer
-				file.read( rBuffer, 4 );
-				tmpSerial = CalcSerial( rBuffer[0], rBuffer[1], rBuffer[2], rBuffer[3] );
-
-				if( removeReply )
-				{
-					// Send packet to remove item (each post is an item in a container - the container being the message board) visually from message board
-					CPRemoveItem toRemove;
-					toRemove.Serial(( tmpSerial + BASEITEMSERIAL ));
-					mSock->Send( &toRemove );
-				}
-				else if( tmpSerial == msgSer )
-				{
-					// Mark post as found, but don't break out of the loop, in order to get all replies
-					foundPost = true;
-
-					// Move stream's "set" position to the start of the post in question, and overwrite first 2 bytes with 0x00 to mark it for deletion
-					// This will hide it from view, but not actually delete it from the file itself; that's handled by message board maintenance
-					file.seekp( totalSize + 2, std::ios::beg );
-					file.put( 0x00 );
-
-					mSock->SysMessage( 734 ); // Post removed.
-				}
-			}
-
-			// Make sure we don't get stuck in an infinite loop... don't allow seeking past the end of the file!
-			totalSize += tmpSize;
-			if( totalSize < fileSize )
-			{
-				file.seekg( totalSize, std::ios::beg );
-			}
-			else
-			{
-				break;
-			}
-		}
-		file.close();
-	}
-	else
-	{
-		Console.Error( oldstrutil::format( "Could not open file %s for reading", fileName.c_str() ));
-	}
-
-	// If we found the post to remove previously, remove it at this point, since all potential replies to it have been removed already
-	if( foundPost )
-	{
-		CPRemoveItem toRemove;
-		toRemove.Serial( mSock->GetDWord( 8 ));
-		mSock->Send( &toRemove );
-	}
+	sock->SysMessage( 734 );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -824,28 +480,22 @@ void MsgBoardRemovePost( CSocket *mSock )
 //o------------------------------------------------------------------------------------------------o
 bool CPIMsgBoardEvent::Handle( void )
 {
-	UI08 msgType = tSock->GetByte( 3 );
-
-	if( tSock->GetByte( 0 ) == 0x06 )
+	if( tSock->GetByte( 0 ) == 0x06 ) { MsgBoardOpen( tSock ); return true; }
+	const auto length = tSock->GetWord( 1 );
+	if( length < 12 || length > tSock->InLength() ) return true;
+	const auto action = tSock->GetByte( 3 );
+	switch( action )
 	{
-		msgType = 0;
-	}
-
-	switch( msgType )
-	{
-		case 0:			MsgBoardOpen( tSock );				break;
-		case 3:			MsgBoardOpenPost( tSock );			break;
+		case 3: MsgBoardOpenPost( tSock ); break;
 		case 4:
-			tSock->PostAckCount( tSock->PostAckCount() + 1 );
-			if( tSock->PostAckCount() != tSock->PostCount() )
-				return true;
-
-			tSock->PostAckCount( 0 );
-			MsgBoardList( tSock );
+			if( !tSock->PostCount() || tSock->MessageBoardSerial() != tSock->GetDWord( 4 ) ||
+				!BoardAccess( tSock, tSock->GetDWord( 4 ), "read" )) break;
+			tSock->PostAckCount( tSock->PostAckCount()+1 );
+			if( tSock->PostAckCount() >= tSock->PostCount() ) MsgBoardList( tSock );
 			break;
-		case 5:			MsgBoardPost( tSock );				break;
-		case 6:			MsgBoardRemovePost( tSock );		break;
-		default:											break;
+		case 5: MsgBoardPost( tSock ); break;
+		case 6: MsgBoardRemovePost( tSock ); break;
+		default: break;
 	}
 	return true;
 }
@@ -859,7 +509,7 @@ bool CPIMsgBoardEvent::Handle( void )
 auto MsgBoardPostQuest( CChar *mNPC, const QuestTypes questType ) -> bool
 {
 	MsgBoardPost_st msgBoardPost;
-	std::string sect, tag, data;
+	std::string sect;
 	auto fileName = "region"s + oldstrutil::number( mNPC->GetQuestOrigRegion() ) + ".bbf"s;
 	CScriptSection *EscortData = nullptr, *Escort = nullptr;
 	size_t totalEntries = 0;
@@ -891,49 +541,36 @@ auto MsgBoardPostQuest( CChar *mNPC, const QuestTypes questType ) -> bool
 				Console.Error( oldstrutil::format( "MsgBoardPostQuest() Couldn't find entry %s", sect.c_str() ));
 				return false;
 			}
-			for( const auto &sec : EscortData->collection() )
 			{
-				tag = sec->tag;
-				std::string fullLine = tag;
-
-				size_t position = fullLine.find( "%n" );
-				while( position != std::string::npos )
+				auto dest = cwmWorldState->townRegions.find( mNPC->GetQuestDestRegion() );
+				if( dest == cwmWorldState->townRegions.end() || !dest->second || !mNPC->GetRegion() ) return false;
+				std::vector<MsgBoardPost_st> existing;
+				if( LoadBoardRecords( BoardPath( fileName ), existing ) &&
+					std::any_of( existing.begin(), existing.end(), [mNPC]( const auto &p ){ return p.toggle == QT_ESCORTQUEST && p.parentSerial == mNPC->GetSerial(); })) return true;
+				for( const auto &sec : EscortData->collection() )
 				{
-					fullLine.replace( position, 2, mNPC->GetName() );
-					position = fullLine.find( "%n" );
+					if( msgBoardPost.msgBoardLine.size() >= 255 ) break;
+					std::string fullLine;
+					const auto &line = sec->tag;
+					for( size_t pos = 0; pos < line.size(); ++pos )
+					{
+						if( line[pos] == '%' && pos + 1 < line.size() )
+						{
+							switch( line[pos+1] )
+							{
+								case 'n': fullLine += mNPC->GetName(); ++pos; continue;
+								case 'l': fullLine += oldstrutil::format( "%d %d", mNPC->GetX(), mNPC->GetY() ); ++pos; continue;
+								case 't': fullLine += GetNpcDictTitle( mNPC ); ++pos; continue;
+								case 'r': fullLine += dest->second->GetName(); ++pos; continue;
+								case 'R': fullLine += mNPC->GetRegion()->GetName(); ++pos; continue;
+							}
+						}
+						fullLine += line[pos];
+					}
+					if( fullLine.size() > 252 ) fullLine.resize( 252 );
+					fullLine.push_back( '\0' );
+					msgBoardPost.msgBoardLine.push_back( std::move( fullLine ));
 				}
-
-				position = fullLine.find( "%l" );
-				while( position != std::string::npos )
-				{
-					fullLine.replace( position, 2, oldstrutil::format( "%d %d", mNPC->GetX(), mNPC->GetY() ));
-					position = fullLine.find( "%l" );
-				}
-
-				position = fullLine.find( "%t" );
-				while( position != std::string::npos )
-				{
-					std::string mNPCTitle = GetNpcDictTitle( mNPC );
-					fullLine.replace( position, 2, mNPCTitle );
-					position = fullLine.find( "%t" );
-				}
-
-				position = fullLine.find( "%r" );
-				while( position != std::string::npos )
-				{
-					fullLine.replace( position, 2, cwmWorldState->townRegions[mNPC->GetQuestDestRegion()]->GetName() );
-					position = fullLine.find( "%r" );
-				}
-
-				position = fullLine.find( "%R" );
-				while( position != std::string::npos )
-				{
-					fullLine.replace( position, 2, mNPC->GetRegion()->GetName() );
-					position = fullLine.find( "%R" );
-				}
-
-				fullLine.resize( fullLine.size() + 1 );
-				msgBoardPost.msgBoardLine.push_back( fullLine );
 			}
 			break;
 		case QT_BOUNTYQUEST:
@@ -951,11 +588,9 @@ auto MsgBoardPostQuest( CChar *mNPC, const QuestTypes questType ) -> bool
 
 	msgBoardPost.lines = static_cast<UI08>( msgBoardPost.msgBoardLine.size() );
 
-	msgBoardPost.subjectLen = static_cast<UI08>( tmpSubject.size() + 1 );
-	strncopy( msgBoardPost.subject, 256, tmpSubject.c_str(), tmpSubject.size() );
+	msgBoardPost.subjectLen = CopyBoardString( msgBoardPost.subject, sizeof( msgBoardPost.subject ), tmpSubject );
 
-	msgBoardPost.posterLen = static_cast<UI08>( mNPC->GetName().size() + 1 );
-	strncopy( msgBoardPost.poster, 128, mNPC->GetName().c_str(), mNPC->GetName().size() );
+	msgBoardPost.posterLen = CopyBoardString( msgBoardPost.poster, sizeof( msgBoardPost.poster ), mNPC->GetName() );
 
 	msgBoardPost.parentSerial = mNPC->GetSerial();
 
@@ -973,182 +608,34 @@ auto MsgBoardPostQuest( CChar *mNPC, const QuestTypes questType ) -> bool
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Creates an escort quest assigning it a valid escort region
 //o------------------------------------------------------------------------------------------------o
-void MsgBoardQuestEscortCreate( CChar *mNPC )
+bool EscortAction( CChar *player, CChar *escort, const char *action )
 {
-	const UI16 npcRegion		= mNPC->GetRegionNum();
+	if( !ValidateObject( escort ) || !escort->IsNpc() ) return false;
+	auto script = JSMapping->GetScript( static_cast<UI16>( 8034 ));
+	return script && script->OnEscortAction( player, escort, action );
+}
 
-	// Loop through all escort regions in the server and pick out all the ones in the same world as NPC
-	std::vector<UI16> regionCandidates;
-	for( const auto escortRegion : cwmWorldState->escortRegions )
-	{
-		if( escortRegion != npcRegion )
-		{
-			CTownRegion *tempRegion = cwmWorldState->townRegions[escortRegion];
-			if( tempRegion->WorldNumber() == mNPC->WorldNumber() )
-			{
-				regionCandidates.push_back( escortRegion );
-			}
-		}
-	}
-
-	// Abort out if there are no valid escort region candidates
-	if( regionCandidates.empty() )
-	{
-		Console.Error( oldstrutil::format( "MsgBoardQuestEscortCreate() No valid regions defined for escort quests" ) );
-		mNPC->Delete();
-		return;
-	}
-
-	// Choose an escort region at random based on non-empty collection of candidates
-	mNPC->SetQuestDestRegion( regionCandidates[RandomNum( static_cast<size_t>( 0 ), ( regionCandidates.size() - 1 ))] );
-
-	// Set quest type to escort
-	mNPC->SetQuestType( QT_ESCORTQUEST );
-
-	// Make sure they don't move until an player accepts the quest
-	mNPC->SetNpcWander( WT_NONE );
-	mNPC->SetNPCAiType( AI_NONE );
-	mNPC->SetQuestOrigRegion( npcRegion );
-
-	if( cwmWorldState->ServerData()->SystemTimer( tSERVER_ESCORTWAIT ))
-	{
-		mNPC->SetTimer( tNPC_SUMMONTIME, cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_ESCORTWAIT ));
-	}
-
-	if( !MsgBoardPostQuest( mNPC, QT_ESCORTQUEST ))
-	{
-		Console.Error( oldstrutil::format( "MsgBoardQuestEscortCreate() Failed to add quest post for %s", mNPC->GetName().c_str() ));
-		mNPC->Delete();
-	}
+bool MsgBoardQuestEscortCreate( CChar *mNPC )
+{
+	return EscortAction( nullptr, mNPC, "create" );
 }
 
 //o------------------------------------------------------------------------------------------------o
-//|	Function	-	MsgBoardQuestEscortArrive()
-//|	Date		-	7/23/2005
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Handles payment and release upon arrival of the escort
-//o------------------------------------------------------------------------------------------------o
-void MsgBoardQuestEscortArrive( CSocket *mSock, CChar *mNPC )
+void MsgBoardQuestEscortRemovePost( CChar *npc )
 {
-	CChar *mChar = mSock->CurrcharObj();
-	if( !ValidateObject( mChar ))
+	if( !npc ) return;
+	const auto path = BoardPath( "region"s + oldstrutil::number( npc->GetQuestOrigRegion() ) + ".bbf" );
+	std::vector<MsgBoardPost_st> posts;
+	if( !LoadBoardRecords( path, posts )) return;
+	bool changed = false;
+	std::ostringstream encoded( std::ios::binary | std::ios::out );
+	for( auto &post : posts )
 	{
-		return;
+		if( post.toggle == QT_ESCORTQUEST && post.parentSerial == npc->GetSerial() ) { post.toggle = 0; changed = true; }
+		MsgBoardWritePost( encoded, post );
 	}
-
-	CTownRegion *destReg = cwmWorldState->townRegions[mNPC->GetQuestDestRegion()];
-
-	// Calculate payment for services rendered, partly based on escort's fame and partly based on a percentage (25%) of the amount of gold they're carrying
-	UI16 questReward = (( mNPC->GetFame() > 0 ? (( mNPC->GetFame() / 100 ) * 50 ) : 0 ) + std::round( GetItemAmount( mNPC, 0x0EED ) * 0.25 ));
-
-	// If they have no money, well, oops!
-	if( questReward == 0 )
-	{
-		// Thank you %s for thy service. We have made it safely to %s. Alas, I seem to be a little short on gold. I have nothing to pay you with.
-		mNPC->TextMessage( mSock, 738, TALK, 0, mChar->GetName().c_str(), destReg->GetName().c_str() );
-	}
-	else // Otherwise pay the poor sod for his time
-	{
-		Items->CreateScriptItem( mSock, mChar, "0x0EED", questReward, OT_ITEM, true );
-		Effects->GoldSound( mSock, questReward );
-
-		// Thank you %s for thy service. We have made it safely to %s. Here is thy pay as promised.
-		mNPC->TextMessage( mSock, 739, TALK, 0, mChar->GetName().c_str(), destReg->GetName().c_str() );
-	}
-
-	// Inform the PC of what he has just been given as payment
-	std::string mNPCTitle = GetNpcDictTitle( mNPC, mSock );
-	mSock->SysMessage( 740, questReward, mNPC->GetName().c_str(), mNPCTitle.c_str() ); // You have just received %d gold coins from %s %s.
-
-	// Take the NPC out of quest mode
-	mNPC->SetNpcWander( WT_FREE );         // Wander freely
-	mNPC->SetFTarg( nullptr );			 // Reset follow target
-	mNPC->SetQuestType( 0 );         // Reset quest type
-	mNPC->SetQuestDestRegion( 0 );   // Reset quest destination region
-
-	// Set a timer to automatically delete the NPC
-	mNPC->SetTimer( tNPC_SUMMONTIME, cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_ESCORTDONE ));
-	mNPC->SetOwner( nullptr );
-
-	// Mark NPC as always awake, to ensure they'll still get checked and removed by server when timer is up
-	mNPC->SetAwake( true );
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	MsgBoardQuestEscortRemovePost()
-//|	Date		-	7/23/2005
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Removes an escort quest post on regional messageboards
-//o------------------------------------------------------------------------------------------------o
-void MsgBoardQuestEscortRemovePost( CChar *mNPC )
-{
-	std::string fileName;
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
-	{
-		fileName = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD );
-	}
-
-	fileName += std::string( "region" ) + oldstrutil::number( mNPC->GetQuestOrigRegion() ) + std::string( ".bbf" );
-	std::size_t fileSize = 0;
-	try
-	{
-		fileSize = std::filesystem::file_size( fileName );
-	}
-	catch( ... )
-	{
-		fileSize = 0;
-	} 
-
-	if( fileSize == 0 )
-	{
-		return;
-	}
-
-	std::fstream file;
-	file.open( fileName.c_str(), std::ios::in | std::ios::out | std::ios::binary );
-	if( file.is_open() )
-	{
-		SERIAL tmpSerial	= 0;
-		size_t totalSize	= 0;
-		UI16 tmpSize		= 0;
-		char rBuffer[4];
-
-		file.seekg( 0, std::ios::beg );
-		while( !file.eof() )
-		{
-			file.read( rBuffer, 2 );
-			tmpSize = (( rBuffer[0] << 8 ) + rBuffer[1] );
-
-			file.seekg( 1, std::ios::cur );
-
-			file.read( rBuffer, 4 );
-			tmpSerial = CalcSerial( rBuffer[0], rBuffer[1], rBuffer[2], rBuffer[3] );
-			if( tmpSerial == mNPC->GetSerial() )
-			{
-				file.seekp( totalSize + 2, std::ios::beg );
-				file.put( 0x00 );
-				break;
-			}
-			else
-			{
-				totalSize += tmpSize;
-				if( totalSize < fileSize )
-				{
-					file.seekg( totalSize, std::ios::beg );
-				}
-				else
-				{
-					Console.Error( oldstrutil::format( "Attempting to seek past end of file in %s", fileName.c_str() ));
-					break;
-				}
-			}
-		}
-		file.close();
-	}
-	else
-	{
-		Console.Error( oldstrutil::format( "Could not open file %s for reading", fileName.c_str() ));
-	}
+	if( changed && !AtomicFile::CommitBatch({ { path, encoded.str() } }).success )
+		Console.Error( "Failed to remove escort notice" );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1166,7 +653,7 @@ void MsgBoardRemoveFile( const SERIAL msgBoardSer )
 		fileName = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD );
 	}
 
-	fileName += oldstrutil::number( msgBoardSer, 16 ) + std::string( ".bbf" );
+	fileName = BoardPath( oldstrutil::number( msgBoardSer, 16 ) + ".bbf" ).string();
 
 	[[maybe_unused]] int removeResult = remove( fileName.c_str() );
 
@@ -1182,70 +669,29 @@ void MsgBoardRemoveFile( const SERIAL msgBoardSer )
 //o------------------------------------------------------------------------------------------------o
 void MsgBoardMaintenance( void )
 {
-	std::vector<MsgBoardPost_st> mbMessages;
-	std::vector<MsgBoardPost_st>::const_iterator mbIter;
-
-	std::string dirName = "./msgboards/";
-	if( !cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD ).empty() )
+	std::error_code ec;
+	const auto dir = BoardPath( "" );
+	if( !std::filesystem::is_directory( dir, ec )) return;
+	for( std::filesystem::directory_iterator it( dir, ec ), end; !ec && it != end; it.increment( ec ))
 	{
-		dirName = cwmWorldState->ServerData()->Directory( CSDDP_MSGBOARD );
-	}
-
-	// Fetch file listing from msgboards directory
-	for( auto &entry : std::filesystem::directory_iterator( dirName ))
-	{
-		if( std::filesystem::is_regular_file( entry.path() ))
+		const auto path = it->path();
+		if( path.extension() != ".bbf" || !it->is_regular_file( ec )) continue;
+		std::vector<MsgBoardPost_st> posts;
+		if( !LoadBoardRecords( path, posts )) { Console.Warning( "Malformed message board preserved: " + path.string() ); continue; }
+		bool changed = false;
+		std::ostringstream encoded( std::ios::binary | std::ios::out );
+		for( auto &post : posts )
 		{
-			// It is a regular file
-			if( entry.path().extension() == ".bbf" )
+			if( post.toggle == QT_ESCORTQUEST )
 			{
-				// Open file stream for reading in binary mode
-				std::ifstream file( entry.path().string(), std::ios::in | std::ios::binary );
-				if( file.is_open() )
-				{
-					// Seek start of file
-					file.seekg( 0, std::ios::beg );
-					
-					// As long as end of file hasn't been reached, continue reading in more posts
-					while( !file.eof() )
-					{
-						MsgBoardPost_st toAdd;
-						
-						// If post had Toggle value other than 0x00, add it to the list of posts to write back out to file later
-						if( MsgBoardReadPost( file, toAdd ))
-						{
-							mbMessages.push_back( toAdd );
-						}
-					}
-					file.close();
-					
-					// If there are no more posts in the file, delete the file
-					if( mbMessages.empty() )
-					{
-						std::filesystem::remove( entry.path() );
-					}
-					else
-					{
-						// Open an output file stream for the .bbf file in binary mode
-						std::ofstream mFile ( entry.path(), std::ios::out | std::ios::trunc | std::ios::binary );
-						
-						// Write each of the posts we want to keep back into the file
-						mFile.seekp( 0, std::ios::beg );
-						for( mbIter = mbMessages.begin(); mbIter != mbMessages.end(); ++mbIter )
-						{
-							MsgBoardWritePost( mFile, ( *mbIter ));
-						}
-						mFile.close();
-					}
-					
-					// Clear the message vector to prepare it for next file (if any)
-					mbMessages.clear();
-				}
-				else
-				{
-					Console.Error( oldstrutil::format( "Failed to open MessageBoard file for reading: %s", entry.path().string().c_str() ));
-				}
+				auto npc = CalcCharObjFromSer( post.parentSerial );
+				if( !ValidateObject( npc ) || npc->GetQuestType() != QT_ESCORTQUEST ||
+					ValidateObject( npc->GetOwnerObj() )) post.toggle = 0;
 			}
+			if( !post.toggle ) { changed = true; continue; }
+			MsgBoardWritePost( encoded, post );
 		}
+		if( changed && !AtomicFile::CommitBatch({ { path, encoded.str() } }).success )
+			Console.Error( "Failed to compact message board " + path.string() );
 	}
 }

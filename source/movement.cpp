@@ -2506,11 +2506,6 @@ bool CMovement::HandleNPCWander( CChar& mChar )
 					shouldRun = (( newDir&0x80 ) != 0);
 					Walking( nullptr, &mChar, newDir, 256 );
 				}
-				// Has the Escortee reached the destination ??
-				if( !kChar->IsDead() && mChar.GetQuestDestRegion() == mChar.GetRegionNum() )
-				{
-					MsgBoardQuestEscortArrive( kChar->GetSocket(), &mChar );
-				}
 			}
 			break;
 		case WT_FREE: // Wander freely, avoiding obstacles.

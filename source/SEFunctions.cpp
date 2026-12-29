@@ -1,6 +1,7 @@
 // Here are the functions that are exposed to the Script Engine
 #include <filesystem>
 #include "uox3.h"
+#include "msgboard.h"
 #include "cdice.h"
 #include "SEFunctions.h"
 #include "cGuild.h"
@@ -3944,6 +3945,47 @@ bool SE_Moon( JSContext *cx, unsigned int argc, JS::Value *vp )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns a specified region object
 //o------------------------------------------------------------------------------------------------o
+bool SE_GetEscortDestinations( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 1 ) return false;
+	auto npc = GetWrappedObject<CChar>( args[0], &UOXChar_class );
+	if( !ValidateObject( npc ) || !npc->IsNpc() ) return false;
+	JS::RootedObject list( cx, JS::NewArrayObject( cx, 0 ));
+	if( !list ) return false;
+	uint32_t index = 0;
+	for( auto id : cwmWorldState->escortRegions )
+	{
+		auto found = cwmWorldState->townRegions.find( id );
+		if( found == cwmWorldState->townRegions.end() || !found->second || id == npc->GetRegionNum() ) continue;
+		auto region = found->second;
+		if( region->IsDisabled() || region->WorldNumber() != npc->WorldNumber() || region->GetInstanceId() != npc->GetInstanceId() ) continue;
+		JS::RootedValue value( cx, JS::Int32Value( id ));
+		if( !JS_SetElement( cx, list, index++, value )) return false;
+	}
+	args.rval().setObject( *list );
+	return true;
+}
+
+bool SE_PostEscortNotice( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 1 ) return false;
+	auto npc = GetWrappedObject<CChar>( args[0], &UOXChar_class );
+	args.rval().setBoolean( ValidateObject( npc ) && npc->IsNpc() && npc->GetQuestType() == QT_ESCORTQUEST && MsgBoardPostQuest( npc, QT_ESCORTQUEST ));
+	return true;
+}
+
+bool SE_RemoveEscortNotice( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 1 ) return false;
+	auto npc = GetWrappedObject<CChar>( args[0], &UOXChar_class );
+	if( ValidateObject( npc ) && npc->IsNpc() ) MsgBoardQuestEscortRemovePost( npc );
+	args.rval().setUndefined();
+	return true;
+}
+
 bool SE_GetTownRegion( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);
@@ -4140,6 +4182,20 @@ bool SE_GetSpawnRegionCount( JSContext *cx, unsigned int argc, JS::Value *vp )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Returns map elevation at given coordinates
 //o------------------------------------------------------------------------------------------------o
+bool SE_IsValidMapLocation( JSContext *cx, unsigned int argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 3 || !args[0].isInt32() || !args[1].isInt32() || !args[2].isInt32() )
+	{
+		ScriptError( cx, "IsValidMapLocation: expected integer X, Y and WorldNumber" );
+		return false;
+	}
+	const auto x = args[0].toInt32(), y = args[1].toInt32(), world = args[2].toInt32();
+	args.rval().setBoolean( x >= 0 && x <= 32767 && y >= 0 && y <= 32767 && world >= 0 && world <= 255 &&
+		Map->InsideValidWorld( static_cast<SI16>( x ), static_cast<SI16>( y ), static_cast<UI08>( world )) );
+	return true;
+}
+
 bool SE_GetMapElevation( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp(argc, vp);
@@ -5824,6 +5880,19 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 389:	// HOUSEDECAY
 				args.rval().setBoolean(  cwmWorldState->ServerData()->HouseDecay()  );
 				break;
+			case 450: args.rval().setBoolean( cwmWorldState->ServerData()->SpiritualityVirtueEnabled() ); break;
+			case 451: args.rval().setBoolean( cwmWorldState->ServerData()->ValorVirtueEnabled() ); break;
+			case 452: args.rval().setBoolean( cwmWorldState->ServerData()->HonorVirtueEnabled() ); break;
+			case 453: args.rval().setBoolean( cwmWorldState->ServerData()->JusticeVirtueEnabled() ); break;
+			case 454: args.rval().setInt32( cwmWorldState->ServerData()->HonestyMaxGeneration() ); break;
+			case 455: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyFeluccaGeneration() ); break;
+			case 456: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyTrammelGeneration() ); break;
+			case 457: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyAutoPlaceBoxes() ); break;
+			case 390: args.rval().setBoolean( cwmWorldState->ServerData()->VirtueSystemEnabled() ); break;
+			case 391: args.rval().setBoolean( cwmWorldState->ServerData()->CompassionVirtueEnabled() ); break;
+			case 392: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyVirtueEnabled() ); break;
+			case 393: args.rval().setBoolean( cwmWorldState->ServerData()->HumilityVirtueEnabled() ); break;
+			case 394: args.rval().setBoolean( cwmWorldState->ServerData()->SacrificeVirtueEnabled() ); break;
 			case 395:	// QUESTSYSTEMENABLED
 				args.rval().setBoolean(  cwmWorldState->ServerData()->QuestSystemEnabled()  );
 				break;

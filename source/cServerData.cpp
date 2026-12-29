@@ -414,6 +414,11 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"DECAYSTAGEHIHRS"s, 387},
 	{"DECAYSTAGEDANGERHRS"s, 388},
 	{"HOUSEDECAY"s, 389},
+	{"VIRTUESYSTEMENABLED"s, 390},
+	{"COMPASSIONVIRTUEENABLED"s, 391},
+	{"HONESTYVIRTUEENABLED"s, 392},
+	{"HUMILITYVIRTUEENABLED"s, 393},
+	{"SACRIFICEVIRTUEENABLED"s, 394},
 	{"QUESTSYSTEMENABLED"s, 395},
 	{"SPEEDHACKDETECTION", 400},
 	{"SPEEDHACKMAXDEBT", 401},
@@ -465,6 +470,14 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"POWERHOURALLOWAOS", 447},
 	{"AOSCORPSELOOTRIGHTSSECONDS", 448},
 	{"AOSPARTYREPUTATIONRANGE", 449},
+	{"SPIRITUALITYVIRTUEENABLED", 450},
+	{"VALORVIRTUEENABLED", 451},
+	{"HONORVIRTUEENABLED", 452},
+	{"JUSTICEVIRTUEENABLED", 453},
+	{"HONESTYMAXGENERATION", 454},
+	{"HONESTYFELUCCAGENERATION", 455},
+	{"HONESTYTRAMMELGENERATION", 456},
+	{"HONESTYAUTOPLACEBOXES", 457},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -584,6 +597,15 @@ constexpr auto BIT_POISONCORROSIONSYSTEM			= UI32( 110 );
 constexpr auto BIT_HOUSEDECAY						= UI32( 111 );
 constexpr auto BIT_HOUSEITEMSDELETEONDECAY			= UI32( 112 );
 constexpr auto BIT_HOUSEGRANDFATHERED				= UI32( 113 );
+constexpr auto BIT_SPIRITUALITYVIRTUEENABLED = UI32( 126 );
+constexpr auto BIT_VALORVIRTUEENABLED = UI32( 127 );
+constexpr auto BIT_HONORVIRTUEENABLED = UI32( 128 );
+constexpr auto BIT_JUSTICEVIRTUEENABLED = UI32( 129 );
+constexpr auto BIT_VIRTUESYSTEMENABLED = UI32( 114 );
+constexpr auto BIT_COMPASSIONVIRTUEENABLED = UI32( 115 );
+constexpr auto BIT_HONESTYVIRTUEENABLED = UI32( 116 );
+constexpr auto BIT_HUMILITYVIRTUEENABLED = UI32( 117 );
+constexpr auto BIT_SACRIFICEVIRTUEENABLED = UI32( 118 );
 constexpr auto BIT_SPEEDHACKDETECTION				= UI32( 119 );
 constexpr auto BIT_EVENTMANAGERSYSTEM				= UI32( 120 );
 constexpr auto BIT_QUESTSYSTEMENABLED				= UI32( 121 );
@@ -685,6 +707,17 @@ auto CServerData::LookupINIValue( const std::string& tag ) -> SI32
 auto CServerData::ResetDefaults() -> void
 {
 	resettingDefaults = true;
+	VirtueSystemEnabled( true );
+	SpiritualityVirtueEnabled( true );
+	ValorVirtueEnabled( true );
+	HonorVirtueEnabled( true );
+	JusticeVirtueEnabled( true );
+	CompassionVirtueEnabled( true );
+	HonestyVirtueEnabled( true );
+	honestyMaxGeneration = 1000;
+	honestyFeluccaGeneration = honestyTrammelGeneration = honestyAutoPlaceBoxes = true;
+	HumilityVirtueEnabled( true );
+	SacrificeVirtueEnabled( true );
 	serverList.resize( 1 );		// Set the initial count to hold one server.
 	serverRole = ServerRole::Combined;
 	shardId = 1;
@@ -1852,6 +1885,64 @@ auto CServerData::PetBondingEnabled( bool newVal ) -> void
 {
 	boolVals.set( BIT_PETBONDINGENABLED, newVal );
 }
+
+bool CServerData::SpiritualityVirtueEnabled() const { return boolVals.test( BIT_SPIRITUALITYVIRTUEENABLED ); }
+void CServerData::SpiritualityVirtueEnabled( bool setting ) { boolVals.set( BIT_SPIRITUALITYVIRTUEENABLED, setting ); }
+
+bool CServerData::ValorVirtueEnabled() const { return boolVals.test( BIT_VALORVIRTUEENABLED ); }
+void CServerData::ValorVirtueEnabled( bool setting ) { boolVals.set( BIT_VALORVIRTUEENABLED, setting ); }
+
+bool CServerData::HonorVirtueEnabled() const { return boolVals.test( BIT_HONORVIRTUEENABLED ); }
+void CServerData::HonorVirtueEnabled( bool setting ) { boolVals.set( BIT_HONORVIRTUEENABLED, setting ); }
+
+bool CServerData::JusticeVirtueEnabled() const { return boolVals.test( BIT_JUSTICEVIRTUEENABLED ); }
+void CServerData::JusticeVirtueEnabled( bool setting ) { boolVals.set( BIT_JUSTICEVIRTUEENABLED, setting ); }
+
+auto CServerData::VirtueSystemEnabled() const -> bool
+{
+	return boolVals.test( BIT_VIRTUESYSTEMENABLED );
+}
+auto CServerData::VirtueSystemEnabled( bool newVal ) -> void
+{
+	boolVals.set( BIT_VIRTUESYSTEMENABLED, newVal );
+}
+
+auto CServerData::CompassionVirtueEnabled() const -> bool
+{
+	return boolVals.test( BIT_COMPASSIONVIRTUEENABLED );
+}
+auto CServerData::CompassionVirtueEnabled( bool newVal ) -> void
+{
+	boolVals.set( BIT_COMPASSIONVIRTUEENABLED, newVal );
+}
+
+auto CServerData::HonestyVirtueEnabled() const -> bool
+{
+	return boolVals.test( BIT_HONESTYVIRTUEENABLED );
+}
+auto CServerData::HonestyVirtueEnabled( bool newVal ) -> void
+{
+	boolVals.set( BIT_HONESTYVIRTUEENABLED, newVal );
+}
+
+auto CServerData::HumilityVirtueEnabled() const -> bool
+{
+	return boolVals.test( BIT_HUMILITYVIRTUEENABLED );
+}
+auto CServerData::HumilityVirtueEnabled( bool newVal ) -> void
+{
+	boolVals.set( BIT_HUMILITYVIRTUEENABLED, newVal );
+}
+
+auto CServerData::SacrificeVirtueEnabled() const -> bool
+{
+	return boolVals.test( BIT_SACRIFICEVIRTUEENABLED );
+}
+auto CServerData::SacrificeVirtueEnabled( bool newVal ) -> void
+{
+	boolVals.set( BIT_SACRIFICEVIRTUEENABLED, newVal );
+}
+
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CServerData::SystemTimer()
@@ -6498,6 +6589,22 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "AUTOUNEQUIPPEDCASTING=" << ( AutoUnequippedCasting() ? 1 : 0 ) << '\n';
 		ofsOutput << "}" << '\n';
 
+		ofsOutput << '\n' << "[virtues]" << '\n' << "{" << '\n';
+		ofsOutput << "SPIRITUALITYVIRTUEENABLED=" << ( SpiritualityVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "VALORVIRTUEENABLED=" << ( ValorVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "HONORVIRTUEENABLED=" << ( HonorVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "JUSTICEVIRTUEENABLED=" << ( JusticeVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "VIRTUESYSTEMENABLED=" << ( VirtueSystemEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "COMPASSIONVIRTUEENABLED=" << ( CompassionVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "HONESTYVIRTUEENABLED=" << ( HonestyVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "HONESTYMAXGENERATION=" << HonestyMaxGeneration() << '\n';
+		ofsOutput << "HONESTYFELUCCAGENERATION=" << ( HonestyFeluccaGeneration() ? 1 : 0 ) << '\n';
+		ofsOutput << "HONESTYTRAMMELGENERATION=" << ( HonestyTrammelGeneration() ? 1 : 0 ) << '\n';
+		ofsOutput << "HONESTYAUTOPLACEBOXES=" << ( HonestyAutoPlaceBoxes() ? 1 : 0 ) << '\n';
+		ofsOutput << "HUMILITYVIRTUEENABLED=" << ( HumilityVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "SACRIFICEVIRTUEENABLED=" << ( SacrificeVirtueEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "}" << '\n';
+
 		ofsOutput << '\n' << "[start locations]" << '\n' << "{" << '\n';
 		for( size_t lCtr = 0; lCtr < startlocations.size(); ++lCtr )
 		{
@@ -8109,6 +8216,29 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 			break;
 		case 389:	// HOUSEDECAY
 			HouseDecay( ( static_cast<UI16>( std::stoul( value, nullptr, 0 ) ) >= 1 ? true : false ) );
+			break;
+		case 450: SpiritualityVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 ); break;
+		case 451: ValorVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 ); break;
+		case 452: HonorVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 ); break;
+		case 453: JusticeVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 ); break;
+		case 454: honestyMaxGeneration = static_cast<UI16>( std::clamp( std::stoi( value, nullptr, 0 ), 0, 10000 )); break;
+		case 455: honestyFeluccaGeneration = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 456: honestyTrammelGeneration = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 457: honestyAutoPlaceBoxes = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 390: // VIRTUESYSTEMENABLED
+			VirtueSystemEnabled( std::stoi( value, nullptr, 0 ) == 1 );
+			break;
+		case 391: // COMPASSIONVIRTUEENABLED
+			CompassionVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 );
+			break;
+		case 392: // HONESTYVIRTUEENABLED
+			HonestyVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 );
+			break;
+		case 393: // HUMILITYVIRTUEENABLED
+			HumilityVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 );
+			break;
+		case 394: // SACRIFICEVIRTUEENABLED
+			SacrificeVirtueEnabled( std::stoi( value, nullptr, 0 ) == 1 );
 			break;
 		case 395:	 // QUESTSYSTEMENABLED
 			QuestSystemEnabled( ( static_cast<UI16>( std::stoul( value, nullptr, 0 ) ) >= 1 ? true : false ) );

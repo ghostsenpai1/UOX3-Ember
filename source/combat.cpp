@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "msgboard.h"
 #include "cGuild.h"
 #include "combat.h"
 #include "AosResistance.h"
@@ -661,14 +662,7 @@ void CHandleCombat::PlayerAttack( CSocket *s )
 		// Deal with players attacking NPCs they're escorting!
 		if( i->IsNpc() && i->GetQuestType() == 0xFF && i->GetOwnerObj() == ourChar )
 		{
-			i->SetNpcWander( WT_FREE );		// Wander freely
-			i->SetFTarg( nullptr );			// Reset follow target
-			i->SetQuestType( 0 );			// Reset quest type
-			i->SetQuestDestRegion( 0 );		// Reset quest destination region
-			// Set a timer to automatically delete the NPC
-			i->SetTimer( tNPC_SUMMONTIME, cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_ESCORTDONE ));
-			i->SetOwner( nullptr );
-			i->TextMessage( nullptr, 1797, TALK, false ); // Woe is me! My escort has betrayed me!
+			EscortAction( ourChar, i, "betray" );
 		}
 
 		// flag player FIRST so that anything attacking them as a result of this is not flagged.
@@ -1854,6 +1848,13 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 			total = std::max<SI32>( total, AosResistance::MinimumPlayerResistance( mChar->GetSkill( MAGICRESISTANCE )));
 		if( mChar->IsNpc() && static_cast<SI32>( static_cast<UI32>( mChar->GetTempTag( "AosDiscordUntil" ).m_IntValue ) - cwmWorldState->GetUICurrentTime() ) > 0 )
 			total -= std::clamp<int>( mChar->GetTempTag( "AosDiscordPenalty" ).m_IntValue, 0, 30 );
+		if( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->HumilityVirtueEnabled() )
+		{
+			int penalty = mChar->GetTempTag( "HumilityResistPenalty" ).m_IntValue;
+			if( mChar->IsNpc() && ValidateObject( mChar->GetOwnerObj() ))
+				penalty = std::max<int>( penalty, mChar->GetOwnerObj()->GetTempTag( "HumilityResistPenalty" ).m_IntValue );
+			total -= std::clamp( penalty, 0, 1000 );
+		}
 		total = AosResistance::Effective( total, GetResistanceCap( mChar, resistType ), mChar->IsNpc() );
 	}
 	return static_cast<UI16>( total );
@@ -3970,6 +3971,15 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, 
 			const int manaLeech = leechWeapon ? mWeapon->GetManaLeech() : 0;
 			if( leechWeapon ) pendingHitProperties = mWeapon->GetAosHitProperties();
 			UI16 ourDamage = CalcDamage( &mChar, ourTarg, getFightSkill, hitLoc, aosHit ? &damageBreakdown : nullptr, followupMove, followupDamageBonus );
+			if( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->HonorVirtueEnabled() &&
+				cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE && !mChar.IsNpc() &&
+				static_cast<SERIAL>( mChar.GetTempTag( "HonorTarget" ).m_IntValue ) == ourTarg->GetSerial() &&
+				static_cast<SI32>( static_cast<UI32>( mChar.GetTempTag( "HonorUntil" ).m_IntValue ) - cwmWorldState->GetUICurrentTime() ) > 0 )
+			{
+				const int bonus = std::clamp<int>( mChar.GetTempTag( "HonorPerfection" ).m_IntValue, 0, 100 );
+				ourDamage = static_cast<UI16>( std::min<int>( 32767, ourDamage + ourDamage * bonus / 100 ) );
+				for( auto &part : damageBreakdown ) part += part * bonus / 100;
+			}
 			const auto selectedMove = followupMove == 0 && swingWeaponSerial != INVALIDSERIAL &&
 				cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && mChar.HasScriptTrigger( 7001 ) ?
 				mChar.GetTempTag( "AosValidatedMove" ).m_IntValue : 0;

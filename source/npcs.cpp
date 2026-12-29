@@ -355,9 +355,10 @@ CChar *CCharStuff::CreateNPC( CSpawnItem *iSpawner, const std::string &npc )
 	FindSpotForNPC( cCreated, iSpawner->GetX(), iSpawner->GetY(), awayX, awayY, iSpawner->GetZ(), iSpawner->WorldNumber(), iSpawner->GetInstanceId() );
 	PostSpawnUpdate( cCreated );
 
-	if( iType == IT_ESCORTNPCSPAWNER )
+	if( iType == IT_ESCORTNPCSPAWNER && !MsgBoardQuestEscortCreate( cCreated ))
 	{
-		MsgBoardQuestEscortCreate( cCreated );
+		cCreated->Delete();
+		return nullptr;
 	}
 
 	cCreated->SetWipeable( true );

@@ -68,6 +68,15 @@ bool IsValidAttackTarget( CChar& mChar, CChar *cTarget )
 			return false;
 		}
 
+		if( mChar.IsNpc() && !ValidateObject( mChar.GetOwnerObj() ) && !cTarget->IsNpc() &&
+			mChar.GetTarg() != cTarget && cTarget->GetTarg() != &mChar && cwmWorldState->ServerData()->VirtueSystemEnabled() &&
+			cwmWorldState->ServerData()->HonorVirtueEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE &&
+			static_cast<SI32>( static_cast<UI32>( cTarget->GetTempTag( "HonorEmbraceUntil" ).m_IntValue ) - cwmWorldState->GetUICurrentTime() ) > 0 )
+		{
+			const auto ai = mChar.GetNpcAiType();
+			if( ai == AI_EVIL || ai == AI_EVIL_CASTER || ai == AI_ANIMAL || ai == AI_CHAOTIC ) return false;
+		}
+
 		// Invulnerable, dead, hidden or evading targets are not valid
 		if( cTarget->IsInvulnerable() || cTarget->IsDead() || cTarget->GetVisible() != VT_VISIBLE || cTarget->IsEvading() )
 		{

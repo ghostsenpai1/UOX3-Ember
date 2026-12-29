@@ -102,8 +102,8 @@ private:
 		UI08				trainingPlayerIn;
 		UI32				goldOnHand;
 		UI08				questType;
-		UI08				questDestRegion;
-		UI08				questOrigRegion;
+		UI16				questDestRegion;
+		UI16				questOrigRegion;
 		CBaseObject *		petGuarding;
 		cNPC_FLAG			npcFlag;
 		std::bitset<8>		boolFlags;
@@ -841,12 +841,12 @@ public:
 	void SetSpecialMoveChance( SI32 value );
 
 	UI08		GetQuestType( void ) const;
-	UI08		GetQuestOrigRegion( void ) const;
-	UI08		GetQuestDestRegion( void ) const;
+	UI16		GetQuestOrigRegion( void ) const;
+	UI16		GetQuestDestRegion( void ) const;
 
-	void		SetQuestDestRegion( UI08 newValue );
+	void		SetQuestDestRegion( UI16 newValue );
 	void		SetQuestType( UI08 newValue );
-	void		SetQuestOrigRegion( UI08 newValue );
+	void		SetQuestOrigRegion( UI16 newValue );
 
 	SI16		GetFleeAt( void ) const;
 	SI16		GetReattackAt( void ) const;

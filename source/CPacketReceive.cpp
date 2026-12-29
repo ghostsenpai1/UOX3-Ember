@@ -1,4 +1,5 @@
 #include "uox3.h"
+#include "msgboard.h"
 #include "CPacketSend.h"
 #include "movement.h"
 #include "cServerDefinitions.h"
@@ -5643,45 +5644,16 @@ bool CPIPopupMenuSelect::Handle( void )
 				tSock->SysMessage( 393 ); // That is too far away
 			}
 			break;
-		case 0x001b:	// Ask Destination (NPC Escort)
-			if( ObjInRange( mChar, targChar, 3 ))
-			{
-				tSock->ClearTrigWords();
-				tSock->AddTrigWord( TW_QUESTDEST );
-				std::string targName = GetNpcDictName( targChar, tSock, NRS_SYSTEM );
-				WhichResponse( tSock, mChar, targName, targChar );
-			}
-			else
-			{
-				tSock->SysMessage( 393 ); // That is too far away
-			}
+		case 0x001b: // Ask Destination (NPC Escort)
+			if( ObjInRange( mChar, targChar, 3 )) EscortAction( mChar, targChar, "destination" );
+			else tSock->SysMessage( 393 );
 			break;
-		case 0x001c:	// Accept Escort (NPC Escort)
-			if( ObjInRange( mChar, targChar, 3 ))
-			{
-				tSock->ClearTrigWords();
-				tSock->AddTrigWord( TW_QUESTTAKE );
-				std::string targName = GetNpcDictName( targChar, tSock, NRS_SYSTEM );
-				WhichResponse( tSock, mChar, targName, targChar );
-			}
-			else
-			{
-				tSock->SysMessage( 393 ); // That is too far away
-			}
+		case 0x001c: // Accept Escort (NPC Escort)
+			if( ObjInRange( mChar, targChar, 3 )) EscortAction( mChar, targChar, "accept" );
+			else tSock->SysMessage( 393 );
 			break;
-		case 0x001d:	// Abandon Escort (NPC Escort)
-			if( targChar->IsNpc() && targChar->GetQuestType() == 0xFF && targChar->GetOwnerObj() == mChar )
-			{
-				targChar->SetNpcWander( WT_FREE );		// Wander freely
-				targChar->SetFTarg( nullptr );			// Reset follow target
-				targChar->SetQuestType( 0 );			// Reset quest type
-				targChar->SetQuestDestRegion( 0 );		// Reset quest destination region
-				// Set a timer to automatically delete the NPC
-				targChar->SetTimer( tNPC_SUMMONTIME, cwmWorldState->ServerData()->BuildSystemTimeValue( tSERVER_ESCORTDONE ));
-				targChar->SetOwner( nullptr );
-				targChar->TextMessage( nullptr, 1797, TALK, false ); // Send out the rant about being abandoned
-			}
-			break;
+		case 0x001d: // Abandon Escort (NPC Escort)
+			EscortAction( mChar, targChar, "abandon" ); break;
 		case 0x001e:	// Hire (Hireling)
 			if( targChar->IsNpc() && targChar->CanBeHired() )
 			{
