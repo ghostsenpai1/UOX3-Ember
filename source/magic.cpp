@@ -3474,41 +3474,6 @@ void CMagic::DoMoveEffect( SI32 num, CBaseObject *target, CChar *source )
 	}
 }
 
-void HandleCommonGump( CSocket *mSock, CScriptSection *gumpScript, UI16 gumpIndex );
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CMagic::PolymorphMenu()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Opens the polymorph menu to allow player to choose which creature to poly into
-//o------------------------------------------------------------------------------------------------o
-void CMagic::PolymorphMenu( CSocket *s, UI16 gmindex )
-{
-	std::string sect			= "POLYMORPHMENU " + oldstrutil::number( gmindex );
-	CScriptSection *polyStuff	= FileLookup->FindEntry( sect, menus_def );
-	if( polyStuff == nullptr )
-		return;
-
-	HandleCommonGump( s, polyStuff, gmindex );
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CMagic::Polymorph()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Applies effects of Polymorph spell to caster
-//o------------------------------------------------------------------------------------------------o
-void CMagic::Polymorph( CSocket *s, UI16 polyId )
-{
-	UI08 id1		= static_cast<UI08>( polyId >> 8 );
-	UI08 id2		= static_cast<UI08>( polyId % 256 );
-	CChar *mChar	= s->CurrcharObj();
-
-	// store our original ID
-	mChar->SetOrgId( mChar->GetId() );
-	Effects->PlaySound( mChar, 0x020F );
-	// Temp effect will actually switch our body for us
-	Effects->TempEffect( mChar, mChar, 18, id1, id2, 0 );
-	mChar->IsPolymorphed( true );
-}
-
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CMagic::LogSpell()
 //o------------------------------------------------------------------------------------------------o

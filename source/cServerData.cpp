@@ -481,6 +481,7 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"FACTIONSYSTEMENABLED", 458},
 	{"FACTIONALLOWALLERAS", 459},
 	{"FACTIONAUTOPLACE", 460},
+	{"POLYMORPHMENUMODE", 461},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -818,6 +819,7 @@ auto CServerData::ResetDefaults() -> void
 	powerHourAllowAos = false;
 	aosCorpseLootRightsSeconds = 120;
 	aosPartyReputationRange = 18;
+	polymorphMenuMode = 0;
 	ServerSkillCap( 1000 );
 	ServerStatCap( 225 );
 	StatsAffectSkillChecks( false );
@@ -6373,6 +6375,7 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "HIDEWHILEMOUNTED=" << ( CharHideWhileMounted() ? 1 : 0 ) << '\n';
 		ofsOutput << "WEIGHTPERSTR=" << static_cast<R32>( WeightPerStr() ) << '\n';
 		ofsOutput << "POLYDURATION=" << SystemTimer( tSERVER_POLYMORPH ) << '\n';
+		ofsOutput << "POLYMORPHMENUMODE=" << static_cast<UI16>( PolymorphMenuMode() ) << " // 0 = automatic by era, 1 = classic, 2 = graphical\n";
 		ofsOutput << "CLIENTFEATURES=" << GetClientFeatures() << '\n';
 		ofsOutput << "SERVERFEATURES=" << GetServerFeatures() << '\n';
 		ofsOutput << "SPAWNREGIONSFACETS=" << GetSpawnRegionsFacetStatus() << '\n';
@@ -8240,6 +8243,12 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 458: factionSystemEnabled = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 459: factionAllowAllEras = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 460: factionAutoPlace = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 461: // POLYMORPHMENUMODE
+		{
+			const auto mode = std::stoi( value, nullptr, 0 );
+			polymorphMenuMode = static_cast<UI08>( mode >= 0 && mode <= 2 ? mode : 0 );
+			break;
+		}
 		case 390: // VIRTUESYSTEMENABLED
 			VirtueSystemEnabled( std::stoi( value, nullptr, 0 ) == 1 );
 			break;

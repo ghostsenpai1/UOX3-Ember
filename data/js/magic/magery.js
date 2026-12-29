@@ -215,6 +215,12 @@ function onSpellCast( mSock, mChar, directCast, spellNum )
 	if( !SpellTimerCheck( mChar, mSock ))
 		return true;
 
+	if( spellNum === 56 && !TriggerEvent( 656, "CanPolymorph", mChar ))
+	{
+		ClearCastingState( mChar );
+		return true;
+	}
+
 	var mSpell = Spells[spellNum];
 	var spellType = 0;
 
@@ -482,6 +488,11 @@ function SuccessfulSpellCast( mSock, mChar, ourTarg, spellID )
 	var spellType = 0;
 	var sourceChar = mChar;
 	if( !SchoolSpellAllowed( mChar, spellNum ) || mChar.dead || !mSpell.enabled )
+	{
+		ClearCastingState( mChar );
+		return;
+	}
+	if( spellNum === 56 && !TriggerEvent( 656, "CanPolymorph", mChar ))
 	{
 		ClearCastingState( mChar );
 		return;

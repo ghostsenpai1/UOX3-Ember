@@ -5,6 +5,17 @@
 const questSystemEnabled = GetServerSetting( "QuestSystemEnabled" );
 const loginQuestEnabled = GetServerSetting( "LoginQuestEnabled" );
 
+// 0x8000-0xBFFF is reserved for script 656's classic polymorph menus.
+function onScrollingGumpPress( socket, menuId, button )
+{
+	if( menuId >= 0x8000 && menuId <= 0xBFFF )
+	{
+		TriggerEvent( 656, "OnClassicPolymorphChoice", socket, menuId, button );
+		return false;
+	}
+	return true;
+}
+
 /** @type { ( sockPlayer: Socket, pPlayer: Character ) => boolean } */
 function onLogin( socket, pChar )
 {
@@ -135,6 +146,7 @@ function onLogout( pSock, pChar )
 {
 	TriggerEvent( 7510, "GuildLogout", pChar );
 	TriggerEvent( 7511, "FactionLogout", pChar );
+	TriggerEvent( 656, "ClearPolymorphMenu", pChar );
 	TriggerEvent( 8022, "Humility_OnLogin", pChar );
 	TriggerEvent( 8030, "ClearProtection", pChar );
 	TriggerEvent( 8031, "ClearHonor", pChar, true );
@@ -304,6 +316,7 @@ function onDeath( pDead, iCorpse )
 		if(!pDead.npc)
 		{
 			TriggerEvent( 7511, "ReleaseCarriedSigil", pDead );
+			TriggerEvent( 656, "ClearPolymorphMenu", pDead );
 			TriggerEvent(8025,"Sacrifice_RecordCorpse",pDead,iCorpse);
 			TriggerEvent(8031,"ClearHonor",pDead,true);
 		}

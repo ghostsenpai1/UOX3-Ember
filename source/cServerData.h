@@ -397,6 +397,7 @@ private:
 	bool		powerHourAllowAos = false;
 	UI32		aosCorpseLootRightsSeconds = 120;
 	UI16		aosPartyReputationRange = 18;
+	UI08		polymorphMenuMode = 0; // 0 = era default, 1 = classic, 2 = graphical
 	UI16 honestyMaxGeneration = 1000;
 	bool honestyFeluccaGeneration = true, honestyTrammelGeneration = true, honestyAutoPlaceBoxes = true;
 	bool factionSystemEnabled = false;
@@ -1552,6 +1553,7 @@ public:
 	bool PowerHourAllowAos() const { return powerHourAllowAos; }
 	UI32 AosCorpseLootRightsSeconds() const { return aosCorpseLootRightsSeconds; }
 	UI16 AosPartyReputationRange() const { return aosPartyReputationRange; }
+	UI08 PolymorphMenuMode() const { return polymorphMenuMode; }
     UI32 ItemInsuranceCost() const { return itemInsuranceCost; }
     UI32 ItemInsurancePvpCost() const { return itemInsurancePvpCost; }
     UI32 ItemInsurancePvpReward() const { return itemInsurancePvpReward; }

@@ -2082,27 +2082,9 @@ bool CPIGumpChoice::Handle( void )
 	}
 	else if( main >= POLYMORPHMENUOFFSET )
 	{
-		sect = std::string( "POLYMORPHMENU " ) + oldstrutil::number( main );
-		data = GrabMenuData( sect, ( static_cast<size_t>( sub ) * 2 ), tag );
-		if( !data.empty() )
-		{
-			if( main == POLYMORPHMENUOFFSET )
-			{
-				Magic->PolymorphMenu( tSock, static_cast<UI16>( std::stoul( data, nullptr, 0 )));
-			}
-			else
-			{
-				if( mChar->IsOnHorse() )
-				{
-					DismountCreature( mChar );		// can't be polymorphed on a horse
-				}
-				else if( mChar->IsFlying() )
-				{
-					mChar->ToggleFlying();
-				}
-				Magic->Polymorph( tSock, static_cast<UI16>( std::stoul( data, nullptr, 0 )));
-			}
-		}
+		// Obsolete polymorph scroll-menu replies must never apply a spell effect.
+		// Spell 56 now validates and applies its selection through script 656.
+		return true;
 	}
 	else if( main >= TRACKINGMENUOFFSET )
 	{
