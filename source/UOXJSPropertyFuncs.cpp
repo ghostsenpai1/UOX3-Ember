@@ -529,7 +529,6 @@ FDCLS( CItem, attr )                                                       \
 	return true;                                                             \
 }
 ITEM_METADATA_INT_SET( race, RACEID, SetRace )
-ITEM_METADATA_INT_SET( region, UI16, SetRegion )
 #undef ITEM_METADATA_INT_SET
 
 IMPL_GET_OBJ(CItem, decaytime, CItem, setNumber, GetDecayTime())

@@ -1053,28 +1053,20 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 		ourNPC = Npcs->NpcListLookup( csecs[1] );
 	}
 
-	CScriptSection *npcCreate = FileLookup->FindEntry( ourNPC, npc_def );
-	if( npcCreate == nullptr )
+	if( FileLookup->FindEntry( ourNPC, npc_def ) == nullptr )
 		return nullptr;
 
-	// Extract NPC ID from DFN tag
-	UI16 npcId = 0;
-	for( const auto *entry : npcCreate->collection2() )
-	{
-		if( entry->tag == DFNTAG_ID )
-		{
-			npcId = oldstrutil::value<UI16>( entry->cdata );
-			break;
-		}
-	}
-
-	bool waterCreature = false;
-	bool amphiCreature = false;
-	if( npcId > 0 )
-	{
-		waterCreature = cwmWorldState->creatures[npcId].IsWater();
-		amphiCreature = cwmWorldState->creatures[npcId].IsAmphibian();
-	}
+#if defined( UOX_DEBUG_MODE )
+	auto tCreateStart = std::chrono::high_resolution_clock::now();
+#endif
+	// Resolve the actual NPC body through normal creation, including GET/era
+	// inheritance, nested NPC lists and randomized IDs, before choosing terrain.
+	CChar *CSpawn = Npcs->CreateBaseNPC( ourNPC, false );
+	if( !ValidateObject( CSpawn ))
+		return nullptr;
+	const auto &creature = cwmWorldState->creatures[CSpawn->GetId()];
+	bool waterCreature = creature.IsWater();
+	bool amphiCreature = creature.IsAmphibian();
 
 	SI16 x, y;
 	SI08 z;
@@ -1091,10 +1083,7 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 		auto tLoc = std::chrono::high_resolution_clock::now();
 #endif
 
-		CChar *CSpawn = nullptr;
-		CSpawn = Npcs->CreateBaseNPC( ourNPC, false );
-
-		if( CSpawn != nullptr )
+		if( ValidateObject( CSpawn ))
 		{
 			// NPCs should always wander the whole spawnregion
 			CSpawn->SetNpcWander( WT_BOX );
@@ -1152,7 +1141,7 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 			static int spawnCount = 0;
 
 			totalLocTime += std::chrono::duration_cast<std::chrono::microseconds>( tLoc - tStart ).count();
-			totalSpawnTime += std::chrono::duration_cast<std::chrono::microseconds>( tEnd - tLoc ).count();
+			totalSpawnTime += std::chrono::duration_cast<std::chrono::microseconds>( ( tStart - tCreateStart ) + ( tEnd - tLoc ) ).count();
 			spawnCount++;
 
 			if( spawnCount % 100 == 0 )
@@ -1166,7 +1155,9 @@ auto CSpawnRegion::RegionSpawnChar() -> CChar *
 	}
 	else
 	{
-		Console.Warning( oldstrutil::format( "Unable to find valid location to spawn NPC in region %i", this->GetRegionNum() ));
+		Console.Warning( oldstrutil::format( "Unable to find valid location to spawn NPC %s (body 0x%04X) in region %i, world %i", ourNPC.c_str(), CSpawn->GetId(), this->GetRegionNum(), worldNumber ));
+		// Never register a failed spawn or leave its NPC and inventory in the world.
+		CSpawn->Delete();
 	}
 	return nullptr;
 }
@@ -1291,9 +1282,10 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 	const R32 cacheUsageProbability = ( 0.65f ) * std::min( static_cast<R32>( posSize ) / 75, 1.0f);
 	UI08 maxSpawnAttempts = std::max( static_cast<UI08>( 25 ), static_cast<UI08>( std::max<SI32>( 0, static_cast<SI32>( 100 ) - static_cast<SI32>( posSize ))));
 
-	bool tryWater = waterCreature;
 	for( UI08 attempt = 0; attempt < maxSpawnAttempts; ++attempt )
 	{
+		// Choose terrain independently each attempt. Amphibians can use either.
+		bool tryWater = amphiCreature ? ( !onlyOutside && RandomNum( 0, 1 ) == 1 ) : waterCreature;
 		foundLoc = false;
 		SI08 baseZ = ILLEGAL_Z;
 		SI08 staticZ = ILLEGAL_Z;
@@ -1302,7 +1294,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 		if( RandomNum( 0, 100 ) < static_cast<UI08>( cacheUsageProbability * 100 ))
 		{
 			// For amphibians, decide which pool to pull from based on weighted probability
-			if( amphiCreature && posSize > 0 )
+			if( amphiCreature && !onlyOutside && posSize > 0 )
 			{
 				size_t cacheRoll = RandomNum( static_cast<size_t>( 0 ), posSize - 1 );
 				tryWater = ( cacheRoll >= landPosSize );
@@ -1342,7 +1334,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 			// Check if random location exists in cache already; if so we can reuse the base/static Z values without looking them up again
 			UI32 cacheKey = y + ( x << 16 );
 
-			if( !waterCreature )
+			if( !tryWater )
 			{
 				auto landIt = validLandPosCheck.find( cacheKey );
 				if( landIt != validLandPosCheck.end() )
@@ -1354,7 +1346,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 				}
 			}
 
-			if( !foundLoc && ( waterCreature || amphiCreature ))
+			if( tryWater )
 			{
 				auto waterIt = validWaterPosCheck.find( cacheKey );
 				if( waterIt != validWaterPosCheck.end() )
@@ -1384,7 +1376,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 			z = baseZ;
 
 			// No definite Z has been defined, look for valid dynamic Z based on prefZ influence
-			const SI08 dynZ = Map->DynamicElevation( x, y, baseZ, worldNumber, instanceId, prefZ, ( waterCreature ? false : true ), ( waterCreature ? true : false ));
+			const SI08 dynZ = Map->DynamicElevation( x, y, baseZ, worldNumber, instanceId, prefZ, !tryWater, tryWater );
 			if( ILLEGAL_Z != dynZ && dynZ > baseZ )
 			{
 				z = dynZ;
@@ -1393,7 +1385,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 			// Even if we got a valid dynamic Z, there might be a better match with statics, based on prefZ influence
 			if( staticZ == ILLEGAL_Z )
 			{
-				staticZ = Map->StaticTop( x, y, z, worldNumber, prefZ, ( waterCreature ? false : true ), ( waterCreature ? true : false ));
+				staticZ = Map->StaticTop( x, y, z, worldNumber, prefZ, !tryWater, tryWater );
 			}
 			if( ILLEGAL_Z != staticZ && staticZ > z )
 			{
@@ -1430,7 +1422,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 		}
 
 		// Otherwise, validate it with a water-based creature in mind instead
-		if(( tryWater || amphiCreature ) && Map->ValidSpawnLocation( x, y, z, worldNumber, instanceId, false, foundLoc ))
+		if( tryWater && Map->ValidSpawnLocation( x, y, z, worldNumber, instanceId, false, foundLoc ))
 		{
 			if( onlyOutside == false ) //|| !Map->InBuilding( x, y, z, worldNumber, instanceId ))
 			{
@@ -1450,7 +1442,7 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 	// FALLBACK
 	// If we haven't found a valid location in all our allowed attempts, pick a random location from the cached ones
 	bool fallbackToWater = waterCreature;
-	if( amphiCreature && posSize > 0 )
+	if( amphiCreature && !onlyOutside && posSize > 0 )
 	{
 		size_t cacheRoll = RandomNum( static_cast<size_t>( 0 ), posSize - 1 );
 		fallbackToWater = ( cacheRoll >= landPosSize );
@@ -1491,14 +1483,14 @@ bool CSpawnRegion::FindCharSpotToSpawn( SI16 &x, SI16 &y, SI08 &z, bool &waterCr
 			}
 
 			// Run dynamic elevation check
-			const SI08 dynZ = Map->DynamicElevation( x, y, z, worldNumber, instanceId, prefZ, ( waterCreature ? false : true ), ( waterCreature ? true : false ));
+			const SI08 dynZ = Map->DynamicElevation( x, y, z, worldNumber, instanceId, prefZ, false, true );
 			if( ILLEGAL_Z != dynZ && dynZ > z )
 			{
 				z = dynZ;
 			}
 
 			// Validate spawn location
-			if( z != ILLEGAL_Z && Map->ValidSpawnLocation( x, y, z, worldNumber, instanceId, false, true ))
+			if( !onlyOutside && z != ILLEGAL_Z && Map->ValidSpawnLocation( x, y, z, worldNumber, instanceId, false, true ))
 			{
 				return true;
 			}
