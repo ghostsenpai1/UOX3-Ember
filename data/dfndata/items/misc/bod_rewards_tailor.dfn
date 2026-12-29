@@ -48,3 +48,151 @@ maxuses=15
 usesleft=15
 colour=0x1C1
 }
+
+[smallstretchedhideeastdeed]
+{
+GET=base_item
+SECTIONID=smallstretchedhideeastdeed
+NAME=small stretched hide (east) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName small stretched hide (east)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics 1069
+}
+
+[smallstretchedhidesouthdeed]
+{
+GET=base_item
+SECTIONID=smallstretchedhidesouthdeed
+NAME=small stretched hide (south) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName small stretched hide (south)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics 107a
+}
+
+[mediumstretchedhideeastdeed]
+{
+GET=base_item
+SECTIONID=mediumstretchedhideeastdeed
+NAME=medium stretched hide (east) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName medium stretched hide (east)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics 106b
+}
+
+[mediumstretchedhidesouthdeed]
+{
+GET=base_item
+SECTIONID=mediumstretchedhidesouthdeed
+NAME=medium stretched hide (south) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName medium stretched hide (south)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics 107c
+}
+
+[lightflowertapestryeastdeed]
+{
+GET=base_item
+SECTIONID=lightflowertapestryeastdeed
+NAME=light flower tapestry (east) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName light flower tapestry (east)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics fdc
+CUSTOMSTRINGTAG=vetDecorationLayouts fdb:0:1
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMINTTAG=vetDecorationWallSide 2
+}
+
+[lightflowertapestrysouthdeed]
+{
+GET=base_item
+SECTIONID=lightflowertapestrysouthdeed
+NAME=light flower tapestry (south) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName light flower tapestry (south)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics fd9
+CUSTOMSTRINGTAG=vetDecorationLayouts fda:1:0
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMINTTAG=vetDecorationWallSide 1
+}
+
+[darkflowertapestryeastdeed]
+{
+GET=base_item
+SECTIONID=darkflowertapestryeastdeed
+NAME=dark flower tapestry (east) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName dark flower tapestry (east)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics fe0
+CUSTOMSTRINGTAG=vetDecorationLayouts fdf:0:1
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMINTTAG=vetDecorationWallSide 2
+}
+
+[darkflowertapestrysouthdeed]
+{
+GET=base_item
+SECTIONID=darkflowertapestrysouthdeed
+NAME=dark flower tapestry (south) deed
+ID=0x14F0
+WEIGHT=100
+MOVABLE=1
+PILEABLE=0
+DECAY=0
+ORIGIN=aos
+SCRIPT=7610
+CUSTOMSTRINGTAG=vetDecorationPlacedName dark flower tapestry (south)
+CUSTOMSTRINGTAG=VetRewardRequiredEra aos
+CUSTOMSTRINGTAG=vetDecorationGraphics fdd
+CUSTOMSTRINGTAG=vetDecorationLayouts fde:1:0
+CUSTOMINTTAG=vetDecorationWall 1
+CUSTOMINTTAG=vetDecorationWallSide 1
+}

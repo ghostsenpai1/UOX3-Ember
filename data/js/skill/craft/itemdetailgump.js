@@ -18,6 +18,7 @@ const exceptionalWearablesOnly = true;
 
 function ItemDetailGump( pUser )
 {
+	var aosCraft = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
 	var skillNames = [
 	"alchemy",
 	"anatomy",
@@ -248,7 +249,7 @@ function ItemDetailGump( pUser )
 			}
 		}
 
-		if( GetServerSetting( "RankSystem" ))
+		if( !aosCraft && GetServerSetting( "RankSystem" ))
 		{
 			// Rough estimate of exceptional chance based on rank system
 			var rankRange = maxRank - minRank;
@@ -273,7 +274,7 @@ function ItemDetailGump( pUser )
 	// Calculate success rate of crafting based on primary skill
 	var chance = (( mainSkill - minSkillReq ) / ( maxSkillReq - minSkillReq ));
 
-	if( GetServerSetting( "RankSystem" ))
+	if( !aosCraft && GetServerSetting( "RankSystem" ))
 	{
 		// Estimate for exceptional chance, based on average exceptionalChance of all skills required
 		exceptionalChance = ( exceptionalChance / skills.length ) / 10;
@@ -285,7 +286,7 @@ function ItemDetailGump( pUser )
 	// Give player a minimum chance of crafting at 50% since they met skill requirement
 	var chance = Math.max( 0.5, chance );
 
-	if( GetServerSetting( "StatsAffectSkillChecks" ))
+	if( !aosCraft && GetServerSetting( "StatsAffectSkillChecks" ))
 	{
 		// Modify base chance of success with bonuses from stats, if this feature is enabled in ini
 		chance += (( pUser.strength * ( primaryCraftSkill.strength / 10 )) / 10000 );
@@ -347,8 +348,18 @@ function ItemDetailGump( pUser )
 		chance = 1.0; // Cap chance at 100%
 	}
 
+	if( aosCraft )
+	{
+		var chances = GetAosCraftChances( pUser, Number( detailTag ));
+		chance = chances ? chances[0] : 0;
+		exceptionalChance = chances ? chances[1] * 100 : 0;
+	}
 	itemGump.AddText( 430, 80, textHue, ( chance * 100 ).toFixed( 1 ) + "%" ); // Success Chance:
-	if( !exceptionalWearablesOnly || CheckTileFlag( createID, 22 )) // TF_WEARABLE
+	if( aosCraft )
+	{
+		itemGump.AddText( 430, 100, textHue, exceptionalChance.toFixed( 1 ) + "%" );
+	}
+	else if( !exceptionalWearablesOnly || CheckTileFlag( createID, 22 )) // TF_WEARABLE
 	{
 		if( exceptionalChance == 0 )
 		{
@@ -405,7 +416,7 @@ function ItemDetailsGump( itemGump, pUser )
 	itemGump.AddHTMLGump( 10, 217, 150, 22, false, false, "<center> <basefont color=#ffffff>" + GetDictionaryEntry( 10001, socket.language ) + "</basefont> </center>" );  //<CENTER>MATERIALS</CENTER>
 	itemGump.AddHTMLGump( 10, 302, 150, 22, false, false, "<center> <basefont color=#ffffff>" + GetDictionaryEntry( 10002, socket.language ) + "</basefont> </center>" );  // <CENTER>OTHER</CENTER>
 	itemGump.AddHTMLGump( 170, 80, 250, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 10003, socket.language ) + "</basefont>" );  // Success Chance:
-	if( GetServerSetting( "RankSystem" ))
+	if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) || GetServerSetting( "RankSystem" ))
 	{
 		itemGump.AddHTMLGump( 170, 100, 250, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 10004, socket.language ) + "</basefont>" );  // Exceptional Chance:
 	}
@@ -499,6 +510,7 @@ function onGumpPress( pSock, pButton, gumpData )
 						case 6: // Page 6
 						case 7: // Page 7
 						case 8: // Page 8
+						case 9: // AoS category
 							TriggerEvent( Tailoring, "PageX", pSock, pUser, pUser.GetTempTag( "page" ));
 							break;
 						default: TriggerEvent( Tailoring, "PageX", pSock, pUser, 1 );
@@ -517,6 +529,7 @@ function onGumpPress( pSock, pButton, gumpData )
 						case 5: // Page 5
 						case 6: // Page 6
 						case 7: // Page 7
+						case 9: // AoS category
 							TriggerEvent( Blacksmithing, "PageX", pSock, pUser, pUser.GetTempTag( "page" ));
 							break;
 						default: TriggerEvent( Blacksmithing, "PageX", pSock, pUser, 1 );

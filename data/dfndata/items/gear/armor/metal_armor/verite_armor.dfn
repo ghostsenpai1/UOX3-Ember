@@ -2,7 +2,8 @@
 [verite_armor_bonus_aos]
 {
 defbonus=3
-erbonus=3 2 3 1
+erbonus=3 2 1 3
+CUSTOMINTTAG=AosCraftMaterial 2207
 }
 
 // Verite Armor Bonus for ToL ruleset - applied on top of existing stats
@@ -10,6 +11,7 @@ erbonus=3 2 3 1
 {
 defbonus=4
 erbonus=4 3 4 1
+CUSTOMINTTAG=AosCraftMaterial 2207
 }
 
 //------------------------------------------------------------------------------------------------//

@@ -99,6 +99,8 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "RaceCompareByRace",			SE_RaceCompareByRace,		2, JSPROP_ENUMERATE ),
 	JS_FN( "GetRandomSOSArea",			SE_GetRandomSOSArea,		2, JSPROP_ENUMERATE ),
 	JS_FN( "DoTempEffect",				SE_DoTempEffect,			7, JSPROP_ENUMERATE ),
+	JS_FN( "SetCraftMakersMark", SE_SetCraftMakersMark, 3, JSPROP_ENUMERATE ),
+	JS_FN( "GetAosCraftChances", SE_GetAosCraftChances, 2, JSPROP_ENUMERATE ),
 	JS_FN( "MakeItem",					SE_MakeItem,				3, JSPROP_ENUMERATE ),
 	JS_FN( "FindMulti",					SE_FindMulti,				4, JSPROP_ENUMERATE ),
 	JS_FN( "GetItem",					SE_GetItem,					4, JSPROP_ENUMERATE ),
@@ -4677,6 +4679,37 @@ SI08 cScript::OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, Weath
 	}
 
 	return TryParseJSVal( rval );
+}
+
+// Mounted creature scripts may reduce incoming rider damage; -1 leaves it unchanged.
+SI16 cScript::OnMountedDamage( CChar *rider, CChar *mount, CItem *mountItem, CChar *attacker, SI16 damageValue, WeatherType damageType )
+{
+	if( !ValidateObject( rider ) || !ValidateObject( mount ) || !ValidateObject( mountItem ) ||
+		!ExistAndVerify( seOnMountedDamage, "onMountedDamage" )) return -1;
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<6> params( targContext );
+	JS::RootedObject riderObj( targContext, JSEngine->AcquireObject( IUE_CHAR, rider, runTime ) );
+	JS::RootedObject mountObj( targContext, JSEngine->AcquireObject( IUE_CHAR, mount, runTime ) );
+	JS::RootedObject itemObj( targContext, JSEngine->AcquireObject( IUE_ITEM, mountItem, runTime ) );
+	params[0].set( JS::ObjectOrNullValue( riderObj ) );
+	params[1].set( JS::ObjectOrNullValue( mountObj ) );
+	params[2].set( JS::ObjectOrNullValue( itemObj ) );
+	params[3].set( JS::NullValue() );
+	if( ValidateObject( attacker ))
+	{
+		JS::RootedObject attackerObj( targContext, JSEngine->AcquireObject( IUE_CHAR, attacker, runTime ) );
+		params[3].set( JS::ObjectOrNullValue( attackerObj ) );
+	}
+	params[4].set( JS::Int32Value( damageValue ) );
+	params[5].set( JS::Int32Value( damageType ) );
+	if( !InvokeEvent( "onMountedDamage", 6, params.begin(), rval.address() ))
+	{
+		SetEventExists( seOnMountedDamage, false );
+		return -1;
+	}
+	if( !rval.isNumber() ) return -1;
+	const double result = rval.toNumber();
+	return result >= 0 && result <= damageValue ? static_cast<SI16>( result ) : -1;
 }
 
 //o------------------------------------------------------------------------------------------------o

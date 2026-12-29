@@ -60,6 +60,11 @@ function PageX( socket, pUser, pageNum )
 {
 	if( !socket || !ValidateObject( pUser ))
 		return;
+	if( coreShardEra >= EraStringToNum( "aos" ) && ( pUser.baseskills.alchemy < 1000 || pUser.GetTag( "GlassBlowing" ) != 1 ))
+	{
+		socket.SysMessage( "Glassblowing requires Grandmaster Alchemy and training in glassblowing." );
+		return;
+	}
 
 	if( !GlassBlowingMap || Object.keys( GlassBlowingMap ).length == 0 )
 	{
@@ -281,6 +286,7 @@ function onGumpPress( socket, pButton, gumpData )
 
 	if( !ValidateObject( pUser ) || pUser.dead )
 		return;
+	if( coreShardEra >= EraStringToNum( "aos" ) && ( pUser.baseskills.alchemy < 1000 || pUser.GetTag( "GlassBlowing" ) != 1 )) return;
 
 	var bItem = socket.tempObj;
 	if( !ValidateObject( bItem ) || !pUser.InRange( bItem, 3 ))

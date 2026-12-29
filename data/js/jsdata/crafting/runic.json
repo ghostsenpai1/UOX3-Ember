@@ -1,0 +1,15 @@
+{"enabled": true,
+ "profiles": [
+  {"id": 1, "section": "dull_copper_runic_hammer", "hue": 2419, "minProperties": 1, "maxProperties": 2, "aosMinIntensity": 10, "aosMaxIntensity": 35, "mlMinIntensity": 40},
+  {"id": 2, "section": "shadow_iron_runic_hammer", "hue": 2406, "minProperties": 2, "maxProperties": 2, "aosMinIntensity": 20, "aosMaxIntensity": 45, "mlMinIntensity": 45},
+  {"id": 3, "section": "copper_runic_hammer", "hue": 2013, "minProperties": 2, "maxProperties": 3, "aosMinIntensity": 25, "aosMaxIntensity": 50, "mlMinIntensity": 50},
+  {"id": 4, "section": "bronze_runic_hammer", "hue": 1750, "minProperties": 3, "maxProperties": 3, "aosMinIntensity": 30, "aosMaxIntensity": 65, "mlMinIntensity": 55},
+  {"id": 5, "section": "gold_runic_hammer", "hue": 2213, "minProperties": 3, "maxProperties": 4, "aosMinIntensity": 35, "aosMaxIntensity": 75, "mlMinIntensity": 60},
+  {"id": 6, "section": "agapite_runic_hammer", "hue": 2425, "minProperties": 4, "maxProperties": 4, "aosMinIntensity": 40, "aosMaxIntensity": 80, "mlMinIntensity": 65},
+  {"id": 7, "section": "verite_runic_hammer", "hue": 2207, "minProperties": 4, "maxProperties": 5, "aosMinIntensity": 45, "aosMaxIntensity": 90, "mlMinIntensity": 70},
+  {"id": 8, "section": "valorite_runic_hammer", "hue": 2219, "minProperties": 5, "maxProperties": 5, "aosMinIntensity": 50, "aosMaxIntensity": 100, "mlMinIntensity": 85},
+  {"id": 9, "section": "spined_runic_sewing_kit", "hue": 643, "minProperties": 1, "maxProperties": 3, "aosMinIntensity": 20, "aosMaxIntensity": 40, "mlMinIntensity": 40},
+  {"id": 10, "section": "horned_runic_sewing_kit", "hue": 551, "minProperties": 3, "maxProperties": 4, "aosMinIntensity": 30, "aosMaxIntensity": 70, "mlMinIntensity": 45},
+  {"id": 11, "section": "barbed_runic_sewing_kit", "hue": 449, "minProperties": 4, "maxProperties": 5, "aosMinIntensity": 40, "aosMaxIntensity": 100, "mlMinIntensity": 50}
+ ]
+}

@@ -47,7 +47,7 @@
 		{ "index": 7, "label": "Verite Granite", "dictID": 14018, "itemID": 6009, "hue": 2207 },
 		{ "index": 8, "label": "Valorite Granite", "dictID": 14019, "itemID": 6009, "hue": 2219 }
 	] },
-	{ "resourceSet": "dragonScales", "label": "Dragon Scales", "tempTag": "Scale", "defaultIndex": 0, "items": [
+	{ "resourceSet": "dragonScales", "requiredEra": "lbr", "label": "Dragon Scales", "tempTag": "Scale", "defaultIndex": 0, "items": [
 		{ "index": 0, "label": "Red Scales", "dictID": 20299, "itemID": 9908, "hue": 1635, "minSkill": 0 },
 		{ "index": 1, "label": "Yellow Scales", "dictID": 20300, "itemID": 9908, "hue": 2125, "minSkill": 0 },
 		{ "index": 2, "label": "Black Scales", "dictID": 20301, "itemID": 9908, "hue": 1109, "minSkill": 0 },

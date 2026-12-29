@@ -9753,6 +9753,29 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 			damageValue = static_cast<SI16>( std::min<int>( 32767, damageValue * 110 / 100 ));
 	}
 
+	// Let scripts attached to the actual mounted creature mitigate incoming damage.
+	if( damageValue > 0 && IsOnHorse() )
+	{
+		auto mountItem = GetItemAtLayer( IL_MOUNT );
+		if( ValidateObject( mountItem ))
+		{
+			auto mount = CalcCharObjFromSer( mountItem->GetTempVar( CITV_MOREX ));
+			if( ValidateObject( mount ) && mount->GetMounted() )
+			{
+				const auto mountScripts = mount->GetScriptTriggers();
+				for( auto scriptId : mountScripts )
+				{
+					if( damageValue <= 0 || !ValidateObject( mount ) || !ValidateObject( mountItem )) break;
+					if( auto script = JSMapping->GetScript( scriptId ))
+					{
+						const auto adjusted = script->OnMountedDamage( this, mount, mountItem, attacker, damageValue, damageType );
+						if( adjusted >= 0 ) damageValue = adjusted;
+					}
+				}
+			}
+		}
+	}
+
 	// Display damage numbers
 	if( cwmWorldState->ServerData()->CombatDisplayDamageNumbers() )
 	{

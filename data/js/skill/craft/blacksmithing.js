@@ -15,7 +15,7 @@ const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 // If enabled, players can craft coloured variants of weapons, though unless the craftItems array
 // is updated with specific create entries for the coloured weapon variants, they will just be
 // regular weapons with ore colour applied
-const allowColouredWeapons = GetServerSetting( "CraftColouredWeapons" );
+const allowColouredWeapons = GetServerSetting( "CraftColouredWeapons" ) || coreShardEra >= EraStringToNum( "aos" );
 
 const craftMapRegistryID = 4038;
 var BlacksmithMap = {};
@@ -45,6 +45,8 @@ function LoadBlacksmithMap()
 		if( !entry.harvest )
 			entry.harvest = [10015];
 
+		if( coreShardEra >= EraStringToNum( "aos" ) && entry.aosPage )
+			entry.page = entry.timerID = entry.aosPage;
 		BlacksmithMap[entry.buttonID] = entry;
 	}
 
@@ -89,7 +91,7 @@ function PageX( socket, pUser, pageNum )
 		for( var i = 0; i < split.length; i++ )
 		{
 			var val = parseInt( split[i] );
-			if( !isNaN( val ) && BlacksmithMap[val] )
+			if( !isNaN( val ) && BlacksmithMap[val] && eraOK( BlacksmithMap[val] ))
 				pageItems.push( val ); // here val is the buttonID itself
 		}
 	}
@@ -112,7 +114,7 @@ function PageX( socket, pUser, pageNum )
 		}
 
 		// Sort by buttonID to keep consistent ordering
-		pageItems.sort( function( a, b ){ return a - b; } );
+		pageItems.sort( function( a, b ){ return coreShardEra >= EraStringToNum( "aos" ) ? (BlacksmithMap[a].aosOrder ?? a) - (BlacksmithMap[b].aosOrder ?? b) : a - b; } );
 	}
 
 	if( pageItems.length == 0 )
@@ -160,7 +162,7 @@ function PageX( socket, pUser, pageNum )
 		var data = BlacksmithMap[buttonID];
 
 		// Do not show weapons when colored ingots selected and colored weapons are disabled
-		if( !allowColouredWeapons && resourceHue > 0 && data.page > 3 )
+		if( !allowColouredWeapons && resourceHue > 0 && data.page > 3 && !data.useScales )
 			continue;
 
 		var entryText = "";
@@ -670,7 +672,7 @@ function onTimer( pUser, timerID )
 
 	var socket = pUser.socket;
 
-	if( timerID >= 1 && timerID <= 7 )
+	if( (timerID >= 1 && timerID <= 7) || (timerID == 9 && coreShardEra >= EraStringToNum( "aos" )) )
 	{
 		PageX( socket, pUser, timerID ); // Pages 1 - 7
 	}
@@ -726,6 +728,16 @@ function onGumpPress( pSock, pButton, gumpData )
 	}
 
 	var gumpID = blacksmithID + 0xffff;
+    if( coreShardEra >= EraStringToNum( "aos" ) && (pButton == 60 || pButton == 61 || pButton == 62 || pButton == 64 || pButton == 49) )
+    {
+        var action = pButton == 49 ? 61 : pButton;
+        if( TriggerEvent(4041,"BeginAction",pSock,action,5) )
+        {
+            if( action == 60 || action == 64 ) PageX(pSock,pUser,pUser.GetTempTag("page") || 1);
+            return;
+        }
+    }
+
 
 	// Close / Exit
 	if( pButton == 0 )
@@ -752,7 +764,7 @@ function onGumpPress( pSock, pButton, gumpData )
 	}
 
 	// Select Materials (scales)
-	if( pButton == 51 )
+	if( pButton == 51 && coreShardEra >= EraStringToNum( "lbr" ))
 	{
 		pSock.CloseGump( gumpID, 0 );
 		Page30( pSock, pUser );
@@ -767,7 +779,7 @@ function onGumpPress( pSock, pButton, gumpData )
 	}
 
 	// Page buttons (1..7)
-	if( pButton >= 1 && pButton <= 7 )
+	if( (pButton >= 1 && pButton <= 7) || (pButton == 9 && coreShardEra >= EraStringToNum( "aos" )) )
 	{
 		pUser.SetTempTag( "page", pButton );
 		pUser.SetTempTag( "subPage", 1 );
@@ -789,7 +801,7 @@ function onGumpPress( pSock, pButton, gumpData )
 		if( !oreInfo)
 			return;
 
-		if( pUser.skills.mining < ( oreInfo.minSkill || 0 ))
+		if( (coreShardEra >= EraStringToNum("aos") ? pUser.baseskills.blacksmithing : pUser.skills.mining) < ( oreInfo.minSkill || 0 ))
 		{
 			pSock.CloseGump( gumpID, 0 );
 			pUser.SetTempTag( "prevActionResult", "FAILED" );
@@ -808,7 +820,7 @@ function onGumpPress( pSock, pButton, gumpData )
 	}
 
 	// Handle scale selection buttons (1100�11XX) BEFORE the main switch
-	if( pButton >= 1100 && pButton < 1200 )
+	if( pButton >= 1100 && pButton < 1200 && coreShardEra >= EraStringToNum( "lbr" ))
 	{
 		var scaleIndex = pButton - 1100;
 
@@ -829,7 +841,7 @@ function onGumpPress( pSock, pButton, gumpData )
 		}
 
 		pUser.SetTempTag( "Scale", scaleIndex );
-		pUser.SetTempTag( "resourceHue", scaleInfo.hue || 0 );
+		// Scale selection is independent of the selected ingot hue.
 		pUser.SetTempTag( "MAKELAST", null );
 		pUser.SetTempTag( "prevActionResult", null );
 
@@ -885,7 +897,7 @@ function onGumpPress( pSock, pButton, gumpData )
 	{
 		var detailButtonID = pButton - 2000;
 		var entry = BlacksmithMap[detailButtonID];
-		if( entry )
+		if( entry && eraOK( entry ))
 		{
 			// For details we just pass the iron version (ore index 0) to 4026
 			var ironMakeID = entry.oreMake[0] || 0;
@@ -980,7 +992,9 @@ function onGumpPress( pSock, pButton, gumpData )
 		{
 			oreID = pUser.GetTempTag( "ORE" );
 		}
-		var resourceHue = pUser.GetTempTag( "resourceHue" );
+		var material = TriggerEvent( craftMapRegistryID, "GetCraftResourceSelection", entry2.useScales ? "dragonScales" : "ore", pUser );
+		if( !material || !material.resource ) return;
+		var resourceHue = material.resource.hue || 0;
 
 		// Ensure oreID within range
 		if( oreID < 0 || oreID >= entry2.oreMake.length )
@@ -1009,13 +1023,19 @@ function onGumpPress( pSock, pButton, gumpData )
 		}
 
 		// No colored weapons if disabled and using non-iron ingots
-		if( !allowColouredWeapons && resourceHue > 0 && entry2.page > 3 )
+		if( !allowColouredWeapons && resourceHue > 0 && entry2.page > 3 && !entry2.useScales )
 		{
 			pSock.SysMessage( "You cannot use colored ingots for weapons on this shard." );
 			return;
 		}
 
-		var makeID = entry2.oreMake[oreID];
+		if( coreShardEra >= EraStringToNum("aos") && !entry2.useScales && !TriggerEvent(4041,"CheckMaterialSkill",pUser,7,resourceHue || 0))
+        {
+            pSock.SysMessage("You lack the skill to work that metal.");
+            return;
+        }
+        var makeID = coreShardEra >= EraStringToNum("aos") && coreShardEra < EraStringToNum("ml") && !entry2.useScales
+            ? entry2.oreMake[0] : entry2.oreMake[oreID];
 		if( !makeID || makeID == 0 )
 		{
 			// Fallback to iron version if for some reason we did not get a specific ore entry
@@ -1120,6 +1140,7 @@ function HasLearnedRecipe( pUser, recipeID )
 
 function eraOK( entry )
 {
+	if( entry.barding && !TriggerEvent( 7710, "IsBardingCraftEnabled", entry.barding )) return false;
 	// Optional per-entry gates. Strings like "lbr","aos","ml","sa","hs","tol".
 	// If not present, the entry is valid for all eras.
 	if( entry.minEra && coreShardEra < EraStringToNum( entry.minEra ))

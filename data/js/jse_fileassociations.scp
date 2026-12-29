@@ -317,6 +317,8 @@
 4037=skill/craft/masonry.js
 4038=skill/craft/craftmap_registry.js
 4040=skill/craft/customcraft.js
+4041=skill/craft/aos_crafting.js
+4042=item/largebod.js
 4050=skill/mining.js
 4055=skill/snooping.js
 
@@ -526,6 +528,7 @@
 7707=item/anniversary_reward_items.js
 7708=item/ember_quivers.js
 7709=item/ember_talismans.js
+7710=item/mount_barding.js
 
 //-------------------------------------------
 // Misc Player Scripts [8000-8499]

@@ -606,7 +606,46 @@ bool SE_RandomNumber( JSContext *cx, unsigned int argc, JS::Value *vp )
 }
 
 //o------------------------------------------------------------------------------------------------o
-//|	Function	-	SE_MakeItem()
+//|	Function	-	SE_GetAosCraftChances()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Return AoS success and conditional exceptional probabilities for a recipe
+//o------------------------------------------------------------------------------------------------o
+bool SE_SetCraftMakersMark( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+    auto args = JS::CallArgsFromVp( argc, vp );
+    args.rval().setBoolean( false );
+    if( argc != 3 || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS ) return true;
+    auto player = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+    auto item = GetWrappedObject<CItem>( args.get( 1 ), &UOXItem_class );
+    if( !ValidateObject( player ) || !ValidateObject( item ) || item->GetCreator() != player->GetSerial() ||
+        FindItemOwner( item ) != player || item->GetRank() != AOS_CRAFT_EXCEPTIONAL_RANK ) return true;
+    const auto skill = item->GetMadeWith() - 1;
+    if( skill < 0 || skill >= ALLSKILLS || player->GetBaseSkill( static_cast<UI08>( skill )) < 1000 ) return true;
+    item->SetMakersMark( JS::ToBoolean( args.get( 2 )));
+    args.rval().setBoolean( true );
+    return true;
+}
+
+bool SE_GetAosCraftChances( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	args.rval().setNull();
+	if( argc != 2 || !args.get( 1 ).isNumber() ) return true;
+	auto player = GetWrappedObject<CChar>( args.get( 0 ), &UOXChar_class );
+	const double id = args.get( 1 ).toNumber();
+	if( !ValidateObject( player ) || !( id >= 0 && id <= 65535 ) || id != static_cast<UI16>( id ) || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS ) return true;
+	auto recipe = Skills->FindItem( static_cast<UI16>( id ));
+	if( recipe == nullptr ) return true;
+	const auto chances = Skills->GetAosCraftChances( player, *recipe );
+	JS::RootedObject result( cx, JS::NewArrayObject( cx, 0 ));
+	if( result == nullptr ) return false;
+	JS::RootedValue success( cx, JS::NumberValue( chances.first ));
+	JS::RootedValue exceptional( cx, JS::NumberValue( chances.second ));
+	if( !JS_SetElement( cx, result, 0, success ) || !JS_SetElement( cx, result, 1, exceptional )) return false;
+	args.rval().setObject( *result );
+	return true;
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Character creates specified item based on entry in CREATE DFNs
 //o------------------------------------------------------------------------------------------------o

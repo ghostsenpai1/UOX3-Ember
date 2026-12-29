@@ -3,6 +3,7 @@
 {
 defbonus=2
 erbonus=3 2 2 2
+CUSTOMINTTAG=AosCraftMaterial 2425
 }
 
 // Agapite Armor Bonus for ToL ruleset - applied on top of existing stats
@@ -10,6 +11,7 @@ erbonus=3 2 2 2
 {
 defbonus=2
 erbonus=7 2 2 2
+CUSTOMINTTAG=AosCraftMaterial 2425
 }
 
 //------------------------------------------------------------------------------------------------//

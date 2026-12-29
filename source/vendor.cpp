@@ -42,7 +42,7 @@ UI32 CalcValue( CItem *i, UI32 value )
 		value = ( value * mod ) / 10;
 	}
 
-	if( i->GetRank() > 0 && i->GetRank() < 10 && cwmWorldState->ServerData()->RankSystemStatus() )
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS && i->GetRank() > 0 && i->GetRank() < 10 && cwmWorldState->ServerData()->RankSystemStatus() )
 	{
 		value = static_cast<UI32>( i->GetRank() * value ) / 10;
 	}

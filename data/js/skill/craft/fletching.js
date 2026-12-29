@@ -79,7 +79,7 @@ function PageX( socket, pUser, pageNum )
 		for( var i = 0; i < split.length; i++ )
 		{
 			var val = parseInt( split[i] );
-			if( !isNaN( val ))
+			if( !isNaN( val ) && FletchingMap[val] && eraOK( FletchingMap[val] ))
 				pageItems.push( val );
 		}
 	}
@@ -106,7 +106,7 @@ function PageX( socket, pUser, pageNum )
 			var ea = FletchingMap[a];
 			var eb = FletchingMap[b];
 			if( ea && eb )
-				return ( ea.dictID || 0 ) - ( eb.dictID || 0 );
+				return coreShardEra >= EraStringToNum( "aos" ) ? (ea.aosOrder ?? a) - (eb.aosOrder ?? b) : ( ea.dictID || 0 ) - ( eb.dictID || 0 );
 			return a - b;
 		});
 
@@ -150,7 +150,7 @@ function PageX( socket, pUser, pageNum )
 				var ea2 = FletchingMap[a];
 				var eb2 = FletchingMap[b];
 				if( ea2 && eb2 )
-					return ( ea2.dictID || 0 ) - ( eb2.dictID || 0 );
+					return coreShardEra >= EraStringToNum( "aos" ) ? (ea2.aosOrder ?? a) - (eb2.aosOrder ?? b) : ( ea2.dictID || 0 ) - ( eb2.dictID || 0 );
 				return a - b;
 			});
 
@@ -319,6 +319,16 @@ function onGumpPress( socket, pButton, gumpData )
 	}
 
 	var gumpID = fletchingID + 0xffff;
+    if( coreShardEra >= EraStringToNum( "aos" ) && (pButton == 60 || pButton == 61 || pButton == 62 || pButton == 64) )
+    {
+        var action = pButton == 49 ? 61 : pButton;
+        if( TriggerEvent(4041,"BeginAction",socket,action,3) )
+        {
+            if( action == 60 || action == 64 ) PageX(socket,pUser,pUser.GetTempTag("page") || 1);
+            return;
+        }
+    }
+
 	if( pButton == 50 )
 	{
 		var woodGump = new Gump();
@@ -445,7 +455,7 @@ function onGumpPress( socket, pButton, gumpData )
 		var detailMakeID = pButton - 20000;
 		var entry = FletchingMap[detailMakeID];
 
-		if( entry )
+		if( entry && eraOK( entry ))
 		{
 			// Which item details to show
 			pUser.SetTempTag( "ITEMDETAILS", detailMakeID );

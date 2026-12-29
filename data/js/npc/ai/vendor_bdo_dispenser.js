@@ -365,7 +365,7 @@ function onSpeech( myString, pUser, myNPC )
 			{
 				if( CheckBodTimers( pUser, myNPC.GetTag( "bodType" ) ))
 				{
-					if( EraStringToNum( GetServerSetting( "CoreShardEra" )) <= EraStringToNum( "lbr" ))
+					if( EraStringToNum( GetServerSetting( "CoreShardEra" )) <= EraStringToNum( "lbr" ) || EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
 					{
 						myNPC.SetTimer( Timer.MOVETIME, 1000 ); // Pause NPC in their tracks for a second
 						myNPC.TurnToward( pUser );
@@ -382,6 +382,11 @@ function onSpeech( myString, pUser, myNPC )
 
 function SmallBODAcceptGump( pUser, myNPC )
 {
+    if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+    {
+        TriggerEvent( 4042, "OfferOrder", pUser, myNPC );
+        return;
+    }
 	var socket        = pUser.socket;
 	var bodType 	  = myNPC.GetTag( "bodType" );
 	const bodSubtype  = myNPC.GetTag( "bodSubtype" );
@@ -685,7 +690,9 @@ function onDropItemOnNpc( pDropper, npcDroppedOn, iDropped )
 	var iBodType 	  = iDropped.GetTag( "bodType" ); 	     // BOD type of the BOD itself
 	var pBodType 	  = npcDroppedOn.GetTag( "bodType" );    // BOD type of the NPC BOD is dropped on, if any
 
-	if( iDropped.sectionID.split("_")[0] == "smallbod" && pBodType > 0 )
+	var aos = EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+    var large = aos && iDropped.sectionID.split("_")[0] == "largebod";
+    if( (iDropped.sectionID.split("_")[0] == "smallbod" || large) && pBodType > 0 )
 	{
 		// Check if NPC accepts the type of BOD being dropped on them
 		if( iBodType != pBodType )
@@ -695,7 +702,7 @@ function onDropItemOnNpc( pDropper, npcDroppedOn, iDropped )
 			return false;
 		}
 
-		if( amountCur < amountMax )
+		if( large ? !TriggerEvent(4042,"LargeComplete",iDropped) : (amountCur < amountMax || (aos && (!iDropped.GetTag("init") || amountMax <= 0))))
 		{
 			npcDroppedOn.TextMessage( GetDictionaryEntry( 17270, socket.language ), false, 0x3b2, 0, pDropper.serial ); // You have not completed the order yet.
 			return false;
@@ -747,6 +754,8 @@ function WeightedRandom( min, max, weight )
 
 function DispenseBODRewards( pDropper, npcDroppedOn, iDropped )
 {
+    if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+        return TriggerEvent(4042,"DispenseAosReward",pDropper,iDropped,goldRewardMultiplier,fameRewardMultiplier);
 	var socket = pDropper.socket;
 	npcDroppedOn.TextMessage( GetDictionaryEntry( 17271, socket.language ), false, 0x3b2, 0, pDropper.serial ); // Thank you so much!  Here is a reward for your effort.
 

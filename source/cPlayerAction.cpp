@@ -4332,7 +4332,7 @@ bool CPISingleClick::Handle( void )
 		CChar *mCreator = CalcCharObjFromSer( i->GetCreator() );
 		if( ValidateObject( mCreator ))
 		{
-			if( cwmWorldState->ServerData()->RankSystemStatus() && i->GetRank() == 10 )
+			if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS || cwmWorldState->ServerData()->RankSystemStatus() ) && i->GetRank() == 10 )
 			{
 				std::string creatorName = GetNpcDictName( mCreator, tSock, NRS_SINGLECLICK );
 				temp2 += oldstrutil::format( " %s", Dictionary->GetEntry( 9140, tSock->Language() ).c_str() ); // of exceptional quality

@@ -2,7 +2,8 @@
 [copper_armor_bonus_aos]
 {
 defbonus=1
-erbonus=1 0 5 2
+erbonus=1 0 2 5
+CUSTOMINTTAG=AosCraftMaterial 2013
 }
 
 // Copper Armor Bonus for ToL ruleset - applied on top of existing stats
@@ -10,6 +11,7 @@ erbonus=1 0 5 2
 {
 defbonus=2
 erbonus=2 0 7 2
+CUSTOMINTTAG=AosCraftMaterial 2013
 }
 
 //------------------------------------------------------------------------------------------------//

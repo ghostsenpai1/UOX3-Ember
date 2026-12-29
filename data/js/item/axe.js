@@ -16,6 +16,7 @@ function onUseChecked( pUser, iUsed )
 		}
 		else if( iUsed.type != 15 )
 		{
+			pUser.SetTempTag( "MountBardingBlade", iUsed.serial );
 			var targMsg = GetDictionaryEntry( 443, socket.language ); // What would you like to use that on?
 			socket.CustomTarget( 1, targMsg );
 		}
@@ -30,13 +31,16 @@ function onUseChecked( pUser, iUsed )
 /** @type { ( tSock: Socket, target: Character | Item | null ) => void } */
 function onCallback1( socket, ourObj )
 {
+	var mChar = socket.currentChar;
+	var bladeSerial = ValidateObject( mChar ) ? Number( mChar.GetTempTag( "MountBardingBlade" )) : 0;
+	if( ValidateObject( mChar )) mChar.SetTempTag( "MountBardingBlade", null );
 	var cancelCheck = parseInt( socket.GetByte( 11 ));
 	if( cancelCheck == 255 )
 		return;
 
-	var mChar = socket.currentChar;
 	if( mChar && mChar.isChar )
 	{
+		if( ValidateObject( ourObj ) && ourObj.isChar && TriggerEvent( 7710, "TryRemoveMountBarding", mChar, ourObj, bladeSerial )) return;
 		var tileID = 0;
 		if( socket.GetByte( 1 ))
 		{

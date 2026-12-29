@@ -52,6 +52,8 @@ bool SE_CalcMultiFromSer( JSContext *cx, unsigned argc, JS::Value *vp );	//					
 bool SE_CheckTimeSinceLastCombat( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_CheckInstaLog( JSContext *cx, unsigned argc, JS::Value *vp );
 
+bool SE_SetCraftMakersMark( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_GetAosCraftChances( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_MakeItem( JSContext *cx, unsigned argc, JS::Value *vp );			//											***
 
 bool SE_CommandLevelReq( JSContext *cx, unsigned argc, JS::Value *vp );		//											*

@@ -349,6 +349,25 @@
       "returns": "void"
     },
     {
+      "name": "SetCraftMakersMark",
+      "cppName": "SE_SetCraftMakersMark",
+      "params": { "num": 3, "list": [
+        { "name": "player", "type": "Character", "required": true },
+        { "name": "item", "type": "Item", "required": true },
+        { "name": "marked", "type": "boolean", "required": true }
+      ] },
+      "returns": "boolean"
+    },
+    {
+      "name": "GetAosCraftChances",
+      "cppName": "SE_GetAosCraftChances",
+      "params": { "num": 2, "list": [
+        { "name": "player", "type": "Character", "required": true },
+        { "name": "itemMenu", "type": "number", "required": true }
+      ] },
+      "returns": "number[] | null"
+    },
+    {
       "name": "MakeItem",
       "cppName": "SE_MakeItem",
       "params": {
@@ -8457,6 +8476,22 @@
         ]
       },
       "returns": "boolean"
+    },
+    {
+      "name": "onMountedDamage",
+      "cppName": "OnMountedDamage",
+      "params": {
+        "num": 6,
+        "list": [
+          { "name": "rider", "type": "Character", "required": true },
+          { "name": "mount", "type": "Character", "required": true },
+          { "name": "mountItem", "type": "Item", "required": true },
+          { "name": "attacker", "type": "Character | null", "required": true },
+          { "name": "damageValue", "type": "number", "required": true },
+          { "name": "damageType", "type": "WeatherType", "required": true }
+        ]
+      },
+      "returns": "number"
     },
     {
       "name": "onDamageDeal",

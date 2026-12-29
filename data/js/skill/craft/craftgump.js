@@ -19,7 +19,7 @@ const Masonry = 4037;
  // If enabled, players can craft coloured variants of weapons using Blacksmithing skill, though
  // unless the craftItems array in blacksmithing.js is updated with specific create entries for the
  // coloured weapon variants, they'll just be regular weapons with ore colour applied
-const allowColouredWeapons = GetServerSetting( "CraftColouredWeapons" );
+const allowColouredWeapons = GetServerSetting( "CraftColouredWeapons" ) || EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
 const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 
 function CraftingGumpMenu( myGump, socket )
@@ -32,6 +32,7 @@ function CraftingGumpMenu( myGump, socket )
 	var resourceSelection = null;
 	var resourceSelection2 = null;
 	var grouplist = [];
+	var groupButtons = null;
 	var gumpMenuName = "";
 	var repair = 51;
 	var craftingSkillUsed = pUser.GetTempTag( "CRAFT" );
@@ -59,6 +60,11 @@ function CraftingGumpMenu( myGump, socket )
 			break;
 		case 4: // Tailoring
 			grouplist = [11404, 11405, 11406, 11407, 11408, 11410, 11411, 11412];
+			if( coreShardEra >= EraStringToNum( "aos" ))
+			{
+				grouplist = [11404, "Shirts", "Pants", 11406, 11407, 11408, 11410, 11411, 11412];
+				groupButtons = [1, 2, 9, 3, 4, 5, 6, 7, 8];
+			}
 			resourceSelection = TriggerEvent( 4038, "GetCraftResourceSelection", "tailoring", pUser );
 			resourcename = resourceSelection ? resourceSelection.dictID : 11402;
 			resource = resourceSelection ? resourceSelection.amount : 0;
@@ -66,6 +72,11 @@ function CraftingGumpMenu( myGump, socket )
 			break;
 		case 5: // Blacksmithing
 			grouplist = [10279, 10280, 10281, 10282, 10283, 10284, 10285];
+			if( coreShardEra >= EraStringToNum( "aos" ))
+			{
+				grouplist.push( "Dragon Armor" );
+				groupButtons = [1, 2, 3, 4, 5, 6, 7, 9];
+			}
 			resourceSelection = TriggerEvent( 4038, "GetCraftResourceSelection", "ore", pUser );
 			resourceSelection2 = TriggerEvent( 4038, "GetCraftResourceSelection", "dragonScales", pUser );
 			resourcename = resourceSelection ? resourceSelection.dictID : 10291;
@@ -98,6 +109,10 @@ function CraftingGumpMenu( myGump, socket )
 				grouplist.push( 13503 ); // Glass Weapons
 			}
 			gumpMenuName = 13501;//Cartography Menu
+			break;
+		case 11: // Inscription
+			grouplist = ["First circle", "Second circle", "Third circle", "Fourth circle", "Fifth circle", "Sixth circle", "Seventh circle", "Eighth circle", "Necromancy", "Other" ];
+			gumpMenuName = 15023;
 			break;
 		case 10: // Masonry
 			grouplist = [14002, 14003, 14004, 14005, 14006, 14007, 14008, 14009, 14010];
@@ -215,22 +230,25 @@ function CraftingGumpMenu( myGump, socket )
 			break;
 	}
 
-	if( craftingSkillUsed != 2 && craftingSkillUsed != 6 && craftingSkillUsed != 8  && craftingSkillUsed != 9 )
+	if( craftingSkillUsed != 2 && craftingSkillUsed != 6 && craftingSkillUsed != 8  && craftingSkillUsed != 9 && craftingSkillUsed != 11 )
 	{
 		var materialLabel = ( craftingSkillUsed == 1 || craftingSkillUsed == 3 ) && resourceSelection && resourceSelection.resource.index > 0 ? resourceSelection.resource.label : GetDictionaryEntry( resourcename, socket.language );
 		myGump.AddText( 50, 362, textHue, materialLabel + " (" + resource.toString() + ")" );
 
 		// No material selection for these crafting skills yet
 		var availableWood = ( craftingSkillUsed == 1 || craftingSkillUsed == 3 ) ? TriggerEvent( 4038, "GetAvailableMaterialList", "wood" ) : null;
-		if( ( craftingSkillUsed == 1 || craftingSkillUsed == 3 ) ? availableWood && availableWood.length > 1 : craftingSkillUsed != 4 && craftingSkillUsed != 7 && craftingSkillUsed != 9 )
+		if( ( craftingSkillUsed == 1 || craftingSkillUsed == 3 ) ? availableWood && availableWood.length > 1 : craftingSkillUsed != 4 && craftingSkillUsed != 7 && craftingSkillUsed != 9 && craftingSkillUsed != 11 )
 		{
 			myGump.AddButton(15, 362, 4005, 4007, 1, 0, 50); // Material Selection Button
 		}
 
 		if( craftingSkillUsed == 5 )
 		{
-			myGump.AddText( 50, 380, textHue, GetDictionaryEntry( resourcename2, socket.language ) + " (" + resource2.toString() + ")" );
-			myGump.AddButton(15, 380, 4005, 4007, 1, 0, 51); // Material Selection Button
+			if( resourceSelection2 )
+			{
+				myGump.AddText( 50, 380, textHue, GetDictionaryEntry( resourcename2, socket.language ) + " (" + resource2.toString() + ")" );
+				myGump.AddButton(15, 380, 4005, 4007, 1, 0, 51); // Material Selection Button
+			}
 			// Blacksmithing
 			myGump.AddButton(270, 342, 0xfa5, 1, 0, repair); // Repair Button
 			myGump.AddHTMLGump(305, 345, 150, 18, 0, 0, "<basefont color=#ffffff>" + GetDictionaryEntry( 10212, socket.language ) + "</basefont>" );// REPAIR ITEM
@@ -245,6 +263,32 @@ function CraftingGumpMenu( myGump, socket )
 		}
 	}
 
+    if( coreShardEra >= EraStringToNum( "aos" ))
+    {
+        if( [1,3,4,5,7].indexOf(craftingSkillUsed) >= 0 )
+        {
+            if( craftingSkillUsed != 5 )
+            {
+                myGump.AddButton(270,342,0xfa5,1,0,61);
+                myGump.AddText(305,345,textHue,"Repair / Deed");
+            }
+            if( craftingSkillUsed == 4 || craftingSkillUsed == 5 )
+            {
+                myGump.AddButton(270,362,0xfa5,1,0,62);
+                myGump.AddText(305,365,textHue,"Enhance item");
+            }
+            if( craftingSkillUsed == 4 )
+            {
+                myGump.AddButton(15,380,4005,4007,1,0,64);
+                myGump.AddText(50,380,textHue,TriggerEvent(4041,"LeatherLabel",pUser));
+            }
+        }
+        if( [1,3,4,5,7].indexOf(craftingSkillUsed) >= 0 )
+        {
+            myGump.AddButton(270,380,4005,4007,1,0,60);
+            myGump.AddText(305,380,textHue,TriggerEvent(4041,"MakerLabel",pUser));
+        }
+    }
 	myGump.AddButton( 15, 402, 0x0fb1, 1, 0, 0 ); // Exit Button
 	myGump.AddHTMLGump( 50, 405, 150, 18, 0, 0, "<basefont color=#ffffff>" + GetDictionaryEntry( 10290, socket.language ) + "</basefont>" );// EXIT
 
@@ -259,8 +303,8 @@ function CraftingGumpMenu( myGump, socket )
 
 		myGump.AddButton( 15, 60, 0xfa5, 1, 0, 11000 );
 		myGump.AddXMFHTMLGumpColor( 50, 63, 150, 18, 1044014, false, false, LabelColor ); // LAST TEN
-		myGump.AddButton( 15, 80 + ( i * 20 ), 4005, 4007, 1, 0, 1 + i );
-		myGump.AddText( 50, 80 + ( i * 20 ), textHue, GetDictionaryEntry( grouplist[i], socket.language ));
+		myGump.AddButton( 15, 80 + ( i * 20 ), 4005, 4007, 1, 0, groupButtons ? groupButtons[i] : 1 + i );
+		myGump.AddText( 50, 80 + ( i * 20 ), textHue, ( typeof grouplist[i] == "string" ? grouplist[i] : GetDictionaryEntry( grouplist[i], socket.language )));
 	}
 	return;
 }

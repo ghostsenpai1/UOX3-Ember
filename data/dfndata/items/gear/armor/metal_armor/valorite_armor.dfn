@@ -3,7 +3,8 @@
 {
 defbonus=4
 erbonus=0 3 3 3
-hpbonus=50
+CUSTOMINTTAG=AosCraftMaterial 2219
+AosDurabilityBonus=50
 }
 
 // Valorite Armor Bonus for ToL ruleset - applied on top of existing stats
@@ -11,7 +12,9 @@ hpbonus=50
 {
 defbonus=5
 erbonus=0 4 4 4
-hpbonus=50
+
+CUSTOMINTTAG=AosCraftMaterial 2219
+AosDurabilityBonus=50
 }
 
 //------------------------------------------------------------------------------------------------//

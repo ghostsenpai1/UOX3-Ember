@@ -64,6 +64,19 @@ getlbr=smallbod_oldid
 CUSTOMINTTAG=bodType 2
 }
 
+[dragon_barding_deed]
+{
+get=base_item
+id=0x14f0
+name=dragon barding deed
+sectionid=dragon_barding_deed
+weight=100
+movable=1
+pileable=0
+origin=aos
+script=7710
+}
+
 [ChampionAltarDeed]
 {
 get=base_item
@@ -97,4 +110,40 @@ WEIGHT=100
 VALUE=1252 626
 RESTOCK=5
 GOOD=9
+}
+
+[aos_repair_deed]
+{
+get=base_item
+id=0x14f0
+name=repair service contract
+sectionid=aos_repair_deed
+weight=100
+script=4041
+}
+
+[largebod_blacksmith]
+{
+get=base_item
+id=0x2258
+name=a large bulk order deed
+sectionid=largebod_blacksmith
+colour=0x44e
+weight=100
+script=4042
+origin=aos
+CUSTOMINTTAG=bodType 1
+}
+
+[largebod_tailor]
+{
+get=base_item
+id=0x2258
+name=a large bulk order deed
+sectionid=largebod_tailor
+colour=0x483
+weight=100
+script=4042
+origin=aos
+CUSTOMINTTAG=bodType 2
 }

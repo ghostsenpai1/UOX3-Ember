@@ -34,7 +34,7 @@ function onCreateDFN( objMade, objType )
 	{
 		objMade.SetTag( "itemName", itemName );
 		objMade.SetTag( "graphicID", graphicID );
-		objMade.SetTag( "sectionID", sectionID );
+		objMade.SetTag( "bodSectionID", sectionID );
 		objMade.SetTag( "materialColor", materialColor );
 		objMade.SetTag( "bodSubtype", 1 );
 		objMade.Refresh();
@@ -48,6 +48,7 @@ function onUseChecked( pUser, smallBOD )
 	var pSocket = pUser.socket;
 	if( pSocket == null )
 		return false;
+    if( EraStringToNum(GetServerSetting("CoreShardEra")) >= EraStringToNum("aos") && !TriggerEvent(4041,"InBackpack",pUser,smallBOD)) return false;
 
 	if( pUser.InRange( pUser, 2 ))
 	{
@@ -177,7 +178,8 @@ function SmallBODGump( pUser, smallBOD )
 			case 2406:
 				materialName = "shadow iron";
 				break;
-			case 2414:
+			case 2013:
+            case 2414:
 				materialName = "copper";
 				break;
 			case 1750:
@@ -199,7 +201,8 @@ function SmallBODGump( pUser, smallBOD )
 				materialName = "iron";
 				break;
 		}
-		if( materialName != "" )
+		if( EraStringToNum(GetServerSetting("CoreShardEra")) >= EraStringToNum("aos")) materialName = TriggerEvent(4042,"MaterialName",Number(smallBOD.GetTag("bodType")),materialColor);
+        if( materialName != "" )
 		{
 			bodGump.AddHTMLGump( 75, y, 300, 20, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 17257, pSocket.language ) + " " + materialName + " material</basefont>" ); // All items must be made with 
 		}
@@ -220,6 +223,7 @@ function onGumpPress( socket, pButton, gumpData )
 {
 	var pUser = socket.currentChar;
 	var smallBOD = pUser.bodItem;
+    if( !ValidateObject(smallBOD) || (EraStringToNum(GetServerSetting("CoreShardEra")) >= EraStringToNum("aos") && !TriggerEvent(4041,"InBackpack",pUser,smallBOD))) return;
 	switch( pButton )
 	{
 		case 0:// Exit
@@ -256,6 +260,8 @@ function onCallback0( socket, myTarget )
 	var gumpID = scriptID + 0xffff;
 	var pUser = socket.currentChar;
 	var smallBOD = pUser.bodItem;
+    var aos = EraStringToNum(GetServerSetting("CoreShardEra")) >= EraStringToNum("aos");
+    if( !ValidateObject(smallBOD) || (aos && !TriggerEvent(4041,"InBackpack",pUser,smallBOD))) return;
 	var bodSectionID 	= smallBOD.GetTag( "bodSectionID" ); // sectionID of item required by BOD
 	var amountMax 		= smallBOD.GetTag( "amountMax" ); // amount you have to make of the item
 	var amountCur 		= smallBOD.GetTag( "amountCur" ); // amount you have combined
@@ -274,7 +280,7 @@ function onCallback0( socket, myTarget )
 		return;
 	}
 
-	if( !socket.GetWord( 1 ) && myTarget.isItem && ( myTarget.sectionID == bodSectionID ) || ( myTarget.id == bodItemID && myTarget.name == bodItemName ))
+	if( !socket.GetWord( 1 ) && ValidateObject(myTarget) && myTarget.isItem && (aos ? TriggerEvent(4042,"MatchesSmallItem",smallBOD,myTarget) : (myTarget.sectionID == bodSectionID || (myTarget.id == bodItemID && myTarget.name == bodItemName))))
 	{
 		// That must be in your pack for you to use it.
 		var itemOwner = GetPackOwner( myTarget, 0 );
@@ -288,7 +294,7 @@ function onCallback0( socket, myTarget )
 			pUser.TextMessage( GetDictionaryEntry( 17260, socket.language ), false, 0x3b2, 0, pUser.serial ); // The maximum amount of requested items have already been combined to this deed.
 			return;
 		}
-		else if( materialColor != myTarget.colour )
+		else if( !aos && materialColor != myTarget.colour )
 		{
 			socket.SysMessage( GetDictionaryEntry( 17261, socket.language )); // The item is not made from the requested ore.
 			return;
@@ -316,7 +322,14 @@ function onCallback0( socket, myTarget )
 				var targetGoldValue = myTarget.sellvalue;
 				var targetFameValue = myTarget.sellvalue;
 				var targetQualityValue = myTarget.rank;
-				if( GetServerSetting( "RankSystem" ))
+				if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ))
+				{
+					var exceptional = myTarget.rank == 10;
+					targetQualityValue = exceptional ? 10 : 5;
+					targetGoldValue = Math.round( targetGoldValue / ( exceptional ? 1.5 : 2 ));
+					targetFameValue = Math.round( targetFameValue / ( exceptional ? 2.5 : 2.75 ) / 10 );
+				}
+				else if( GetServerSetting( "RankSystem" ))
 				{
 					if( myTarget.rank > 0 && myTarget.rank < 10 )
 					{

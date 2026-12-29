@@ -3,6 +3,7 @@
 {
 defbonus=3
 erbonus=0 5 1 1
+CUSTOMINTTAG=AosCraftMaterial 1750
 }
 
 // Bronze Armor Bonus for ToL ruleset - applied on top of existing stats
@@ -10,6 +11,7 @@ erbonus=0 5 1 1
 {
 defbonus=3
 erbonus=0 7 2 2
+CUSTOMINTTAG=AosCraftMaterial 1750
 }
 
 //------------------------------------------------------------------------------------------------//

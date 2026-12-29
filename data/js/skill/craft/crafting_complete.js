@@ -3,30 +3,53 @@
 // This script triggers for items right after they've been crafted
 const scriptID = 4033;
 
-// Runic BOD tools: legacy smithing before AoS, random equipment properties from AoS onward.
-const runicHammersEnabled = true;
-
-// [DFN section, hue, min properties, max properties, AoS min/max intensity, ML min intensity].
-// These identifiers are stable across dyes and resource choices.
-const runicProfiles = [null,
-	["dull_copper_runic_hammer", 0x0973, 1, 2, 10, 35, 40],
-	["shadow_iron_runic_hammer", 0x0966, 2, 2, 20, 45, 45],
-	["copper_runic_hammer", 0x07dd, 2, 3, 25, 50, 50],
-	["bronze_runic_hammer", 0x06d6, 3, 3, 30, 65, 55],
-	["gold_runic_hammer", 0x08a5, 3, 4, 35, 75, 60],
-	["agapite_runic_hammer", 0x0979, 4, 4, 40, 80, 65],
-	["verite_runic_hammer", 0x089f, 4, 5, 45, 90, 70],
-	["valorite_runic_hammer", 0x08ab, 5, 5, 50, 100, 85],
-	["spined_runic_sewing_kit", 0x0283, 1, 3, 20, 40, 40],
-	["horned_runic_sewing_kit", 0x0227, 3, 4, 30, 70, 45],
-	["barbed_runic_sewing_kit", 0x01c1, 4, 5, 40, 100, 50]
-];
+// Runic tool balance is loaded from jsdata/crafting/runic.json.
+var runicHammersEnabled = false;
+var runicProfiles = [];
+var runicConfigAttempted = false;
+function LoadRunicConfig()
+{
+    if (runicConfigAttempted) return;
+    runicConfigAttempted = true;
+    var file = new UOXCFile(), opened = false, contents = "";
+    try
+    {
+        file.Open("runic.json","r","crafting",true);
+        if (file.Length() < 0) throw new Error("File unavailable");
+        opened = true;
+        while (!file.EOF())
+        {
+            var line = file.ReadUntil("\n");
+            if (line != null) contents += line;
+        }
+        var config = JSON.parse(contents.replace(/^\uFEFF/,"").replace(/\u00FF/g,"").replace(/\u00A0/g," ").trim());
+        if (!Array.isArray(config.profiles)) throw new Error("Missing runic profiles");
+        var profiles = [];
+        config.profiles.forEach(function(profile)
+        {
+            if (!Number.isInteger(profile.id) || profile.id < 1 || profile.id > 11 || profiles[profile.id] ||
+                typeof profile.section != "string" || !profile.section.length || !Number.isInteger(profile.hue) ||
+                !Number.isInteger(profile.minProperties) || !Number.isInteger(profile.maxProperties) ||
+                profile.minProperties < 1 || profile.maxProperties < profile.minProperties || profile.maxProperties > 5 ||
+                !Number.isInteger(profile.aosMinIntensity) || !Number.isInteger(profile.aosMaxIntensity) ||
+                profile.aosMinIntensity < 0 || profile.aosMaxIntensity > 100 || profile.aosMinIntensity > profile.aosMaxIntensity ||
+                !Number.isInteger(profile.mlMinIntensity) || profile.mlMinIntensity < 0 || profile.mlMinIntensity > 100)
+                throw new Error("Invalid runic profile");
+            profiles[profile.id] = profile;
+        });
+        runicProfiles = profiles;
+        runicHammersEnabled = config.enabled === true;
+    }
+    catch (error) { Console.Error("Runic crafting: jsdata/crafting/runic.json: " + error); }
+    finally { if (opened) file.Close(); file.Free(); }
+}
 
 function GetRunicProfile( tool )
 {
+    LoadRunicConfig();
 	if( !runicHammersEnabled || !ValidateObject( tool )) return 0;
 	for( var i = 1; i < runicProfiles.length; ++i )
-		if( tool.sectionID == runicProfiles[i][0] ) return i;
+		if( runicProfiles[i] && tool.sectionID == runicProfiles[i].section ) return i;
 	return 0;
 }
 
@@ -52,6 +75,7 @@ const exceptionalArmorBonusAoS = 15; // 15% bonus to resists
 /** @type { ( mSock: Socket, objChar: Character, objItem: Item, createEntryId: number, runicProfile?: number ) => void } */
 function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID, runicProfile )
 {
+    if (runicProfile) LoadRunicConfig();
 	if( pSock == null || !ValidateObject( pCrafter ))
 		return;
 
@@ -68,6 +92,21 @@ function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID, runicProfile )
 	// Apply special effect based on item crafted
 	if( ValidateObject( itemCrafted ))
 	{
+		var coreShardEraValue = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+		var aosCraft = coreShardEraValue >= EraStringToNum( "aos" );
+        if( aosCraft )
+        {
+            TriggerEvent( 4041, "ApplyCraftMaterial", itemCrafted, craftEntryID );
+            TriggerEvent( 4041, "QueueMakerPrompt", pCrafter, itemCrafted );
+        }
+		// Exceptional crafting tools receive twice their standard uses.
+		if( aosCraft && itemCrafted.rank == 10 && itemCrafted.maxUses > 0 && itemCrafted.usesLeft > 0 &&
+			( TriggerEvent( 4031, "GetCraftToolEntry", pCrafter, itemCrafted ) || itemCrafted.id == 0x0fbf || itemCrafted.id == 0x0fc0 ))
+		{
+			var newUses = Math.min( 65535, itemCrafted.usesLeft * 2 );
+			itemCrafted.maxUses = Math.min( 65535, itemCrafted.maxUses * 2 );
+			itemCrafted.usesLeft = Math.min( itemCrafted.maxUses, newUses );
+		}
 		// Boards sawn from advanced lumber retain the source resource's identity.
 		if( itemCrafted.id == 0x1bd7 || itemCrafted.id == 0x1bda )
 		{
@@ -173,10 +212,11 @@ function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID, runicProfile )
 		}
 
 		// Apply bonuses to exceptional items crafted, if rank system is enabled for items (T2A and beyond)
-		var coreShardEraValue = EraStringToNum( GetServerSetting( "CoreShardEra" ));
-		if( coreShardEraValue >= EraStringToNum( "t2a" ) && GetServerSetting( "RankSystem" ))
+		if( aosCraft || ( coreShardEraValue >= EraStringToNum( "t2a" ) && GetServerSetting( "RankSystem" )))
 		{
-			if( itemCrafted.layer > 1 && itemCrafted.hidamage <= 0 && itemCrafted.def > 0 && itemCrafted.maxhp > 0 && itemCrafted.rank == 10 )
+			if( itemCrafted.layer > 1 && itemCrafted.hidamage <= 0 && itemCrafted.maxhp > 0 && itemCrafted.rank == 10 &&
+				( itemCrafted.def > 0 || ( aosCraft && ( itemCrafted.resistHeat > 0 || itemCrafted.resistCold > 0 || itemCrafted.resistPoison > 0 || itemCrafted.resistLightning > 0 ))) &&
+				( coreShardEraValue < EraStringToNum( "ml" ) || itemCrafted.layer != 2 ) )
 			{
 				// Apply bonuses to exceptionally crafted Armor
 				ApplyExceptionalArmorBonuses( pCrafter, itemCrafted, coreShardEraValue );
@@ -197,7 +237,7 @@ function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID, runicProfile )
 			}
 			else if( runicProfile <= 8 && itemCrafted.layer <= 2 && itemCrafted.hidamage > 0 )
 			{
-				ApplyRunicWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue, runicProfiles[runicProfile][1] );
+				ApplyRunicWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue, runicProfiles[runicProfile].hue );
 			}
 		}
 	}
@@ -370,7 +410,7 @@ function ApplyExceptionalArmorBonuses( pCrafter, itemCrafted, coreShardEraValue 
 			/* Exceptionally crafted armor also receives an additional 1% bonus (again randomly distributed)
 			for every 20 points of Arms Lore your character has. The maximum bonus is therefore 20%.
 			However, the total additional points from Exceptional and Arms Lore is capped at 20%.*/
-			totalExceptionalArmorBonus += Math.min( Math.round(( pCrafter.skills.armslore / 10 ) / 20 ), 5 );
+			totalExceptionalArmorBonus += Math.min( Math.floor(( pCrafter.skills.armslore / 10 ) / 20 ), 5 );
 		}
 
 		// Distribute bonus randomly among the different resist types
@@ -427,31 +467,10 @@ function ApplyExceptionalWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue
 			// https://www.uoguide.com/Exceptional
 			/*Exceptionally crafted Weapons get a 35% Damage Increase bonus as a free Item Property.
 			This is boosted by 1% for every 20 points of Arms Lore your character has. The maximum bonus is therefore 40%.*/
-			totalExceptionalDamageBonus += Math.min( Math.round(( pCrafter.skills.armslore / 10 ) / 20 ), 5 );
+			totalExceptionalDamageBonus += Math.min( Math.floor(( pCrafter.skills.armslore / 10 ) / 20 ), 5 );
 		}
-		if( TriggerEvent( 3307, "IsAosLootEra" ))
-		{
-			// The native attribute displays on the tooltip and is applied by AoS combat.
-			itemCrafted.damageIncrease = Math.max( itemCrafted.damageIncrease, totalExceptionalDamageBonus );
-			return;
-		}
-
-		switch( GetServerSetting( "WeaponDamageBonusType" ))
-		{
-			case 0: // Apply flat weapon damage bonus to .hidamage
-				itemCrafted.hidamage += Math.round(( itemCrafted.hidamage * totalExceptionalDamageBonus ) / 100 );
-				break;
-			case 1: // Split weapon damage bonus between .lodamage and .hidamage
-				itemCrafted.lodamage += Math.round((( itemCrafted.hidamage * totalExceptionalDamageBonus ) / 100 ) / 2 );
-				itemCrafted.hidamage += Math.round((( itemCrafted.hidamage * totalExceptionalDamageBonus ) / 100 ) / 2 );
-				break;
-			case 2: // Apply flat weapon damage bonus to BOTH .lodamage and .hidamage
-				itemCrafted.lodamage += Math.round(( itemCrafted.hidamage * totalExceptionalDamageBonus ) / 100 );
-				itemCrafted.hidamage += Math.round(( itemCrafted.hidamage * totalExceptionalDamageBonus ) / 100 );
-				break;
-			default:
-				break;
-		}
+		// AoS exceptional quality increases the native damage property, never base damage.
+		itemCrafted.damageIncrease = Math.max( itemCrafted.damageIncrease, totalExceptionalDamageBonus );
 	}
 }
 
@@ -471,7 +490,7 @@ function ApplyAosRunicBonuses( itemCrafted, era, profileID )
 	else return;
 	var ml = era >= EraStringToNum( "ml" );
 	// No Luck roll: the tool alone sets the number and intensity of crafted properties.
-	TriggerEvent( 3307, "ApplyAosRunicProperties", itemCrafted, category, profile[2], profile[3], ml ? profile[6] : profile[4], ml ? 100 : profile[5] );
+	TriggerEvent( 3307, "ApplyAosRunicProperties", itemCrafted, category, profile.minProperties, profile.maxProperties, ml ? profile.mlMinIntensity : profile.aosMinIntensity, ml ? 100 : profile.aosMaxIntensity );
 }
 
 function ApplyRunicWeaponBonuses( pCrafter, itemCrafted, coreShardEraValue, runicHammerType )

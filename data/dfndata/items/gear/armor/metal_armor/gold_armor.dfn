@@ -2,7 +2,10 @@
 [gold_armor_bonus_aos]
 {
 defbonus=1
-erbonus=1 2 0 2
+erbonus=1 2 2 0
+CUSTOMINTTAG=AosCraftMaterial 2213
+luck=40
+AosLowerRequirements=30
 }
 // luck=40
 // lowerreq=30
@@ -12,6 +15,9 @@ erbonus=1 2 0 2
 {
 defbonus=2
 erbonus=2 3 0 3
+CUSTOMINTTAG=AosCraftMaterial 2213
+luck=40
+AosLowerRequirements=30
 }
 // luck=40
 // lowerreq=30

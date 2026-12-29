@@ -608,7 +608,8 @@ void cEffects::HandleMakeItemEffect( CTEffect *tMake )
 	else
 	{
 		// targItem->SetName2( targItem->GetName().c_str() ); // Why was this here?
-		SI32 rank = Skills->CalcRankAvg( src, ( *toMake ));
+		const bool aosCraft = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
+		SI32 rank = aosCraft && tMake->More1() != 0 ? tMake->More1() : Skills->CalcRankAvg( src, ( *toMake ));
 		SI32 maxrank = toMake->maxRank;
 		Skills->ApplyRank( sock, targItem, static_cast<UI08>( rank ), static_cast<UI08>( maxrank ));
 
@@ -622,8 +623,8 @@ void cEffects::HandleMakeItemEffect( CTEffect *tMake )
 			targItem->SetMadeWith( toMake->skillReqs[0].skillNumber + 1 );
 
 			// Set Makers Mark on item if primary skill used to craft item is at 100.0 or higher
-			SI32 primarySkill = src->GetSkill( toMake->skillReqs[0].skillNumber );
-			if( primarySkill >= 1000 )
+			SI32 primarySkill = aosCraft ? src->GetBaseSkill( toMake->skillReqs[0].skillNumber ) : src->GetSkill( toMake->skillReqs[0].skillNumber );
+			if( primarySkill >= 1000 && ( !aosCraft || ( targItem->GetRank() == AOS_CRAFT_EXCEPTIONAL_RANK && src->GetTag( "AosMakerMarkMode" ).m_IntValue == 0 )))
 			{
 				targItem->SetMakersMark( true );
 			}
@@ -655,7 +656,7 @@ void cEffects::HandleMakeItemEffect( CTEffect *tMake )
 	std::vector<UI16> scriptTriggers = src->GetScriptTriggers();
 	const UI16 runicProfile = tMake->More3();
 	// Runic context belongs to this crafting effect, not to mutable character tags.
-	if( runicProfile && std::find( scriptTriggers.begin(), scriptTriggers.end(), 4033 ) == scriptTriggers.end() )
+	if(( runicProfile || cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS ) && std::find( scriptTriggers.begin(), scriptTriggers.end(), 4033 ) == scriptTriggers.end() )
 		scriptTriggers.push_back( 4033 );
 	for( auto scriptTrig : scriptTriggers )
 	{
@@ -1189,7 +1190,7 @@ void ResumeEffect( CTEffect *Effect )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Adds a temp effect to a character
 //o------------------------------------------------------------------------------------------------o
-void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI16 more2, UI16 more3, [[maybe_unused]] CItem *targItemPtr, UI16 assocScript )
+void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI16 more2, UI16 more3, [[maybe_unused]] CItem *targItemPtr, UI16 assocScript, UI16 craftQuality )
 {
 	//if( !ValidateObject( source ) || !ValidateObject( dest ))
 	if( !ValidateObject( dest ))
@@ -1665,6 +1666,7 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 			toAdd->More1( more3 );
 			break;
 		case 41: // creating item
+			toAdd->More1( craftQuality );
 			toAdd->ExpireTime( BuildTimeValue( static_cast<R64>( more1 ) / 100.0 ));
 			toAdd->More2( more2 );
 			toAdd->More3( more3 );

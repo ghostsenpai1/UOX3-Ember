@@ -111,7 +111,7 @@ function PageX( socket, pUser, pageNum )
 			var ea = TinkeringMap[a];
 			var eb = TinkeringMap[b];
 			if( ea && eb )
-				return ( ea.dictID || 0 ) - ( eb.dictID || 0 );
+				return coreShardEra >= EraStringToNum( "aos" ) ? (ea.aosOrder ?? a) - (eb.aosOrder ?? b) : ( ea.dictID || 0 ) - ( eb.dictID || 0 );
 			return a - b;
 		});
 
@@ -155,7 +155,7 @@ function PageX( socket, pUser, pageNum )
 				var ea2 = TinkeringMap[a];
 				var eb2 = TinkeringMap[b];
 				if( ea2 && eb2 )
-					return ( ea2.dictID || 0 ) - ( eb2.dictID || 0 );
+					return coreShardEra >= EraStringToNum( "aos" ) ? (ea2.aosOrder ?? a) - (eb2.aosOrder ?? b) : ( ea2.dictID || 0 ) - ( eb2.dictID || 0 );
 				return a - b;
 			});
 
@@ -324,6 +324,16 @@ function onGumpPress( socket, pButton, gumpData )
 	}
 
 	var gumpID = tinkeringID + 0xffff;
+    if( coreShardEra >= EraStringToNum( "aos" ) && (pButton == 60 || pButton == 61 || pButton == 62 || pButton == 64) )
+    {
+        var action = pButton == 49 ? 61 : pButton;
+        if( TriggerEvent(4041,"BeginAction",socket,action,7) )
+        {
+            if( action == 60 || action == 64 ) PageX(socket,pUser,pUser.GetTempTag("page") || 1);
+            return;
+        }
+    }
+
 
 	// Subpage back / forward
 	if( pButton >= 8001 && pButton < 9000 )

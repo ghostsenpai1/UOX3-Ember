@@ -7844,7 +7844,7 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
 		}
 		else
 		{
-			if( cwmWorldState->ServerData()->RankSystemStatus() && cItem.GetRank() == 10 )
+			if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS || cwmWorldState->ServerData()->RankSystemStatus() ) && cItem.GetRank() == 10 )
 			{
 				tempEntry.ourText = oldstrutil::format(" \t%s %s\t ", cItemName.c_str(), Dictionary->GetEntry( 9140, tSock->Language() ).c_str() ); // %s of exceptional quality
 			}
@@ -7910,7 +7910,7 @@ void CPToolTip::CopyItemData( CItem& cItem, size_t &totalStringLen, bool addAmou
     }
 
 	// Maker's mark
-	if( cwmWorldState->ServerData()->RankSystemStatus() && cwmWorldState->ServerData()->DisplayMakersMark() && cItem.GetRank() == 10 
+	if( ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS || cwmWorldState->ServerData()->RankSystemStatus() ) && cwmWorldState->ServerData()->DisplayMakersMark() && cItem.GetRank() == 10
 		&& cItem.GetCreator() != INVALIDSERIAL && cItem.IsMarkedByMaker() )
 	{
 		CChar *cItemCreator = CalcCharObjFromSer( cItem.GetCreator() );

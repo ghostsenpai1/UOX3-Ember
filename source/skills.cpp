@@ -18,9 +18,11 @@
 #include "movement.h"
 #include "StringUtility.hpp"
 #include "weight.h"
+#include "mapstuff.h"
 #include <algorithm>
 #include <chrono>
 #include <stdexcept>
+#include <sstream>
 
 using namespace std::string_literals;
 
@@ -36,23 +38,55 @@ const UI16 CREATE_MENU_OFFSET = 5000;	// This is how we differentiate a menu but
 //|	Purpose		-	Calculate average rank of item based on player's skillpoints in skills
 //|					required to craft item
 //o------------------------------------------------------------------------------------------------o
-SI32 CSkills::CalcRankAvg( CChar *player, CreateEntry_st& skillMake )
+// Chance of producing a normal or exceptional item. Exceptional chance is conditional on success.
+// Recipe overrides let shard admins tune particular crafts without changing the legacy tables.
+std::pair<double, double> CSkills::GetAosCraftChances( CChar *player, const CreateEntry_st &recipe ) const
 {
-	// If rank system is not enabled, assume perfectly crafted item each time
-	if( !cwmWorldState->ServerData()->RankSystemStatus() )
-		return 10;
+	if( !ValidateObject( player ) || recipe.skillReqs.empty() ) return { 0.0, 0.0 };
+	for( const auto &req : recipe.skillReqs )
+		if( !IsSkillAvailable( req.skillNumber ) || player->GetSkill( req.skillNumber ) < req.minSkill ) return { 0.0, 0.0 };
 
-	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML && !skillMake.skillReqs.empty() )
+	const auto &main = recipe.skillReqs.front();
+	const auto skill = player->GetSkill( main.skillNumber );
+	double floorChance = 0.0;
+	if( main.skillNumber == TAILORING || main.skillNumber == CARPENTRY || main.skillNumber == BOWCRAFT ) floorChance = 0.5;
+	if( recipe.aosChanceAtMin >= 0 ) floorChance = recipe.aosChanceAtMin / 100.0;
+	const double progress = main.maxSkill > main.minSkill ?
+		std::clamp( static_cast<double>( skill - main.minSkill ) / ( main.maxSkill - main.minSkill ), 0.0, 1.0 ) : 1.0;
+	const double baseChance = floorChance + ( 1.0 - floorChance ) * progress;
+	double successBonus = 0.0, exceptionalBonus = 0.0;
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
 	{
-		CItem *talisman = player->GetItemAtLayer( IL_TALISMAN );
+		auto talisman = player->GetItemAtLayer( IL_TALISMAN );
 		if( ValidateObject( talisman ) && talisman->GetTag( "EmberTalisman" ).m_IntValue == 1 &&
-			talisman->GetTag( "EmberTalismanCraftSkill" ).m_IntValue == skillMake.skillReqs[0].skillNumber )
+			talisman->GetTag( "EmberTalismanCraftSkill" ).m_IntValue == main.skillNumber )
 		{
-			const SI32 bonus = std::clamp<SI32>( talisman->GetTag( "EmberTalismanExceptional" ).m_IntValue, 0, 30 );
-			if( bonus > 0 && RandomNum( 1, 100 ) <= bonus )
-				return skillMake.maxRank;
+			successBonus = std::clamp<SI32>( talisman->GetTag( "EmberTalismanSuccess" ).m_IntValue, 0, 30 ) / 100.0;
+			exceptionalBonus = std::clamp<SI32>( talisman->GetTag( "EmberTalismanExceptional" ).m_IntValue, 0, 30 ) / 100.0;
 		}
 	}
+	const double success = player->GetCommandLevel() > CL_CNS ? 1.0 : std::clamp( baseChance + successBonus, 0.0, 1.0 );
+	const bool scroll = main.skillNumber == INSCRIPTION && (( recipe.targId >= 0x1f2d && recipe.targId <= 0x1f6c ) || ( recipe.targId >= 0x2260 && recipe.targId <= 0x226f ));
+	const bool eligibleByDefault = !scroll && main.skillNumber != ALCHEMY && main.skillNumber != COOKING && main.skillNumber != CARTOGRAPHY;
+	const bool mayBeExceptional = recipe.aosExceptional >= 0 ? recipe.aosExceptional != 0 : eligibleByDefault;
+	if( !mayBeExceptional || recipe.targId == 0 || Map->CheckTileFlag( recipe.targId, TF_STACKABLE )) return { success, 0.0 };
+
+	double exceptional = baseChance - 0.60;
+	if( main.skillNumber == BLACKSMITHING || main.skillNumber == TAILORING || main.skillNumber == COOKING )
+		exceptional = baseChance - std::clamp( 0.60 - ( skill / 10.0 - 95.0 ) * 0.03, 0.45, 0.60 );
+	else if( main.skillNumber == BOWCRAFT )
+		exceptional = baseChance * 0.5 - 0.10;
+	return { success, std::clamp( exceptional + exceptionalBonus, 0.0, 1.0 ) };
+}
+
+SI32 CSkills::CalcRankAvg( CChar *player, CreateEntry_st& skillMake )
+{
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+		return RandomNum( 0, 9999 ) < GetAosCraftChances( player, skillMake ).second * 10000.0 ? AOS_CRAFT_EXCEPTIONAL_RANK : AOS_CRAFT_NORMAL_RANK;
+	// If the legacy rank system is not enabled, assume perfectly crafted item each time.
+	if( !cwmWorldState->ServerData()->RankSystemStatus() || skillMake.skillReqs.empty() )
+		return 10;
+
 	R32 rankSum = 0;
 	SI32 rk_range, rank;
 	R32 sk_range, randnum, randnum1;
@@ -122,6 +156,12 @@ SI32 CSkills::CalcRankAvg( CChar *player, CreateEntry_st& skillMake )
 //o------------------------------------------------------------------------------------------------o
 void CSkills::ApplyRank( CSocket *s, CItem *c, UI08 rank, UI08 maxrank )
 {
+	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+	{
+		// AoS quality is metadata, not a multiplier on base statistics.
+		c->SetRank( c->IsPileable() ? 0 : ( rank == AOS_CRAFT_EXCEPTIONAL_RANK ? AOS_CRAFT_EXCEPTIONAL_RANK : AOS_CRAFT_NORMAL_RANK ));
+		return;
+	}
 	char tmpmsg[512];
 	*tmpmsg='\0';
 
@@ -167,11 +207,11 @@ void CSkills::ApplyRank( CSocket *s, CItem *c, UI08 rank, UI08 maxrank )
 		// Convert item's rank to a value between 1 and 10, to fit rank system messages
 		UI08 tempRank = floor( static_cast<R32>((( rank * 100 ) / maxrank ) / 10 ));
 
-		if( tempRank >= 1 && tempRank <= 10 )
+		if( s != nullptr && tempRank >= 1 && tempRank <= 10 )
 		{
 			s->SysMessage( 783 + tempRank ); // =You cannot use that material for carpentry.
 		}
-		else if( tempRank < 1 )
+		else if( s != nullptr && tempRank < 1 )
 		{
 			s->SysMessage( 784 ); // You made an item with no quality!
 		}
@@ -1805,7 +1845,20 @@ auto CSkills::LoadCreateMenus() -> void
 					auto data = sec->data;
 					auto UTag = oldstrutil::upper( tag );
 					data = oldstrutil::trim( oldstrutil::removeTrailing( data, "//" ));
-					if( UTag == "COLOUR" )
+					if( UTag == "MINERA" )
+					{
+						const auto era = cwmWorldState->ServerData()->EraStringToEnum( data, false, false );
+						if( era == ER_CORE )
+						{
+							Console.Warning( oldstrutil::format( "Create menu ITEM %u has an invalid MINERA.", ourEntry ));
+							validEntry = false;
+						}
+						else if( cwmWorldState->ServerData()->ExpansionCoreShardEra() < era )
+						{
+							validEntry = false;
+						}
+					}
+					else if( UTag == "COLOUR" )
 					{
 						tmpEntry.colour = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
 					}
@@ -1820,6 +1873,14 @@ auto CSkills::LoadCreateMenus() -> void
 					else if( UTag == "MAXRANK" )
 					{
 						tmpEntry.maxRank = static_cast<UI08>( std::stoul( data, nullptr, 0 ));
+					}
+					else if( UTag == "AOSCHANCEATMIN" )
+					{
+						tmpEntry.aosChanceAtMin = static_cast<SI16>( std::clamp( std::stoi( data, nullptr, 0 ), -1, 100 ));
+					}
+					else if( UTag == "AOSEXCEPTIONAL" )
+					{
+						tmpEntry.aosExceptional = static_cast<SI08>( std::clamp( std::stoi( data, nullptr, 0 ), -1, 1 ));
 					}
 					else if( UTag == "NAME" )
 					{
@@ -1896,6 +1957,33 @@ auto CSkills::LoadCreateMenus() -> void
 						{
 							Console.Warning( oldstrutil::format( "Create menu ITEM %u has a RESOURCE with no valid IDs; the item will not be loaded.", ourEntry ));
 							validEntry = false;
+						}
+					}
+					else if( UTag == "AOSRESOURCEAMOUNT" )
+					{
+						// Override the amount of a previously listed RESOURCE by its zero-based index.
+						if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+						{
+							std::istringstream values( data );
+							size_t index;
+							int amount;
+							if( values >> index >> amount && index < tmpEntry.resourceNeeded.size() && amount > 0 && amount <= 65535 )
+								tmpEntry.resourceNeeded[index].amountNeeded = static_cast<UI16>( amount );
+							else
+								Console.Warning( oldstrutil::format( "Create menu ITEM %u has an invalid AOSRESOURCEAMOUNT.", ourEntry ));
+						}
+					}
+					else if( UTag == "AOSSKILL" )
+					{
+						if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
+						{
+							std::istringstream values( data );
+							int skill, minimum, maximum;
+							if( values >> skill >> minimum >> maximum && skill >= 0 && skill < ALLSKILLS && minimum >= 0 && maximum >= minimum && maximum <= 32767 )
+							{
+								for( auto &req : tmpEntry.skillReqs )
+									if( req.skillNumber == skill ) { req.minSkill = static_cast<UI16>( minimum ); req.maxSkill = static_cast<UI16>( maximum ); break; }
+							}
 						}
 					}
 					else if( UTag == "SKILL" )
@@ -2609,6 +2697,9 @@ void CSkills::HandleMakeMenu( CSocket *s, SI32 button, SI32 menu )
 		if( r == itemsForMenus.end() )
 			return;
 
+		if( !r->second.skillReqs.empty() && r->second.skillReqs.front().skillNumber == INSCRIPTION &&
+			( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS || ( button >= 480 && button <= 495 )))
+			return; // AoS inscription is handled by its JS gump, not native menu replies.
 		MakeItem( r->second, ourChar, s, button );
 	}
 }
@@ -2702,7 +2793,38 @@ bool CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI
 	}
 
 	bool canMake = true;
-
+	UI16 craftQuality = 0;
+	const bool aosCraft = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
+	if( aosCraft )
+	{
+		if( player->IsDead() || toMake.skillReqs.empty() ) return false;
+		for( const auto &req : toMake.skillReqs )
+		{
+			if( !IsSkillAvailable( req.skillNumber ) || player->GetSkill( req.skillNumber ) < req.minSkill )
+			{
+				sock->SysMessage( "You lack the required crafting skill." );
+				return false;
+			}
+			if( player->SkillUsed( req.skillNumber ))
+			{
+				sock->SysMessage( 1650 );
+				return false;
+			}
+		}
+		const auto chances = GetAosCraftChances( player, toMake );
+		canMake = RandomNum( 0, 9999 ) < chances.first * 10000.0;
+		craftQuality = RandomNum( 0, 9999 ) < chances.second * 10000.0 ? AOS_CRAFT_EXCEPTIONAL_RANK : AOS_CRAFT_NORMAL_RANK;
+		// Keep the skill gain, GGS and script hook pipeline, but use the recipe-specific roll.
+		const auto &main = toMake.skillReqs.front();
+		if( main.maxSkill > main.minSkill )
+			canMake = CheckSkill( player, main.skillNumber, main.minSkill, main.maxSkill, true, canMake ? 1 : -1 );
+		for( size_t index = 1; index < toMake.skillReqs.size(); ++index )
+		{
+			const auto &req = toMake.skillReqs[index];
+			if( req.maxSkill > req.minSkill ) CheckSkill( player, req.skillNumber, req.minSkill, req.maxSkill );
+		}
+	}
+	else
 	// Loop through the skills listed as skill requirement for crafting the item
 	for( sCounter = toMake.skillReqs.begin(); sCounter != toMake.skillReqs.end(); ++sCounter )
 	{
@@ -2756,7 +2878,7 @@ bool CSkills::MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI
 			player->SkillUsed( true, ( *sCounter ).skillNumber );
 		}
 
-		Effects->TempEffect( player, player, 41, toMake.delay, itemEntry, runicProfile );
+		Effects->TempEffect( player, player, 41, toMake.delay, itemEntry, runicProfile, nullptr, 0xFFFF, craftQuality );
 		if( toMake.soundPlayed )
 		{
 			if( toMake.delay > 300 )

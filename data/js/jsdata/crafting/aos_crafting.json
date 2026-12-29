@@ -1,0 +1,66 @@
+{
+  "crafts": [
+    {"index": 1, "name": "carpentry", "skill": 11},
+    {"index": 3, "name": "fletching", "skill": 8},
+    {"index": 4, "name": "tailoring", "skill": 34},
+    {"index": 5, "name": "blacksmithing", "skill": 7},
+    {"index": 7, "name": "tinkering", "skill": 37}
+  ],
+  "metals": [
+    {
+      "hue": 2419, "name": "Dull copper", "minSkill": 650,
+      "armor": {"resistances": {"physical": 6, "fire": 0, "cold": 0, "poison": 0, "energy": 0}, "durabilityBonus": 50, "luck": 0, "lowerRequirements": 20},
+      "weapon": {"damageConversion": {"fire": 0, "cold": 0, "poison": 0, "energy": 0}, "durabilityBonus": 100, "luck": 0, "lowerRequirements": 50}
+    },
+    {
+      "hue": 2406, "name": "Shadow iron", "minSkill": 700,
+      "armor": {"resistances": {"physical": 2, "fire": 1, "cold": 0, "poison": 0, "energy": 5}, "durabilityBonus": 100, "luck": 0, "lowerRequirements": 0},
+      "weapon": {"damageConversion": {"fire": 0, "cold": 20, "poison": 0, "energy": 0}, "durabilityBonus": 50, "luck": 0, "lowerRequirements": 0}
+    },
+    {
+      "hue": 2013, "name": "Copper", "minSkill": 750,
+      "armor": {"resistances": {"physical": 1, "fire": 1, "cold": 0, "poison": 5, "energy": 2}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0},
+      "weapon": {"damageConversion": {"fire": 0, "cold": 0, "poison": 10, "energy": 20}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    },
+    {
+      "hue": 1750, "name": "Bronze", "minSkill": 800,
+      "armor": {"resistances": {"physical": 3, "fire": 0, "cold": 5, "poison": 1, "energy": 1}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0},
+      "weapon": {"damageConversion": {"fire": 40, "cold": 0, "poison": 0, "energy": 0}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    },
+    {
+      "hue": 2213, "name": "Gold", "minSkill": 850,
+      "armor": {"resistances": {"physical": 1, "fire": 1, "cold": 2, "poison": 0, "energy": 2}, "durabilityBonus": 0, "luck": 40, "lowerRequirements": 30},
+      "weapon": {"damageConversion": {"fire": 0, "cold": 0, "poison": 0, "energy": 0}, "durabilityBonus": 0, "luck": 40, "lowerRequirements": 50}
+    },
+    {
+      "hue": 2425, "name": "Agapite", "minSkill": 900,
+      "armor": {"resistances": {"physical": 2, "fire": 3, "cold": 2, "poison": 2, "energy": 2}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0},
+      "weapon": {"damageConversion": {"fire": 0, "cold": 30, "poison": 0, "energy": 20}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    },
+    {
+      "hue": 2207, "name": "Verite", "minSkill": 950,
+      "armor": {"resistances": {"physical": 3, "fire": 3, "cold": 2, "poison": 3, "energy": 1}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0},
+      "weapon": {"damageConversion": {"fire": 0, "cold": 0, "poison": 40, "energy": 20}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    },
+    {
+      "hue": 2219, "name": "Valorite", "minSkill": 990,
+      "armor": {"resistances": {"physical": 4, "fire": 0, "cold": 3, "poison": 3, "energy": 3}, "durabilityBonus": 50, "luck": 0, "lowerRequirements": 0},
+      "weapon": {"damageConversion": {"fire": 10, "cold": 20, "poison": 10, "energy": 20}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    }
+  ],
+  "leathers": [
+    {
+      "hue": 2220, "name": "Spined", "minSkill": 650,
+      "armor": {"resistances": {"physical": 5, "fire": 0, "cold": 0, "poison": 0, "energy": 0}, "durabilityBonus": 0, "luck": 40, "lowerRequirements": 0}
+    },
+    {
+      "hue": 2117, "name": "Horned", "minSkill": 800,
+      "armor": {"resistances": {"physical": 2, "fire": 3, "cold": 2, "poison": 2, "energy": 2}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    },
+    {
+      "hue": 2129, "name": "Barbed", "minSkill": 990,
+      "armor": {"resistances": {"physical": 2, "fire": 1, "cold": 2, "poison": 3, "energy": 4}, "durabilityBonus": 0, "luck": 0, "lowerRequirements": 0}
+    }
+  ],
+  "leatherItemIDs": [4199, 4200, 4216, 4217, 4225, 4226]
+}

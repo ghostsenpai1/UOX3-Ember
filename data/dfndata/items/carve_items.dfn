@@ -17,6 +17,12 @@ decay=1
 get=base_carveitem
 id=0x1078
 name=barbed hide
+getaos=barbed_hide_material
+getse=barbed_hide_material
+getml=barbed_hide_material
+getsa=barbed_hide_material
+geths=barbed_hide_material
+gettol=barbed_hide_material
 weight=500
 }
 
@@ -26,6 +32,12 @@ weight=500
 get=base_carveitem
 id=0x1078
 name=horned hide
+getaos=horned_hide_material
+getse=horned_hide_material
+getml=horned_hide_material
+getsa=horned_hide_material
+geths=horned_hide_material
+gettol=horned_hide_material
 weight=500
 }
 
@@ -35,6 +47,12 @@ weight=500
 get=base_carveitem
 id=0x1078
 name=spined hide
+getaos=spined_hide_material
+getse=spined_hide_material
+getml=spined_hide_material
+getsa=spined_hide_material
+geths=spined_hide_material
+gettol=spined_hide_material
 weight=500
 }
 
@@ -91,4 +109,19 @@ get=base_carveitem
 id=0x26b4
 name=yellow scale
 color=0x084d
+}
+
+[barbed_hide_material]
+{
+color=0x851
+}
+
+[horned_hide_material]
+{
+color=0x845
+}
+
+[spined_hide_material]
+{
+color=0x8ac
 }

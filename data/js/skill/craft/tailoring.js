@@ -37,6 +37,8 @@ function LoadTailoringMap()
 		if( entry.skill === undefined )
 			entry.skill = tailoringSkillID;
 
+		if( coreShardEra >= EraStringToNum( "aos" ) && entry.aosPage )
+			entry.page = entry.timerID = entry.aosPage;
 		CraftingMap[entry.makeID] = entry;
 	}
 
@@ -77,7 +79,7 @@ function PageX( socket, pUser, pageNum )
 		for( var i = 0; i < split.length; i++ )
 		{
 			var val = parseInt( split[i] );
-			if( !isNaN( val ))
+			if( !isNaN( val ) && CraftingMap[val] && eraOK( CraftingMap[val] ))
 				pageItems.push( val ); // makeID
 		}
 	}
@@ -104,7 +106,7 @@ function PageX( socket, pUser, pageNum )
 			var ea = CraftingMap[a];
 			var eb = CraftingMap[b];
 			if( ea && eb )
-				return ( ea.dictID || 0 ) - ( eb.dictID || 0 );
+				return coreShardEra >= EraStringToNum( "aos" ) ? (ea.aosOrder ?? a) - (eb.aosOrder ?? b) : ( ea.dictID || 0 ) - ( eb.dictID || 0 );
 			return a - b;
 		});
 
@@ -148,7 +150,7 @@ function PageX( socket, pUser, pageNum )
 				var ea2 = CraftingMap[a];
 				var eb2 = CraftingMap[b];
 				if( ea2 && eb2 )
-					return ( ea2.dictID || 0 ) - ( eb2.dictID || 0 );
+					return coreShardEra >= EraStringToNum( "aos" ) ? (ea2.aosOrder ?? a) - (eb2.aosOrder ?? b) : ( ea2.dictID || 0 ) - ( eb2.dictID || 0 );
 				return a - b;
 			});
 
@@ -262,7 +264,7 @@ function onTimer( pUser, timerID )
 	if( socket == null )
 		return;
 
-	if( timerID >= 1 && timerID <= 8 )
+	if( (timerID >= 1 && timerID <= 8) || (timerID == 9 && coreShardEra >= EraStringToNum( "aos" )) )
 	{
 		PageX( socket, pUser, timerID ); // Pages 1–8
 	}
@@ -311,6 +313,16 @@ function onGumpPress( socket, pButton, gumpData )
 	}
 
 	var gumpID = tailoringID + 0xffff;
+    if( coreShardEra >= EraStringToNum( "aos" ) && (pButton == 60 || pButton == 61 || pButton == 62 || pButton == 64) )
+    {
+        var action = pButton == 49 ? 61 : pButton;
+        if( TriggerEvent(4041,"BeginAction",socket,action,4) )
+        {
+            if( action == 60 || action == 64 ) PageX(socket,pUser,pUser.GetTempTag("page") || 1);
+            return;
+        }
+    }
+
 
 	// Subpage back/forward
 	if( pButton >= 8001 && pButton < 9000 )
@@ -332,7 +344,7 @@ function onGumpPress( socket, pButton, gumpData )
 	}
 
 	// Page tabs (1–8)
-	if( pButton >= 1 && pButton <= 8 )
+	if( (pButton >= 1 && pButton <= 8) || (pButton == 9 && coreShardEra >= EraStringToNum( "aos" )) )
 	{
 		pUser.SetTempTag( "page", pButton );
 		pUser.SetTempTag( "subPage", 1 );
@@ -408,7 +420,7 @@ function onGumpPress( socket, pButton, gumpData )
 		var materialHue = pUser.GetTempTag( "LastResourceColor" );
 
 		// Cloth items: select cloth (colour) unless Make Last + cached hue
-		if(( makeID >= 100 && makeID <= 158 ) || makeID == 180 )
+		if(( makeID >= 100 && makeID <= 158 ) || makeID == 180 || data.selectCloth )
 		{
 			if( usedMakeLast && materialHue != null )
 			{
@@ -438,7 +450,7 @@ function onGumpPress( socket, pButton, gumpData )
 	{
 		var detailMakeID = pButton - 20000;
 		var entry = CraftingMap[detailMakeID];
-		if( entry )
+		if( entry && eraOK( entry ))
 		{
 			// Which item to show
 			pUser.SetTempTag( "ITEMDETAILS", detailMakeID );
@@ -560,7 +572,21 @@ function MakeTailoredItem( socket, pUser, tool, makeID, hue )
 		socket.SysMessage( GetDictionaryEntry( 9262, socket.language ));
 		return false;
 	}
-	var crafted = MakeItem( socket, pUser, makeID, hue || 0, profile );
+	if( coreShardEra >= EraStringToNum("aos") && !TriggerEvent(4041,"LoadAosCraftConfig"))
+    {
+        socket.SysMessage("AoS crafting configuration unavailable.");
+        return false;
+    }
+    if( coreShardEra >= EraStringToNum("aos") && TriggerEvent(4041,"IsLeatherRecipe",CreateEntries[makeID]))
+    {
+        hue = TriggerEvent(4041,"GetLeatherHue",pUser);
+        if( !TriggerEvent(4041,"CheckMaterialSkill",pUser,34,hue))
+        {
+            socket.SysMessage("You lack the skill to work that leather.");
+            return false;
+        }
+    }
+    var crafted = MakeItem( socket, pUser, makeID, hue || 0, profile );
 	if( profile ? crafted : GetServerSetting( "ToolUseLimit" ))
 		TriggerEvent( 4033, "WearRunicTool", socket, tool );
 	return crafted;

@@ -54,6 +54,12 @@ function onUseChecked( pUser, deed )
 	if( !parseInt( options[0], 16 ))
 		return false;
 	pUser.SetTempTag( "VetDecorationDeed", deed.serial );
+	if( deed.GetTag( "vetDecorationPlacedName" ) && options.length == 1 )
+	{
+		pUser.SetTempTag( "VetDecorationChoice", 0 );
+		socket.CustomTarget( 0, "Where would you like to place the decoration?" );
+		return false;
+	}
 	var gump = new Gump();
 	gump.AddPage( 0 );
 	gump.AddBackground( 0, 0, 380, 320, 2600 );
@@ -164,9 +170,9 @@ function onCallback0( socket, target )
 			return;
 	if( deed.GetTag( "vetDecorationWall" ))
 	{
-		var north = CheckDynamicFlag( x, y - 1, z, pUser.worldnumber, pUser.instanceID, 4 );
-		var west = CheckDynamicFlag( x - 1, y, z, pUser.worldnumber, pUser.instanceID, 4 );
-		if( !( choice % 2 == 0 ? north : west ))
+		var wallSide = Number( deed.GetTag( "vetDecorationWallSide" ) || 0 );
+        var northSide = wallSide ? wallSide == 1 : choice % 2 == 0;
+        if( !VetDecorationHasWall( pUser, x - (northSide ? 0 : 1), y - (northSide ? 1 : 0), z ))
 		{
 			socket.SysMessage( GetDictionaryEntry( 5501, socket.language )); // The decoration must be placed next to a wall.
 			return;
@@ -175,19 +181,20 @@ function onCallback0( socket, target )
 		// at its anchor tile.
 		for( var i = 0; i < pieces.length; i++ )
 		{
-			var wallX = x + pieces[i][1] - ( choice % 2 == 0 ? 0 : 1 );
-			var wallY = y + pieces[i][2] - ( choice % 2 == 0 ? 1 : 0 );
-			if( !CheckDynamicFlag( wallX, wallY, z, pUser.worldnumber, pUser.instanceID, 4 ))
+			var wallX = x + pieces[i][1] - ( northSide ? 0 : 1 );
+			var wallY = y + pieces[i][2] - ( northSide ? 1 : 0 );
+			if( !VetDecorationHasWall( pUser, wallX, wallY, z ))
 			{
 				socket.SysMessage( GetDictionaryEntry( 5501, socket.language )); // The decoration must be placed next to a wall.
 				return;
 			}
 		}
 	}
+	var placedName = deed.GetTag( "vetDecorationPlacedName" );
 	var children = [];
 	for( var i = 0; i < pieces.length; i++ )
 	{
-		var child = CreateBlankItem( socket, pUser, 1, deed.name, pieces[i][0], deed.color, "ITEM", false );
+		var child = CreateBlankItem( socket, pUser, 1, placedName || deed.name, pieces[i][0], deed.color, "ITEM", false );
 		if( !ValidateObject( child ))
 		{
 			DeleteVetDecorationChildren( house, children );
@@ -230,6 +237,11 @@ function onCallback0( socket, target )
 	}
 	else
 	{
+		if( placedName )
+		{
+			deed.SetTag( "VetDecorationOriginalName", deed.name );
+			deed.name = placedName;
+		}
 		var serials = [];
 		for( var i = 0; i < children.length; i++ )
 			serials.push( children[i].serial );
@@ -241,6 +253,13 @@ function onCallback0( socket, target )
 			TriggerEvent( 7703, "StartGothicDecor", deed );
 	}
 	deed.Refresh();
+}
+
+// House walls may be map statics or dynamic/custom multi components.
+function VetDecorationHasWall( pUser, x, y, z )
+{
+    return CheckDynamicFlag( x, y, z, pUser.worldnumber, pUser.instanceID, 4 ) ||
+        CheckStaticFlag( x, y, z, pUser.worldnumber, 4 );
 }
 
 // Roll back all newly created pieces if any component cannot be placed.
@@ -326,6 +345,12 @@ function PackVetDecoration( decoration, house, destination )
 	}
 	house.ReleaseItem( decoration );
 	decoration.id = 0x14f0;
+	var originalName = decoration.GetTag( "VetDecorationOriginalName" );
+	if( originalName )
+	{
+		decoration.name = originalName;
+		decoration.SetTag( "VetDecorationOriginalName", null );
+	}
 	decoration.SetTag( "VetDecorationPlaced", null );
 	decoration.SetTag( "addon", null );
 	decoration.movable = 1;

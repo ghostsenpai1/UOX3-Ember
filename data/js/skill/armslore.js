@@ -21,6 +21,7 @@ function onSkill( pUser, skillUsed, objType )
 function onCallback0( pSock, ourObj )
 {
 	var pUser = pSock.currentChar;
+	if( ValidateObject( pUser ) && ValidateObject( ourObj ) && ourObj.isChar && TriggerEvent( 7710, "InspectMountBarding", pUser, ourObj )) return;
 	if( ourObj && ourObj.isItem && pUser )
 	{
 		var pLanguage = pSock.language;

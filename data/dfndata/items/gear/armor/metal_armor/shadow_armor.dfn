@@ -2,8 +2,9 @@
 [shadow_armor_bonus_aos]
 {
 defbonus=2
-erbonus=1 0 0 5
-hpbonus=100
+erbonus=1 0 5 0
+CUSTOMINTTAG=AosCraftMaterial 2406
+AosDurabilityBonus=100
 }
 
 // Shadow Armor Bonus for ToL ruleset - applied on top of existing stats
@@ -11,7 +12,9 @@ hpbonus=100
 {
 defbonus=3
 erbonus=2 0 0 7
-hpbonus=100
+
+CUSTOMINTTAG=AosCraftMaterial 2406
+AosDurabilityBonus=100
 }
 
 //------------------------------------------------------------------------------------------------//

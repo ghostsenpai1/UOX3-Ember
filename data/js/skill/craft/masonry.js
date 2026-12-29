@@ -63,6 +63,11 @@ function PageX( socket, pUser, pageNum )
 {
 	if( !ValidateObject( pUser ))
 		return;
+	if( coreShardEra >= EraStringToNum( "aos" ) && ( pUser.baseskills.carpentry < 1000 || pUser.GetTag( "StoneCrafting" ) != 1 ))
+	{
+		socket.SysMessage( "Masonry requires Grandmaster Carpentry and training in stonecrafting." );
+		return;
+	}
 
 	if( !MasonryMap || Object.keys( MasonryMap ).length == 0 )
 	{
@@ -662,6 +667,7 @@ function onGumpPress( pSock, pButton, gumpData )
 
 	if( !ValidateObject( pUser ) || pUser.dead )
 		return;
+	if( coreShardEra >= EraStringToNum( "aos" ) && ( pUser.baseskills.carpentry < 1000 || pUser.GetTag( "StoneCrafting" ) != 1 )) return;
 
 	var bItem = pSock.tempObj;
 	if( !ValidateObject( bItem ) || !pUser.InRange( bItem, 3 ))

@@ -10,7 +10,7 @@ value=68 34
 layer=0x16
 def=7
 hp=50
-orgin=aos
+origin=aos
 more=0x1 0x0 0x0 0x0//Medable armor
 }
 
@@ -35,7 +35,7 @@ value=55 27
 layer=0x5
 str=1
 hp=50
-orgin=aos
+origin=aos
 }
 
 [0x230F]
@@ -64,7 +64,7 @@ dyeable=1
 decay=1
 good=19
 restock=10
-orgin=aos
+origin=aos
 more=0x1 0x0 0x0 0x0//Medable armor
 }
 
@@ -89,7 +89,7 @@ value=43 21
 layer=0x14
 def=5
 hp=50
-orgin=aos
+origin=aos
 more=0x1 0x0 0x0 0x0//Medable armor
 }
 
@@ -114,7 +114,7 @@ value=31 15
 layer=0x17
 def=3
 hp=50
-orgin=aos
+origin=aos
 more=0x1 0x0 0x0 0x0//Medable armor
 }
 
@@ -139,7 +139,7 @@ value=56 28
 layer=0x11
 def=4
 hp=50
-orgin=aos
+origin=aos
 more=0x1 0x0 0x0 0x0//Medable armor
 }
 
@@ -152,4 +152,17 @@ id=0x230D
 [gildeddress]
 {
 get=0x230E 0x230D
+}
+[aos_fur_cape]
+{
+get=base_clothing
+name=fur cape
+id=0x2309
+weight=400
+value=50 25
+layer=0x14
+hp=50
+dyeable=1
+origin=aos
+sectionid=aos_fur_cape
 }

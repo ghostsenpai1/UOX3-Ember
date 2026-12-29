@@ -101,7 +101,7 @@ function PageX( socket, pUser, pageNum )
 			}
 		}
 
-		pageItems.sort(function(a, b){ return a - b; });
+		pageItems.sort(function(a, b){ return coreShardEra >= EraStringToNum( "aos" ) ? (CarpentryMap[a].aosOrder ?? a) - (CarpentryMap[b].aosOrder ?? b) : a - b; });
 	}
 
 	if( pageItems.length == 0 )
@@ -374,6 +374,16 @@ function onGumpPress( pSock, pButton, gumpData )
 	}
 
 	var gumpID = carpentryID + 0xffff;
+    if( coreShardEra >= EraStringToNum( "aos" ) && (pButton == 60 || pButton == 61 || pButton == 62 || pButton == 64) )
+    {
+        var action = pButton == 49 ? 61 : pButton;
+        if( TriggerEvent(4041,"BeginAction",pSock,action,1) )
+        {
+            if( action == 60 || action == 64 ) PageX(pSock,pUser,pUser.GetTempTag("page") || 1);
+            return;
+        }
+    }
+
 
 	if( pButton == 50 )
 	{

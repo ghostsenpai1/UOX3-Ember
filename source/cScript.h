@@ -135,7 +135,8 @@ enum ScriptEvent
 	seOnReleasePet,
 	seOnPaperDoll,
 	seOnTempEffectExpire,
-	seOnTempEffectRemove
+	seOnTempEffectRemove,
+	seOnMountedDamage
 };
 
 struct SEGump_st
@@ -334,6 +335,7 @@ public:
 	SI08		OnDeathBlow( CChar *mKilled, CChar *mKiller );
 	SI08		OnKill( CChar *mKiller, CChar *mKilled );
 	SI16		OnCombatDamageCalc( CChar *attacker, CChar *defender, UI08 getFightSkill, UI08 hitLoc );
+	SI16		OnMountedDamage( CChar *rider, CChar *mount, CItem *mountItem, CChar *attacker, SI16 damageValue, WeatherType damageType );
 	SI08		OnDamage( CChar *damaged, CChar *attacker, SI16 damageValue, WeatherType damageType, const std::array<SI32, 5> *breakdown = nullptr );
 	SI08		OnDamageDeal( CChar *attacker, CChar *damaged, SI16 damageValue, WeatherType damageType, const std::array<SI32, 5> *breakdown = nullptr );
 	SI08		OnBuy( CSocket *targSock, CChar *objVendor );

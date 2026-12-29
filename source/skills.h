@@ -1,6 +1,11 @@
 #ifndef __SKILLS_H__
 #define __SKILLS_H__
 #include <array>
+#include <utility>
+
+// Preserve the existing rank storage and script API; AoS uses only these two quality values.
+inline constexpr UI08 AOS_CRAFT_NORMAL_RANK = 5;
+inline constexpr UI08 AOS_CRAFT_EXCEPTIONAL_RANK = 10;
 
 
 // create DFN revisions
@@ -37,6 +42,8 @@ struct CreateEntry_st
 	UI16 soundPlayed;
 	UI08 minRank;
 	UI08 maxRank;
+	SI16 aosChanceAtMin = -1; // percent, -1 selects the profession default
+	SI08 aosExceptional = -1; // -1 auto, 0 disabled, 1 enabled
 	std::string addItem;
 	SI16 delay;
 	UI16 spell;
@@ -153,6 +160,7 @@ public:
 	~CSkills();
 
 	SI32 CalcRankAvg( CChar *player, CreateEntry_st& skillMake );
+	std::pair<double, double> GetAosCraftChances( CChar *player, const CreateEntry_st &recipe ) const;
 
 	TargetFunc Persecute;
 	TargetFunc RepairMetal;

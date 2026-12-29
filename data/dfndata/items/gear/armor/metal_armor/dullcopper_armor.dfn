@@ -2,14 +2,20 @@
 [dullcopper_armor_bonus_aos]
 {
 defbonus=6
-hpbonus=50
+erbonus=0 0 0 0
+CUSTOMINTTAG=AosCraftMaterial 2419
+AosDurabilityBonus=50
+AosLowerRequirements=20
 }
 
 // Dull Copper Armor Bonus for ToL ruleset - applied on top of existing stats
 [dullcopper_armor_bonus_tol]
 {
 defbonus=10
-hpbonus=50
+
+CUSTOMINTTAG=AosCraftMaterial 2419
+AosDurabilityBonus=50
+AosLowerRequirements=20
 }
 
 //------------------------------------------------------------------------------------------------//
