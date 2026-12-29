@@ -3,10 +3,11 @@
 //
 // champ_rotation.js
 // - Uses Event Manager (script ID 5) to rotate champion spawns daily
-// - Disables all champ altars, then enables 2 random champ types
+// - Rotates available predefined champion types, preserving selected active encounters.
 
 // How many champs to keep active each rotation
 var activeChampionSpawns = 2;
+var enableDailyRotation = true; // Optional Ember rotation policy.
 
 // Daily schedule (RECURRING)
 var rotateHour = 3;   // 3 AM shard time
@@ -61,7 +62,7 @@ function GetAltarDataList()
 /** @type { () => void } */
 function onScriptLoad()
 {
-	RegisterChampRotationEvent();
+	if(enableDailyRotation) RegisterChampRotationEvent();
 }
 
 /** @type { () => void } */
@@ -78,7 +79,7 @@ function RegisterChampRotationEvent()
 		minute: rotateMin,
 
 		name: "Champion Rotation (Daily)",
-		desc: "Disables all champ spawns, enables 2 random champ types daily"
+		desc: "Rotates eligible champion types daily, retaining active selected encounters."
 	};
 
 	// argsStart can be empty; keep here in case you want to pass settings later
@@ -106,7 +107,7 @@ function PickRandomChampionTypes( count )
 	var keys = [];
 	for( var k in ChampionNameToID )
 	{
-		if( ChampionNameToID.hasOwnProperty( k ) )
+		if( ChampionNameToID.hasOwnProperty( k ) && TriggerEvent(7503,"ChampionTypeAvailable",ChampionNameToID[k],champWorld) )
 			keys.push( k );
 	}
 
@@ -192,7 +193,7 @@ function ChampRotation_ScanAltarsAround( src, item, ctx )
 		return false;
 
 	var ct = item.GetTag( "championType" );
-	if( ct == null )
+	if( ct == null || !item.HasScriptTrigger(7500) )
 		return false;
 
 	var champID = parseInt( ct, 10 ) || 0;
@@ -201,7 +202,7 @@ function ChampRotation_ScanAltarsAround( src, item, ctx )
 
 	if( gRotateMode == "DISABLE_ALL" )
 	{
-		if( DisableOneChampionAltar( item ) )
+		if( !gSelectedIDs[champID] && DisableOneChampionAltar( item ) )
 			gDisableCount++;
 		return true;
 	}
@@ -217,68 +218,23 @@ function ChampRotation_ScanAltarsAround( src, item, ctx )
 }
 
 /** @type { ( altar: Item ) => boolean } */
-function EnableOneChampionAltar( altar )
+function EnableOneChampionAltar(altar)
 {
-	if( !ValidateObject( altar ) )
-		return false;
-
-	if( altar.GetTag( "spawnActive" ) )
-		return false;
-
-	var championType = altar.GetTag( "championType" ) || 0;
-	if(( parseInt( championType, 10 ) || 0) == 0 )
-	{
-		Console.Log( "[champ_rotation] Cannot enable: championType missing at " + altar.x + "," + altar.y );
-		return false;
-	}
-
-	altar.SetTag( "spawnActive", 1 );
-	altar.SetTag( "killCount", 0 );
-	altar.SetTag( "spawnStage", 1 );
-	altar.SetTag( "redSkullCount", 1 );
-	altar.SetTag( "whiteSkullCount", 0 );
-
-	TriggerEvent( 7500, "PlaceRedSkulls", altar, 1 );
-	TriggerEvent( 7500, "PlaceWhiteSkulls", altar, 0, 1 );
-	TriggerEvent( 7500, "StartChampionWave", altar, 1 );
-
-	altar.StartTimer( 30000, 1, 7500 );
-	altar.StartTimer( 600000, 10, 7500 );
-
-	altar.Refresh();
-	return true;
+	if(altar.GetTag("ChampionDisabled")) return false;
+	altar.SetTag("ChampionRotationDormant",null);
+	if(altar.GetTag("ChampionRestartAt")) return false;
+	return TriggerEvent(7500,"StartChampion",altar);
 }
 
 /** @type { ( altar: Item ) => boolean } */
-function DisableOneChampionAltar( altar )
+function DisableOneChampionAltar(altar)
 {
-	if( !ValidateObject( altar ) )
-		return false;
-
-	if( !altar.GetTag( "spawnActive" ) )
-		return false;
-
-	altar.SetTag( "spawnActive", 0 );
-	altar.SetTag( "killCount", 0 );
-	altar.SetTag( "whiteSkullCount", 0 );
-	altar.SetTag( "redSkullCount", 0 );
-	altar.SetTag( "spawnStage", 1 );
-
-	// Stop champ timers
-	altar.KillJSTimer( 1, 7500 );
-	altar.KillJSTimer( 10, 7500 );
-
-	// Remove skulls (matches champion_spawn_cmd.js)
-	TriggerEvent( 7500, "RemoveRedSkulls", altar );
-	TriggerEvent( 7500, "RemoveWhiteSkulls", altar );
-
-	// Despawn mobs that belong to this altar (no socket required)
-	gDespawnAltarSerial = altar.serial;
-	AreaCharacterFunction( "RemoveSpawn_Rotation", altar, 80, null );
-	gDespawnAltarSerial = 0;
-
-	altar.Refresh();
-	return true;
+	if(altar.GetTag("ChampionDisabled")) return false;
+	altar.SetTag("ChampionRotationDormant",1);
+	if(altar.GetTag("ChampionBossActive") || altar.GetTag("ChampionBossPending")) return false;
+	if(altar.GetTag("ChampionGoldPending") || altar.GetTag("ChampionCleanupPending"))
+	{ altar.KillJSTimer(12,7500); altar.SetTag("ChampionRestartAt",null); return false; }
+	return TriggerEvent(7500,"StopChampion",altar,true);
 }
 
 /** @type { ( srcChar: Character, trgChar: Character, pSock: Socket | null ) => boolean } */

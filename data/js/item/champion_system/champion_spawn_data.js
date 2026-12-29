@@ -100,7 +100,7 @@ const ChampionSpawnTable = {
 			["scorpion", "giantspider"],
 			["teradrone", "terawarrior"],
 			["dreadspider", "teramatriarch"],
-			["poisonelemental", "teraavenger"]
+			["poisonele", "teraavenger"]
 		],
 		powerScrollSkills: [
 			"swordsmanship", "fencing", "macefighting", "archery", "wrestling",
@@ -142,7 +142,7 @@ const ChampionSpawnTable = {
 	4: { // Forest
 		name: "Forest Champion",
 		boss: "lordoaks",
-		//miniBoss: "silvani",
+		// Silvani is summoned by the existing Lord Oaks AI on first damage.
 		rewards: ["0x0F0E", "0x0F0F", "0x0F10"],
 		uniqueList:      [ "artifact_orc_chieftain_helm", ],
 		sharedList:      [ "artifact_royal_guard_survival_knife", "artifact_djinnis_ring", "artifact_lieutenant_of_the_britannian_royal_guard", 
@@ -154,7 +154,7 @@ const ChampionSpawnTable = {
 			["pixie", "shadowwisp"],
 			["kirin", "wisp"],
 			["centaur", "unicorn"],
-			["etherealwarrior", "serptinedragon"]
+			["ethwarrior", "serpentinedragon"]
 		],
 		powerScrollSkills: [
 			"swordsmanship", "fencing", "macefighting", "archery", "wrestling",
@@ -178,7 +178,7 @@ const ChampionSpawnTable = {
 		levels: [
 			["ghoul", "shade", "spectre", "wraith"],
 			["bonemage", "mummy", "skeletalmage"],
-			["boneknight", "skeletalknight", "liche"],
+			["boneknight", "skeletalknight", "lich"],
 			["lichlord", "rottingcorpse"]
 		],
 		powerScrollSkills: [
@@ -199,7 +199,7 @@ const ChampionSpawnTable = {
 		uniqueList:      [ "artifact_fang_of_ractus" ],
 		sharedList:      [ "artifact_gauntlets_of_anger", "artifact_embroidered_oak_leaf_cloak", "artifact_djinnis_ring", "artifact_legendary_detective_boots", "artifact_elder_detective_boots", "artifact_mythical_detective_boots" ],
 		decorativeList:  [ "artifact_swamp_tile", "0x20E8" ],
-		stageNames: ["adversary", "subjugator", "eradictor"],
+		stageNames: ["adversary", "subjugator", "eradicator"],
 		levels: [
 			["giantrat", "slime"],
 			["direwolf", "ratman"],
@@ -250,4 +250,12 @@ function ChampionSpawnData( spawnType )
 	if( ChampionSpawnTable.hasOwnProperty( spawnType ))
 		return ChampionSpawnTable[spawnType];
 	return null;
+}
+ // Availability rules are independent of the world placement commands.
+function ChampionTypeAvailable(type,world)
+{
+	const data=ChampionSpawnData(type);
+	if(!data) return false;
+	const minEra=type===7 ? "tol" : "lbr";
+	return EraStringToNum(GetServerSetting("CoreShardEra"))>=EraStringToNum(minEra) && (type!==7 || world!==1);
 }

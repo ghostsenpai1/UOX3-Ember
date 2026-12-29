@@ -2708,7 +2708,8 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 				if( mChar->GetBodyType() == BT_GARGOYLE )
 				{
 					// Find out how much HP the gargoyle player has lost, in percentage
-					auto hpDifference = (( mChar->GetMaxHP() - mChar->GetHP() ) / mChar->GetMaxHP() ) * 100;
+					const auto maxHP = mChar->GetMaxHP();
+					const auto hpDifference = maxHP > 0 ? ( static_cast<SI64>( maxHP ) - mChar->GetHP() ) * 100 / maxHP : 0;
 					if( hpDifference > 20 )
 					{
 						// Add 15% damage bonus for each 20% HP lost
@@ -3278,7 +3279,7 @@ SI16 CHandleCombat::CalcDamage( CChar *mChar, CChar *ourTarg, UI08 getFightSkill
         damage = std::min<SI16>( damage, getFightSkill == ARCHERY ? 30 : 35 );
 	if( aosDamage && damage > 0 && ability == 3 && ourTarg->GetMaxHP() > 0 && ourTarg->GetMaxMana() > 0 )
     {
-        const int hp = ourTarg->GetHP() * 100 / ourTarg->GetMaxHP();
+        const int hp = static_cast<SI64>( ourTarg->GetHP() ) * 100 / ourTarg->GetMaxHP();
         const int mana = ourTarg->GetMana() * 100 / ourTarg->GetMaxMana();
         const int bonus = std::min( 20, std::abs( hp - mana ) / 4 );
         damage = static_cast<SI16>( std::min( 32767, damage + bonus ));
@@ -4051,7 +4052,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, 
 						const int wraithDrain = necroForm == 116 && ValidateObject( ourTarg ) && !ourTarg->IsDead() ? std::min<int>( ourTarg->GetMana(), damageApplied * std::clamp<int>( mChar.GetSkill( SPIRITSPEAK ) / 50, 5, 24 ) / 100 ) : 0;
 						if( wraithDrain > 0 ) ourTarg->SetMana( ourTarg->GetMana() - wraithDrain );
 						const int mana = std::min<int>( mChar.GetMaxMana() - mChar.GetMana(), wraithDrain + leechAmount( manaLeech, 40, mChar.GetMaxMana() - mChar.GetMana() ));
-						if( life > 0 ) mChar.SetHP( static_cast<SI16>( mChar.GetHP() + life ));
+						if( life > 0 ) mChar.IncHP( life );
 						if( stam > 0 ) mChar.SetStamina( static_cast<SI16>( mChar.GetStamina() + stam ));
 						if( mana > 0 ) mChar.SetMana( static_cast<SI16>( mChar.GetMana() + mana ));
 						if( life > 0 || stam > 0 || mana > 0 ) Effects->PlaySound( &mChar, 0x044D );
@@ -4335,7 +4336,7 @@ void CHandleCombat::HandleNPCSpellAttack( CChar *npcAttack, CChar *cDefend, UI16
 			// Establish a simple baseline for letting NPC determine whether to cast offensive or defensive spells
 			// The higher the NPC's current health percentage, the more likely they will be to cast offensive spells
 			// The lower their health percentage, the more likely they will be to cast defensive spells
-			offensiveWeight = static_cast<UI16>( std::round(( npcAttack->GetHP() * 100 ) / npcAttack->GetMaxHP() ));
+			offensiveWeight = static_cast<UI16>( npcAttack->GetMaxHP() > 0 ? std::clamp<SI64>( static_cast<SI64>( npcAttack->GetHP() ) * 100 / npcAttack->GetMaxHP(), 0, 100 ) : 0 );
 
 			UI16 rndNum = RandomNum( 1, 100 );
 

@@ -2,13 +2,14 @@ function onDeathBlow( pQueen, pKiller )
 {
 	let lordSer = parseInt( pQueen.GetTag( "LordOaksSerial" ));
 	if( !lordSer )
-		return;
+		return true;
 
 	let lord = CalcCharFromSer( lordSer );
 	if( ValidateObject( lord ))
 	{
 		lord.SetTag( "SilvaniSerial", null ); // clear damage-reduction link
 	}
+	return true;
 }
 
 function SummonPixiesOn( pQueen, pTarget )
@@ -39,6 +40,7 @@ function SummonPixiesOn( pQueen, pTarget )
 		if( ValidateObject( pixie ))
 		{
 			pixie.SetTag( "SummonedBySilvani", pQueen.serial.toString() );
+			TriggerEvent(7500,"RegisterChampionHelper",pQueen,pixie);
 			if( ValidateObject( realTarget ) && !realTarget.dead ) pixie.InitiateCombat( realTarget );
 		}
 	}

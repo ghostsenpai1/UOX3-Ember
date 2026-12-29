@@ -1144,7 +1144,7 @@ CItem *cItem::CreateRandomItem( CSocket *mSock, const std::string& itemList )
 	}
 	if( iCreated->GetHP() != 0 )
 	{
-		iCreated->SetHP( static_cast<SI16>( RandomNum( static_cast<SI16>( 1 ), iCreated->GetHP() )));
+		iCreated->SetHP( static_cast<SI16>( RandomNum( static_cast<SI32>( 1 ), iCreated->GetHP() )));
 	}
 
 	return PlaceItem( mSock, mChar, iCreated, true );

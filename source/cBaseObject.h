@@ -68,7 +68,7 @@ protected:
 	SI16				strength;
 	SI16				dexterity;
 	SI16				intelligence;
-	SI16				hitpoints;
+	SI32				hitpoints;
 	SI16				healthRegenBonus;
 	SI16				staminaRegenBonus;
 	SI16				manaRegenBonus;
@@ -244,7 +244,7 @@ public:
 	virtual SI16			GetStrength( void ) const;
 	virtual SI16			GetDexterity( void ) const;
 	virtual SI16			GetIntelligence( void ) const;
-	virtual SI16			GetHP( void ) const;
+	virtual SI32			GetHP( void ) const;
 
 	virtual SI16			GetHealthRegenBonus( void ) const;
 	virtual SI16			GetStaminaRegenBonus( void ) const;
@@ -253,8 +253,8 @@ public:
 	virtual void			SetStrength( SI16 newValue );
 	virtual void			SetDexterity( SI16 newValue );
 	virtual void			SetIntelligence( SI16 newValue );
-	virtual void			SetHP( SI16 newValue );
-	void					IncHP( SI16 amtToChange );
+	virtual void			SetHP( SI32 newValue );
+	void					IncHP( SI32 amtToChange );
 
 	virtual void			SetHealthRegenBonus( SI16 newValue );
 	virtual void			SetStaminaRegenBonus( SI16 newValue );

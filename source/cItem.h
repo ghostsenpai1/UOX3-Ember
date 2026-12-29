@@ -175,8 +175,8 @@ public:
 	SI16			GetDurabilityHpBonus(void) const;
 	void			SetDurabilityHpBonus( SI32 newValue );
 	SI16 GetEffectiveDurabilityHpBonus() const;
-	SI16 GetHP( void ) const override;
-	void SetHP( SI16 newValue ) override;
+	SI32 GetHP( void ) const override;
+	void SetHP( SI32 newValue ) override;
 	void SetBaseDurabilityHP( SI16 newValue );
 	void SetBaseDurabilityMaxHP( UI16 newValue );
 	void InitializeDurability();

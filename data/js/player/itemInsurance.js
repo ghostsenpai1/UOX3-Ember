@@ -17,7 +17,7 @@ const insuranceRules = {
     // Mount token, key rings and potion kegs.
     excludedItemIDs: [0x204E, 0x1011, 0x1769, 0x176A, 0x176B, 0x1940, 0x1941, 0x1942, 0x1943],
     excludedSectionFragments: ["sigil", "potionkeg"],
-    excludedScriptIDs: [5058] // Bag of sending.
+    excludedScriptIDs: [5058,7507] // Bag of sending and champion scrolls.
 };
 
 // Called by native code before accepting a new policy, including requests from other scripts.

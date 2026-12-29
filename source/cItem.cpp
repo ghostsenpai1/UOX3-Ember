@@ -1067,7 +1067,7 @@ UI16 CItem::GetMaxHP( void ) const
 	return static_cast<UI16>( std::min<SI64>( cap, ( base * ( 100 + bonus ) + 100 * DurabilityUnit - 1 ) / ( 100 * DurabilityUnit )));
 }
 
-SI16 CItem::GetHP( void ) const
+SI32 CItem::GetHP( void ) const
 {
 	const SI64 base = BaseDurabilityUnits();
 	if( base <= 0 ) return hitpoints;
@@ -1076,7 +1076,7 @@ SI16 CItem::GetHP( void ) const
 	const SI64 effective = bonus == 0 ? ( base + DurabilityUnit - 1 ) / DurabilityUnit :
 		( baseMax > 0 ? ( base * GetMaxHP() + baseMax - 1 ) / baseMax :
 		( base * ( 100 + bonus ) + 100 * DurabilityUnit - 1 ) / ( 100 * DurabilityUnit ));
-	return static_cast<SI16>( std::min<SI64>( bonus > 0 && baseMax > 0 ? GetMaxHP() : 32767, effective ));
+	return static_cast<SI32>( std::min<SI64>( 32767, bonus > 0 && baseMax > 0 ? std::min<SI64>( GetMaxHP(), effective ) : effective ));
 }
 
 void CItem::SetBaseDurabilityHP( SI16 newValue )
@@ -1102,18 +1102,20 @@ void CItem::InitializeDurability()
 	}
 }
 
-void CItem::SetHP( SI16 newValue )
+void CItem::SetHP( SI32 newValue )
 {
+	// Item durability remains signed 16-bit even though character health is wider.
+	newValue = std::clamp<SI32>( newValue, -32768, 32767 );
 	if( newValue == GetHP() ) return;
 	const int bonus = GetEffectiveDurabilityHpBonus();
 	if( newValue <= 0 || bonus == 0 )
 	{
-		SetBaseDurabilityHP( newValue );
+		SetBaseDurabilityHP( static_cast<SI16>( newValue ));
 		return;
 	}
 	const SI64 baseMax = BaseMaxDurabilityUnits();
 	const int effectiveMax = GetMaxHP();
-	if( effectiveMax > 0 ) newValue = static_cast<SI16>( std::min<int>( newValue, effectiveMax ));
+	if( effectiveMax > 0 ) newValue = std::min<int>( newValue, effectiveMax );
 	const SI64 base = std::min<SI64>( 32767 * DurabilityUnit, baseMax > 0 && effectiveMax > 0 ?
 		static_cast<SI64>( newValue ) * baseMax / effectiveMax :
 		static_cast<SI64>( newValue ) * 100 * DurabilityUnit / ( 100 + bonus ));

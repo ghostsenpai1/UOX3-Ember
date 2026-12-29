@@ -57,7 +57,16 @@ IMPL_BASE_INT_SET( y,      SI16, item->SetLocation( item->GetX(), value, item->G
 IMPL_BASE_INT_SET( z,      SI08, item->SetZ( value ) )
 IMPL_BASE_INT_SET( id,     UI16, item->SetId( value ) )
 IMPL_BASE_INT_SET( visible, VisibleTypes, item->SetVisible( value ) )
-IMPL_BASE_INT_SET( health,  SI16, item->SetHP( value ) )
+FDCLS( CBaseObject, health )
+{
+	FNARGS
+	auto item = JS::GetMaybePtrFromReservedSlot<CBaseObject>( thisObj, 0 );
+	if( !ValidateObject( item )) return false;
+	double value = 0;
+	if( !JS::ToNumber( cx, args.get( 0 ), &value ) || !std::isfinite( value )) return false;
+	item->SetHP( static_cast<SI32>( std::clamp<double>( value, std::numeric_limits<SI32>::min(), std::numeric_limits<SI32>::max() )));
+	return true;
+}
 IMPL_BASE_INT_SET( colour, UI16, item->SetColour( value ) )
 IMPL_BASE_INT_SET( color,  UI16, item->SetColour( value ) )
 IMPL_BASE_INT_SET( skin,   UI16, item->SetColour( value ) )
@@ -1642,7 +1651,16 @@ FDCLS( CCharacter, attr )                                                   \
 	return true;                                                              \
 }
 CHARACTER_NPC_INT_SET( npcGuild, UI16, character->SetNPCGuild( value ))
-CHARACTER_NPC_INT_SET( maxhp, SI16, character->SetFixedMaxHP( value ))
+FDCLS( CCharacter, maxhp )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	if( !ValidateObject( character )) return false;
+	double value = 0;
+	if( !JS::ToNumber( cx, args.get( 0 ), &value ) || !std::isfinite( value )) return false;
+	character->SetFixedMaxHP( static_cast<SI32>( std::clamp<double>( value, 0, std::numeric_limits<SI32>::max() )));
+	return true;
+}
 CHARACTER_NPC_INT_SET( maxstamina, SI16, character->SetFixedMaxStam( value ))
 CHARACTER_NPC_INT_SET( maxmana, SI16, character->SetFixedMaxMana( value ))
 CHARACTER_NPC_INT_SET( oldWandertype, SI08, character->SetOldNpcWander( value ))

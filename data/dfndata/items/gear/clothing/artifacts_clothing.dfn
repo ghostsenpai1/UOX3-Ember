@@ -107,15 +107,22 @@ origin=aos
 
 [artifact_most_knowledge_person_4]
 {
-get=artifact_most_knowledge_person
+get=artifact_most_knowledge_person_5
 healthbonus=4
 origin=aos
 }
 
 [artifact_most_knowledge_person_3]
 {
-get=artifact_most_knowledge_person
+get=artifact_most_knowledge_person_5
 healthbonus=3
+origin=aos
+}
+
+[artifact_most_knowledge_person_2]
+{
+get=artifact_most_knowledge_person_5
+healthbonus=2
 origin=aos
 }
 

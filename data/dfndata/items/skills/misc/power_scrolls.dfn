@@ -714,39 +714,36 @@ morey=20
 }
 
 // --------------------------------------------------------------------------
-// Discordance (skills.dfn: [SKILL ???])
-// NOTE: Your skills.dfn snippet did not include Discordance.
-// Fill in the correct skill index from your skills.dfn here.
+// Discordance / Enticement (skill index 15)
 // --------------------------------------------------------------------------
 
-// [powerscroll_discordance_5]
-// {
-// get=base_powerscroll
-// // morex = skills.dfn SKILL index, morey = bonus
-// morex=?? // Discordance
-// morey=5  // +5 cap (105)
-// }
-//
-// [powerscroll_discordance_10]
-// {
-// get=base_powerscroll
-// morex=??
-// morey=10
-// }
-//
-// [powerscroll_discordance_15]
-// {
-// get=base_powerscroll
-// morex=??
-// morey=15
-// }
-//
-// [powerscroll_discordance_20]
-// {
-// get=base_powerscroll
-// morex=??
-// morey=20
-// }
+[powerscroll_discordance_5]
+{
+get=base_powerscroll
+morex=15
+morey=5
+}
+
+[powerscroll_discordance_10]
+{
+get=base_powerscroll
+morex=15
+morey=10
+}
+
+[powerscroll_discordance_15]
+{
+get=base_powerscroll
+morex=15
+morey=15
+}
+
+[powerscroll_discordance_20]
+{
+get=base_powerscroll
+morex=15
+morey=20
+}
 
 // --------------------------------------------------------------------------
 // Peacemaking (skills.dfn: [SKILL 9])

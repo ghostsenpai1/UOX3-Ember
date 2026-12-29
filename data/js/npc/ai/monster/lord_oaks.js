@@ -17,6 +17,7 @@ function onDamage( damaged, attacker, damageValue, damageType )
 		if( ValidateObject( queen ))
 		{
 			queen.SetTag( "LordOaksSerial", damaged.serial.toString() );
+			TriggerEvent(7500,"RegisterChampionHelper",damaged,queen);
 			damaged.SetTag( "SilvaniSerial", queen.serial.toString() );
 			damaged.SetTag( "SilvaniSummoned", 1 );
 		}

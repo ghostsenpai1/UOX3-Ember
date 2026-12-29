@@ -1482,7 +1482,7 @@ auto CallGuards( CChar *mChar, CChar *targChar ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Perform passive health regeneration for character
 //o------------------------------------------------------------------------------------------------o
-auto PassiveHealthRegen( CChar &mChar, UI16 maxHP ) -> SI32
+auto PassiveHealthRegen( CChar &mChar, SI32 maxHP ) -> SI32
 {
 	SI32 nextHealthRegen = static_cast<SI32>( cwmWorldState->ServerData()->SystemTimer( tSERVER_HITPOINTREGEN ) * 1000 ); // next health regen time
 
@@ -1978,7 +1978,7 @@ auto GenericCheck( CSocket *mSock, CChar& mChar, bool checkFieldEffects, bool do
 								mChar.TextMessage( nullptr, 1240, EMOTE, 1, mCharName.c_str() ); // * %s looks a bit nauseous *
 							}
 							SI16 poisonDmgPercent = RandomNum( 3, 6 ); // 3% to 6% of current health per tick
-							SI16 poisonDmg = static_cast<SI16>(( mChar.GetHP() * poisonDmgPercent ) / 100 );
+							SI16 poisonDmg = static_cast<SI16>( std::clamp<SI64>( static_cast<SI64>( mChar.GetHP() ) * poisonDmgPercent / 100, 0, std::numeric_limits<SI16>::max() ));
 							[[maybe_unused]] bool retVal = mChar.Damage( std::max( static_cast<SI16>( 3 ), poisonDmg ), POISON, poisonedBy ); // Minimum 3 damage per tick
 							break;
 						}
@@ -1991,7 +1991,7 @@ auto GenericCheck( CSocket *mSock, CChar& mChar, bool checkFieldEffects, bool do
 								mChar.TextMessage( nullptr, 1241, EMOTE, 1, mCharName.c_str() ); // * %s looks disoriented and nauseous! *
 							}
 							SI16 poisonDmgPercent = RandomNum( 4, 8 ); // 4% to 8% of current health per tick
-							SI16 poisonDmg = static_cast<SI16>(( mChar.GetHP() * poisonDmgPercent ) / 100 );
+							SI16 poisonDmg = static_cast<SI16>( std::clamp<SI64>( static_cast<SI64>( mChar.GetHP() ) * poisonDmgPercent / 100, 0, std::numeric_limits<SI16>::max() ));
 							[[maybe_unused]] bool retVal = mChar.Damage( std::max( static_cast<SI16>( 5 ), poisonDmg ), POISON, poisonedBy ); // Minimum 5 damage per tick
 							break;
 						}
@@ -2004,7 +2004,7 @@ auto GenericCheck( CSocket *mSock, CChar& mChar, bool checkFieldEffects, bool do
 								mChar.TextMessage( nullptr, 1242, EMOTE, 1, mCharName.c_str() ); // * %s is in severe pain! *
 							}
 							SI16 poisonDmgPercent = RandomNum( 8, 12 ); // 8% to 12% of current health per tick
-							SI16 poisonDmg = static_cast<SI16>(( mChar.GetHP() * poisonDmgPercent ) / 100 );
+							SI16 poisonDmg = static_cast<SI16>( std::clamp<SI64>( static_cast<SI64>( mChar.GetHP() ) * poisonDmgPercent / 100, 0, std::numeric_limits<SI16>::max() ));
 							[[maybe_unused]] bool retVal = mChar.Damage( std::max( static_cast<SI16>( 8 ), poisonDmg ), POISON, poisonedBy ); // Minimum 8 damage per tick
 							break;
 						}
@@ -2017,7 +2017,7 @@ auto GenericCheck( CSocket *mSock, CChar& mChar, bool checkFieldEffects, bool do
 								mChar.TextMessage( nullptr, 1243, EMOTE, 1, mCharName.c_str() ); // * %s looks extremely weak and is wrecked in pain! *
 							}
 							SI16 poisonDmgPercent = RandomNum( 12, 25 ); // 12% to 25% of current health per tick
-							SI16 poisonDmg = static_cast<SI16>(( mChar.GetHP() * poisonDmgPercent ) / 100 );
+							SI16 poisonDmg = static_cast<SI16>( std::clamp<SI64>( static_cast<SI64>( mChar.GetHP() ) * poisonDmgPercent / 100, 0, std::numeric_limits<SI16>::max() ));
 							[[maybe_unused]] bool retVal = mChar.Damage( std::max( static_cast<SI16>( 14 ), poisonDmg ), POISON, poisonedBy ); // Minimum 14 damage per tick
 							break;
 						}
@@ -2030,7 +2030,7 @@ auto GenericCheck( CSocket *mSock, CChar& mChar, bool checkFieldEffects, bool do
 								mChar.TextMessage( nullptr, 1243, EMOTE, 1, mCharName.c_str() ); // * %s looks extremely weak and is wrecked in pain! *
 							}
 							SI16 poisonDmgPercent = RandomNum( 25, 50 ); // 25% to 50% of current health per tick
-							SI16 poisonDmg = static_cast<SI16>(( mChar.GetHP() * poisonDmgPercent ) / 100 );
+							SI16 poisonDmg = static_cast<SI16>( std::clamp<SI64>( static_cast<SI64>( mChar.GetHP() ) * poisonDmgPercent / 100, 0, std::numeric_limits<SI16>::max() ));
 							[[maybe_unused]] bool retVal = mChar.Damage( std::max( static_cast<SI16>( 17 ), poisonDmg ), POISON, poisonedBy ); // Minimum 14 damage per tick
 							break;
 						}
@@ -2460,7 +2460,7 @@ auto CheckNPC( CChar& mChar, bool checkAI, bool doRestock, bool doPetOfflineChec
 			}
 		}
 	}
-	else if( mNpcWander != WT_FLEE && mNpcWander != WT_FROZEN && ( mChar.GetHP() < mChar.GetMaxHP() * mChar.GetFleeAt() / 100 ))
+	else if( mNpcWander != WT_FLEE && mNpcWander != WT_FROZEN && ( mChar.GetHP() < static_cast<SI64>( mChar.GetMaxHP() ) * mChar.GetFleeAt() / 100 ))
 	{
 		if( mChar.GetTimer( tNPC_FLEECOOLDOWN ) <= cwmWorldState->GetUICurrentTime() )
 		{
@@ -2482,7 +2482,7 @@ auto CheckNPC( CChar& mChar, bool checkAI, bool doRestock, bool doPetOfflineChec
 			}
 		}
 	}
-	else if(( mNpcWander == WT_FLEE ) && ( mChar.GetHP() > mChar.GetMaxHP() * mChar.GetReattackAt() / 100 ))
+	else if(( mNpcWander == WT_FLEE ) && ( mChar.GetHP() > static_cast<SI64>( mChar.GetMaxHP() ) * mChar.GetReattackAt() / 100 ))
 	{
 		// Bring NPC out of flee-mode and back to their original wandermode
 		mChar.SetTimer( tNPC_FLEECOOLDOWN, BuildTimeValue( 5.0 )); // Wait at least 5 seconds before reentring flee-mode!

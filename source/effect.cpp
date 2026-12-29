@@ -776,7 +776,7 @@ auto cEffects::CheckTempeffects() -> void
 				if( validChar )
 				{
 					s->IncStrength2( -Effect->More1() );
-					s->SetHP( std::min( s->GetHP(), static_cast<SI16>( s->GetMaxHP() )));
+					s->SetHP( std::min( s->GetHP(), s->GetMaxHP()));
 					equipCheckNeeded = true;
 				}
 				break;
@@ -801,7 +801,7 @@ auto cEffects::CheckTempeffects() -> void
 				if( validChar )
 				{
 					s->IncStrength2( -Effect->More1() );
-					s->SetHP( std::min( s->GetHP(), static_cast<SI16>( s->GetMaxHP() )));
+					s->SetHP( std::min( s->GetHP(), s->GetMaxHP()));
 					s->IncDexterity2( -Effect->More2() );
 					s->SetStamina( std::min( s->GetStamina(), s->GetMaxStam() ));
 					s->IncIntelligence2( -Effect->More3() );
@@ -1384,7 +1384,7 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 				more1 = dest->GetStrength();
 			}
 			dest->IncStrength2( -more1 );
-			dest->SetHP( std::min( dest->GetHP(), static_cast<SI16>( dest->GetMaxHP() )));
+			dest->SetHP( std::min( dest->GetHP(), dest->GetMaxHP()));
 
 			R64 effectDuration = 0;
 			if( source == nullptr )

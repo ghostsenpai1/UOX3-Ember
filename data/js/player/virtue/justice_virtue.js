@@ -100,7 +100,7 @@ function SameRegion(a,b)
 	const area = p=>p.x<5120?0:p.y<2304?1:2;
 	return a.worldnumber==b.worldnumber && a.instanceID==b.instanceID && area(a)==area(b);
 }
-function DuplicateScroll(player, section, altar)
+function DuplicateScroll(player, section, altar, skill, value)
 {
 	if( !TriggerEvent(8020,"Virtue_Enabled",6) || !Eligible(player) || !ValidateObject(altar) || altar.worldnumber!=0 ) return;
 	const protector = CalcCharFromSer(Number(player.GetTempTag("JusticeProtector"))||0);
@@ -110,6 +110,10 @@ function DuplicateScroll(player, section, altar)
 	if( chance && RandomNumber(1,100)<=chance )
 	{
 		const scroll=CreateDFNItem(protector.socket,protector,section,1,"ITEM",true);
-		if( ValidateObject(scroll) ) protector.SysMessage("You have been rewarded for your dedication to Justice!");
+		if( ValidateObject(scroll) )
+		{
+			if(section==="ember_transcendence_scroll" && !TriggerEvent(7507,"ConfigureTranscendence",scroll,skill,value)) { scroll.Delete(); return; }
+			protector.SysMessage("You have been rewarded for your dedication to Justice!");
+		}
 	}
 }

@@ -2273,17 +2273,7 @@ void CSkills::AdvanceStats( CChar *s, UI08 sk, bool skillsuccess )
 		if( dailyLimit != 0 && statGainsToday >= dailyLimit ) return;
 	}
 
-	UI32 serverStatCap = serverData->ServerStatCapStatus();
-	// The one-time Ember launch gift is independent of veteran bonuses.
-	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
-	{
-		serverStatCap += static_cast<UI32>( std::clamp( s->GetTag( "EmberLaunchStatBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
-	}
-	// The veteran stat bonus is only available in the later expansion ruleset.
-	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
-	{
-		serverStatCap += static_cast<UI32>( std::clamp( s->GetTag( "VeteranStatCapBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
-	}
+	const UI32 serverStatCap = s->GetEffectiveStatCap();
 	UI32 ttlStats = s->ActualStrength() + s->ActualDexterity() + s->ActualIntelligence();
 	SI16 chanceStatGain = 0; //16bit because of freaks that raises it > 100
 	SI32 statCount, nCount;

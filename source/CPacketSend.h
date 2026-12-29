@@ -375,8 +375,8 @@ public:
 	}
 	CPUpdateStat( CBaseObject &toUpdate, UI08 statNum, bool normalizeStats );
 	virtual void	Serial( SERIAL toSet );
-	virtual void	MaxVal( SI16 maxVal );
-	virtual void	CurVal( SI16 curVal );
+	virtual void	MaxVal( UI16 maxVal );
+	virtual void	CurVal( UI16 curVal );
 };
 
 class CPDeathAction : public CPUOXBuffer
@@ -494,8 +494,8 @@ public:
 	CPStatWindow( CBaseObject &toCopy, CSocket &target );
 	virtual void	Serial( SERIAL toSet );
 	virtual void	Name( const std::string& nName );
-	virtual void	CurrentHP( SI16 nValue );
-	virtual void	MaxHP( SI16 nValue );
+	virtual void	CurrentHP( UI16 nValue );
+	virtual void	MaxHP( UI16 nValue );
 	virtual void	MaxWeight( UI16 value );
 	virtual void	Race( UI08 value );
 	virtual void	NameChange( bool nValue );

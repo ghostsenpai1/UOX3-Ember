@@ -1997,11 +1997,38 @@ static std::vector<CItem *> ProcessDeathInsurance( CChar &chr, CChar *killer, CI
     return protectedItems;
 }
 
+// Champion reward scrolls are cursed: even a protected container or young
+// player's backpack cannot retain them on a death that creates a corpse.
+static void CollectChampionScrolls( CItem *container, std::vector<CItem *> &scrolls, unsigned depth = 0 )
+{
+	if( !ValidateObject( container ) || depth >= 64 ) return;
+	for( auto item : container->GetContainsList()->collection() )
+	{
+		if( !ValidateObject( item )) continue;
+		if( item->HasScriptTrigger( 7507 )) scrolls.push_back( item );
+		else if( item->GetContainsList()->Num() != 0 ) CollectChampionScrolls( item, scrolls, depth + 1 );
+	}
+}
+
 auto MoveItemsToCorpse( CChar &mChar, CItem *iCorpse, CChar *killer ) -> void
 {
 	CItem *packItem		= mChar.GetPackItem();
 	CItem *dupeItem		= nullptr;
 	bool packIsValid	= ValidateObject( packItem );
+	if( packIsValid && ValidateObject( iCorpse ))
+	{
+		std::vector<CItem *> cursedScrolls;
+		CollectChampionScrolls( packItem, cursedScrolls );
+		for( auto scroll : cursedScrolls )
+		{
+			if( !ValidateObject( scroll ) || !scroll->SetCont( iCorpse )) continue;
+			scroll->SetInsured( false );
+			scroll->SetInsurancePaid( false );
+			scroll->SetX( static_cast<SI16>( 20 + RandomNum( 0, 49 )));
+			scroll->SetY( static_cast<SI16>( 85 + RandomNum( 0, 75 )));
+			scroll->SetZ( 9 );
+		}
+	}
     const auto protectedItems = ProcessDeathInsurance( mChar, killer, packItem );
 	for( CItem *j = mChar.FirstItem(); !mChar.FinishedItems(); j = mChar.NextItem() )
 	{

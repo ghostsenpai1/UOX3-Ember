@@ -210,7 +210,7 @@ protected:
 	bool autoRenewInsurance = false;
 	std::bitset<64>	bools;	// lots of flags
 	SI08		fontType;	// Speech font to use
-	UI16		maxHP;
+	SI32		maxHP;
 	UI16		maxHP_oldstr;
 	RACEID		oldRace;
 	SI16		maxMana;
@@ -679,19 +679,21 @@ public:
 	void			IsDisguised( bool newValue );
 	bool			IsJailed( void ) const;
 
-	void			SetMaxHP( UI16 newmaxhp, UI16 newoldstr, RACEID newoldrace );
-	void			SetFixedMaxHP( SI16 newmaxhp );
+	void			SetMaxHP( SI32 newmaxhp, UI16 newoldstr, RACEID newoldrace );
+	void			SetFixedMaxHP( SI32 newmaxhp );
 	void			SetMaxMana( SI16 newmaxmana, UI16 newoldint, RACEID newoldrace );
 	void			SetFixedMaxMana( SI16 newmaxmana );
 	void			SetMaxStam( SI16 newmaxstam, UI16 newolddex, RACEID newoldrace );
 	void			SetFixedMaxStam( SI16 newmaxstam );
-	virtual UI16	GetMaxHP( void );
+	virtual SI32	GetMaxHP( void );
+	UI16			GetEffectiveStatCap( void ) const;
+	std::string		GetChampionTitle( void ) const;
 	SI16			GetMaxMana( void );
 	SI16			GetMaxStam( void );
 	UI16			GetMaxLoyalty( void ) const;
 	UI16			GetLoyalty( void ) const;
 	virtual void	SetMana( SI16 newValue ) override;
-	virtual void	SetHP( SI16 newValue ) override;
+	virtual void	SetHP( SI32 newValue ) override;
 	virtual void	SetStamina( SI16 newValue ) override;
 	virtual void	SetStrength( SI16 newValue ) override;
 	virtual void	SetDexterity( SI16 newValue ) override;

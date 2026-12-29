@@ -11,6 +11,7 @@ function CommandRegistration()
     RegisterCommand( "champremove", 8, true );
 	RegisterCommand( "champmenu", 8, true );
 	RegisterCommand( "champaltars", 8, true );
+	RegisterCommand( "harrowerreset", 8, true );
 }
 
 /** @type { ( socket: Socket, cmdString: string ) => void } */
@@ -101,6 +102,7 @@ function SetupChampionAltars( pUser, spawnFilter )
     {
         var d = altarData[i];
         var dType = NormalizeTypeString( d.type );
+		if(!TriggerEvent(7503,"ChampionTypeAvailable",ChampionNameToID[dType],worldNum)) { skipped++; continue; }
 
         // Type filter
         if( filter != "all" && dType != filter )
@@ -229,7 +231,7 @@ function GetChampMenuTypesForWorld( worldNum )
 	if( AllowHabitatInWorld( worldNum ) )
 		list.push( { name: "Habitat", id: 7 } );
 
-	return list;
+	return list.filter(t=>TriggerEvent(7503,"ChampionTypeAvailable",t.id,worldNum));
 }
 
 /** @type { ( socket: Socket, cmdString: string ) => void } */
@@ -283,29 +285,17 @@ function RunChampToggleCommand( socket, cmdString, enabling )
     var worldNum = pUser.worldnumber;
     var instID   = pUser.instanceID;
 
-    var altarData = GetAltarDataList( worldNum );
-    var markerID = 0x1F14;
-
-    for( var i = 0; i < altarData.length; ++i )
+    // Scan actual controllers, including custom altars and changed champion types.
+    champToggleSocket=socket;
+    champToggleSerials=[];
+    try { IterateOver("ITEM",socket); }
+    finally { champToggleSocket=null; }
+    for(const serial of champToggleSerials)
     {
-        var d = altarData[i];
-
-        if( !all )
-        {
-            if( NormalizeTypeString( d.type ) != arg )
-                continue;
-        }
-
-        var marker = FindItem( d.x, d.y, d.z, worldNum, markerID, instID );
-        if( ValidateObject( marker ) && marker.GetTag( "ChampAltarMarker" ) == 1 )
-        {
-            AreaItemFunction( "ChampToggleAltarsAround", marker, 12, socket );
-        }
-        else
-        {
-            AreaItemFunction( "ChampToggleAltarsAround", pUser, 12, socket );
-        }
+        const controller=CalcItemFromSer(serial);
+        if(ValidateObject(controller)) ChampToggleAltarsAround(controller,controller,socket);
     }
+    champToggleSerials=[];
 
     socket.SysMessage(( enabling ? "Enabled" : "Disabled" ) + " champion spawns: " + socket.champToggleCount + " (skipped: " + socket.champToggleSkipped + ")" );
 }
@@ -317,7 +307,7 @@ function ChampToggleAltarsAround( src, item, pSock )
         return false;
 
     var ct = item.GetTag( "championType" );
-    if( ct == null )
+    if( ct == null || !item.HasScriptTrigger(7500) )
         return false;
 
     var champID = parseInt( ct, 10 ) || 0;
@@ -349,66 +339,15 @@ function ChampToggleAltarsAround( src, item, pSock )
 }
 
 /** @type { ( altar: Item, socket: Socket ) => boolean } */
-function EnableOneChampionAltar( altar, socket )
+function EnableOneChampionAltar(altar,socket)
 {
-    if( !ValidateObject( altar ))
-        return false;
-
-    if( altar.GetTag( "spawnActive" ))
-        return false;
-
-    var type = altar.GetTag( "championType" ) || 0;
-    if( parseInt( type, 10 ) == 0 )
-    {
-        socket.SysMessage( "Cannot enable: championType is not set on altar at " + altar.x + "," + altar.y + "." );
-		Console.Log( "Cannot enable: championType is not set on altar at " + altar.x + "," + altar.y + "." )
-        return false;
-    }
-
-    altar.SetTag( "spawnActive", 1 );
-    altar.SetTag( "killCount", 0 );
-    altar.SetTag( "spawnStage", 1 );
-    altar.SetTag( "redSkullCount", 1 );
-    altar.SetTag( "whiteSkullCount", 0 );
-
-    TriggerEvent( 7500, "PlaceRedSkulls", altar, 1 );
-    TriggerEvent( 7500, "PlaceWhiteSkulls", altar, 0, 1 );
-    TriggerEvent( 7500, "StartChampionWave", altar, 1 );
-
-    altar.StartTimer( 30000, 1, 7500 );
-    altar.StartTimer( 600000, 10, 7500 );
-
-    altar.Refresh();
-    return true;
+	return TriggerEvent(7500,"StartChampion",altar);
 }
 
 /** @type { ( altar: Item, socket: Socket ) => boolean } */
-function DisableOneChampionAltar( altar, socket )
+function DisableOneChampionAltar(altar,socket)
 {
-    if( !ValidateObject( altar ))
-        return false;
-
-    if( altar.GetTag( "spawnActive" ) != 1 )
-        return false;
-
-    altar.SetTag( "spawnActive", 0 );
-    altar.SetTag( "killCount", 0 );
-    altar.SetTag( "whiteSkullCount", 0 );
-    altar.SetTag( "redSkullCount", 0 );
-    altar.SetTag( "spawnStage", 1 );
-
-    altar.KillJSTimer( 1, 7500 );
-    altar.KillJSTimer( 10, 7500 );
-
-    TriggerEvent( 7500, "RemoveRedSkulls", altar );
-    TriggerEvent( 7500, "RemoveWhiteSkulls", altar );
-
-	socket.tempObj = altar;
-	// Scan around the altar, not the player
-	AreaCharacterFunction( "RemoveSpawn", altar, 80, socket );
-
-    altar.Refresh();
-    return true;
+	return TriggerEvent(7500,"StopChampion",altar);
 }
 
 /** @type { ( socket: Socket, cmdString: string ) => void } */
@@ -522,7 +461,7 @@ function ChampRemove_CleanupControllersAround( src, item, pSock )
     if( !ValidateObject( item ))
         return false;
 
-    if( item.GetTag( "championType" ) == null )
+    if( !item.HasScriptTrigger(7500) || item.GetTag( "championType" ) == null )
         return false;
 
     // Count controller found for this marker
@@ -563,29 +502,9 @@ function ChampRemovePlatformAround( src, item, pSock )
 }
 
 /** @type { ( altar: Item, socket: Socket ) => void } */
-function ChampRemove_CleanupAltar( altar, socket )
+function ChampRemove_CleanupAltar(altar,socket)
 {
-    if( !ValidateObject( altar ))
-        return;
-
-    altar.SetTag( "spawnActive", 0 );
-    altar.SetTag( "killCount", 0 );
-    altar.SetTag( "whiteSkullCount", 0 );
-    altar.SetTag( "redSkullCount", 0 );
-    altar.SetTag( "spawnStage", 1 );
-
-    altar.KillJSTimer( 1, 7500 );
-    altar.KillJSTimer( 10, 7500 );
-
-    TriggerEvent( 7500, "RemoveRedSkulls", altar );
-    TriggerEvent( 7500, "RemoveWhiteSkulls", altar );
-
-	socket.tempObj = altar;
-
-	// Scan around the altar, not the player
-	AreaCharacterFunction( "RemoveSpawn", altar, 80, socket );
-
-    altar.Refresh();
+	TriggerEvent(7500,"StopChampion",altar);
 }
 
 /** @type { ( item: Item ) => void } */
@@ -707,7 +626,7 @@ function ChampMenu_Open( socket )
 function onGumpPress( socket, buttonID, gumpData )
 {
 	var pUser = socket.currentChar;
-	if( !ValidateObject( pUser ))
+	if( !ValidateObject( pUser ) || !pUser.isGM )
 		return;
 
 	if( buttonID == 0 )
@@ -812,8 +731,12 @@ function ChampMenu_CreateAndEnable( socket )
 	var worldNum = socket.champMenuWorld;
 	var instID = socket.champMenuInst;
 
+	if(!Number.isInteger(x)||!Number.isInteger(y)||!Number.isInteger(z)||z < -128 || z > 112 || !IsValidMapLocation(x,y,worldNum))
+	{ socket.SysMessage("Invalid altar coordinates."); return; }
+	if(ValidateObject(FindItem(x,y,z+15,worldNum,0x0BD1,instID)))
+	{ socket.SysMessage("A controller already exists at that location."); return; }
 	var champID = parseInt( socket.champMenuTypeID, 10 ) || 0;
-	if( champID <= 0 )
+	if( champID <= 0 || !TriggerEvent(7503,"ChampionTypeAvailable",champID,worldNum) )
 	{
 		socket.SysMessage( "Invalid champion type selected." );
 		Console.Log( "Invalid champion type selected in champ menu by " + pUser.name );
@@ -848,6 +771,9 @@ function ChampMenu_CreateAndEnable( socket )
 		socket.champMenuPendingCY = cy;
 		socket.champMenuPendingCZ = cz;
 		socket.champMenuPendingTypeName = typeName;
+		socket.champMenuPendingTypeID = champID;
+		socket.champMenuPendingWorld = worldNum;
+		socket.champMenuPendingInst = instID;
 
 		pUser.StartTimer( 1000, 9102, true );
 		socket.SysMessage( "Placed altar. Finalizing controller setup..." );
@@ -874,15 +800,15 @@ function onTimer( pUser, timerID )
 
 	socket.champMenuPending = 0;
 
-	var worldNum = socket.champMenuWorld;
-	var instID = socket.champMenuInst;
+	var worldNum = socket.champMenuPendingWorld;
+	var instID = socket.champMenuPendingInst;
 
 	var cx = socket.champMenuPendingCX;
 	var cy = socket.champMenuPendingCY;
 	var cz = socket.champMenuPendingCZ;
 
 	var typeName = socket.champMenuPendingTypeName;
-	var champID = parseInt( socket.champMenuTypeID, 10 ) || 0;
+	var champID = parseInt( socket.champMenuPendingTypeID, 10 ) || 0;
 
 	var ctrl = FindItem( cx, cy, cz, worldNum, 0x0BD1, instID );
 
@@ -925,25 +851,9 @@ function ChampMenu_ConfigureController( socket, ctrl, champID, typeName )
 }
 
 /** @type { ( altarSign: Item ) => void } */
-function ChampMenu_EnableController( altarSign )
+function ChampMenu_EnableController(altarSign)
 {
-	if( !ValidateObject( altarSign ))
-		return;
-
-	// Core state
-	altarSign.SetTag( "spawnActive", 1 );
-	altarSign.SetTag( "killCount", 0 );
-	altarSign.SetTag( "spawnStage", 1 );
-	altarSign.SetTag( "redSkullCount", 1 );
-	altarSign.SetTag( "whiteSkullCount", 0 );
-
-	altarSign.StartTimer( 30000, 1, 7500 );     // wave/spawn tick
-	altarSign.StartTimer( 600000, 10, 7500 );   // long tick / decay / progress
-
-	// Update skull visuals (if your altar script supports these events)
-	TriggerEvent( 7500, "PlaceRedSkulls", altarSign, 1 );
-	TriggerEvent( 7500, "PlaceWhiteSkulls", altarSign, 0, 1 );
-	TriggerEvent( 7500, "StartChampionWave", altarSign, 1 );
+	return TriggerEvent(7500,"StartChampion",altarSign);
 }
 
 /** @type { ( worldNum: number ) => boolean } */
@@ -957,7 +867,7 @@ function IsTrammelWorld( worldNum )
 function AllowHabitatInWorld( worldNum )
 {
 	// Block Habitat on Trammel
-	return !IsTrammelWorld( worldNum );
+	return !IsTrammelWorld( worldNum ) && TriggerEvent(7503,"ChampionTypeAvailable",7,worldNum);
 }
 
 /** @type { ( socket: Socket, cmdString: string ) => void } */
@@ -1284,4 +1194,26 @@ function ChampReg_CleanupMissing()
 		ChampReg_WriteAll( out );
 
 	return out;
+}
+let champToggleSocket=null, champToggleSerials=[];
+function onIterate(item)
+{
+	const socket=champToggleSocket;
+	if(!socket || !ValidateObject(item) || !item.HasScriptTrigger(7500)) return false;
+	const player=socket.currentChar;
+	if(!ValidateObject(player) || item.worldnumber!==player.worldnumber || item.instanceID!==player.instanceID) return false;
+	champToggleSerials.push(item.serial);
+	return true;
+}
+
+// Reset a convergence encounter without removing unspent offerings.
+function command_HARROWERRESET(socket,cmdString)
+{
+	if(!ValidateObject(socket.currentChar) || !socket.currentChar.isGM) return;
+	socket.CustomTarget(1,"Target the Ember convergence shrine to reset.");
+}
+function onCallback1(socket,target)
+{
+	if(socket.GetByte(11)===255 || !ValidateObject(socket.currentChar) || !socket.currentChar.isGM || !ValidateObject(target) || !target.isItem) return;
+	socket.SysMessage(TriggerEvent(7506,"AdminReset",target) ? "Convergence encounter reset." : "Not a convergence shrine.");
 }

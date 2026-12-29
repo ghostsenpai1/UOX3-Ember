@@ -2730,6 +2730,8 @@ void PaperDoll( CSocket *s, CChar *pdoll )
 	std::string skillProwessTitle;
 	std::string fameTitle;
 	GetSkillProwessTitle( pdoll, skillProwessTitle );
+	const auto championTitle = pdoll->GetChampionTitle();
+	if( !championTitle.empty() ) skillProwessTitle = championTitle;
 	if( !pdoll->HideFameKarmaTitle() )
 	{
 		GetFameTitle( pdoll, fameTitle );

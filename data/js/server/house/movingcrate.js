@@ -130,12 +130,15 @@ function StoredVendorList( pUser, house )
     return house.AosStoredVendorList( pUser );
 }
 
-function RequestGetVendorMenu( socket, targObj )
+function StoredVendorMenuAvailable( socket, targObj )
 {
     var pUser = socket.currentChar;
-    if( !ValidateObject( pUser ) || targObj != pUser || StoredVendorList( pUser, pUser.multi ).length == 0 )
-        return false;
-    // Append to the normal context packet; do not replace paperdoll/backpack/quest entries.
+    return ValidateObject( pUser ) && targObj == pUser && StoredVendorList( pUser, pUser.multi ).length > 0;
+}
+
+function RequestGetVendorMenu( socket, targObj )
+{
+    if( !StoredVendorMenuAvailable( socket, targObj )) return false;
     return socket.SendSelfContextMenuEntry( getVendorMenuEntry, 6204 );
 }
 

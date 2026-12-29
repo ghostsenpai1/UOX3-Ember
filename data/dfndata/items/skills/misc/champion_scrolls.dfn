@@ -1,0 +1,69 @@
+// Ember's champion scrolls: stat points and immediate skill training.
+[base_ember_stat_scroll]
+{
+get=base_item
+id=0x14F0
+name=Stat Scroll
+colour=0x481
+weight=100
+pileable=0
+decay=1
+script=7507
+origin=lbr
+}
+
+[ember_stat_scroll_5]
+{
+get=base_ember_stat_scroll
+sectionid=ember_stat_scroll_5
+name=Stat Scroll (+5 cap)
+morey=5
+}
+
+[ember_stat_scroll_10]
+{
+get=base_ember_stat_scroll
+sectionid=ember_stat_scroll_10
+name=Stat Scroll (+10 cap)
+morey=10
+}
+
+[ember_stat_scroll_15]
+{
+get=base_ember_stat_scroll
+sectionid=ember_stat_scroll_15
+name=Stat Scroll (+15 cap)
+morey=15
+}
+
+[ember_stat_scroll_20]
+{
+get=base_ember_stat_scroll
+sectionid=ember_stat_scroll_20
+name=Stat Scroll (+20 cap)
+morey=20
+}
+
+[ember_stat_scroll_25]
+{
+get=base_ember_stat_scroll
+sectionid=ember_stat_scroll_25
+name=Stat Scroll (+25 cap)
+morey=25
+}
+
+[ember_transcendence_scroll]
+{
+get=base_item
+sectionid=ember_transcendence_scroll
+id=0x14F0
+name=Scroll of Transcendence
+colour=0x48D
+weight=100
+pileable=0
+decay=1
+script=7507
+morex=0
+morey=1
+origin=ml
+}

@@ -35,6 +35,7 @@
 //|						Changed itemLayers to a map
 //o------------------------------------------------------------------------------------------------o
 #include "uox3.h"
+#include <chrono>
 #include "AosResistance.h"
 #include "power.h"
 #include "weight.h"
@@ -245,7 +246,7 @@ const UI32			DEFCHAR_BOOLS 				= 0;
 //const SI08			DEFCHAR_DISPZ 				= 0;
 const SI08			DEFCHAR_FONTTYPE 			= 3;
 const RACEID		DEFCHAR_OLDRACE 			= 0;
-const UI16			DEFCHAR_MAXHP 				= 0;
+const SI32			DEFCHAR_MAXHP 				= 0;
 const UI16			DEFCHAR_MAXHP_OLDSTR 		= 0;
 const UI16			DEFCHAR_MAXMANA				= 0;
 const UI16			DEFCHAR_MAXMANA_OLDINT 		= 0;
@@ -4279,6 +4280,47 @@ auto  CChar::RemoveOwnedItem( CItem *toRemove ) -> void
 }
 
 //o------------------------------------------------------------------------------------------------o
+//| Effective player stat cap and separately selected champion title.
+//o------------------------------------------------------------------------------------------------o
+UI16 CChar::GetEffectiveStatCap( void ) const
+{
+	const auto serverData = cwmWorldState->ServerData();
+	const auto era = serverData->ExpansionCoreShardEra();
+	UI32 cap = serverData->ServerStatCapStatus();
+	if( !IsNpc() )
+	{
+		if( era >= ER_LBR )
+			cap += static_cast<UI32>( std::clamp<SI32>( GetTag( "EmberChampionStatBonus" ).m_IntValue, 0, 25 ));
+		if( era >= ER_AOS )
+			cap += static_cast<UI32>( std::clamp<SI32>( GetTag( "EmberLaunchStatBonus" ).m_IntValue, 0, 5 ));
+		if( era >= ER_ML )
+			cap += static_cast<UI32>( std::clamp<SI32>( GetTag( "VeteranStatCapBonus" ).m_IntValue, 0, 5 ));
+	}
+	return static_cast<UI16>( std::min<UI32>( cap, std::numeric_limits<UI16>::max() ));
+}
+
+std::string CChar::GetChampionTitle( void ) const
+{
+	if( IsNpc() || IsIncognito() || IsDisguised() || cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_AOS )
+		return {};
+	const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(
+		std::chrono::system_clock::now().time_since_epoch() ).count();
+	for( int rank = 3; rank >= 1; --rank )
+	{
+		const auto title = GetTag( "EmberChampionTitle" + std::to_string( rank )).m_StringValue;
+		const auto expires = GetTag( "EmberChampionTitleUntil" + std::to_string( rank )).m_StringValue;
+		if( title.empty() || expires.empty() ) continue;
+		try
+		{
+			const auto until = std::stoll( expires );
+			if( until == 0 || until > now ) return title;
+		}
+		catch( const std::exception & ) {}
+	}
+	return {};
+}
+
+//o------------------------------------------------------------------------------------------------o
 //|	Function	-	CChar::GetMaxHP( )
 //|					CChar::SetMaxHP()
 //|					CChar::SetFixedMaxHP()
@@ -4286,7 +4328,7 @@ auto  CChar::RemoveOwnedItem( CItem *toRemove ) -> void
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Gets/Sets maximum hitpoints (or fixed maximum hitpoints) of the object
 //o------------------------------------------------------------------------------------------------o
-UI16 CChar::GetMaxHP( void )
+SI32 CChar::GetMaxHP( void )
 {
 	if(( maxHP_oldstr != GetStrength() || oldRace != GetRace() ) && !GetMaxHPFixed() )
 		//if str/race changed since last calculation, recalculate maxHp
@@ -4299,27 +4341,27 @@ UI16 CChar::GetMaxHP( void )
 			pRace = Races->Race( 0 );
 		}
 
-		maxHP = static_cast<UI16>(GetStrength() + static_cast<UI16>(( static_cast<R32>( GetStrength() )) * ( static_cast<R32>( pRace->HPModifier() )) / 100 ));
+		maxHP = static_cast<SI32>( std::clamp<SI64>( GetStrength() + static_cast<SI64>( GetStrength() ) * pRace->HPModifier() / 100, 0, std::numeric_limits<SI32>::max() ));
 		// set max. hitpoints to strength + hpmodifier% of strength
 
 		maxHP_oldstr	= GetStrength();
 		oldRace			= GetRace();
 
 	}
-	return maxHP + GetHealthBonus();
+	return static_cast<SI32>( std::clamp<SI64>( static_cast<SI64>( maxHP ) + GetHealthBonus(), 0, std::numeric_limits<SI32>::max() ));
 }
-void CChar::SetMaxHP( UI16 newmaxhp, UI16 newoldstr, RACEID newoldrace )
+void CChar::SetMaxHP( SI32 newmaxhp, UI16 newoldstr, RACEID newoldrace )
 {
-	maxHP			= newmaxhp;
+	maxHP			= std::max<SI32>( 0, newmaxhp );
 	maxHP_oldstr	= newoldstr;
 	oldRace			= newoldrace;
 }
-void CChar::SetFixedMaxHP( SI16 newmaxhp )
+void CChar::SetFixedMaxHP( SI32 newmaxhp )
 {
 	if( newmaxhp > 0 )
 	{
 		SetMaxHPFixed( true );
-		maxHP			= newmaxhp;
+		maxHP			= std::max<SI32>( 0, newmaxhp );
 	}
 	else
 	{
@@ -4331,7 +4373,7 @@ void CChar::SetFixedMaxHP( SI16 newmaxhp )
 			pRace = Races->Race( 0 );
 		}
 
-		maxHP = static_cast<UI16>( GetStrength() + static_cast<UI16>(( static_cast<R32>( GetStrength() )) * ( static_cast<R32>( pRace->HPModifier() )) / 100 ));
+		maxHP = static_cast<SI32>( std::clamp<SI64>( GetStrength() + static_cast<SI64>( GetStrength() ) * pRace->HPModifier() / 100, 0, std::numeric_limits<SI32>::max() ));
 
 		maxHP_oldstr	= GetStrength();
 		oldRace			= GetRace();
@@ -5092,7 +5134,7 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 				}
 				else if( UTag == "MAXHP" )
 				{
-					SetFixedMaxHP( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
+					SetFixedMaxHP( oldstrutil::value<SI32>( data ));
 					rValue = true;
 				}
 				else if( UTag == "MAXMANA" )
@@ -6215,9 +6257,9 @@ void CChar::Cleanup( void )
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Sets hitpoints of the character
 //o------------------------------------------------------------------------------------------------o
-void CChar::SetHP( SI16 newValue )
+void CChar::SetHP( SI32 newValue )
 {
-	CBaseObject::SetHP( std::min( std::max( static_cast<SI16>( 0 ), newValue ), static_cast<SI16>( GetMaxHP() )));
+	CBaseObject::SetHP( std::clamp<SI32>( newValue, 0, GetMaxHP() ));
 	Dirty( UT_HITPOINTS );
 	UpdateRegion();
 }
@@ -9605,7 +9647,7 @@ void CChar::Heal( SI16 healValue, CChar *healer )
         GetTempTag( "blockHeal" ).m_IntValue != 0 )
         return;
 	const auto previousHP = GetHP();
-	SetHP( hitpoints + healValue );
+	IncHP( healValue );
 	if( GetHP() > previousHP && ValidateObject( healer ) && healer != this &&
 		cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_TOL )
 	{
@@ -9620,7 +9662,7 @@ void CChar::Heal( SI16 healValue, CChar *healer )
 		{
 			if( i->damager == healerSerial )
 			{
-				i->damageDone		+= healValue;
+				i->damageDone = static_cast<SI32>( std::clamp<SI64>( static_cast<SI64>( i->damageDone ) + healValue, 0, std::numeric_limits<SI32>::max() ));
 				i->lastDamageType	= NONE;
 				i->lastDamageDone	= cwmWorldState->GetUICurrentTime();
 				persFound			= true;
@@ -9828,9 +9870,9 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	}
 
 	// Apply the damage
-	const SI16 hpBeforeDamage = GetHP();
-	SetHP( hitpoints - damageValue );
-	const SI16 appliedDamage = static_cast<SI16>( std::max<int>( 0, hpBeforeDamage - GetHP() ));
+	const SI32 hpBeforeDamage = GetHP();
+	IncHP( -damageValue );
+	const SI16 appliedDamage = static_cast<SI16>( std::clamp<SI32>( hpBeforeDamage - GetHP(), 0, std::max<SI32>( 0, damageValue )));
 	if( damageApplied != nullptr ) *damageApplied = appliedDamage;
 	if( appliedDamage > 0 && ValidateObject( attacker ) && attacker != this &&
 		( HasScriptTrigger( 7501 ) || ( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE )))
@@ -9840,14 +9882,14 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	}
 
 	// Spawn blood effects
-	if( damageValue >= std::max( static_cast<SI16>( 1 ), static_cast<SI16>( floor( GetMaxHP() * 0.01 )))) // Only display blood effects if damage done is higher than 1, or 1% of max health - whichever is higher
+	if( damageValue >= std::max<SI32>( 1, GetMaxHP() / 100 )) // Only display blood effects if damage done is higher than 1, or 1% of max health - whichever is higher
 	{
 		UI08 bloodEffectChance = cwmWorldState->ServerData()->CombatBloodEffectChance();
 		bool spawnBlood = ( bloodEffectChance >= static_cast<UI08>( RandomNum( 0, 99 )));
 		if( spawnBlood )
 		{
 			BloodTypes bloodType = BLOOD_BLEED;
-			if( damageValue >= static_cast<SI16>( floor( GetMaxHP() * 0.2 )))
+			if( damageValue >= ( GetMaxHP() / 5 ))
 			{
 				// If damage done is higher than 20% of max health, spawn larger blood splats
 				bloodType = BLOOD_CRITICAL;
@@ -9919,7 +9961,7 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 		{
 			if( i->damager == attackerSerial )
 			{
-				i->damageDone		+= damageValue;
+				i->damageDone = static_cast<SI32>( std::clamp<SI64>( static_cast<SI64>( i->damageDone ) + damageValue, 0, std::numeric_limits<SI32>::max() ));
 				i->lastDamageType	= damageType;
 				i->lastDamageDone	= cwmWorldState->GetUICurrentTime();
 				persFound			= true;

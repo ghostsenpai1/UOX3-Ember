@@ -4144,13 +4144,21 @@ bool CSocket_SendSelfContextMenuEntry( JSContext *cx, unsigned argc, JS::Value *
     auto obj = getThis( cx, args );
     args.rval().setBoolean( false );
     auto sock = JS::GetMaybePtrFromReservedSlot<CSocket>( obj, 0 );
-    SI32 id = 0, cliloc = 0;
-    if( argc != 2 || sock == nullptr || !ValidateObject( sock->CurrcharObj() ) ||
-        !cwmWorldState->ServerData()->ServerContextMenus() ||
-        !JS::ToInt32( cx, args.get( 0 ), &id ) || !JS::ToInt32( cx, args.get( 1 ), &cliloc ) ||
-        id < 0 || id > 0xFFFF || cliloc < 0 || cliloc > 0xFFFF ) return true;
+    // Accept one or more entry/cliloc pairs so independent scripts can share a
+    // single self context menu. Validate all of them before sending any packet.
+    if( argc < 2 || argc > 32 || argc % 2 != 0 || sock == nullptr ||
+        !ValidateObject( sock->CurrcharObj() ) || !cwmWorldState->ServerData()->ServerContextMenus() ) return true;
+    std::vector<std::pair<UI16, UI16>> entries;
+    for( unsigned i = 0; i < argc; i += 2 )
+    {
+        SI32 id = 0, cliloc = 0;
+        if( !JS::ToInt32( cx, args.get( i ), &id ) || !JS::ToInt32( cx, args.get( i + 1 ), &cliloc ) ||
+            id < 0 || id > 0xFFFF || cliloc < 0 || cliloc > 0xFFFF ) return true;
+        entries.emplace_back( static_cast<UI16>( id ), static_cast<UI16>( cliloc ));
+    }
     CPPopupMenu packet( *sock->CurrcharObj(), *sock );
-    packet.AppendEntry( static_cast<UI16>( id ), static_cast<UI16>( cliloc ));
+    for( const auto &entry : entries )
+        packet.AppendEntry( entry.first, entry.second );
     sock->Send( &packet );
     args.rval().setBoolean( true );
     return true;

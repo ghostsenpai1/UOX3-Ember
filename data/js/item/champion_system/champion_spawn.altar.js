@@ -11,6 +11,12 @@ const radiusMods = [1.0, 0.75, 0.5, 0.25]; // Radius scaling per rank
 const baseSpawnRadius = 30; // Max radius at rank 0
 
 //Gold shower settings
+const waveInterval = 30000;
+const progressInterval = 600000;
+const restartInterval = 1800000;
+const autoRestart = true;
+const populationMods = [1, 0.75, 0.5, 0.25];
+const maxSpawnPopulation = 256;
 const championGoldPiles = 50; // Number of gold piles to spawn
 const championGoldPilesRange  = 25; // Range around the altar to spawn gold piles
 const championIDToName = {
@@ -58,10 +64,11 @@ function onUseChecked( pUser, altar )
 /** @type { ( altar: Item, stage: number ) => void } */
 function StartChampionWave( altar, stage )
 {
-	let spawnCount = AreaCharacterFunction( "ChampionSpawnNpc", altar, 60, null );
+	if( !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive") || altar.GetTag("ChampionBossPending") || !ChampionTypeAvailable(altar) ) return;
+	let spawnCount = MaintainChampionRoster(altar);
 	let rankData = GetSpawnRankData( stage );
 	let radius = rankData.spawnRadius;
-	let maxSpawn = altar.morex;
+	let maxSpawn = Math.max(1, Math.floor(Math.min(maxSpawnPopulation, Number(altar.morex)||30) * populationMods[rankData.rank]));
 
 	if( spawnCount >= maxSpawn )
 		return;
@@ -81,7 +88,9 @@ function StartChampionWave( altar, stage )
 		{
 			x = altar.x + RandomNumber( -radius, radius );
 			y = altar.y + RandomNumber( -radius, radius );
-			z = GetMapElevation( x, y, worldNum ); // Use actual terrain Z
+			if( !IsValidMapLocation(x,y,worldNum) ) continue;
+			z = PickSurfaceZForGold(altar,x,y);
+			if(z===null || Math.abs(z-altar.z)>25) continue;
 
 			if( CheckStaticFlag( x, y, z, worldNum, 7 ))      // TF_WET
 				continue;
@@ -120,6 +129,7 @@ function StartChampionWave( altar, stage )
 			return;
 
 		let npcList = spawnData.levels[stage - 1];
+		if(!npcList || !npcList.length) return;
 		let chosenType = npcList[RandomNumber( 0, npcList.length - 1 )];
 
 		let npc = SpawnNPC( chosenType, x, y, z, altar.worldnumber, altar.instanceID, false );
@@ -129,24 +139,22 @@ function StartChampionWave( altar, stage )
 			npc.SetTag( "championSpawnID", altar.serial.toString() );
 			npc.SetTag("championRank",stage);
 			npc.AddScriptTrigger( 7501 );
+			TrackChampionNpc(altar,npc);
 			npc.Wander( x, y, 10 );
 		}
 	}
 }
 
 /** @type { ( src: Item | Character, trg: Character, sock: Socket | null ) => boolean } */
-function ChampionSpawnNpc( altar, spawn, socket )
+function ChampionSpawnNpc(altar,spawn,socket)
 {
-	if( spawn.GetTag( "championSpawnID" ) == altar.serial.toString() )
-	{
-		return true;
-	}
+	return ValidateObject(spawn) && spawn.npc && !spawn.dead && String(spawn.GetTag("championSpawnID"))===String(altar.serial);
 }
 
 /** @type { ( altar: Item ) => void } */
 function SummonBoss( altar )
 {
-	if( !ValidateObject( altar ))
+	if( !ValidateObject( altar ) || !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive") )
 		return;
 
 	let champID = parseInt( altar.GetTag( "championType" ));
@@ -177,9 +185,12 @@ function SummonBoss( altar )
 	}
 
 	altar.SetTag("ChampionBossActive",1);
+	altar.SetTag("ChampionBossSerial",String(boss.serial));
+	altar.SetTag("ChampionBossPending",null);
 	boss.SetTag( "championBoss", true ); // mark it
 	boss.SetTag( "championSpawnID", altar.serial.toString() );
 	boss.AddScriptTrigger( 7501 );
+	TrackChampionNpc(altar,boss);
 	boss.TextMessage( "You dare challenge me?!" );
 	
 	// Optional: Spawn Mini-Boss if defined
@@ -196,6 +207,7 @@ function SummonBoss( altar )
 			mini.SetTag( "championMiniBoss", true);
 			mini.SetTag( "championSpawnID", altar.serial.toString());
 			mini.AddScriptTrigger( 7501 );
+			TrackChampionNpc(altar,mini);
 			mini.TextMessage( "You face me as well!" );
 		}
 		else
@@ -227,167 +239,77 @@ function IsPlayerNearby( src, player, sock )
 }
 
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
-function onTimer( altar, timerID )
+function onTimer(altar,timerID)
 {
-	if( !ValidateObject( altar ))
-		return;
-
-	switch( timerID )
+	if(!ValidateObject(altar)) return;
+	switch(timerID)
 	{
 		case 1:
-			if( altar.GetTag( "spawnActive" ) && !altar.GetTag("ChampionBossActive"))
+			if(!altar.GetTag("spawnActive")) return;
+			if(!ChampionTypeAvailable(altar)) { StopChampion(altar); return; }
+			MaintainChampionRoster(altar);
+			if(altar.GetTag("ChampionBossActive"))
 			{
-				let stage = parseInt( altar.GetTag( "spawnStage" ));
-				let kills = parseInt( altar.GetTag( "killCount" ));
-				let data = GetSpawnRankData( stage );
-				let threshold = data.maxKills;
-
-				if( kills < threshold )
-					StartChampionWave( altar, stage );
-
-				altar.StartTimer( 30000, 1, 7500 );
+				const boss=CalcCharFromSer(Number(altar.GetTag("ChampionBossSerial"))||0);
+				if(!ChampionSpawnNpc(altar,boss,null))
+				{
+					altar.SetTag("ChampionBossActive",null);
+					altar.SetTag("ChampionBossPending",1);
+				}
 			}
+			if(altar.GetTag("ChampionBossPending")) { ClearChampionRoster(altar); SummonBoss(altar); }
+			else if(!altar.GetTag("ChampionBossActive")) StartChampionWave(altar,Number(altar.GetTag("spawnStage"))||1);
+			altar.StartTimer(waveInterval,1,7500);
 			break;
 		case 2:
-			ChampionGoldExplosion( altar );
+			if(altar.GetTag("ChampionCleanupPending")) { altar.SetTag("ChampionCleanupPending",null); ClearChampionRoster(altar); }
+			if(altar.GetTag("ChampionGoldPending"))
+			{
+				altar.SetTag("ChampionGoldPending",null);
+				ClearChampionRoster(altar);
+				ChampionGoldExplosion(altar);
+			}
 			break;
 		case 10:
-			DecayChampionProgressIfEmpty( altar );
-			altar.StartTimer( 600000, 10, 7500 );
+			if(!altar.GetTag("spawnActive")) return;
+			DecayChampionProgressIfEmpty(altar);
+			altar.StartTimer(Math.max(1000,Number(altar.GetTag("ChampionExpireAt"))-Date.now()||progressInterval),10,7500);
 			break;
-		case 12: // Auto-Restart Champion Spawn
+		case 12:
+			if(!altar.GetTag("spawnActive") && !altar.GetTag("ChampionDisabled") && Number(altar.GetTag("ChampionRestartAt"))>0)
 			{
-				// Reset state
-				altar.SetTag( "spawnActive", 1 );
-				altar.SetTag("ValorAdvanced",null);
-				altar.SetTag("ChampionBossActive",null);
-				altar.SetTag( "killCount", 0 );
-				altar.SetTag( "spawnStage", 1 );
-				altar.SetTag( "redSkullCount", 1 );
-				altar.SetTag( "whiteSkullCount", 0 );
-
-				// Visuals
-				PlaceRedSkulls( altar, 1 );
-				PlaceWhiteSkulls( altar, 0, 1 );
-
-				// Start wave and timers
-				StartChampionWave( altar, 1 );
-				altar.StartTimer( 30000, 1, 7500 );
-				altar.StartTimer( 600000, 10, 7500 );
-				break;
+				const remaining=Number(altar.GetTag("ChampionRestartAt"))-Date.now();
+				if(remaining>0) altar.StartTimer(remaining,12,7500);
+				else StartChampion(altar);
 			}
-		case 13: // Champion Spawn with OnCreateDFN
-			{
-				if( altar.x == 5178 && altar.y == 708 )
-				{
-					altar.SetTag( "championType", 5 ); // Unholy
-				}
-				else if( altar.x == 5557 && altar.y == 824 )
-				{
-					altar.SetTag( "championType", 6 ); //Vermin
-				}
-				else if( altar.x == 5259 && altar.y == 803 )
-				{
-					altar.SetTag( "championType", 3 );//Cold
-				}
-				else if( altar.x == 5814 && altar.y == 1350 )
-				{
-					altar.SetTag( "championType", 1 );//Abyss
-				}
-				else if( altar.x == 5190 && altar.y == 1605 )
-				{
-					altar.SetTag( "championType", 2 );//Arachnid
-				}
-				else if( altar.x == 5559 && altar.y == 3757 )
-				{
-					altar.SetTag( "championType", 4 );//Forest
-				}
-				else if( altar.x == 7042 && altar.y == 1889 )
-				{
-					altar.SetTag( "championType", 7 );//habitat
-				}
-				else
-				{
-					return;
-				}
-
-				// Reset state
-				altar.SetTag( "spawnActive", 1 );
-				altar.SetTag("ValorAdvanced",null);
-				altar.SetTag("ChampionBossActive",null);
-				altar.SetTag( "killCount", 0 );
-				altar.SetTag( "spawnStage", 1 );
-				altar.SetTag( "redSkullCount", 1 );
-				altar.SetTag( "whiteSkullCount", 0 );
-
-				// Visuals
-				PlaceRedSkulls( altar, 1 );
-				PlaceWhiteSkulls( altar, 0, 1 );
-
-				// Start wave and timers
-				StartChampionWave( altar, 1 );
-				altar.StartTimer( 30000, 1, 7500 );
-				altar.StartTimer( 600000, 10, 7500 );
-				break;
-			}
+			break;
+		case 13:
+			if(altar.GetTag("championType") || altar.GetTag("ChampionDisabled")) return;
+			const locations=[[5178,708,5],[5557,824,6],[5259,803,3],[5814,1350,1],[5190,1605,2],[5559,3757,4],[7042,1889,7]];
+			const match=locations.find(row=>row[0]===altar.x && row[1]===altar.y);
+			if(match) { altar.SetTag("championType",match[2]); StartChampion(altar); }
+			break;
 	}
 }
 
 /** @type { ( altar: Item ) => void } */
-function DecayChampionProgressIfEmpty( altar )
+function DecayChampionProgressIfEmpty(altar)
 {
-	if( !ValidateObject( altar ) || !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive"))
-		return;
-
-	// If players are nearby, no decay
-	if( CheckForNearbyPlayers( altar ) > 0)
-		return;
-
-	let stage = parseInt( altar.GetTag( "spawnStage" ));
-	let redSkulls = parseInt( altar.GetTag( "redSkullCount" ));
-	let whiteSkulls = parseInt( altar.GetTag( "whiteSkullCount" ));
-	let kills = parseInt( altar.GetTag( "killCount" ));
-
-	let changed = false;
-
-	// Slowly reduce kills over time
-	if( kills > 0 )
-	{
-		kills = Math.max( 0, kills - 5 ); // Decay by 5 per tick
-		altar.SetTag( "killCount", kills );
-
-		let data = GetSpawnRankData( stage );
-		let threshold = data.maxKills;
-		let skullCount = Math.min( 4, Math.floor(( kills / threshold ) * 100 / 20 ));
-		altar.SetTag( "whiteSkullCount", skullCount );
-		TriggerEvent( 7500, "PlaceWhiteSkulls", altar, kills, stage );
-
-		altar.TextMessage( GetDictionaryEntry( 30005 )); // The shrine's energy wanes with no challengers present...
-		changed = true;
-	}
-
-	// Decay white skulls first if any
-	if( whiteSkulls > 0 )
-	{
-		whiteSkulls -= 1;
-		altar.SetTag( "whiteSkullCount", whiteSkulls );
-		TriggerEvent( 7500, "PlaceWhiteSkulls", altar, kills, stage );
-		changed = true;
-	}
-	// Then decay red skulls and stage
-	else if( redSkulls > 1 ) // Don't remove last red skull (stage 1)
-	{
-		redSkulls -= 1;
-		stage = Math.min(4,Math.floor((redSkulls-1)/4)+1);
-		altar.SetTag( "redSkullCount", redSkulls );
-		altar.SetTag( "spawnStage", stage );
-		TriggerEvent( 7500, "PlaceRedSkulls", altar, redSkulls );
-		changed = true;
-	}
-
-	// Reset killCount again just to be safe
-	if( changed && kills == 0 )
-		altar.SetTag( "killCount", 0 );
+	if(!ValidateObject(altar) || !altar.GetTag("spawnActive")) return;
+	const deadline=Number(altar.GetTag("ChampionExpireAt"))||0;
+	if(deadline>Date.now()) return;
+	altar.SetTag("ChampionExpireAt",String(Date.now()+progressInterval));
+	if(altar.GetTag("ChampionBossActive") || altar.GetTag("ChampionBossPending")) return;
+	let red=Math.max(0,Math.min(16,Number(altar.GetTag("redSkullCount"))||0));
+	const stage=StageForSkulls(red);
+	const kills=Number(altar.GetTag("killCount"))||0;
+	// Partial effort protects the current level; otherwise lose one completed level.
+	if(kills<GetSpawnRankData(stage).maxKills/5 && red>0) red--;
+	altar.SetTag("redSkullCount",red);
+	altar.SetTag("spawnStage",StageForSkulls(red));
+	altar.SetTag("killCount",0);
+	PlaceRedSkulls(altar,red);
+	PlaceWhiteSkulls(altar,0,StageForSkulls(red));
 }
 
 /** @type { ( level: number ) => number } */
@@ -432,8 +354,8 @@ function GetRedSkullPosition( altar, index )
 	const positions = [[-2, -2], [-1, -2], [0, -2], [1, -2], [2, -2], [2, -1], [2, 0], [2, 1],
 		[2, 2], [1, 2], [0, 2], [-1, 2], [-2, 2], [-2, 1], [-2, 0], [-2, -1]];
 	let offset = positions[index] || [0, 0];
-	let z = GetMapElevation( altar.x + offset[0], altar.y + offset[1], altar.worldnumber );
-	return { x: altar.x + offset[0], y: altar.y + offset[1], z: z + 5 };
+	let z = altar.z;
+	return { x: altar.x + offset[0], y: altar.y + offset[1], z: z - 10 };
 }
 
 /** @type { ( altar: Item, index: number ) => { x: number, y: number, z: number } } */
@@ -441,14 +363,14 @@ function GetWhiteSkullPosition( altar, index )
 {
 	const offsets = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 	let offset = offsets[index % offsets.length];
-	let z = GetMapElevation(altar.x + offset[0], altar.y + offset[1], altar.worldnumber );
+	let z = altar.z;
 	return { x: altar.x + offset[0], y: altar.y + offset[1], z: z + 5 };
 }
 
 /** @type { ( src: Item | Character, item: Item, sock: Socket | null ) => boolean } */
 function RemoveRedSkullsFunc( src, item )
 {
-	if( item.GetTag( "redSkull" ) == true )
+	if( item.GetTag( "redSkull" ) == true && SkullBelongsTo(src,item) )
 	{
 		item.Delete();
 		return true;
@@ -465,7 +387,7 @@ function RemoveRedSkulls( srcAltar )
 /** @type { ( src: Item | Character, item: Item, sock: Socket | null ) => boolean } */
 function RemoveWhiteSkullsFunc( src, item, pSock )
 {
-	if( item.GetTag( "whiteSkull" ) == true )
+	if( item.GetTag( "whiteSkull" ) == true && SkullBelongsTo(src,item) )
 	{
 		item.Delete();
 		return true;
@@ -483,10 +405,11 @@ function RemoveWhiteSkulls( srcAltar )
 function PlaceRedSkulls( altar, stage )
 {
 	RemoveRedSkulls( altar );
-	for (let i = 0; i < stage; ++i )
+	for (let i = 0; i < Math.min(16,stage); ++i )
 	{
 		let pos = GetRedSkullPosition( altar, i );
 		let skull =  CreateDFNItem( null, null, "0x1854", 1, "ITEM", false, 0x26, altar.worldnumber, altar.instanceID );
+		if(!ValidateObject(skull)) continue;
 		skull.x = pos.x;
 		skull.y = pos.y;
 		skull.z = pos.z;
@@ -494,6 +417,7 @@ function PlaceRedSkulls( altar, stage )
 		skull.dir = 2;
 		skull.decayable = false;
 		skull.SetTag( "redSkull", true );
+		skull.SetTag("ChampionSkullAltar",String(altar.serial));
 	}
 	altar.Refresh();
 }
@@ -507,10 +431,12 @@ function PlaceWhiteSkulls( altar, killCount, stage )
 	let percent = Math.floor(( killCount / threshold ) * 100 );
 	let skullCount = Math.min( 4, Math.floor( percent / 20 ));
 
+	altar.SetTag("whiteSkullCount",skullCount);
 	for (let i = 0; i < skullCount; ++i )
 	{
 		let pos = GetWhiteSkullPosition( altar, i );
 		let skull = CreateDFNItem( null, null, "0x1854", 1, "ITEM", false, 0, altar.worldnumber, altar.instanceID );
+		if(!ValidateObject(skull)) continue;
 		skull.x = pos.x;
 		skull.y = pos.y;
 		skull.z = pos.z + 3;
@@ -518,6 +444,7 @@ function PlaceWhiteSkulls( altar, killCount, stage )
 		skull.dir = 1;
 		skull.decayable = false;
 		skull.SetTag( "whiteSkull", true );
+		skull.SetTag("ChampionSkullAltar",String(altar.serial));
 		altar.SetTag( "whiteSkullCount", skullCount );
 	}
 	altar.Refresh();
@@ -529,6 +456,7 @@ function DelayedGoldExplosion( altar )
 	if( !ValidateObject( altar ))
 		return;
 
+	altar.SetTag("ChampionGoldPending",1);
 	altar.StartTimer( 1000, 2, 7500 ); //1 second delay, timerID 2
 }
 
@@ -538,8 +466,9 @@ function ChampionGoldExplosion( altar )
 	if( !ValidateObject( altar ))
 		return;
 
-	var minAmount = altar.morey;
-	var maxAmount = altar.morez;
+	var minAmount = Math.max(0, Math.min(65535,Number(altar.morey)||0));
+	var maxAmount = Math.max(minAmount, Math.min(65535,Number(altar.morez)||0));
+	if(!maxAmount) return;
 
 	var world    = altar.worldnumber;
 	var instance = altar.instanceID;
@@ -552,11 +481,13 @@ function ChampionGoldExplosion( altar )
 		var x = centerX + RandomNumber( -championGoldPilesRange, championGoldPilesRange );
 		var y = centerY + RandomNumber( -championGoldPilesRange, championGoldPilesRange );
 
+		if(!IsValidMapLocation(x,y,world)) continue;
 		var z = PickSurfaceZForGold( altar, x, y );
 		if( z === null )
 			continue;
 
 		var amount = RandomNumber( minAmount, maxAmount );
+		if(!amount) continue;
 		var gold = CreateDFNItem( null, null, "0x0eed", amount, "ITEM", false, 0, world, instance );
 		if( !ValidateObject( gold ))
 			continue;
@@ -715,7 +646,7 @@ function ChampionMenu( socket, altar )
 	// Apply Changes!
 	champaltar.AddButton( 300, 230, 2122, 2124, 1, 0, 1 );
 	// Enable  and Disable Champion Spawn
-	if( altar.GetTag( "spawnActive" ) == 1 )
+	if( altar.GetTag( "spawnActive" ) == 1 || altar.GetTag("ChampionRestartAt") )
 	{
 		champaltar.AddButton( 230, 265, 4005, 4007, 1, 0, 3 );
 		champaltar.AddHTMLGump( 265, 267, 140, 22, false, false, "<basefont color=#ffffff>Disable Champion</basefont>" );
@@ -728,9 +659,9 @@ function ChampionMenu( socket, altar )
 
 	// Text Entry fields
 	champaltar.AddTextEntryLimited( 125, 35, 200, 25, 1153, 0, 14, altar.name, 30 );
-	champaltar.AddTextEntryLimited( 45, 235, 115, 20, 1153, 0, 15, altar.morex, 2 );
-	champaltar.AddTextEntryLimited( 115, 235, 40, 20, 1153, 0, 16, altar.morey, 4 );
-	champaltar.AddTextEntryLimited( 195, 235, 40, 20, 1153, 0, 17, altar.morez, 4 );
+	champaltar.AddTextEntryLimited( 45, 235, 115, 20, 1153, 0, 15, altar.morex, 3 );
+	champaltar.AddTextEntryLimited( 115, 235, 40, 20, 1153, 0, 16, altar.morey, 5 );
+	champaltar.AddTextEntryLimited( 195, 235, 40, 20, 1153, 0, 17, altar.morez, 5 );
 
 	champaltar.Send( socket );
 	champaltar.Free();
@@ -752,7 +683,7 @@ function onGumpPress( socket, pButton, gumpData )
 		return;
 	}
 
-	if( !altar )
+	if( !ValidateObject(altar) || !altar.HasScriptTrigger(7500) )
 	{
 		return;
 	}
@@ -762,7 +693,9 @@ function onGumpPress( socket, pButton, gumpData )
 		case 0: // Close gump, no changes
 			break;
 		case 1:
-			if( championIDToName.hasOwnProperty( radiobtnGroup1 ))
+			if(!Number.isInteger(spawnAmount)||spawnAmount<1||spawnAmount>maxSpawnPopulation||!Number.isInteger(minGold)||!Number.isInteger(maxGold)||minGold<0||maxGold<minGold||maxGold>65535)
+			{ socket.SysMessage("Invalid population or gold settings."); return; }
+			if( !altar.GetTag("spawnActive") && !altar.GetTag("ChampionRestartAt") && championIDToName.hasOwnProperty( radiobtnGroup1 ))
 			{
 				altar.SetTag( "championType", radiobtnGroup1 );
 			}
@@ -819,40 +752,14 @@ function onGumpPress( socket, pButton, gumpData )
 					socket.SysMessage( "Please set the champion type first." );
 				return;
 			}
-			altar.SetTag( "spawnActive", 1 );
-				altar.SetTag("ValorAdvanced",null);
-				altar.SetTag("ChampionBossActive",null);
-			altar.SetTag( "killCount", 0 );
-			altar.SetTag( "spawnStage", 1 );
-			altar.SetTag( "redSkullCount", 1 );
-			altar.SetTag( "whiteSkullCount", 0 );
-			PlaceRedSkulls( altar, 1 );
-			PlaceWhiteSkulls( altar, 0, 1 );
-			StartChampionWave( altar, 1 );
-			altar.StartTimer( 30000, 1, 7500 );
-			altar.StartTimer( 600000, 10, 7500); // Decay timer
+			if(!StartChampion(altar)) socket.SysMessage("This encounter is unavailable in the current era or facet.");
 			ChampionMenu( socket, altar );
 			altar.Refresh();
 			break;
 		}
 		case 3:// Turn Off
 		{
-			if( altar.GetTag( "spawnActive" ) != 1 )
-			{
-				if( socket != null )
-					socket.SysMessage( "The spawn is already inactive." );
-				break;
-			}
-			altar.SetTag( "spawnActive", 0 );
-			altar.SetTag( "killCount", 0 );
-			altar.SetTag( "whiteSkullCount", 0 );
-			altar.SetTag( "redSkullCount", 0 );
-			altar.SetTag( "spawnStage", 1 );
-			altar.KillJSTimer( 1, 7500 );
-			altar.KillJSTimer( 10, 7500 );
-			TriggerEvent( 7500, "RemoveRedSkulls", altar );
-			TriggerEvent( 7500, "RemoveWhiteSkulls", altar );
-			AreaCharacterFunction( "RemoveSpawn", pUser, 80, socket );
+			StopChampion(altar);
 			ChampionMenu( socket, altar );
 			altar.Refresh();
 			break;
@@ -869,12 +776,12 @@ function onTooltip( altar, pSocket )
 		return "";
 
 	let type = altar.GetTag( "championType" );
-	let active = altar.GetTag( "spawnActive" ) == 1 ? "Yes" : "No";
-	let stage = altar.GetTag( "spawnStage" );
-	let redSkulls = parseInt( altar.GetTag( "redSkullCount" ));
-	let whiteSkulls = parseInt( altar.GetTag( "whiteSkullCount" ));
-	let kills = parseInt( altar.GetTag( "killCount" ));
-	let currentMobCount = AreaCharacterFunction( "ChampionSpawnNpc", altar, 80, null );
+	let active = altar.GetTag("ChampionBossActive") ? "Boss" : altar.GetTag("spawnActive") ? "Waves" : altar.GetTag("ChampionRestartAt") ? "Cooldown" : altar.GetTag("ChampionDisabled") ? "Disabled" : "Dormant";
+	let stage = Number(altar.GetTag("spawnStage"))||1;
+	let redSkulls = Number(altar.GetTag("redSkullCount"))||0;
+	let whiteSkulls = Number(altar.GetTag("whiteSkullCount"))||0;
+	let kills = Number(altar.GetTag("killCount"))||0;
+	let currentMobCount = Roster(altar).filter(serial=>ChampionSpawnNpc(altar,CalcCharFromSer(serial),null)).length;
 	let maxSpawn = altar.morex;
 
 	let tooltipText =
@@ -885,42 +792,230 @@ function onTooltip( altar, pSocket )
 		"Stage: " + stage + "\n" +
 		"Red Skulls: " + redSkulls + "\n" +
 		"White Skulls: " + whiteSkulls + "\n" +
-		"Kills: " + kills;
+		"Kills: " + kills + "/" + GetSpawnRankData(stage).maxKills;
 
 	return tooltipText;
 }
 
 function AdvanceChampionSkull(altar)
 {
-	if(!ValidateObject(altar) || !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive")) return false;
-	const red=Number(altar.GetTag("redSkullCount"))||1;
-	altar.SetTag("killCount",0); altar.SetTag("whiteSkullCount",0); RemoveWhiteSkulls(altar);
+	if(!ValidateObject(altar) || !altar.GetTag("spawnActive") || altar.GetTag("ChampionBossActive") || altar.GetTag("ChampionBossPending")) return false;
+	const red=Math.max(0,Math.min(16,Number(altar.GetTag("redSkullCount"))||0));
+	altar.SetTag("killCount",0);
+	PlaceWhiteSkulls(altar,0,StageForSkulls(red));
+	altar.SetTag("ChampionExpireAt",String(Date.now()+progressInterval));
 	if(red>=16)
 	{
-		altar.KillJSTimer(1,7500); RemoveRedSkulls(altar);
+		altar.SetTag("ChampionBossPending",1);
+		RemoveRedSkulls(altar);
 		SummonBoss(altar);
-		if(!altar.GetTag("ChampionBossActive"))
-		{
-			PlaceRedSkulls(altar,red); altar.StartTimer(30000,1,7500); return false;
-		}
-		return true;
+		return true; // Retry failed boss creation on the next maintenance tick.
 	}
-	const next=red+1;
-	altar.SetTag("redSkullCount",next);
-	altar.SetTag("spawnStage",Math.min(4,Math.floor((next-1)/4)+1));
-	PlaceRedSkulls(altar,next);
+	altar.SetTag("redSkullCount",red+1);
+	altar.SetTag("spawnStage",StageForSkulls(red+1));
+	PlaceRedSkulls(altar,red+1);
 	return true;
 }
 function ValorChallenge(altar,active)
 {
-	if(!ValidateObject(altar) || !altar.GetTag("championType") || altar.GetTag("ChampionBossActive") || altar.GetTag("ValorAdvanced")) return false;
+	if(!ValidateObject(altar) || !ChampionTypeAvailable(altar) || altar.GetTag("ChampionBossActive") || altar.GetTag("ChampionBossPending") || altar.GetTag("ValorAdvanced")) return false;
 	if(!!altar.GetTag("spawnActive")!=active) return false;
 	if(!active)
 	{
-		altar.KillJSTimer(12,7500); altar.KillJSTimer(1,7500); altar.KillJSTimer(10,7500);
-		onTimer(altar,12);
-		return true;
+		if(altar.GetTag("ChampionRestartAt") || altar.GetTag("ChampionDisabled")) return false;
+		return StartChampion(altar);
 	}
 	if(!AdvanceChampionSkull(altar)) return false;
-	altar.SetTag("ValorAdvanced",1); return true;
+	altar.SetTag("ValorAdvanced",1);
+	return true;
+}
+
+ // Shared encounter lifecycle. All callers use these functions, including GM commands.
+function ChampionTypeAvailable(altar)
+{
+	return ValidateObject(altar) && TriggerEvent(7503,"ChampionTypeAvailable",Number(altar.GetTag("championType")),altar.worldnumber);
+}
+function StageForSkulls(red)
+{
+	return Math.min(4,Math.floor(Math.max(0,red-1)/4)+1);
+}
+function SkullBelongsTo(altar,item)
+{
+	const owner=item.GetTag("ChampionSkullAltar");
+	// Untagged legacy skulls are adopted only in the immediate altar footprint.
+	return owner ? String(owner)===String(altar.serial) : Math.abs(altar.x-item.x)<=2 && Math.abs(altar.y-item.y)<=2;
+}
+function Roster(altar)
+{
+	return String(altar.GetTag("ChampionRoster")||"").split(",").map(Number).filter(n=>n>0);
+}
+function TrackChampionNpc(altar,npc)
+{
+	const list=Roster(altar);
+	if(!list.includes(npc.serial)) { list.push(npc.serial); altar.SetTag("ChampionRoster",list.join(",")||null); }
+}
+function MaintainChampionRoster(altar)
+{
+	const list=[];
+	let population=0;
+	for(const serial of Roster(altar))
+	{
+		const npc=CalcCharFromSer(serial);
+		if(!ChampionSpawnNpc(altar,npc,null)) continue;
+		if(ValidateObject(npc.owner))
+		{
+			npc.SetTag("championSpawnID",null);
+			npc.RemoveScriptTrigger(7501);
+			continue;
+		}
+		if(npc.worldnumber!==altar.worldnumber || npc.instanceID!==altar.instanceID || !npc.InRange(altar,baseSpawnRadius+15))
+		{
+			// Return to a valid surface near the center rather than inside the controller.
+			let x=altar.x+3,y=altar.y,z=PickSurfaceZForGold(altar,x,y);
+			if(z===null) { x=altar.x; y=altar.y; z=altar.z; }
+			npc.SetLocation(x,y,z,altar.worldnumber,altar.instanceID);
+			npc.Wander(x,y,10);
+		}
+		list.push(serial);
+		if(!npc.GetTag("championMiniBoss") && !npc.GetTag("ChampionAuxiliary") && !npc.GetTag("championBoss")) population++;
+	}
+	altar.SetTag("ChampionRoster",list.join(","));
+	return population;
+}
+function ClearChampionRoster(altar)
+{
+	for(const serial of Roster(altar))
+	{
+		const npc=CalcCharFromSer(serial);
+		if(!ChampionSpawnNpc(altar,npc,null) || npc.GetTempTag("ChampionDeathHandled")) continue;
+		if(ValidateObject(npc.owner)) { npc.SetTag("championSpawnID",null); npc.RemoveScriptTrigger(7501); }
+		else npc.Delete();
+	}
+	altar.SetTag("ChampionRoster",null);
+}
+function CancelChampionTimers(altar)
+{
+	for(const id of [1,2,10,12,13]) altar.KillJSTimer(id,7500);
+}
+function ResetChampion(altar)
+{
+	CancelChampionTimers(altar);
+	ClearChampionRoster(altar);
+	RemoveRedSkulls(altar);
+	RemoveWhiteSkulls(altar);
+	for(const tag of ["spawnActive","killCount","redSkullCount","whiteSkullCount","ChampionBossActive","ChampionBossSerial","ChampionBossPending","ChampionExpireAt","ChampionRestartAt","ChampionGoldPending","ChampionCleanupPending","ChampionContribution","ValorAdvanced"])
+		altar.SetTag(tag,null);
+	altar.SetTag("spawnStage",1);
+}
+function StartChampion(altar)
+{
+	if(!ChampionTypeAvailable(altar) || altar.GetTag("spawnActive")) return false;
+	ResetChampion(altar);
+	altar.SetTag("ChampionDisabled",null);
+	altar.SetTag("ChampionRotationDormant",null);
+	altar.SetTag("spawnActive",1);
+	altar.SetTag("ChampionExpireAt",String(Date.now()+progressInterval));
+	StartChampionWave(altar,1);
+	altar.StartTimer(waveInterval,1,7500);
+	altar.StartTimer(progressInterval,10,7500);
+	altar.Refresh();
+	return true;
+}
+function StopChampion(altar,allowDormant)
+{
+	if(!ValidateObject(altar)) return false;
+	const changed=!!altar.GetTag("spawnActive") || !!altar.GetTag("ChampionRestartAt") || (!allowDormant && !altar.GetTag("ChampionDisabled"));
+	ResetChampion(altar);
+	if(!allowDormant) altar.SetTag("ChampionDisabled",1);
+	altar.Refresh();
+	return changed;
+}
+function CompleteChampion(altar,awardGold)
+{
+	if(!ValidateObject(altar) || !altar.GetTag("spawnActive") || !altar.GetTag("ChampionBossActive")) return false;
+	CancelChampionTimers(altar);
+	for(const tag of ["spawnActive","ChampionBossActive","ChampionBossSerial","ChampionBossPending","ChampionExpireAt","ValorAdvanced","killCount","redSkullCount","whiteSkullCount"])
+		altar.SetTag(tag,null);
+	RemoveRedSkulls(altar);
+	RemoveWhiteSkulls(altar);
+	if(awardGold) DelayedGoldExplosion(altar);
+	else { altar.SetTag("ChampionCleanupPending",1); altar.StartTimer(1000,2,7500); }
+	if(autoRestart && !altar.GetTag("ChampionRotationDormant"))
+	{
+		altar.SetTag("ChampionRestartAt",String(Date.now()+restartInterval));
+		altar.StartTimer(restartInterval,12,7500);
+	}
+	return true;
+}
+let recoveryPhase="", recoveredAltars=[];
+function onScriptLoad()
+{
+	recoveredAltars=[];
+	recoveryPhase="altars"; IterateOver("ITEM");
+	recoveryPhase="creatures"; IterateOver("CHARACTER");
+	recoveryPhase="";
+	for(const altar of recoveredAltars)
+	{
+		if(!ChampionTypeAvailable(altar)) { StopChampion(altar); continue; }
+		if(altar.GetTag("ChampionDisabled")) { StopChampion(altar); continue; }
+		CancelChampionTimers(altar);
+		if(altar.GetTag("spawnActive"))
+		{
+			const red=Math.max(0,Math.min(16,Number(altar.GetTag("redSkullCount"))||0));
+			altar.SetTag("spawnStage",StageForSkulls(red));
+			if(!altar.GetTag("ChampionBossActive") && !altar.GetTag("ChampionBossPending"))
+			{
+				PlaceRedSkulls(altar,red);
+				PlaceWhiteSkulls(altar,Number(altar.GetTag("killCount"))||0,StageForSkulls(red));
+			}
+			const expiry=Number(altar.GetTag("ChampionExpireAt"))||Date.now()+progressInterval;
+			altar.SetTag("ChampionExpireAt",String(expiry));
+			altar.StartTimer(waveInterval,1,7500);
+			altar.StartTimer(Math.max(1000,expiry-Date.now()),10,7500);
+		}
+		else
+		{
+			if(altar.GetTag("ChampionGoldPending") || altar.GetTag("ChampionCleanupPending")) altar.StartTimer(1000,2,7500);
+			const restart=Number(altar.GetTag("ChampionRestartAt"))||0;
+			if(restart) altar.StartTimer(Math.max(1000,restart-Date.now()),12,7500);
+		}
+	}
+	recoveredAltars=[];
+}
+function onIterate(obj)
+{
+	if(!ValidateObject(obj)) return false;
+	if(recoveryPhase==="altars" && obj.HasScriptTrigger(7500) && obj.GetTag("championType"))
+		recoveredAltars.push(obj);
+	if(recoveryPhase==="creatures" && obj.npc && obj.GetTag("championSpawnID"))
+	{
+		const altar=CalcItemFromSer(Number(obj.GetTag("championSpawnID")));
+		if(ValidateObject(altar) && altar.HasScriptTrigger(7500))
+		{
+			TrackChampionNpc(altar,obj);
+			if(obj.GetTag("championBoss") && !obj.dead && altar.GetTag("spawnActive"))
+			{
+				altar.SetTag("ChampionBossActive",1);
+				altar.SetTag("ChampionBossSerial",String(obj.serial));
+				altar.SetTag("ChampionBossPending",null);
+			}
+		}
+	}
+	return false;
+}
+
+function RegisterChampionHelper(parent,npc)
+{
+	if(!ValidateObject(parent) || !ValidateObject(npc) || !parent.GetTag("championSpawnID")) return;
+	const altar=CalcItemFromSer(Number(parent.GetTag("championSpawnID")));
+	if(!ValidateObject(altar) || !altar.GetTag("spawnActive")) return;
+	npc.SetTag("championSpawnID",String(altar.serial));
+	npc.SetTag("ChampionAuxiliary",1);
+	npc.AddScriptTrigger(7501);
+	TrackChampionNpc(altar,npc);
+}
+function onDelete(altar,objType)
+{
+	if(!ValidateObject(altar) || !altar.GetTag("championType")) return;
+	ResetChampion(altar);
 }

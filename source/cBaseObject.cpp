@@ -76,7 +76,7 @@ const UI16			DEFBASE_SUBREGION	= 0;
 const SI16			DEFBASE_STR			= 0;
 const SI16			DEFBASE_DEX			= 0;
 const SI16			DEFBASE_INT			= 0;
-const SI16			DEFBASE_HP			= 1;
+const SI32			DEFBASE_HP			= 1;
 const VisibleTypes	DEFBASE_VISIBLE		= VT_VISIBLE;
 const SI16			DEFBASE_HIDAMAGE	= 0;
 const SI16			DEFBASE_LODAMAGE	= 0;
@@ -1159,11 +1159,11 @@ void CBaseObject::SetManaRegenBonus( SI16 newValue )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Gets/Sets the hitpoints of the object
 //o------------------------------------------------------------------------------------------------o
-SI16 CBaseObject::GetHP( void ) const
+SI32 CBaseObject::GetHP( void ) const
 {
 	return hitpoints;
 }
-void CBaseObject::SetHP( SI16 newValue )
+void CBaseObject::SetHP( SI32 newValue )
 {
 	hitpoints = newValue;
 
@@ -1180,9 +1180,9 @@ void CBaseObject::SetHP( SI16 newValue )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Increments the hitpoints of the object by the specified value
 //o------------------------------------------------------------------------------------------------o
-void CBaseObject::IncHP( SI16 amtToChange )
+void CBaseObject::IncHP( SI32 amtToChange )
 {
-	SetHP( static_cast<SI16>( std::clamp<int>( GetHP() + amtToChange, -32768, 32767 )));
+	SetHP( static_cast<SI32>( std::clamp<SI64>( static_cast<SI64>( GetHP() ) + amtToChange, std::numeric_limits<SI32>::min(), std::numeric_limits<SI32>::max() )));
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -2580,7 +2580,11 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 		case 'H':
 			if( UTag == "HITPOINTS" )
 			{
-				hitpoints = oldstrutil::value<SI16>( data );
+				hitpoints = oldstrutil::value<SI32>( data );
+				if( !CanBeObjType( OT_CHAR ))
+					hitpoints = std::clamp<SI32>( hitpoints, -32768, 32767 );
+				else
+					hitpoints = std::max<SI32>( 0, hitpoints );
 			}
 			else if( UTag == "HIDAMAGE" )
 			{

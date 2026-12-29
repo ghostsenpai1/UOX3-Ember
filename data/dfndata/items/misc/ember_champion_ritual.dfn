@@ -1,0 +1,67 @@
+// Ember encounter offerings and configurable summoning controller.
+// Collectibles use an existing project skull item graphic.
+
+[ember_champion_skull_base]
+{
+get=base_item
+id=0x1854
+name=Champion Skull
+weight=100
+pileable=0
+movable=1
+decay=1
+origin=lbr
+}
+
+[ember_champion_skull_abyss]
+{
+get=ember_champion_skull_base
+name=Ember Champion Skull - Abyss
+colour=0x489
+}
+
+[ember_champion_skull_arachnid]
+{
+get=ember_champion_skull_base
+name=Ember Champion Skull - Arachnid
+colour=0x59B
+}
+
+[ember_champion_skull_cold]
+{
+get=ember_champion_skull_base
+name=Ember Champion Skull - Cold Blood
+colour=0x6DA
+}
+
+[ember_champion_skull_forest]
+{
+get=ember_champion_skull_base
+name=Ember Champion Skull - Forest
+colour=0x47E
+}
+
+[ember_champion_skull_unholy]
+{
+get=ember_champion_skull_base
+name=Ember Champion Skull - Unholy Terror
+colour=0x66D
+}
+
+[ember_champion_skull_vermin]
+{
+get=ember_champion_skull_base
+name=Ember Champion Skull - Vermin
+colour=0x53D
+}
+
+[ember_harrower_altar]
+{
+get=base_item
+id=0x0BD1
+name=Ember Convergence Shrine
+movable=2
+decay=0
+script=7506
+origin=lbr
+}

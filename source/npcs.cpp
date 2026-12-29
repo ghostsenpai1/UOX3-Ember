@@ -1416,7 +1416,7 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 				{
 					if( odata && odata > ndata )
 					{
-						applyTo->SetHP( static_cast<SI16>( RandomNum( ndata, odata )));
+						applyTo->SetHP( RandomNum( ndata, odata ));
 					}
 					else
 					{
@@ -1433,7 +1433,7 @@ auto CCharStuff::ApplyNpcSection( CChar *applyTo, CScriptSection *NpcCreation, s
 				{
 					if( odata && odata > ndata )
 					{
-						applyTo->SetFixedMaxHP( static_cast<SI16>( RandomNum( ndata, odata )));
+						applyTo->SetFixedMaxHP( RandomNum( ndata, odata ));
 					}
 					else
 					{

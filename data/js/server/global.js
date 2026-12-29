@@ -10,6 +10,7 @@ function onLogin( socket, pChar )
 {
 	const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 	const youngPlayerSystem = GetServerSetting( "YoungPlayerSystem" );
+	TriggerEvent(7508,"RefreshTitle",pChar);
 
 	// Display Admin Welcome Gump for characters on admin account, until a choice has been made
 	if( pChar.accountNum == 0 )
@@ -410,17 +411,29 @@ function onProfileUpdate( socket, updatedProfileText )
 	return false;
 }
 
-// Append the AoS vendor recovery option to the normal self context menu.
+// Assemble all scripted self entries into one standard context packet.
+// Native entries (paperdoll, backpack, insurance, etc.) remain intact.
 function onContextMenuRequest( socket, targObj )
 {
+    if( !socket || !ValidateObject( socket.currentChar ) || targObj != socket.currentChar )
+        return true;
+    const entries = [];
     if( EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" ) &&
-        TriggerEvent( 15010, "RequestGetVendorMenu", socket, targObj ))
-        return false;
-    return true;
+        TriggerEvent( 15010, "StoredVendorMenuAvailable", socket, targObj ))
+        entries.push( 0x6204, 6204 );
+    const titleCliloc = TriggerEvent( 7508, "ChampionTitleContextCliloc", socket.currentChar );
+    if( titleCliloc == 6210 ) entries.push( 0x6222, 6210 );
+    else if( titleCliloc == 6229 ) entries.push( 0x6223, 6229 );
+    return entries.length == 0 || !socket.SendSelfContextMenuEntry( ...entries );
 }
 
 function onContextMenuSelect( socket, targObj, popupEntry )
 {
+    if( popupEntry == 0x6222 || popupEntry == 0x6223 )
+    {
+        TriggerEvent( 7508, "ChampionTitleContextSelect", socket, targObj, popupEntry );
+        return false;
+    }
     if( popupEntry == 0x6220 || popupEntry == 0x6221 )
     {
         TriggerEvent( 8003, "InsuranceContextMenu", socket, targObj, popupEntry );
@@ -442,6 +455,7 @@ function onDamageApplied( attacker, victim, amount )
 {
 	TriggerEvent( 8031, "RecordDamage", attacker, victim, amount );
 	if( victim.GetTag("championSpawnID") ) TriggerEvent(7501,"RecordChampionDamage",attacker,victim,amount);
+	if( victim.GetTag("HarrowerController") ) TriggerEvent(7506,"RecordEncounterDamage",attacker,victim,amount);
 }
 function onHealApplied( healer, patient, amount )
 {

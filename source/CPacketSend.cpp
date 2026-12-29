@@ -28,6 +28,23 @@
 #endif
 
 using namespace std::string_literals;
+
+namespace
+{
+	// The classic client health fields are unsigned 16-bit. Scale values above
+	// that range rather than wrapping the health bar or changing packet layouts.
+	UI16 HealthWireMax( SI32 maximum )
+	{
+		return static_cast<UI16>( std::clamp<SI32>( maximum, 0, std::numeric_limits<UI16>::max() ));
+	}
+
+	UI16 ScaledHealth( SI32 current, SI32 maximum, UI16 scale )
+	{
+		if( maximum <= 0 || current <= 0 ) return 0;
+		const SI64 bounded = std::min( current, maximum );
+		return static_cast<UI16>(( bounded * scale + maximum - 1 ) / maximum );
+	}
+}
 // Unknown bytes
 // 5->8
 // 18->27
@@ -1684,12 +1701,13 @@ CPUpdateStat::CPUpdateStat( CBaseObject &toUpdate, UI08 statNum, bool normalizeS
 			if( normalizeStats )
 			{
 				MaxVal( 100 );
-				CurVal( static_cast<SI16>( ceil( 100 * ( static_cast<R32>( toUpdate.GetHP() ) / static_cast<R32>( maxHP )))));
+				CurVal( ScaledHealth( toUpdate.GetHP(), maxHP, 100 ));
 			}
 			else
 			{
-				MaxVal( maxHP );
-				CurVal( toUpdate.GetHP() );
+				const UI16 wireMax = HealthWireMax( maxHP );
+				MaxVal( wireMax );
+				CurVal( ScaledHealth( toUpdate.GetHP(), maxHP, wireMax ));
 			}
 			break;
 		case 2:
@@ -1740,11 +1758,11 @@ void CPUpdateStat::Serial( SERIAL toSet )
 {
 	pStream.WriteLong( 1, toSet );
 }
-void CPUpdateStat::MaxVal( SI16 maxVal )
+void CPUpdateStat::MaxVal( UI16 maxVal )
 {
 	pStream.WriteShort( 5, maxVal );
 }
-void CPUpdateStat::CurVal( SI16 curVal )
+void CPUpdateStat::CurVal( UI16 curVal )
 {
 	pStream.WriteShort( 7, curVal );
 }
@@ -2260,14 +2278,7 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 
 		std::string charName = GetNpcDictName( &toCopy, &target, NRS_STATWINDOW_OTHER );
 		Name( charName );
-		SI16 currentHP = toCopy.GetHP();
-		UI16 maxHP = toCopy.GetMaxHP();
-		SI16 percentHP = 0;
-		if( currentHP > 0 )
-		{
-			percentHP = static_cast<SI16>( ceil( 100 * ( static_cast<R32>( currentHP ) / static_cast<R32>( maxHP ))));
-		}
-		CurrentHP( percentHP );
+		CurrentHP( ScaledHealth( toCopy.GetHP(), toCopy.GetMaxHP(), 100 ));
 		MaxHP( 100 );
 
 		if( toCopy.IsTamed() && ValidateObject( toCopy.GetOwnerObj() ) && toCopy.GetOwner() == mChar->GetSerial() )
@@ -2293,8 +2304,10 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		}
 		else
 		{
-			CurrentHP( toCopy.GetHP() );
-			MaxHP( toCopy.GetMaxHP() );
+			const auto maximum = toCopy.GetMaxHP();
+			const UI16 wireMax = HealthWireMax( maximum );
+			CurrentHP( ScaledHealth( toCopy.GetHP(), maximum, wireMax ));
+			MaxHP( wireMax );
 		}
 
 		NameChange( false );
@@ -2372,17 +2385,7 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		}
 		if( extended3 )
 		{
-			// Match the effective stat cap used by stat advancement.
-			UI32 statCap = cwmWorldState->ServerData()->ServerStatCapStatus();
-			if( !toCopy.IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
-			{
-				statCap += static_cast<UI32>( std::clamp( toCopy.GetTag( "EmberLaunchStatBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
-			}
-			if( !toCopy.IsNpc() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_ML )
-			{
-				statCap += static_cast<UI32>( std::clamp( toCopy.GetTag( "VeteranStatCapBonus" ).m_IntValue, static_cast<SI32>( 0 ), static_cast<SI32>( 5 )));
-			}
-			StatCap( static_cast<UI16>( std::min( statCap, static_cast<UI32>( 65535 ))));
+			StatCap( toCopy.GetEffectiveStatCap() );
 			if( cwmWorldState->ServerData()->MaxControlSlots() > 0 )
 			{
 				// If pet control slots are enabled, send amount of pet slots used, and max value specified in ini (higher than 0 is enabled)
@@ -2461,14 +2464,7 @@ CPStatWindow::CPStatWindow( CBaseObject &toCopy, CSocket &target )
 		pStream.WriteByte( 2, 43 );
 		Serial( itemObj->GetSerial() );
 		Name( itemObj->GetNameRequest( target.CurrcharObj(), NRS_STATWINDOW_OTHER ));
-		SI16 currentHP = itemObj->GetHP();
-		UI16 maxHP = itemObj->GetMaxHP();
-		SI16 percentHP = 0;
-		if( currentHP > 0 )
-		{
-			percentHP = static_cast<SI16>( ceil( 100 * ( static_cast<R32>( currentHP ) / static_cast<R32>( maxHP ))));
-		}
-		CurrentHP( percentHP );
+		CurrentHP( ScaledHealth( itemObj->GetHP(), itemObj->GetMaxHP(), 100 ));
 		MaxHP( 100 );
 		NameChange( false );
 		Flag( 0 );
@@ -2490,11 +2486,11 @@ void CPStatWindow::Name( const std::string& nName )
 		pStream.WriteString( 7, nName, nName.size() );
 	}
 }
-void CPStatWindow::CurrentHP( SI16 nValue )
+void CPStatWindow::CurrentHP( UI16 nValue )
 {
 	pStream.WriteShort( 37, nValue );
 }
-void CPStatWindow::MaxHP( SI16 nValue )
+void CPStatWindow::MaxHP( UI16 nValue )
 {
 	pStream.WriteShort( 39, nValue );
 }
@@ -4403,9 +4399,7 @@ CPKrriosClientSpecial::CPKrriosClientSpecial( CSocket * mSock, CChar * mChar, UI
 							byteOffset += 2;
 							pStream.WriteByte( byteOffset, guildRecruit->WorldNumber() );
 							byteOffset += 1;
-							SI16 currentHP = guildRecruit->GetHP();
-							UI16 maxHP = guildRecruit->GetMaxHP();
-							UI08 percentHP = static_cast<UI08>( 100 * ( currentHP / maxHP ));
+							UI08 percentHP = static_cast<UI08>( ScaledHealth( guildRecruit->GetHP(), guildRecruit->GetMaxHP(), 100 ));
 
 							pStream.WriteByte( byteOffset, percentHP );
 							byteOffset += 1;
@@ -4438,9 +4432,7 @@ CPKrriosClientSpecial::CPKrriosClientSpecial( CSocket * mSock, CChar * mChar, UI
 							pStream.WriteByte( byteOffset, guildMember->WorldNumber() );
 							byteOffset += 1;
 
-							SI16 currentHP = guildMember->GetHP();
-							UI16 maxHP = guildMember->GetMaxHP();
-							UI08 percentHP = static_cast<UI08>( 100 * ( currentHP / maxHP ));
+							UI08 percentHP = static_cast<UI08>( ScaledHealth( guildMember->GetHP(), guildMember->GetMaxHP(), 100 ));
 
 							pStream.WriteByte( byteOffset, percentHP );
 							byteOffset += 1;
@@ -8870,6 +8862,15 @@ void CPToolTip::CopyCharData( CChar& mChar, size_t &totalStringLen )
 
 	tempEntry.sortOrder = 0;
 	FinalizeData( tempEntry, totalStringLen );
+
+	const auto championTitle = mChar.GetChampionTitle();
+	if( !championTitle.empty() )
+	{
+		tempEntry.stringNum = 1042971;
+		tempEntry.ourText = championTitle;
+		tempEntry.sortOrder = 4;
+		FinalizeData( tempEntry, totalStringLen );
+	}
 
 	// Show guild title in character tooltip?
 	if( cwmWorldState->ServerData()->ShowGuildInfoInTooltip() )
