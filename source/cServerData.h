@@ -399,6 +399,9 @@ private:
 	UI16		aosPartyReputationRange = 18;
 	UI16 honestyMaxGeneration = 1000;
 	bool honestyFeluccaGeneration = true, honestyTrammelGeneration = true, honestyAutoPlaceBoxes = true;
+	bool factionSystemEnabled = false;
+	bool factionAllowAllEras = false;
+	bool factionAutoPlace = true;
     UI32        itemInsuranceCost = 600, itemInsurancePvpCost = 300, itemInsurancePvpReward = 300;
 	UI32		vendorMaxFunds;					// Max amount of money the vendor can hold in the bank.
 
@@ -683,6 +686,9 @@ public:
 	bool HonestyFeluccaGeneration() const { return honestyFeluccaGeneration; }
 	bool HonestyTrammelGeneration() const { return honestyTrammelGeneration; }
 	bool HonestyAutoPlaceBoxes() const { return honestyAutoPlaceBoxes; }
+	bool FactionSystemEnabled() const { return factionSystemEnabled; }
+	bool FactionAllowAllEras() const { return factionAllowAllEras; }
+	bool FactionAutoPlace() const { return factionAutoPlace; }
 	auto		HumilityVirtueEnabled( bool setting ) -> void;
 	auto		HumilityVirtueEnabled() const -> bool;
 	auto		SacrificeVirtueEnabled( bool setting ) -> void;

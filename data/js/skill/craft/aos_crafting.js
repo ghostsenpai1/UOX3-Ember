@@ -410,4 +410,10 @@ function onGumpPress(socket,button,data)
     user.SetTempTag("AosMakerQueue",queue.join(","));
     if (button == 1 && IsAosCraftEra() && InBackpack(user,item)) { SetCraftMakersMark(user,item,true); item.Refresh(); }
     ShowMakerPrompt(user);
+    TriggerEvent( 7512, "ShowNextFactionCraftPrompt", user );
+}
+
+function HasPendingMakerPrompt( pUser )
+{
+	return !!pUser.GetTempTag( "AosMakerQueue" );
 }

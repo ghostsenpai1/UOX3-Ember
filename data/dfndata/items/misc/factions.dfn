@@ -1,0 +1,60 @@
+// Faction world objects. Membership and encounter behavior are handled in JS.
+[faction_stone]
+{
+get=base_item
+id=0x0ED5
+name=Faction Stone
+movable=2
+decay=0
+script=7511
+origin=uor
+}
+
+[faction_town_stone]
+{
+get=base_item
+id=0x0ED5
+name=Town Stone
+movable=2
+decay=0
+script=7511
+origin=uor
+}
+
+[faction_sigil]
+{
+get=base_item
+id=0x1869
+name=Town Sigil
+colour=0x0481
+weight=100
+pileable=0
+movable=2
+decay=0
+script=7511
+origin=uor
+}
+
+[faction_silver]
+{
+get=base_item
+id=0x0EF2
+name=Faction Silver
+colour=0x0482
+weight=2
+pileable=1
+movable=1
+decay=1
+origin=uor
+}
+
+[faction_trap]
+{
+get=base_item
+id=0x11A0
+name=Faction Trap
+movable=2
+decay=0
+script=7511
+origin=uor
+}

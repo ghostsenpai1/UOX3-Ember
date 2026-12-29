@@ -60,6 +60,7 @@
 #include "StringUtility.hpp"
 #include "cEffects.h"
 #include <algorithm>
+#include <chrono>
 #include "PartySystem.h"
 
 void RestockNPC( CChar &i, bool stockAll );
@@ -2329,6 +2330,12 @@ SKILLVAL CChar::GetSkill( UI08 skillToGet ) const
 		const auto penalty = std::clamp<int>( GetTempTag( "AosDiscordPenalty" ).m_IntValue, 0, 30 );
 		rVal = static_cast<SKILLVAL>( rVal * ( 100 - penalty ) / 100 );
 	}
+	// Apply the script-controlled temporary modifier without changing base skills.
+	if( skillToGet < ALLSKILLS && factionSkillLossPercent && factionSkillLossUntil && GetFactionID() && !IsNpc() &&
+		cwmWorldState->ServerData()->FactionSystemEnabled() && ( cwmWorldState->ServerData()->FactionAllowAllEras() ||
+		( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_UOR && cwmWorldState->ServerData()->ExpansionCoreShardEra() < ER_TOL )) &&
+		std::chrono::duration_cast<std::chrono::seconds>( std::chrono::system_clock::now().time_since_epoch() ).count() < factionSkillLossUntil )
+		rVal = static_cast<SKILLVAL>( rVal * ( 100 - std::min<int>( factionSkillLossPercent, 100 )) / 100 );
 	return rVal;
 }
 void CChar::SetSkill( SKILLVAL newSkillValue, UI08 skillToSet )
@@ -3589,6 +3596,10 @@ bool CChar::DumpBody( std::ostream &outStream ) const
 	// Decimal / String Values
 	outStream << std::dec;
 	outStream << "GuildTitle=" + GetGuildTitle() + newLine;
+	if( GetFactionID() != 0 )
+		outStream << "FactionID=" << static_cast<unsigned>( GetFactionID() ) << newLine;
+	if( factionSkillLossUntil && factionSkillLossPercent )
+		outStream << "FactionSkillLossUntil=" << factionSkillLossUntil << newLine << "FactionSkillLossPercent=" << static_cast<unsigned>( factionSkillLossPercent ) << newLine;
 	outStream << "Hunger=" + std::to_string( GetHunger() ) + newLine;
 	outStream << "Thirst=" + std::to_string( GetThirst() ) + newLine;
 	outStream << "BrkPeaceChanceGain=" + std::to_string( GetBrkPeaceChanceGain() ) + newLine;
@@ -4958,7 +4969,22 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 				}
 				break;
 			case 'F':
-				if( UTag == "FIXEDLIGHT" )
+				if( UTag == "FACTIONID" )
+				{
+					SetFactionID( static_cast<UI08>( std::min<UI16>( oldstrutil::value<UI16>( data ), 255 )));
+					rValue = true;
+				}
+				else if( UTag == "FACTIONSKILLLOSSUNTIL" )
+				{
+					SetFactionSkillLossUntil( oldstrutil::value<UI32>( data ));
+					rValue = true;
+				}
+				else if( UTag == "FACTIONSKILLLOSSPERCENT" )
+				{
+					SetFactionSkillLossPercent( static_cast<UI08>( std::min<UI16>( oldstrutil::value<UI16>( data ), 100 )));
+					rValue = true;
+				}
+				else if( UTag == "FIXEDLIGHT" )
 				{
 					SetFixedLight( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;

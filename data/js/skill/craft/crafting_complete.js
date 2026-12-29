@@ -244,6 +244,7 @@ function onMakeItem( pSock, pCrafter, itemCrafted, craftEntryID, runicProfile )
 
 	// The runic effect was dispatched directly and does not own other crafting tags.
 	if( !runicProfile ) ClearTagsAndScript( pCrafter );
+	if( ValidateObject( itemCrafted ) && craftEntryID ) TriggerEvent( 7512, "QueueFactionCraftPrompt", pCrafter, itemCrafted, craftEntryID );
 }
 
 /** @type { ( pSock: Socket, pCrafter: Character, itemCrafted: Item, craftEntryID: number, craftComplete: object ) => boolean } */

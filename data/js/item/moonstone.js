@@ -256,6 +256,7 @@ function onPickup( iPickedUp, pGrabber )
 
 function CanUseGate( srcSock, pUser )
 {
+	if( TriggerEvent( 7511, "onFactionTravel", pUser ) === false ) return false;
 	if( pUser.criminal )
 	{
 		// Disallow moongate travel for players flagged as criminals

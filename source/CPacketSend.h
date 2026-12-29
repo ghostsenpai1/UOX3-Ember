@@ -1016,7 +1016,7 @@ public:
 	CPOpenBuyWindow( CItem *container, CChar *vendorId, CPItemsInContainer& iic, CSocket *mSock );
 	virtual void	NumberOfItems( UI08 numItems );
 	virtual UI08	NumberOfItems( void ) const;
-	virtual void	AddItem( CItem *toAdd, CTownRegion *tReg, UI16 &baseOffset );
+	virtual void	AddItem( CItem *toAdd, CChar *vendor, UI16 &baseOffset );
 	virtual void	Log( std::ostream &outStream, bool fullHeader = true ) override;
 };
 

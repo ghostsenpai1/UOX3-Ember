@@ -5934,6 +5934,9 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 455: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyFeluccaGeneration() ); break;
 			case 456: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyTrammelGeneration() ); break;
 			case 457: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyAutoPlaceBoxes() ); break;
+			case 458: args.rval().setBoolean( cwmWorldState->ServerData()->FactionSystemEnabled() ); break;
+			case 459: args.rval().setBoolean( cwmWorldState->ServerData()->FactionAllowAllEras() ); break;
+			case 460: args.rval().setBoolean( cwmWorldState->ServerData()->FactionAutoPlace() ); break;
 			case 390: args.rval().setBoolean( cwmWorldState->ServerData()->VirtueSystemEnabled() ); break;
 			case 391: args.rval().setBoolean( cwmWorldState->ServerData()->CompassionVirtueEnabled() ); break;
 			case 392: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyVirtueEnabled() ); break;

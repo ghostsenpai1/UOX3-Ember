@@ -1983,6 +1983,7 @@
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "string"
         },
+        { "name": "factionData", "cppType": "JSPROP_ENUMANDPERM", "type": "string" },
         {
           "name": "serial",
           "cppType": "JSPROP_ENUMANDPERM",
@@ -3654,6 +3655,9 @@
           "type": "string"
         },
         { "name": "guildToggle", "cppName": "CCP_GUILDTOGGLE", "cppType": "JSPROP_ENUMANDPERM", "type": "boolean" },
+        { "name": "factionID", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
+        { "name": "factionSkillLossUntil", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
+        { "name": "factionSkillLossPercent", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
         { "name": "guildFealty", "cppName": "CCP_GUILDFEALTY", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
         {
           "name": "hairColor",
@@ -9665,6 +9669,33 @@
       "returns": "void"
     },
     {
+        "name": "onFactionEnemy",
+        "cppName": "OnFactionEnemy",
+        "params": {
+          "list": [
+            { "name": "source", "type": "Character", "required": true },
+            { "name": "target", "type": "Character", "required": true }
+          ]
+        },
+        "returns": "boolean"
+      },
+      {
+        "name": "onFactionVendorTax",
+        "cppName": "OnFactionVendorTax",
+        "params": { "list": [ { "name": "vendor", "type": "Character", "required": true } ] },
+        "returns": "number"
+      },
+      {
+        "name": "onFactionTravel",
+        "cppName": "OnFactionTravel",
+        "params": {
+          "list": [
+            { "name": "character", "type": "Character", "required": true }
+          ]
+        },
+        "returns": "boolean"
+      },
+      {
       "name": "onGuildButton",
       "cppName": "OnGuildButton",
       "params": {

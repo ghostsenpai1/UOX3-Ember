@@ -116,6 +116,13 @@ function onCallback0( pSock, myTarget )
 		return;
 	}
 
+	// Faction sigils use a separate transfer system, never normal item theft.
+	if( myTarget.isItem && myTarget.sectionID === "faction_sigil" )
+	{
+		TriggerEvent( 7511, "StealFactionSigil", pThief, myTarget );
+		return;
+	}
+
 	if( myTarget.isChar || ( myTarget.isItem && myTarget.type == 1 ))
 	{
 		// Character was targeted, steal random object from their backpack
@@ -608,52 +615,7 @@ function CheckGeneralStealingRules( pSock, pThief, thiefTarget )
 			return;
 		}
 
-		// Preparation for Faction system
-		/*if( thiefTarget.GetTag( "townSigil" ))
-		{
-			// Publish 8, UO:R
-			// Thieves with 80+ stealing skill may steal town sigils
-			// Thief must also be in a faction
 
-			// Publish 86, UO:HS
-			// Vice vs Virtue - Players must use detecting hidden and have at least 100.0% stealing to reveal and steal the sigil.
-
-			if( pThief.factionID == 0 )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9202, pSock.language )); // You must join a faction to do this
-				return;
-			}
-			else if( pThief.factionID == thiefTarget.factionID )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9203, pSock.language )); // You cannot steal your own sigil
-				return;
-			}
-			else if( pThief.skills.stealing < 800 )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9204, pSock.language )); // You do not have enough skill to steal the sigil
-				return;
-			}
-			else if( pThief.isIncognito )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9205, pSock.language )); // You cannot steal the sigil when you are incognito
-				return;
-			}
-			else if( pThief.isPolymorphed )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9206, pSock.language )); // You cannot steal the sigil while polymorphed
-				return;
-			}
-			else if( pThief.isDisguised )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9207, pSock.language )); // You cannot steal the sigil while disguised
-				return;
-			}
-			else if( thiefTarget.GetTag( "stealRestrict" ))
-			{
-				pSock.SysMessage( GetDictionaryEntry( 9208, pSock.language )); // ??? Cannot steal town sigil within one hour after server startup
-				return;
-			}
-		}*/
 	}
 
 	// All checks passed, good to go

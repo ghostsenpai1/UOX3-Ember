@@ -12,6 +12,7 @@ function onLogin( socket, pChar )
 	const youngPlayerSystem = GetServerSetting( "YoungPlayerSystem" );
 	TriggerEvent(7508,"RefreshTitle",pChar);
 	TriggerEvent( 7510, "GuildLogin", pChar );
+	TriggerEvent( 7511, "FactionLogin", pChar );
 
 	// Display Admin Welcome Gump for characters on admin account, until a choice has been made
 	if( pChar.accountNum == 0 )
@@ -133,6 +134,7 @@ function onLogin( socket, pChar )
 function onLogout( pSock, pChar )
 {
 	TriggerEvent( 7510, "GuildLogout", pChar );
+	TriggerEvent( 7511, "FactionLogout", pChar );
 	TriggerEvent( 8022, "Humility_OnLogin", pChar );
 	TriggerEvent( 8030, "ClearProtection", pChar );
 	TriggerEvent( 8031, "ClearHonor", pChar, true );
@@ -301,6 +303,7 @@ function onDeath( pDead, iCorpse )
 		pDead.SetTempTag("SpiritualityReduction",null);
 		if(!pDead.npc)
 		{
+			TriggerEvent( 7511, "ReleaseCarriedSigil", pDead );
 			TriggerEvent(8025,"Sacrifice_RecordCorpse",pDead,iCorpse);
 			TriggerEvent(8031,"ClearHonor",pDead,true);
 		}
@@ -466,6 +469,7 @@ function onHealApplied( healer, patient, amount )
 function onKill( attacker, victim )
 {
 	TriggerEvent( 7510, "GuildKill", attacker, victim );
+	TriggerEvent( 7511, "FactionKill", attacker, victim );
 	TriggerEvent( 8031, "FinishHonor", victim );
 	TriggerEvent( 8030, "AwardJustice", attacker, victim );
 	return true;
@@ -485,6 +489,7 @@ function onTalk( pChar, speech, speechType )
 // Called only after a successful world-save commit on the running game shard.
 function onWorldSave()
 {
+	TriggerEvent( 7511, "FactionWorldSave" );
 	if(TriggerEvent(8020,"Virtue_Enabled",7))
 		TriggerEvent(8033,"RefreshHonestyWorld");
 }

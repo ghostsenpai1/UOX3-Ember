@@ -110,6 +110,7 @@ protected:
 	SERIAL				tempMulti;
 	std::string			name;
 	std::string			sectionId;
+	std::string factionData;
 	std::vector<UI16>	scriptTriggers;
 	UI08				poisoned;
 	SERIAL				poisonedBy;
@@ -239,6 +240,8 @@ public:
 	void					SetName( std::string newName );
 
 	std::string				GetSectionId( void ) const;
+	const std::string &GetFactionData() const { return factionData; }
+	void SetFactionData( const std::string &value );
 	void					SetSectionId( std::string newSectionID );
 
 	virtual SI16			GetStrength( void ) const;

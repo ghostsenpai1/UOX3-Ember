@@ -432,7 +432,12 @@ function onGumpPress( socket, pButton, gumpData )
 			socket.SysMessage( "You do not have enough skill to work with that wood." );
 			return;
 		}
-		MakeItem( socket, pUser, makeID, woodHue || 0 );
+		// Pre-AoS crafting does not automatically dispatch the shared completion script.
+		const factionCompletion = EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ) &&
+			TriggerEvent( 7511, "GetPlayerFaction", pUser ) && !pUser.scriptTriggers.includes( 4033 );
+		if( factionCompletion ) pUser.AddScriptTrigger( 4033 );
+		const crafted = MakeItem( socket, pUser, makeID, woodHue || 0 );
+		if( factionCompletion && !crafted && pUser.scriptTriggers.includes( 4033 )) pUser.RemoveScriptTrigger( 4033 );
 		AddToLastTen( pUser, makeID );
 
 		if( GetServerSetting( "ToolUseLimit" ))

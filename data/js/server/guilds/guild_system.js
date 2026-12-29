@@ -85,6 +85,59 @@ function SaveGuildState( myGuild, guildState )
 	myGuild.scriptData = encodeURIComponent( JSON.stringify( guildState ) );
 }
 
+// Faction membership is stored alongside the guild's existing persistent state.
+// Never replace the rest of the guild record (alliances, wars, proposals, and key).
+function SetGuildFactionState( myGuild, factionID, leaveAt )
+{
+	if( !myGuild ) return false;
+	const guildState = ReadGuildState( myGuild );
+	if( factionID )
+	{
+		guildState.factionID = factionID;
+		guildState.factionLeaveAt = leaveAt || 0;
+	}
+	else
+	{
+		delete guildState.factionID;
+		delete guildState.factionLeaveAt;
+	}
+	SaveGuildState( myGuild, guildState );
+	return true;
+}
+
+function CanGuildChangeFaction( myGuild, factionID )
+{
+	if( !myGuild || myGuild.type !== 0 ) return false;
+	for( let otherGuild of GetGuilds() )
+	{
+		if( otherGuild.id === myGuild.id ) continue;
+		if( !ModernGuilds() && ( myGuild.IsAtWar( otherGuild ) || otherGuild.IsAtWar( myGuild ))) return false;
+		if( myGuild.IsAlly( otherGuild ) || otherGuild.IsAlly( myGuild ))
+		{
+			if( TriggerEvent( 7511, "GetGuildFactionID", otherGuild ) !== factionID || ReadGuildState( otherGuild ).factionLeaveAt ) return false;
+		}
+	}
+	const alliance = ReadGuildState( myGuild ).alliance;
+	if( alliance && GetAllianceGuilds( alliance ).some( otherGuild => otherGuild.id !== myGuild.id &&
+		( TriggerEvent( 7511, "GetGuildFactionID", otherGuild ) !== factionID || ReadGuildState( otherGuild ).factionLeaveAt ))) return false;
+	return true;
+}
+
+function EndFactionGuildAlliances( myGuild )
+{
+	// Only faction-dependent alliances are ended on an individual guild resignation.
+	// The global faction-off cleanup does not call this function.
+	if( ReadGuildState( myGuild ).alliance ) LeaveGuildAlliance( myGuild );
+	for( let otherGuild of GetGuilds() )
+	{
+		if( otherGuild.id !== myGuild.id && ( myGuild.IsAlly( otherGuild ) || otherGuild.IsAlly( myGuild )))
+		{
+			SetGuildRelation( myGuild.id, otherGuild.id, 0 );
+			SetGuildRelation( otherGuild.id, myGuild.id, 0 );
+		}
+	}
+}
+
 function GetGuildKey( myGuild )
 {
 	let guildState = ReadGuildState( myGuild );
@@ -292,6 +345,11 @@ function CreateGuildStone( pUser, guild )
 
 function CreateGuild( pUser, menuContext, name, abbreviation )
 {
+	if( TriggerEvent( 7511, "CanFoundFactionGuild", pUser ) !== true )
+	{
+		pUser.SysMessage( "You cannot found a guild while your faction resignation is pending." );
+		return;
+	}
 	if( pUser.guild || !ValidGuildName( name, abbreviation ) || !GuildNameAvailable( name, abbreviation, -1 ) )
 	{
 		pUser.SysMessage( "Enter an available name and abbreviation using valid characters." );
@@ -351,6 +409,7 @@ function CreateGuild( pUser, menuContext, name, abbreviation )
 	else
 		iDeed.Delete();
 	newGuild.master = pUser;
+	TriggerEvent( 7511, "EnrollCreatedFactionGuild", pUser, newGuild );
 	SetGuildRank( pUser, newGuild, 3 );
 	pUser.guildFealty = pUser.serial;
 	pUser.guildToggle = true;
@@ -365,7 +424,7 @@ function DisplayGuildInfoGump( pUser, guild )
 	if( !IsMember( pUser, guild ) )
 		return;
 	ExpireGuildWars( guild );
-	let guildGump = CreateGuildGump( guild.name + " [" + guild.abbreviation + "]", 435 ), rank = GetGuildRank( pUser, guild ),
+	let guildGump = CreateGuildGump( guild.name + " [" + guild.abbreviation + "]", 470 ), rank = GetGuildRank( pUser, guild ),
 		modernGuilds = ModernGuilds();
 	AddGuildMenuTabs( guildGump );
 	AddGuildText( guildGump, 22, 88, "Your rank: " + guildRanks[rank] );
@@ -388,7 +447,16 @@ function DisplayGuildInfoGump( pUser, guild )
 	if( modernGuilds )
 		AddGuildButton( guildGump, 22, 270, 25,
 						pUser.GetTag( "GuildIgnoreInvites" ) ? "Accept future invitations" : "Ignore future invitations" );
-	AddGuildButton( guildGump, 22, 364, 22, "Resign from guild" );
+	const factionLabel = TriggerEvent( 7511, "GetGuildFactionLabel", guild );
+	if( factionLabel )
+	{
+		AddGuildText( guildGump, 22, 306, "Faction: " + factionLabel );
+		if( rank === 4 && guildState.factionID )
+			AddGuildButton( guildGump, 22, 335, 26, guildState.factionLeaveAt ? "Cancel faction resignation" : "Resign guild from faction" );
+		else if( rank === 4 && guild.type === 0 )
+			AddGuildText( guildGump, 22, 335, "Enlist at a faction stronghold stone." );
+	}
+	AddGuildButton( guildGump, 22, 405, 22, "Resign from guild" );
 	SetGuildMenuContext( pUser, "info", guild );
 	SendGuildGump( guildGump, pUser );
 }
@@ -410,7 +478,7 @@ function DisplayGuildEditGump( pUser, guild )
 	AddGuildTextEntry( guildGump, 110, 96, 415, 2, guild.charter, 50 );
 	AddGuildText( guildGump, 22, 131, "Website" );
 	AddGuildTextEntry( guildGump, 110, 131, 415, 3, guild.webPage, 50 );
-	if( !ModernGuilds() )
+	if( !ModernGuilds() && !TriggerEvent( 7511, "GetGuildFactionID", guild ))
 	{
 		AddGuildButton( guildGump, 22, 180, 114, "Standard" );
 		AddGuildButton( guildGump, 190, 180, 115, "Order" );
@@ -581,7 +649,9 @@ function DisplayGuildInvitationGump( pUser, invitation )
 {
 	let guildGump = CreateGuildGump( "Guild invitation", 190 );
 	AddGuildText( guildGump, 22, 55, invitation.inviter.name + " invites you to " + invitation.guild.name + "." );
-	AddGuildText( guildGump, 22, 82, "Joining a guild can change your PvP relationships." );
+	const factionID = TriggerEvent( 7511, "GetGuildFactionID", invitation.guild );
+	if( factionID ) AddGuildText( guildGump, 22, 82, "Membership also enlists you in " + TriggerEvent( 7511, "GetGuildFactionLabel", invitation.guild ) + "." );
+	else AddGuildText( guildGump, 22, 82, "Joining a guild can change your PvP relationships." );
 	AddGuildButton( guildGump, 22, 132, 50, "Accept" );
 	AddGuildButton( guildGump, 275, 132, 51, "Decline" );
 	SetGuildMenuContext( pUser, "invite", null );
@@ -602,6 +672,11 @@ function onCallback0( pSocket, pTarget )
 		pUser.SysMessage( "That player cannot be invited." );
 		return;
 	}
+	if( TriggerEvent( 7511, "CanJoinFactionGuild", pTarget, guild ) !== true )
+	{
+		pUser.SysMessage( "That player is not eligible for this guild's faction affiliation." );
+		return;
+	}
 	pTarget.SetTempTag( "GuildInvite", JSON.stringify( {
 		id : guild.id,
 		key : GetGuildKey( guild ),
@@ -620,6 +695,11 @@ function AcceptGuildInvitation( pUser )
 	if( !invite || pUser.guild )
 		return;
 	let newGuild = invite.guild;
+	if( TriggerEvent( 7511, "CanJoinFactionGuild", pUser, newGuild ) !== true )
+	{
+		pUser.SysMessage( "You are not eligible for this guild's faction affiliation." );
+		return;
+	}
 	if( newGuild.numMembers + newGuild.numRecruits >= guildConfig.maxMembers )
 	{
 		pUser.SysMessage( "The guild is full." );
@@ -636,6 +716,12 @@ function AcceptGuildInvitation( pUser )
 	}
 	if( newGuild.AddMember( pUser ) )
 	{
+		if( TriggerEvent( 7511, "EnrollGuildRecruit", pUser, newGuild ) !== true )
+		{
+			RemoveGuildMember( newGuild, pUser );
+			pUser.SysMessage( "Faction enrollment could not be completed." );
+			return;
+		}
 		SetGuildRank( pUser, newGuild, 0 );
 		pUser.guildToggle = true;
 		pUser.guildFealty = pUser.serial;
@@ -836,6 +922,7 @@ function onTimer( pUser, timerID )
 		return;
 	}
 	ExpireGuildWars( myGuild );
+	TriggerEvent( 7511, "FactionGuildTick", myGuild );
 	pUser.StartTimer( guildConfig.tickMs, 1, guildScript );
 }
 
@@ -867,6 +954,9 @@ function GuildKill( attacker, victim )
 function GetGuildRelationshipName( sourceGuild, targetGuild )
 {
 	let guildState = ReadGuildState( sourceGuild );
+	const sourceFaction = TriggerEvent( 7511, "GetGuildFactionID", sourceGuild );
+	const targetFaction = TriggerEvent( 7511, "GetGuildFactionID", targetGuild );
+	if( sourceFaction && targetFaction && sourceFaction !== targetFaction ) return "Rival faction";
 	if( sourceGuild.IsAtWar( targetGuild ) )
 		return "War";
 	if( sourceGuild.IsAlly( targetGuild ) )
@@ -921,6 +1011,8 @@ function DisplayOtherGuildGump( pUser, guild, otherGuild )
 		guildState = ReadGuildState( guild ), incoming = guildState.proposals[otherGuild.id];
 	AddGuildText( guildGump, 22, 54, "Relationship: " + GetGuildRelationshipName( guild, otherGuild ) );
 	AddGuildText( guildGump, 22, 84, "Members: " + otherGuild.numMembers );
+	const factionLabel = TriggerEvent( 7511, "GetGuildFactionLabel", otherGuild );
+	if( factionLabel ) AddGuildText( guildGump, 300, 84, "Faction: " + factionLabel );
 	if( canManage )
 	{
 		if( incoming && incoming.key === GetGuildKey( otherGuild ) )
@@ -941,7 +1033,8 @@ function DisplayOtherGuildGump( pUser, guild, otherGuild )
 		else
 		{
 			AddGuildButton( guildGump, 22, 174, 69, "Propose war" );
-			AddGuildButton( guildGump, 22, 210, 70, "Propose alliance" );
+			if( TriggerEvent( 7511, "CanFactionGuildAlliance", guild, otherGuild ) === true )
+				AddGuildButton( guildGump, 22, 210, 70, "Propose alliance" );
 		}
 		let outgoing = ReadGuildState( otherGuild ).proposals[guild.id];
 		if( outgoing && outgoing.key === GetGuildKey( guild ) )
@@ -954,6 +1047,11 @@ function DisplayOtherGuildGump( pUser, guild, otherGuild )
 
 function ProposeGuildAgreement( sourceGuild, otherGuild, kind, options )
 {
+	if( kind === "alliance" && TriggerEvent( 7511, "CanFactionGuildAlliance", sourceGuild, otherGuild ) !== true )
+	{
+		SendGuildMessage( sourceGuild, "Your guilds have incompatible faction affiliations." );
+		return;
+	}
 	let guildState = ReadGuildState( otherGuild );
 	guildState.proposals[sourceGuild.id] = {
 		key : GetGuildKey( sourceGuild ),
@@ -988,6 +1086,11 @@ function AcceptGuildProposal( recipientGuild, otherGuild )
 	}
 	else if( proposal.kind === "alliance" && !recipientGuild.IsAtWar( otherGuild ) )
 	{
+		if( TriggerEvent( 7511, "CanFactionGuildAlliance", recipientGuild, otherGuild ) !== true )
+		{
+			SendGuildMessage( recipientGuild, "The proposed alliance has incompatible faction affiliations." );
+			return;
+		}
 		if( ModernGuilds() )
 		{
 			let proposerState = ReadGuildState( otherGuild );
@@ -1001,7 +1104,8 @@ function AcceptGuildProposal( recipientGuild, otherGuild )
 			let members = GetAllianceGuilds( guildAlliance );
 			if( !members.length )
 				members = [ otherGuild ];
-			if( members.some( alliedGuild => recipientGuild.IsAtWar( alliedGuild ) || alliedGuild.IsAtWar( recipientGuild ) ) )
+			if( members.some( alliedGuild => recipientGuild.IsAtWar( alliedGuild ) || alliedGuild.IsAtWar( recipientGuild ) ||
+				TriggerEvent( 7511, "CanFactionGuildAlliance", recipientGuild, alliedGuild ) !== true ))
 				return;
 			proposerState.alliance = guildAlliance;
 			guildState.alliance = guildAlliance;
@@ -1225,6 +1329,10 @@ function HandleGuildInfoGump( pUser, guild, buttonID, playerRank )
 		DisplayGuildConfirmationGump( pUser, guild, "resign", pUser.serial, "Leave your guild?" );
 	else if( buttonID === 24 && playerRank === 4 )
 		MoveGuildStone( pUser, guild );
+	else if( buttonID === 26 && playerRank === 4 && TriggerEvent( 7511, "GetGuildFactionID", guild ))
+	{
+		DisplayGuildConfirmationGump( pUser, guild, "factionleave", pUser.serial, ReadGuildState( guild ).factionLeaveAt ? "Cancel the guild's faction resignation?" : "Resign the entire guild from its faction?" );
+	}
 	else if( buttonID === 25 && ModernGuilds() )
 	{
 		pUser.SetTag( "GuildIgnoreInvites", !pUser.GetTag( "GuildIgnoreInvites" ) );
@@ -1255,6 +1363,11 @@ function HandleGuildEditGump( pUser, guild, buttonID, getEntryText )
 	}
 	else if( !ModernGuilds() && buttonID >= 114 && buttonID <= 116 )
 	{
+		if( buttonID !== 114 && TriggerEvent( 7511, "GetGuildFactionID", guild ))
+		{
+			pUser.SysMessage( "Faction guilds must remain standard guilds." );
+			return;
+		}
 		guild.type = buttonID - 114;
 		for( let pMember of guild.members.map( serial => CalcCharFromSer( serial ) ) )
 			if( IsMember( pMember, guild ) && guild.type !== 0 )
@@ -1298,7 +1411,20 @@ function HandleGuildCandidatesGump( pUser, guild, buttonID, menuDetails )
 		{
 			if( acceptCandidate )
 			{
+				if( TriggerEvent( 7511, "CanJoinFactionGuild", pMember, guild ) !== true )
+				{
+					pUser.SysMessage( "That candidate is not eligible for this guild's faction affiliation." );
+					DisplayGuildCandidatesGump( pUser, guild, 0 );
+					return;
+				}
 				guild.RecruitToMember( pMember );
+				if( TriggerEvent( 7511, "EnrollGuildRecruit", pMember, guild ) !== true )
+				{
+					RemoveGuildMember( guild, pMember );
+					pUser.SysMessage( "Faction enrollment could not be completed." );
+					DisplayGuildCandidatesGump( pUser, guild, 0 );
+					return;
+				}
 				SetGuildRank( pMember, guild, 1 );
 				pMember.guildToggle = true;
 				pMember.guildFealty = pMember.serial;
@@ -1344,6 +1470,11 @@ function HandleGuildConfirmGump( pUser, guild, playerRank, menuDetails )
 {
 	if( menuDetails.action === "resign" && menuDetails.serial === pUser.serial )
 		RemoveGuildMember( guild, pUser );
+	else if( menuDetails.action === "factionleave" && playerRank === 4 && menuDetails.serial === pUser.serial )
+	{
+		TriggerEvent( 7511, "GuildFactionLeaveRequest", pUser, guild );
+		DisplayGuildInfoGump( pUser, guild );
+	}
 	else if( menuDetails.action === "alliance" && playerRank === 4 )
 	{
 		LeaveGuildAlliance( guild );

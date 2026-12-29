@@ -5006,17 +5006,10 @@ void CPOpenBuyWindow::NumberOfItems( UI08 numItems )
 
 UI32 CalcGoodValue( CTownRegion *tReg, CItem *i, UI32 value, bool isSelling );
 UI32 CalcValue( CItem *i, UI32 value );
-void CPOpenBuyWindow::AddItem( CItem *toAdd, CTownRegion *tReg, UI16 &baseOffset )
+UI32 CalcVendorBuyPrice( CChar *vendor, CItem *item );
+void CPOpenBuyWindow::AddItem( CItem *toAdd, CChar *vendor, UI16 &baseOffset )
 {
-	UI32 value = toAdd->GetBuyValue();
-	if( cwmWorldState->ServerData()->RankSystemStatus() )
-	{
-		value = CalcValue( toAdd, value );
-	}
-	if( cwmWorldState->ServerData()->TradeSystemStatus() )
-	{
-		value = CalcGoodValue( tReg, toAdd, value, false );
-	}
+	UI32 value = CalcVendorBuyPrice( vendor, toAdd );
 
 	std::string itemname;
 	itemname.reserve( MAX_NAME );
@@ -5044,11 +5037,6 @@ auto CPOpenBuyWindow::CopyData( CItem& toCopy, CChar *vendorId, CPItemsInContain
 {
 	UI08 itemCount	= 0;
 	UI16 length		= 8;
-	CTownRegion *tReg = nullptr;
-	if( cwmWorldState->ServerData()->TradeSystemStatus() && ValidateObject( vendorId ))
-	{
-		tReg = CalcRegionFromXY( vendorId->GetX(), vendorId->GetY(), vendorId->WorldNumber(), vendorId->GetInstanceId() );
-	}
 
 	SI16 baseY = 0, baseX = 0;
 	switch( toCopy.GetLayer() )
@@ -5077,7 +5065,7 @@ auto CPOpenBuyWindow::CopyData( CItem& toCopy, CChar *vendorId, CPItemsInContain
 				}
 
 				iic.AddItem( ctr, itemCount, mSock );
-				AddItem( ctr, tReg, length );
+				AddItem( ctr, vendorId, length );
 				++itemCount;
 			}
 		}
@@ -8891,6 +8879,23 @@ void CPToolTip::CopyCharData( CChar& mChar, size_t &totalStringLen )
 					tempEntry.ourText = oldstrutil::format( "%s", myGuild->Name().c_str() );
 				}
 				tempEntry.sortOrder = 5;
+				FinalizeData( tempEntry, totalStringLen );
+			}
+		}
+	}
+
+	// Faction titles are calculated by the faction script.
+	if( cwmWorldState->ServerData()->FactionSystemEnabled() && mChar.GetFactionID() != 0 )
+	{
+		auto factionScript = JSMapping->GetScript( static_cast<UI16>( 7511 ));
+		if( factionScript != nullptr )
+		{
+			const auto factionTitle = factionScript->OnTooltip( &mChar, tSock );
+			if( !factionTitle.empty() )
+			{
+				tempEntry.stringNum = 1042971;
+				tempEntry.ourText = factionTitle;
+				tempEntry.sortOrder = 6;
 				FinalizeData( tempEntry, totalStringLen );
 			}
 		}

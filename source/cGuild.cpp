@@ -7,6 +7,8 @@
 #include "CPacketSend.h"
 #include "Dictionary.h"
 #include "CJSEngine.h"
+#include "CJSMapping.h"
+#include "cScript.h"
 #include "StringUtility.hpp"
 #include "osunique.hpp"
 #include <algorithm>
@@ -1086,10 +1088,24 @@ GUILDRELATION CGuildCollection::Compare( GUILDID srcGuild, GUILDID trgGuild ) co
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Compare the guild relation between two characters
 //o------------------------------------------------------------------------------------------------o
+static bool ScriptFactionEnemies( CChar *source, CChar *target )
+{
+	if( !cwmWorldState->ServerData()->FactionSystemEnabled() || !ValidateObject( source ) || !ValidateObject( target ) || source == target )
+		return false;
+	if( source->WorldNumber() != 0 || target->WorldNumber() != 0 || source->GetInstanceId() != 0 || target->GetInstanceId() != 0 )
+		return false;
+	if( source->GetFactionID() == 0 || target->GetFactionID() == 0 )
+		return false;
+	auto script = JSMapping->GetScript( static_cast<UI16>( 7511 ));
+	return script != nullptr && script->OnFactionEnemy( source, target ) == 1;
+}
+
 GUILDRELATION CGuildCollection::Compare( CChar *src, CChar *trg ) const
 {
 	if( src == nullptr || trg == nullptr )
 		return GR_UNKNOWN;
+	if( ScriptFactionEnemies( src, trg ))
+		return GR_WAR;
 
 	auto srcGuild = src->GetGuildNumber();
 	auto trgGuild = trg->GetGuildNumber();
@@ -1245,6 +1261,8 @@ bool CGuildCollection::ResultInCriminal( GUILDID srcGuild, GUILDID trgGuild ) co
 bool CGuildCollection::ResultInCriminal( CChar *src, CChar *trg ) const
 {
 	if( !ValidateObject( src ) || !ValidateObject( trg ))
+		return false;
+	if( ScriptFactionEnemies( src, trg ))
 		return false;
 
 	return ResultInCriminal( src->GetGuildNumber(), trg->GetGuildNumber() );

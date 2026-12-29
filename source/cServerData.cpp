@@ -478,6 +478,9 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"HONESTYFELUCCAGENERATION", 455},
 	{"HONESTYTRAMMELGENERATION", 456},
 	{"HONESTYAUTOPLACEBOXES", 457},
+	{"FACTIONSYSTEMENABLED", 458},
+	{"FACTIONALLOWALLERAS", 459},
+	{"FACTIONAUTOPLACE", 460},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -716,6 +719,9 @@ auto CServerData::ResetDefaults() -> void
 	HonestyVirtueEnabled( true );
 	honestyMaxGeneration = 1000;
 	honestyFeluccaGeneration = honestyTrammelGeneration = honestyAutoPlaceBoxes = true;
+	factionSystemEnabled = false;
+	factionAllowAllEras = false;
+	factionAutoPlace = true;
 	HumilityVirtueEnabled( true );
 	SacrificeVirtueEnabled( true );
 	serverList.resize( 1 );		// Set the initial count to hold one server.
@@ -6605,6 +6611,12 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "SACRIFICEVIRTUEENABLED=" << ( SacrificeVirtueEnabled() ? 1 : 0 ) << '\n';
 		ofsOutput << "}" << '\n';
 
+		ofsOutput << '\n' << "[factions]" << '\n' << "{" << '\n';
+		ofsOutput << "FACTIONSYSTEMENABLED=" << ( FactionSystemEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "FACTIONALLOWALLERAS=" << ( FactionAllowAllEras() ? 1 : 0 ) << '\n';
+		ofsOutput << "FACTIONAUTOPLACE=" << ( FactionAutoPlace() ? 1 : 0 ) << '\n';
+		ofsOutput << "}" << '\n';
+
 		ofsOutput << '\n' << "[start locations]" << '\n' << "{" << '\n';
 		for( size_t lCtr = 0; lCtr < startlocations.size(); ++lCtr )
 		{
@@ -8225,6 +8237,9 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 455: honestyFeluccaGeneration = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 456: honestyTrammelGeneration = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 457: honestyAutoPlaceBoxes = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 458: factionSystemEnabled = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 459: factionAllowAllEras = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 460: factionAutoPlace = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 390: // VIRTUESYSTEMENABLED
 			VirtueSystemEnabled( std::stoi( value, nullptr, 0 ) == 1 );
 			break;

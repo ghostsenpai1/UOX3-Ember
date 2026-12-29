@@ -3,6 +3,10 @@
 /** @type { ( mChar: Character, oldFacet: number, newFacet: number ) => boolean } */
 function onFacetChange( mChar, oldFacet, newFacet )
 {
+	if( oldFacet === 0 && newFacet !== 0 )
+	{
+		TriggerEvent( 7511, "ReleaseCarriedSigil", mChar );
+	}
 	// Add a specific script to all characters that switch to the Trammel facet,
 	// but remove said script if character moves to any other facet
 	switch( newFacet )

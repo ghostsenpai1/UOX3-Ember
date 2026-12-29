@@ -13,6 +13,30 @@
 #include "ObjectFactory.h"
 #include <algorithm>
 
+UI32 CalcValue( CItem *item, UI32 value );
+UI32 CalcGoodValue( CTownRegion *region, CItem *item, UI32 value, bool isSelling );
+
+UI32 CalcVendorBuyPrice( CChar *vendor, CItem *item )
+{
+	UI32 value = item->GetBuyValue();
+	if( cwmWorldState->ServerData()->RankSystemStatus() ) value = CalcValue( item, value );
+	if( ValidateObject( vendor ) && cwmWorldState->ServerData()->TradeSystemStatus() )
+	{
+		auto region = CalcRegionFromXY( vendor->GetX(), vendor->GetY(), vendor->WorldNumber(), vendor->GetInstanceId() );
+		value = CalcGoodValue( region, item, value, false );
+	}
+	if( ValidateObject( vendor ) && vendor->GetNpcAiType() != AI_PLAYERBARKEEPER && cwmWorldState->ServerData()->FactionSystemEnabled() )
+	{
+		auto script = JSMapping->GetScript( static_cast<UI16>( 7511 ));
+		if( script != nullptr )
+		{
+			const auto tax = script->OnFactionVendorTax( vendor );
+			if( tax != 0 ) value = static_cast<UI32>( std::clamp<UI64>( static_cast<UI64>( value ) * ( 100 + tax ) / 100, 1, 0xFFFFFFFFULL ));
+		}
+	}
+	return value;
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CalcValue()
 //o------------------------------------------------------------------------------------------------o
@@ -163,7 +187,10 @@ bool CPIBuyItem::Handle( void )
 		amount[i]		= tSock->GetWord( 13 + static_cast<size_t>( baseOffset ));
         if( !ValidateObject( bItems[i] )) return true;
         if( npc->GetNpcAiType() == AI_PLAYERBARKEEPER && bItems[i]->GetCont() != npc->GetItemAtLayer( IL_SELLCONTAINER )) return true;
-		totalGoldCost	+= ( amount[i] * ( bItems[i]->GetBuyValue() ));
+		const auto unitPrice = CalcVendorBuyPrice( npc, bItems[i] );
+		const UI64 lineCost = static_cast<UI64>( amount[i] ) * unitPrice;
+		if( lineCost + totalGoldCost > 0xFFFFFFFFULL ) return true;
+		totalGoldCost += static_cast<UI32>( lineCost );
 	}
 
 	bool takeGoldFromBank = false;

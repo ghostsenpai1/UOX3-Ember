@@ -185,6 +185,13 @@ function ItemInHandCheck( mChar, mSock, spellType )
 /** @type { ( sock: Socket, tChar: Character, direct: boolean, SpellId: number ) => boolean } */
 function onSpellCast( mSock, mChar, directCast, spellNum )
 {
+	if( ( spellNum === 22 || spellNum === 32 || spellNum === 43 || spellNum === 52 || spellNum === 56 || spellNum === 210 ) &&
+		TriggerEvent( 7511, "IsCarryingFactionSigil", mChar ))
+	{
+		if( mSock ) mSock.SysMessage( "You cannot use this spell while carrying a town sigil." );
+		if( !mChar.isCasting ) ClearCastingState( mChar );
+		return true;
+	}
 	if( !SchoolSpellAllowed( mChar, spellNum ) || mChar.dead )
 	{
 		if( mSock != null ) mSock.SysMessage( GetDictionaryEntry( 707, mSock.language ));

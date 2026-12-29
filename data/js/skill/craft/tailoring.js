@@ -586,7 +586,12 @@ function MakeTailoredItem( socket, pUser, tool, makeID, hue )
             return false;
         }
     }
+	// Pre-AoS crafting does not automatically dispatch the shared completion script.
+	const factionCompletion = !profile && EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( "aos" ) &&
+		TriggerEvent( 7511, "GetPlayerFaction", pUser ) && !pUser.scriptTriggers.includes( 4033 );
+	if( factionCompletion ) pUser.AddScriptTrigger( 4033 );
     var crafted = MakeItem( socket, pUser, makeID, hue || 0, profile );
+	if( factionCompletion && !crafted && pUser.scriptTriggers.includes( 4033 )) pUser.RemoveScriptTrigger( 4033 );
 	if( profile ? crafted : GetServerSetting( "ToolUseLimit" ))
 		TriggerEvent( 4033, "WearRunicTool", socket, tool );
 	return crafted;

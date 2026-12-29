@@ -245,6 +245,9 @@ protected:
 	std::bitset<19>		priv;
 
 	std::string	guildTitle;		// Title Guildmaster granted player						(DasRaetsel)
+	UI08 factionID = 0;
+	UI32 factionSkillLossUntil = 0;
+	UI08 factionSkillLossPercent = 0;
 
 	TIMERVAL	charTimers[tCHAR_COUNT];
 
@@ -432,6 +435,12 @@ public:
 	bool		CanTrain( void ) const;
 	bool		CanBeHired( void ) const;
 	bool		GetGuildToggle( void ) const;
+	UI08 GetFactionID() const { return factionID; }
+	void SetFactionID( UI08 value ) { factionID = value; UpdateRegion(); }
+	UI32 GetFactionSkillLossUntil() const { return factionSkillLossUntil; }
+	void SetFactionSkillLossUntil( UI32 value ) { factionSkillLossUntil = value; UpdateRegion(); }
+	UI08 GetFactionSkillLossPercent() const { return factionSkillLossPercent; }
+	void SetFactionSkillLossPercent( UI08 value ) { factionSkillLossPercent = value; UpdateRegion(); }
 	bool		IsTamed( void ) const;
 	bool		IsGuarded( void ) const;
 	bool		CanRun( void ) const;

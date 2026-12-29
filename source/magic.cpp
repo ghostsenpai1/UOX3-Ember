@@ -951,6 +951,12 @@ auto CMagic::GateCollision( CSocket *mSock, CChar *mChar, CItem *itemCheck, Item
 	{
 		if( !mChar->IsNpc() )
 		{
+			// Let the script decide whether a faction objective blocks gate travel.
+			if( cwmWorldState->ServerData()->FactionSystemEnabled() && mChar->GetFactionID() != 0 )
+			{
+				auto script = JSMapping->GetScript( static_cast<UI16>( 7511 ));
+				if( script != nullptr && script->OnFactionTravel( mChar ) == 0 ) return;
+			}
 			auto otherGate = CalcItemObjFromSer( itemCheck->GetTempVar( CITV_MOREX ));
 			if(  ValidateObject( otherGate ))
 			{

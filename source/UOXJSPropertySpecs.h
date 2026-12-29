@@ -315,6 +315,7 @@ DECL_GET_SET( CGuild, webPage )
 
 // Base Object properties
 DECL_GET_SET( CBaseObject, sectionID )
+DECL_GET_SET( CBaseObject, factionData )
 DECL_GET_SET( CBaseObject, x )
 DECL_GET_SET( CBaseObject, y )
 DECL_GET_SET( CBaseObject, z )
@@ -401,6 +402,9 @@ DECL_GET_SET( CCharacter, guild )
 DECL_GET_SET( CCharacter, guildNumber )
 DECL_GET_SET( CCharacter, guildTitle )
 DECL_GET_SET( CCharacter, guildToggle )
+DECL_GET_SET( CCharacter, factionID )
+DECL_GET_SET( CCharacter, factionSkillLossUntil )
+DECL_GET_SET( CCharacter, factionSkillLossPercent )
 DECL_GET_SET( CCharacter, guildFealty )
 DECL_GET_SET( CCharacter, hairColor )
 DECL_GET_SET( CCharacter, hairColour )
@@ -1174,6 +1178,7 @@ inline JSPropertySpec CGuildProperties[] =
 inline JSPropertySpec CBaseObjectProps[] =
 {
   UX_PSGS( CBaseObject, sectionID,             JSPROP_ENUMANDPERM ),
+  UX_PSGS( CBaseObject, factionData,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CBaseObject, x,                     JSPROP_ENUMANDPERM ),
   UX_PSGS( CBaseObject, y,                     JSPROP_ENUMANDPERM ),
   UX_PSGS( CBaseObject, z,                     JSPROP_ENUMANDPERM ),
@@ -1303,6 +1308,9 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, townPriv,              JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, guildTitle,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, guildToggle,           JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, factionID,             JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, factionSkillLossUntil, JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, factionSkillLossPercent, JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, guildFealty,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hairStyle,             JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hairColour,            JSPROP_ENUMANDPERM ),

@@ -813,6 +813,8 @@ bool CBaseObject::DumpBody( std::ostream &outStream ) const
 	}
 
 	outStream << "SectionID=" << sectionId << newLine;
+	if( !factionData.empty() )
+		outStream << "FactionData=" << factionData << newLine;
 	outStream << "Name=" << objName << newLine;
 	std::string myLocation = "Location=" + std::to_string( x ) + "," + std::to_string( y ) + "," +std::to_string( z ) + "," + std::to_string( worldNumber ) + "," + std::to_string( instanceId ) + newLine;
 	outStream << myLocation;
@@ -1010,6 +1012,18 @@ void CBaseObject::SetName( std::string newName )
 std::string CBaseObject::GetSectionId( void ) const
 {
 	return sectionId;
+}
+
+void CBaseObject::SetFactionData( const std::string &value )
+{
+	// The JS system supplies URI-encoded JSON; never allow a second world-file line.
+	if( value.find_first_of( "\r\n" ) != std::string::npos || factionData == value )
+		return;
+	factionData = value;
+	if( CanBeObjType( OT_ITEM ))
+		static_cast<CItem *>( this )->UpdateRegion();
+	else if( CanBeObjType( OT_CHAR ))
+		static_cast<CChar *>( this )->UpdateRegion();
 }
 void CBaseObject::SetSectionId( std::string newSectionId )
 {
@@ -2568,7 +2582,11 @@ bool CBaseObject::HandleLine( std::string &UTag, std::string &data )
 			}
 			break;
 		case 'F':
-			if( UTag == "FAME" )
+			if( UTag == "FACTIONDATA" )
+			{
+				SetFactionData( data );
+			}
+			else if( UTag == "FAME" )
 			{
 				SetFame( oldstrutil::value<SI16>( data ));
 			}

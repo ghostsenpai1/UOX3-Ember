@@ -41,6 +41,11 @@ function onCallback0( pSock, ourObj )
 	}
 
 	var pUser = pSock.currentChar;
+	if( ourObj.sectionID === "faction_trap" )
+	{
+		TriggerEvent( 7511, "DisarmFactionTrap", pUser, ourObj );
+		return;
+	}
 	var iMoreZPart1 = ourObj.GetMoreVar( "morez", 1 ); // Trap set
 	var iMoreZPart2 = ourObj.GetMoreVar( "morez", 2 ); // Trap Damage
 	var iMoreZPart3 = ourObj.GetMoreVar( "morez", 3 ); // Minskill

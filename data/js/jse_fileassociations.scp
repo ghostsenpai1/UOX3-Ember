@@ -502,6 +502,9 @@
 7507=item/champion_system/champion_scrolls.js
 7508=item/champion_system/champion_titles.js
 7510=server/guilds/guild_system.js
+7511=server/factions/faction_system.js
+7512=server/factions/faction_crafting.js
+7513=server/factions/faction_mounts.js
 
 //-------------------------------------------
 // Veteran Reward System [7601-7699]
@@ -654,6 +657,7 @@
 1073=commands/launch_gift.js
 1074=commands/anniversary_gifts.js
 1075=commands/champion_titles_cmd.js
+1076=commands/factions.js
 }
 
 //-------------------------------------------

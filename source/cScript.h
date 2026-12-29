@@ -142,7 +142,10 @@ enum ScriptEvent
 	seOnHealApplied,
 	seOnWorldSave,
 	seOnEscortAction,
-	seOnMessageBoardAccess
+	seOnMessageBoardAccess,
+	seOnFactionEnemy,
+	seOnFactionTravel,
+	seOnFactionVendorTax
 };
 
 struct SEGump_st
@@ -315,6 +318,9 @@ public:
 	SI08		OnScrollingGumpPress( CSocket *tSock, UI16 gumpId, UI16 buttonId );
 	SI08		OnQuestGump( CChar *mChar );
 	SI08		OnGuildButton( CChar *mChar );
+	SI08		OnFactionEnemy( CChar *source, CChar *target );
+	SI32 OnFactionVendorTax( CChar *vendor );
+	SI08		OnFactionTravel( CChar *character );
 	SI08		OnHelpButton( CChar *mChar );
 	SI08		OnContextMenuRequest( CSocket *tSock, CBaseObject *baseObj );
 	SI08		OnContextMenuSelect( CSocket *tSock, CBaseObject *baseObj, UI16 popupEntry );

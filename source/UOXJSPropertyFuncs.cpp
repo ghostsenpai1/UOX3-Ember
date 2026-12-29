@@ -74,6 +74,8 @@ IMPL_BASE_INT_SET( hue,    UI16, item->SetColour( value ) )
 
 IMPL_GETS_OBJ( CBaseObject, sectionID, CBaseObject, setString, GetSectionId().c_str() )
 IMPL_SETS(    CBaseObject, sectionID, CBaseObject, toString,  SetSectionId )
+IMPL_GETS_OBJ( CBaseObject, factionData, CBaseObject, setString, GetFactionData().c_str() )
+IMPL_SETS( CBaseObject, factionData, CBaseObject, toString, SetFactionData )
 IMPL_GET_OBJ( CBaseObject, x,      CBaseObject, setInt32, GetX() )
 IMPL_GET_OBJ( CBaseObject, y,      CBaseObject, setInt32, GetY() )
 IMPL_GET_OBJ( CBaseObject, z,      CBaseObject, setInt32, GetZ() )
@@ -2449,6 +2451,61 @@ FDCLG( CGuild, recruits )
 }
 
 FDCLG( CCharacter, guildToggle ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( !ValidateObject( c )) return false; args.rval().setBoolean( c->GetGuildToggle() ); return true; }
+FDCLG( CCharacter, factionID )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	if( !ValidateObject( character )) return false;
+	args.rval().setInt32( character->GetFactionID() );
+	return true;
+}
+FDCLS( CCharacter, factionID )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	uint32_t value = 0;
+	if( !ValidateObject( character ) || !JS::ToUint32( cx, args.get( 0 ), &value ) || value > 255 ) return false;
+	character->SetFactionID( static_cast<UI08>( value ));
+	return true;
+}
+FDCLG( CCharacter, factionSkillLossUntil )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	if( !ValidateObject( character )) return false;
+	args.rval().setNumber( character->GetFactionSkillLossUntil() );
+	return true;
+}
+FDCLS( CCharacter, factionSkillLossUntil )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	uint32_t value = 0;
+	if( !ValidateObject( character ) || !JS::ToUint32( cx, args.get( 0 ), &value )) return false;
+	character->SetFactionSkillLossUntil( static_cast<UI32>( value ));
+	if( auto socket = character->GetSocket() )
+	{
+		for( UI08 skillIndex = 0; skillIndex < ALLSKILLS; ++skillIndex ) socket->UpdateSkill( skillIndex );
+	}
+	return true;
+}
+FDCLG( CCharacter, factionSkillLossPercent )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	if( !ValidateObject( character )) return false;
+	args.rval().setInt32( character->GetFactionSkillLossPercent() );
+	return true;
+}
+FDCLS( CCharacter, factionSkillLossPercent )
+{
+	FNARGS
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 );
+	uint32_t value = 0;
+	if( !ValidateObject( character ) || !JS::ToUint32( cx, args.get( 0 ), &value ) || value > 100) return false;
+	character->SetFactionSkillLossPercent( static_cast<UI08>( value ));
+	return true;
+}
 FDCLS( CCharacter, guildToggle ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( !ValidateObject( c )) return false; c->SetGuildToggle( JS::ToBoolean( args.get( 0 ))); return true; }
 FDCLG( CCharacter, guildFealty ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( !ValidateObject( c )) return false; args.rval().setNumber( c->GetGuildFealty() ); return true; }
 FDCLS( CCharacter, guildFealty ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); uint32_t value = 0; if( !ValidateObject( c ) || !JS::ToUint32( cx, args.get( 0 ), &value )) return false; c->SetGuildFealty( value ); return true; }

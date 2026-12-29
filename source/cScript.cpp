@@ -11,6 +11,7 @@
 #include "cSpawnRegion.h"
 #include "StringUtility.hpp"
 #include "osunique.hpp"
+#include <algorithm>
 #include <jsapi.h>
 #include <js/CallAndConstruct.h>
 #include <js/Object.h>
@@ -1591,6 +1592,67 @@ SI08 cScript::OnQuestGump( CChar *mChar )
 		return RV_NOFUNC;
 	}
 
+	return TryParseJSVal( rval );
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::OnFactionEnemy()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Ask the faction script whether two characters are enemies
+//o------------------------------------------------------------------------------------------------o
+SI32 cScript::OnFactionVendorTax( CChar *vendor )
+{
+	if( !ValidateObject( vendor ) || !ExistAndVerify( seOnFactionVendorTax, "onFactionVendorTax" )) return 0;
+	JS::RootedValueArray<1> params( targContext );
+	JS::RootedValue rval( targContext );
+	JS::RootedObject vendorObj( targContext, JSEngine->AcquireObject( IUE_CHAR, vendor, runTime ));
+	params[0].set( JS::ObjectOrNullValue( vendorObj ));
+	if( !InvokeEvent( "onFactionVendorTax", 1, params.begin(), rval.address() ))
+	{
+		SetEventExists( seOnFactionVendorTax, false );
+		return 0;
+	}
+	return rval.isInt32() ? std::clamp<SI32>( rval.toInt32(), -30, 30 ) : 0;
+}
+
+SI08 cScript::OnFactionEnemy( CChar *source, CChar *target )
+{
+	if( !ValidateObject( source ) || !ValidateObject( target ) || !ExistAndVerify( seOnFactionEnemy, "onFactionEnemy" ))
+		return RV_NOFUNC;
+
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<2> params( targContext );
+	JS::RootedObject sourceObj( targContext, JSEngine->AcquireObject( IUE_CHAR, source, runTime ));
+	JS::RootedObject targetObj( targContext, JSEngine->AcquireObject( IUE_CHAR, target, runTime ));
+	params[0].set( JS::ObjectOrNullValue( sourceObj ));
+	params[1].set( JS::ObjectOrNullValue( targetObj ));
+	if( !InvokeEvent( "onFactionEnemy", 2, params.begin(), rval.address() ))
+	{
+		SetEventExists( seOnFactionEnemy, false );
+		return RV_NOFUNC;
+	}
+	return TryParseJSVal( rval );
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::OnFactionTravel()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Ask the faction script whether a character may use a gate
+//o------------------------------------------------------------------------------------------------o
+SI08 cScript::OnFactionTravel( CChar *character )
+{
+	if( !ValidateObject( character ) || !ExistAndVerify( seOnFactionTravel, "onFactionTravel" ))
+		return RV_NOFUNC;
+
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<1> params( targContext );
+	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, character, runTime ));
+	params[0].set( JS::ObjectOrNullValue( charObj ));
+	if( !InvokeEvent( "onFactionTravel", 1, params.begin(), rval.address() ))
+	{
+		SetEventExists( seOnFactionTravel, false );
+		return RV_NOFUNC;
+	}
 	return TryParseJSVal( rval );
 }
 
