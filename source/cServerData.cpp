@@ -482,6 +482,9 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"FACTIONALLOWALLERAS", 459},
 	{"FACTIONAUTOPLACE", 460},
 	{"POLYMORPHMENUMODE", 461},
+	{"DOOMSYSTEMENABLED", 462},
+	{"DOOMALLOWALLERAS", 463},
+	{"DOOMAUTOPLACE", 464},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -723,6 +726,9 @@ auto CServerData::ResetDefaults() -> void
 	factionSystemEnabled = false;
 	factionAllowAllEras = false;
 	factionAutoPlace = true;
+	doomSystemEnabled = true;
+	doomAllowAllEras = false;
+	doomAutoPlace = true;
 	HumilityVirtueEnabled( true );
 	SacrificeVirtueEnabled( true );
 	serverList.resize( 1 );		// Set the initial count to hold one server.
@@ -6618,6 +6624,9 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "FACTIONSYSTEMENABLED=" << ( FactionSystemEnabled() ? 1 : 0 ) << '\n';
 		ofsOutput << "FACTIONALLOWALLERAS=" << ( FactionAllowAllEras() ? 1 : 0 ) << '\n';
 		ofsOutput << "FACTIONAUTOPLACE=" << ( FactionAutoPlace() ? 1 : 0 ) << '\n';
+		ofsOutput << "DOOMSYSTEMENABLED=" << ( DoomSystemEnabled() ? 1 : 0 ) << '\n';
+		ofsOutput << "DOOMALLOWALLERAS=" << ( DoomAllowAllEras() ? 1 : 0 ) << '\n';
+		ofsOutput << "DOOMAUTOPLACE=" << ( DoomAutoPlace() ? 1 : 0 ) << '\n';
 		ofsOutput << "}" << '\n';
 
 		ofsOutput << '\n' << "[start locations]" << '\n' << "{" << '\n';
@@ -8243,6 +8252,9 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 458: factionSystemEnabled = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 459: factionAllowAllEras = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 460: factionAutoPlace = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 462: doomSystemEnabled = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 463: doomAllowAllEras = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 464: doomAutoPlace = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 461: // POLYMORPHMENUMODE
 		{
 			const auto mode = std::stoi( value, nullptr, 0 );

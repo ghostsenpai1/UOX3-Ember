@@ -128,6 +128,7 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "PurchaseHouse",              SE_PurchaseHouse,           3, JSPROP_ENUMERATE ),
 	JS_FN( "CreateBaseMulti",			SE_CreateBaseMulti,			8, JSPROP_ENUMERATE ),
 	JS_FN( "SpawnNPC",					SE_SpawnNPC,				6, JSPROP_ENUMERATE ),
+	JS_FN( "SpawnNPCFromSpawner", SE_SpawnNPCFromSpawner, 1, JSPROP_ENUMERATE ),
 	JS_FN( "GetPackOwner",				SE_GetPackOwner,			2, JSPROP_ENUMERATE ),
 	JS_FN( "FindRootContainer",			SE_FindRootContainer,		2, JSPROP_ENUMERATE ),
 	JS_FN( "CalcTargetedItem",			SE_CalcTargetedItem,		1, JSPROP_ENUMERATE ),

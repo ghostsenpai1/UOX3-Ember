@@ -474,6 +474,7 @@ function onDamageApplied( attacker, victim, amount )
 	TriggerEvent( 8031, "RecordDamage", attacker, victim, amount );
 	if( victim.GetTag("championSpawnID") ) TriggerEvent(7501,"RecordChampionDamage",attacker,victim,amount);
 	if( victim.GetTag("HarrowerController") ) TriggerEvent(7506,"RecordEncounterDamage",attacker,victim,amount);
+	if( victim.GetTag("DungeonEncounterController") ) TriggerEvent(7514,"RecordDungeonDamage",attacker,victim,amount);
 }
 function onHealApplied( healer, patient, amount )
 {

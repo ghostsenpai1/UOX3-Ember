@@ -4263,6 +4263,9 @@ auto CSpawnItem::HandleItemSpawner() -> bool
 
 auto CSpawnItem::HandleNPCSpawner() -> bool
 {
+	// The JavaScript room controller explicitly requests waves from these spawners.
+	if( HasScriptTrigger( 7514 )) return false;
+
 	if( spawnedList.Num() < GetAmount() )
 	{
 		std::string listObj = GetSpawnSection();

@@ -1392,6 +1392,36 @@ bool SE_SpawnNPC( JSContext *cx, unsigned int argc, JS::Value *vp )
 }
 
 //o------------------------------------------------------------------------------------------------o
+//|	Function	-	SE_SpawnNPCFromSpawner()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Explicitly spawn one NPC through a disabled (amount zero) NPC item spawner.
+//o------------------------------------------------------------------------------------------------o
+bool SE_SpawnNPCFromSpawner( JSContext *cx, unsigned int argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	args.rval().setNull();
+	if( argc != 1 )
+	{
+		ScriptError( cx, "SpawnNPCFromSpawner: Expected one spawner item" );
+		return false;
+	}
+	CItem *item = GetWrappedObject<CItem>( args.get( 0 ), &UOXItem_class );
+	if( !ValidateObject( item ) || item->GetObjType() != OT_SPAWNER || item->GetCont() != nullptr ||
+		item->GetAmount() != 0 || ( item->GetType() != IT_NPCSPAWNER && item->GetType() != IT_AREASPAWNER ))
+		return true;
+	auto spawner = static_cast<CSpawnItem *>( item );
+	const auto section = spawner->GetSpawnSection();
+	if( section.empty() || spawner->spawnedList.Num() >= 64 ) return true;
+	CChar *npc = Npcs->CreateNPC( spawner, section );
+	if( ValidateObject( npc ))
+	{
+		JS::RootedObject wrapped( cx, JSEngine->AcquireObject( IUE_CHAR, npc, JSEngine->FindActiveRuntime( JS_GetRuntime( cx ))));
+		args.rval().setObjectOrNull( wrapped );
+	}
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
 //|	Function	-	SE_CreateDFNItem()
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Creates item based on definition in item DFNs
@@ -4354,7 +4384,7 @@ bool SE_CheckDynamicFlag( JSContext *cx, unsigned int argc, JS::Value *vp )
 	SI16 y = static_cast<SI16>( args.get(1).toInt32());
 	SI08 z = static_cast<SI08>( args.get(2).toInt32());
 	UI08 worldNum = static_cast<UI08>( args.get(3).toInt32());
-	UI08 instanceId = static_cast<UI08>( args.get(4).toInt32());
+	UI16 instanceId = static_cast<UI16>( args.get(4).toInt32());
 	TileFlags toCheck = static_cast<TileFlags>( args.get(5).toInt32());
 	[[maybe_unused]] UI16 ignoreMe = 0;
 	bool hasDynamicFlag = Map->CheckDynamicFlag( x, y, z, worldNum, instanceId, toCheck, ignoreMe );
@@ -4429,7 +4459,7 @@ bool SE_DoesDynamicBlock( JSContext *cx, unsigned int argc, JS::Value *vp )
 	SI16 y			= static_cast<SI16>( args.get(1).toInt32());
 	SI08 z			= static_cast<SI08>( args.get(2).toInt32());
 	UI08 worldNum	= static_cast<UI08>( args.get(3).toInt32());
-	UI08 instanceId	= static_cast<UI08>( args.get(4).toInt32());
+	UI16 instanceId	= static_cast<UI16>( args.get(4).toInt32());
 	bool checkWater = ( args.get(5).toBoolean() == true );
 	bool waterWalk = ( args.get(6).toBoolean() == true );
 	bool checkOnlyMultis = ( args.get(7).toBoolean() == true );
@@ -4488,7 +4518,7 @@ bool SE_DoesCharacterBlock( JSContext *cx, unsigned int argc, JS::Value *vp )
 	SI16 y			= static_cast<SI16>( args.get(1).toInt32());
 	SI08 z			= static_cast<SI08>( args.get(2).toInt32());
 	UI08 worldNum	= static_cast<UI08>( args.get(3).toInt32());
-	UI08 instanceId	= static_cast<UI08>( args.get(4).toInt32());
+	UI16 instanceId	= static_cast<UI16>( args.get(4).toInt32());
 	bool characterBlocks = Map->DoesCharacterBlock( x, y, z, worldNum, instanceId );
 	args.rval().setBoolean(  characterBlocks  );
 	return true;
@@ -5938,6 +5968,9 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 459: args.rval().setBoolean( cwmWorldState->ServerData()->FactionAllowAllEras() ); break;
 			case 460: args.rval().setBoolean( cwmWorldState->ServerData()->FactionAutoPlace() ); break;
 			case 461: args.rval().setInt32( cwmWorldState->ServerData()->PolymorphMenuMode() ); break;
+			case 462: args.rval().setBoolean( cwmWorldState->ServerData()->DoomSystemEnabled() ); break;
+			case 463: args.rval().setBoolean( cwmWorldState->ServerData()->DoomAllowAllEras() ); break;
+			case 464: args.rval().setBoolean( cwmWorldState->ServerData()->DoomAutoPlace() ); break;
 			case 390: args.rval().setBoolean( cwmWorldState->ServerData()->VirtueSystemEnabled() ); break;
 			case 391: args.rval().setBoolean( cwmWorldState->ServerData()->CompassionVirtueEnabled() ); break;
 			case 392: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyVirtueEnabled() ); break;

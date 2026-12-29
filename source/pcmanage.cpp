@@ -2297,12 +2297,18 @@ void HandleDeath( CChar *mChar, CChar *attacker )
 		if( auto lootScript = JSMapping->GetScript( static_cast<UI16>( 3307 )); lootScript != nullptr )
 			lootScript->OnDeath( mChar, iCorpse );
 	}
+	// Encounter progression must not be suppressed by an NPC's own death script.
+	if( mChar->HasScriptTrigger( 7514 ))
+	{
+		if( auto encounterScript = JSMapping->GetScript( static_cast<UI16>( 7514 )); encounterScript != nullptr )
+			encounterScript->OnDeath( mChar, iCorpse );
+	}
 
 	auto onDeathEventHandled = false;
 	std::vector<UI16> scriptTriggers = mChar->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
 	{
-		if( scriptTrig == 3307 ) continue; // Centralized loot stage above.
+		if( scriptTrig == 3307 || scriptTrig == 7514 ) continue; // Centralized death stages above.
 		cScript *toExecute = JSMapping->GetScript( scriptTrig );
 		if( toExecute != nullptr )
 		{

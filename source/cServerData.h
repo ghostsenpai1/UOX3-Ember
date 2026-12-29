@@ -403,6 +403,9 @@ private:
 	bool factionSystemEnabled = false;
 	bool factionAllowAllEras = false;
 	bool factionAutoPlace = true;
+	bool doomSystemEnabled = true;
+	bool doomAllowAllEras = false;
+	bool doomAutoPlace = true;
     UI32        itemInsuranceCost = 600, itemInsurancePvpCost = 300, itemInsurancePvpReward = 300;
 	UI32		vendorMaxFunds;					// Max amount of money the vendor can hold in the bank.
 
@@ -690,6 +693,9 @@ public:
 	bool FactionSystemEnabled() const { return factionSystemEnabled; }
 	bool FactionAllowAllEras() const { return factionAllowAllEras; }
 	bool FactionAutoPlace() const { return factionAutoPlace; }
+	bool DoomSystemEnabled() const { return doomSystemEnabled; }
+	bool DoomAllowAllEras() const { return doomAllowAllEras; }
+	bool DoomAutoPlace() const { return doomAutoPlace; }
 	auto		HumilityVirtueEnabled( bool setting ) -> void;
 	auto		HumilityVirtueEnabled() const -> bool;
 	auto		SacrificeVirtueEnabled( bool setting ) -> void;

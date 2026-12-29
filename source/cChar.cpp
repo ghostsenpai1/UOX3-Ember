@@ -9901,7 +9901,7 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	const SI16 appliedDamage = static_cast<SI16>( std::clamp<SI32>( hpBeforeDamage - GetHP(), 0, std::max<SI32>( 0, damageValue )));
 	if( damageApplied != nullptr ) *damageApplied = appliedDamage;
 	if( appliedDamage > 0 && ValidateObject( attacker ) && attacker != this &&
-		( HasScriptTrigger( 7501 ) || ( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE )))
+		( HasScriptTrigger( 7501 ) || HasScriptTrigger( 7514 ) || ( cwmWorldState->ServerData()->VirtueSystemEnabled() && cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE )))
 	{
 		if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 )))
 			script->OnCharacterAmount( seOnDamageApplied, "onDamageApplied", attacker, this, appliedDamage );

@@ -25,6 +25,7 @@
 // Character related functions (9)
 
 bool SE_SpawnNPC( JSContext *cx, unsigned argc, JS::Value *vp );			// Create NPC								*
+bool SE_SpawnNPCFromSpawner( JSContext *cx, unsigned argc, JS::Value *vp );
 
 // Effect related functions (3)
 

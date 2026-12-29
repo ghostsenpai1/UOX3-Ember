@@ -505,6 +505,7 @@
 7511=server/factions/faction_system.js
 7512=server/factions/faction_crafting.js
 7513=server/factions/faction_mounts.js
+7514=item/dungeon_encounters/dungeon_encounter.js
 
 //-------------------------------------------
 // Veteran Reward System [7601-7699]

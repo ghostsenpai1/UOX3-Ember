@@ -698,6 +698,17 @@
       "returns": "Character"
     },
     {
+      "name": "SpawnNPCFromSpawner",
+      "cppName": "SE_SpawnNPCFromSpawner",
+      "params": {
+        "num": 1,
+        "list": [
+          { "name": "spawner", "type": "Item", "required": true }
+        ]
+      },
+      "returns": "Character"
+    },
+    {
       "name": "GetPackOwner",
       "cppName": "SE_GetPackOwner",
       "params": {

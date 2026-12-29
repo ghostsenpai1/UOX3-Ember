@@ -1,0 +1,124 @@
+// Original Ember room trial controller, manual native item spawners and reward equipment.
+[ember_dungeon_controller]
+{
+GET=base_item
+SECTIONID=ember_dungeon_controller
+NAME=Vault challenge controller
+ID=0x0ED4
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_dungeon_stage_spawner]
+{
+GET=base_item
+SECTIONID=ember_dungeon_stage_spawner
+NAME=Vault room spawner
+ID=0x1F14
+TYPE=69
+SPAWNOBJ=stonegargoyle
+AMOUNT=0
+INTERVAL=1 1
+MORE=0x00000303
+VISIBLE=1
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_dungeon_ward_door]
+{
+GET=base_item
+SECTIONID=ember_dungeon_ward_door
+NAME=Ward entry door
+ID=0x0839
+TYPE=12
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_dungeon_ward_exit]
+{
+GET=base_item
+SECTIONID=ember_dungeon_ward_exit
+NAME=Ward return door
+ID=0x0839
+TYPE=12
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_dungeon_ward_trap]
+{
+GET=base_item
+SECTIONID=ember_dungeon_ward_trap
+NAME=Spike ward
+ID=0x11A0
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_dungeon_ward_clue]
+{
+GET=base_item
+SECTIONID=ember_dungeon_ward_clue
+NAME=Ward inscription
+ID=0x0ED4
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_dungeon_ward_lever]
+{
+GET=base_item
+SECTIONID=ember_dungeon_ward_lever
+NAME=Ward rune
+ID=0x108F
+MOVABLE=2
+DECAY=0
+SCRIPT=7514
+}
+
+[ember_vault_blade]
+{
+GET=katana
+SECTIONID=ember_vault_blade
+NAME=Ashen ward blade
+COLOR=0x0455
+HP=120 120
+DAMAGEINCREASE=30
+SWINGSPEEDINCREASE=15
+HEALTHLEECH=15
+ORIGIN=aos
+}
+
+[ember_vault_shield]
+{
+GET=base_heater_shield
+SECTIONID=ember_vault_shield
+NAME=Hollow ward shield
+COLOR=0x0481
+HP=120 120
+DEFENSECHANCE=10
+HEALTHBONUS=5
+RESISTFIRE=10
+ORIGIN=aos
+}
+
+[ember_vault_collar]
+{
+GET=base_plate_gorget
+SECTIONID=ember_vault_collar
+NAME=Stonewatch collar
+COLOR=0x0455
+HP=120 120
+LUCK=60
+MANAREGENBONUS=2
+RESISTCOLD=8
+ORIGIN=aos
+}
