@@ -3,7 +3,6 @@
 
 #include <iosfwd>
 
-class CPIGumpInput;
 
 enum GuildType
 {
@@ -26,7 +25,6 @@ enum GUILDRELATION
 
 const std::string GTypeNames[GT_COUNT] = { "Standard", "Order", "Chaos", "Unknown" };
 const std::string GRelationNames[GR_COUNT] = { "Neutral", "War", "Ally", "Unknown", "Same" };
-const SI16 BasePage = 8000;
 
 typedef std::map<GUILDID, GUILDRELATION>	GUILDREL;
 typedef std::map<GUILDID, GUILDRELATION>::iterator GUILDREL_ITERATOR;
@@ -40,6 +38,7 @@ private:
 	GuildType		gType;
 	std::string		charter;
 	std::string		webpage;
+	std::string		scriptData;
 	SERIAL			stone;
 	SERIAL			master;
 	std::vector<SERIAL>	recruits;
@@ -68,6 +67,8 @@ public:
 	GuildType Type() const;
 	const std::string	Charter() const;
 	const std::string	Webpage() const;
+	const std::string &ScriptData() const { return scriptData; }
+	void ScriptData( const std::string &value ) { scriptData = value; }
 	SERIAL		Stone() const;
 	SERIAL		Master() const;
 	SERIAL		FirstRecruit();
@@ -133,14 +134,14 @@ class CGuildCollection
 private:
 	GUILDLIST		gList;
 
-	void			ToggleAbbreviation( CSocket *s );
-	void			TransportGuildStone( CSocket *s, GUILDID guildId );
 	void			Erase( GUILDID toErase );
 	GUILDID			MaximumGuild( void );
 public:
 	void			Resign( CSocket *s );
 	CGuildCollection() = default;
 	size_t			NumGuilds( void ) const;
+	const GUILDLIST &AllGuilds() const { return gList; }
+	bool DeleteEmptyGuild( GUILDID id );
 	GUILDID			NewGuild( void );
 	GUILDID			FindGuildId( const CGuild * );
 	CGuild *		Guild( GUILDID num ) const;
@@ -149,10 +150,6 @@ public:
 	void			Load();
 	GUILDRELATION	Compare( GUILDID srcGuild, GUILDID trgGuild ) const;
 	GUILDRELATION	Compare( CChar *src, CChar *trg ) const;
-	void			Menu( CSocket *s, SI16 menu, GUILDID trgGuild = -1, SERIAL plID = INVALIDSERIAL );
-	void			GumpInput( CPIGumpInput *gi );
-	void			GumpChoice( CSocket *s );
-	void			PlaceStone( CSocket *s, CItem *deed );
 	bool			ResultInCriminal( GUILDID srcGuild, GUILDID trgGuild ) const;
 	bool			ResultInCriminal( CChar *src, CChar *trg ) const;
 	void			DisplayTitle( CSocket *s, CChar *src ) const;

@@ -1999,6 +1999,52 @@ bool SE_CreateNewGuild( JSContext* cx, unsigned int argc, JS::Value* vp )
 	return true;
 }
 
+// Native persistence/relationship bridge; player-facing guild rules live in JS.
+bool SE_GetGuilds( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	if( argc != 0 ) return false;
+	JS::RootedObject list( cx, JS::NewArrayObject( cx, 0 ));
+	if( !list ) return false;
+	uint32_t index = 0;
+	for( const auto &entry : GuildSys->AllGuilds() )
+	{
+		if( !entry.second ) continue;
+		JS::RootedObject guild( cx, JSEngine->AcquireObject( IUE_GUILD, entry.second, JSEngine->FindActiveRuntime( JS_GetRuntime( cx ))));
+		if( !guild ) return false;
+		JS::RootedValue value( cx, JS::ObjectValue( *guild ));
+		if( !JS_SetElement( cx, list, index++, value )) return false;
+	}
+	args.rval().setObject( *list );
+	return true;
+}
+
+bool SE_DeleteEmptyGuild( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	int32_t id = -1;
+	if( argc != 1 || !JS::ToInt32( cx, args[0], &id )) return false;
+	args.rval().setBoolean( id >= 0 && id <= 32767 && GuildSys->DeleteEmptyGuild( static_cast<GUILDID>( id )));
+	return true;
+}
+
+bool SE_SetGuildRelation( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	int32_t a = -1, b = -1, relation = -1;
+	if( argc != 3 || !JS::ToInt32( cx, args[0], &a ) || !JS::ToInt32( cx, args[1], &b ) || !JS::ToInt32( cx, args[2], &relation )) return false;
+	bool valid = a >= 0 && a <= 32767 && b >= 0 && b <= 32767 && a != b && relation >= GR_NEUTRAL && relation <= GR_ALLY;
+	if( valid )
+	{
+		auto first = GuildSys->Guild( static_cast<GUILDID>( a ));
+		auto second = GuildSys->Guild( static_cast<GUILDID>( b ));
+		valid = first != nullptr && second != nullptr;
+		if( valid ) first->SetGuildRelation( static_cast<GUILDID>( b ), static_cast<GUILDRELATION>( relation ));
+	}
+	args.rval().setBoolean( valid );
+	return true;
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	SE_PossessTown()
 //o------------------------------------------------------------------------------------------------o

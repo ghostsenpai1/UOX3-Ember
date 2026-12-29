@@ -501,6 +501,7 @@
 7506=item/champion_system/harrower_ritual.js
 7507=item/champion_system/champion_scrolls.js
 7508=item/champion_system/champion_titles.js
+7510=server/guilds/guild_system.js
 
 //-------------------------------------------
 // Veteran Reward System [7601-7699]

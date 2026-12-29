@@ -308,6 +308,7 @@ DECL_GET_SET( CGuild, name )
 DECL_GET( CGuild, numMembers )
 DECL_GET( CGuild, numRecruits )
 DECL_GET( CGuild, recruits )
+DECL_GET_SET( CGuild, scriptData )
 DECL_GET_SET( CGuild, stone )
 DECL_GET_SET( CGuild, type )
 DECL_GET_SET( CGuild, webPage )
@@ -399,6 +400,8 @@ DECL_GET_SET( CCharacter, guarding )
 DECL_GET_SET( CCharacter, guild )
 DECL_GET_SET( CCharacter, guildNumber )
 DECL_GET_SET( CCharacter, guildTitle )
+DECL_GET_SET( CCharacter, guildToggle )
+DECL_GET_SET( CCharacter, guildFealty )
 DECL_GET_SET( CCharacter, hairColor )
 DECL_GET_SET( CCharacter, hairColour )
 DECL_GET_SET( CCharacter, hairStyle )
@@ -1158,6 +1161,9 @@ inline JSPropertySpec CGuildProperties[] =
   UX_PSGS( CGuild, stone,        JSPROP_ENUMANDPERM ),
   UX_PSG(  CGuild, numMembers,   JSPROP_ENUMPERMRO  ),
   UX_PSG(  CGuild, numRecruits,  JSPROP_ENUMPERMRO  ),
+  UX_PSG(  CGuild, members,      JSPROP_ENUMPERMRO  ),
+  UX_PSG(  CGuild, recruits,     JSPROP_ENUMPERMRO  ),
+  UX_PSGS( CGuild, scriptData,   JSPROP_ENUMANDPERM ),
   UX_PSGS( CGuild, charter,      JSPROP_ENUMANDPERM ),
   UX_PSGS( CGuild, abbreviation, JSPROP_ENUMANDPERM ),
   UX_PSGS( CGuild, webPage,      JSPROP_ENUMANDPERM ),
@@ -1296,6 +1302,8 @@ inline JSPropertySpec CCharacterProps[] =
   UX_PSGS( CCharacter, priv,                  JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, townPriv,              JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, guildTitle,            JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, guildToggle,           JSPROP_ENUMANDPERM ),
+  UX_PSGS( CCharacter, guildFealty,           JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hairStyle,             JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hairColour,            JSPROP_ENUMANDPERM ),
   UX_PSGS( CCharacter, hairColor,             JSPROP_ENUMANDPERM ),

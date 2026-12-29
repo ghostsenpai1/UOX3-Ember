@@ -11,6 +11,7 @@ function onLogin( socket, pChar )
 	const coreShardEra = EraStringToNum( GetServerSetting( "CoreShardEra" ));
 	const youngPlayerSystem = GetServerSetting( "YoungPlayerSystem" );
 	TriggerEvent(7508,"RefreshTitle",pChar);
+	TriggerEvent( 7510, "GuildLogin", pChar );
 
 	// Display Admin Welcome Gump for characters on admin account, until a choice has been made
 	if( pChar.accountNum == 0 )
@@ -131,6 +132,7 @@ function onLogin( socket, pChar )
 /** @type { ( sockPlayer: Socket, pPlayer: Character ) => boolean } */
 function onLogout( pSock, pChar )
 {
+	TriggerEvent( 7510, "GuildLogout", pChar );
 	TriggerEvent( 8022, "Humility_OnLogin", pChar );
 	TriggerEvent( 8030, "ClearProtection", pChar );
 	TriggerEvent( 8031, "ClearHonor", pChar, true );
@@ -463,9 +465,21 @@ function onHealApplied( healer, patient, amount )
 }
 function onKill( attacker, victim )
 {
+	TriggerEvent( 7510, "GuildKill", attacker, victim );
 	TriggerEvent( 8031, "FinishHonor", victim );
 	TriggerEvent( 8030, "AwardJustice", attacker, victim );
 	return true;
+}
+
+function onGuildButton( pChar )
+{
+	TriggerEvent( 7510, "OpenGuildMenu", pChar );
+	return true;
+}
+
+function onTalk( pChar, speech, speechType )
+{
+	return TriggerEvent( 7510, "GuildSpeech", pChar, speech, speechType );
 }
 
 // Called only after a successful world-save commit on the running game shard.

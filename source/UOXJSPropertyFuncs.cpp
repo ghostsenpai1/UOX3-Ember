@@ -2402,11 +2402,56 @@ IMPL_GET(  CGuild, numRecruits,  CGuild, setInt32,  NumRecruits() )
 IMPL_GETS( CGuild, charter,      CGuild, setString, Charter().c_str() )
 IMPL_GETS( CGuild, abbreviation, CGuild, setString, Abbreviation().c_str() )
 IMPL_GETS( CGuild, webPage,      CGuild, setString, Webpage().c_str() )
+IMPL_GETS( CGuild, scriptData,   CGuild, setString, ScriptData().c_str() )
 
 IMPL_SETS( CGuild, name,         CGuild, toString, Name )
 IMPL_SETS( CGuild, charter,      CGuild, toString, Charter )
 IMPL_SETS( CGuild, abbreviation, CGuild, toString, Abbreviation )
 IMPL_SETS( CGuild, webPage,      CGuild, toString, Webpage )
+
+FDCLS( CGuild, scriptData )
+{
+	FNARGS
+	auto guild = JS::GetMaybePtrFromReservedSlot<CGuild>( thisObj, 0 );
+	JS::RootedString value( cx, JS::ToString( cx, args.get( 0 )));
+	if( !guild || !value ) return false;
+	auto text = JSStringToString( cx, value );
+	if( text.size() > 65535 || text.find_first_of( "\r\n" ) != std::string::npos ) return false;
+	guild->ScriptData( text );
+	return true;
+}
+
+static bool GuildSerialArray( JSContext *cx, CGuild *guild, bool recruits, JS::MutableHandleValue result )
+{
+	if( !guild ) return false;
+	JS::RootedObject array( cx, JS::NewArrayObject( cx, 0 ));
+	if( !array ) return false;
+	const auto count = recruits ? guild->NumRecruits() : guild->NumMembers();
+	for( uint32_t i = 0; i < count; ++i )
+	{
+		JS::RootedValue value( cx, JS::NumberValue( recruits ? guild->RecruitNumber( i ) : guild->MemberNumber( i )));
+		if( !JS_SetElement( cx, array, i, value )) return false;
+	}
+	result.setObject( *array );
+	return true;
+}
+
+FDCLG( CGuild, members )
+{
+	FNARGS
+	return GuildSerialArray( cx, JS::GetMaybePtrFromReservedSlot<CGuild>( thisObj, 0 ), false, args.rval() );
+}
+
+FDCLG( CGuild, recruits )
+{
+	FNARGS
+	return GuildSerialArray( cx, JS::GetMaybePtrFromReservedSlot<CGuild>( thisObj, 0 ), true, args.rval() );
+}
+
+FDCLG( CCharacter, guildToggle ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( !ValidateObject( c )) return false; args.rval().setBoolean( c->GetGuildToggle() ); return true; }
+FDCLS( CCharacter, guildToggle ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( !ValidateObject( c )) return false; c->SetGuildToggle( JS::ToBoolean( args.get( 0 ))); return true; }
+FDCLG( CCharacter, guildFealty ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); if( !ValidateObject( c )) return false; args.rval().setNumber( c->GetGuildFealty() ); return true; }
+FDCLS( CCharacter, guildFealty ) { FNARGS auto c = JS::GetMaybePtrFromReservedSlot<CChar>( thisObj, 0 ); uint32_t value = 0; if( !ValidateObject( c ) || !JS::ToUint32( cx, args.get( 0 ), &value )) return false; c->SetGuildFealty( value ); return true; }
 
 FDCLG( CGuild, id )
 {
@@ -2447,6 +2492,7 @@ FDCLS( CGuild, type )
 	int32_t value = 0;
 	if( !JS::ToInt32( cx, args.get( 0 ), &value ))
 		return false;
+	if( value < GT_STANDARD || value > GT_CHAOS ) return false;
 	guild->Type( static_cast<GuildType>( value ));
 	return true;
 }

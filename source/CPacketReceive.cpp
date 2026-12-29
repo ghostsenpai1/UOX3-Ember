@@ -6721,7 +6721,7 @@ bool CPIAOSCommand::Handle( void )
 		}
 		/*case 0x001A:	break;	//House Customisation :: Revert*/
 		case 0x0028:			//Guild :: Paperdoll button
-			if( cwmWorldState->ServerData()->PaperdollGuildButton() )
+			if( cwmWorldState->ServerData()->PaperdollGuildButton() || cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_SE )
 			{
 				CChar *myChar	= tSock->CurrcharObj();
 				std::vector<UI16> scriptTriggers = myChar->GetScriptTriggers();
@@ -6747,15 +6747,8 @@ bool CPIAOSCommand::Handle( void )
 					}
 				}
 
-				// If no event triggered, or no event returned true - display default guild menu if player is in a guild
-				if( tSock->CurrcharObj()->GetGuildNumber() != - 1 )
-				{
-					GuildSys->Menu( tSock, BasePage + 1, static_cast<GUILDID>( tSock->CurrcharObj()->GetGuildNumber() ));
-				}
-				else
-				{
-					tSock->SysMessage( 1793 ); // You are not currently in a guild. Go buy a guildstone!
-				}
+				// Guild UI is script-owned; never fall back to the native menu.
+				tSock->SysMessage( "Guild menu is unavailable." );
 				return true;
 			}
 			break;

@@ -303,7 +303,7 @@ bool WhichResponse( CSocket *mSock, CChar *mChar, std::string text, CChar *tChar
 			case TW_BOATANCHORDROP:		[[fallthrough]];
 			case TW_BOATANCHORRAISE:	[[fallthrough]];
 			case TW_SETNAME:			tResp = new CBoatResponse( text, trigWord );						break;
-			case TW_RESIGN:				GuildSys->Resign( mSock );											break;
+			case TW_RESIGN: break; // handled by the guild speech script
 			default:
 				//This is to handle the "train <skill>" keywords
 				if(( trigWord >= 0x006D && trigWord <= 0x009C ) || trigWord == 0x154 || trigWord == 0x115 ||

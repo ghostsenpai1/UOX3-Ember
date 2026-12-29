@@ -107,6 +107,9 @@ bool SE_FindItemBySection( JSContext *cx, unsigned argc, JS::Value *vp );		//			
 
 bool SE_CompareGuildByGuild( JSContext *cx, unsigned argc, JS::Value *vp );		//										**
 bool SE_CreateNewGuild( JSContext *cx, unsigned argc, JS::Value *vp );		//										**
+bool SE_GetGuilds( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_DeleteEmptyGuild( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_SetGuildRelation( JSContext *cx, unsigned argc, JS::Value *vp );
 
 bool SE_PossessTown( JSContext *cx, unsigned argc, JS::Value *vp );				//										***
 

@@ -1886,8 +1886,7 @@ bool CPIGumpMenuSelect::Handle( void )
 	}
 	if( gumpId >= 8000 && gumpId <= 8020 )
 	{
-		GuildSys->GumpChoice( tSock );
-		// guild collection call goes here
+		// Legacy native guild gumps are no longer accepted.
 		return true;
 	}
 	else if( gumpId >= 0xFFFF )	// script gump
@@ -2031,7 +2030,7 @@ bool CPIGumpInput::Handle( void )
 			}
 		}
 		[[fallthrough]]; // Indicate to compiler that fallthrough is intentional to suppress warning
-		case 100:	GuildSys->GumpInput( this );			break;
+		case 100: break; // legacy guild text input disabled
 		default:
 			break;
 	}

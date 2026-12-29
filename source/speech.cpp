@@ -286,6 +286,14 @@ bool WhichResponse( CSocket *mSock, CChar *mChar, std::string text, CChar *tChar
 //o------------------------------------------------------------------------------------------------o
 bool CPITalkRequest::Handle( void )
 {
+	// Private guild and alliance speech is dispatched exclusively to scripts.
+	if( Type() == 0x0D || Type() == 0x0E )
+	{
+		if( auto c = tSock->CurrcharObj(); ValidateObject( c ))
+			if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 )); script != nullptr )
+				script->OnTalk( c, Text(), static_cast<UI08>( Type() ));
+		return true;
+	}
 	if( HandleCommon() )
 		return true;
 
@@ -311,6 +319,7 @@ bool CPITalkRequest::Handle( void )
 		}
 	}
 
+	if( auto script = JSMapping->GetScript( static_cast<UI16>( 0 )); script && script->OnTalk( mChar, asciiText, static_cast<UI08>( Type() )) == 0 ) return true;
 	if(( asciiText[0] == cwmWorldState->ServerData()->ServerCommandPrefix() ) || (( asciiText[0] == '.' ) && ( asciiText[1] != '.' )))
 	{
 		Commands->Command( tSock, mChar, &asciiText[1] );

@@ -2,7 +2,7 @@
 // @ts-check
 // Guildstone Deed/Stone
 /** @type { ( user: Character, iUsing: Item ) => boolean } */
-function onUseChecked( pUser, iUsed )
+function CanPlaceGuildStone( pUser, iUsed )
 {
 	// Check if object is in player's backpack
 	var pSocket = pUser.socket;
@@ -68,11 +68,49 @@ function onUseChecked( pUser, iUsed )
 				return false;
 			}
 
-			// TODO - Move actual creation of guild and guildstone to this script as well.
+			return true;
 		}
+	}
 
-		// All good. Handle guild creation/guildstone menu in code for now
-		return true;
+	return false;
+}
+
+function onUseChecked( pUser, iUsed )
+{
+	if( !ValidateObject( pUser ) || !pUser.socket || pUser.dead || !ValidateObject( iUsed ))
+	{
+		return false;
+	}
+
+	// Existing guildstone
+	if( iUsed.id === 0x0ED5 )
+	{
+		if( !pUser.guild || pUser.guild.id !== iUsed.more || !pUser.InRange( iUsed, 2 )
+			|| pUser.worldnumber !== iUsed.worldnumber || pUser.instanceID !== iUsed.instanceID )
+		{
+			pUser.SysMessage( "You must be near your own guildstone." );
+		}
+		else
+		{
+			TriggerEvent( 7510, "OpenGuildMenu", pUser );
+		}
+	}
+	// Guildstone deed (legacy eras)
+	else if( iUsed.id === 0x14F0 )
+	{
+		if( TriggerEvent( 7510, "ModernGuilds" ))
+		{
+			pUser.SysMessage( "Guilds are now founded using the Guild button on your paperdoll." );
+		}
+		else if( CanPlaceGuildStone( pUser, iUsed ))
+		{
+			TriggerEvent( 7510, "OpenGuildMenu", pUser, iUsed );
+		}
+	}
+	// Guildstone transporter
+	else if( iUsed.id === 0x1869 )
+	{
+		TriggerEvent( 7510, "TransportStone", pUser, iUsed );
 	}
 
 	return false;
@@ -100,7 +138,7 @@ function checkForNearbyDoors( pUser, itemToCheck, pSocket )
 				// Make sure to check against the distance from the door in it's closed state, rather than it's open state!
 				var origX = itemToCheck.x  - itemToCheck.GetTag( "DOOR_X" );
 				var origY = itemToCheck.y  - itemToCheck.GetTag( "DOOR_Y" );
-				if( pUser.x - origX < 2 || origX - pUser.x < 2 || pUser.y - origY < 2 || origY - pUser.y < 2 )
+				if( Math.abs( pUser.x - origX ) <= 2 && Math.abs( pUser.y - origY ) <= 2 )
 					return true;
 			}
 

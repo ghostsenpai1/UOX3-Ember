@@ -532,6 +532,18 @@
       "returns": "number"
     },
     {
+      "name": "CreateNewGuild", "cppName": "SE_CreateNewGuild", "params": { "num": 0, "list": [] }, "returns": "GuildOrNull"
+    },
+    {
+      "name": "GetGuilds", "cppName": "SE_GetGuilds", "params": { "num": 0, "list": [] }, "returns": "Guild[]"
+    },
+    {
+      "name": "DeleteEmptyGuild", "cppName": "SE_DeleteEmptyGuild", "params": { "num": 1, "list": [{ "name": "guildId", "type": "number", "required": true }] }, "returns": "boolean"
+    },
+    {
+      "name": "SetGuildRelation", "cppName": "SE_SetGuildRelation", "params": { "num": 3, "list": [{ "name": "guildId", "type": "number", "required": true }, { "name": "otherGuildId", "type": "number", "required": true }, { "name": "relation", "type": "number", "required": true }] }, "returns": "boolean"
+    },
+    {
       "name": "CommandLevelReq",
       "cppName": "SE_CommandLevelReq",
       "params": {
@@ -3641,6 +3653,8 @@
           "cppType": "JSPROP_ENUMANDPERM",
           "type": "string"
         },
+        { "name": "guildToggle", "cppName": "CCP_GUILDTOGGLE", "cppType": "JSPROP_ENUMANDPERM", "type": "boolean" },
+        { "name": "guildFealty", "cppName": "CCP_GUILDFEALTY", "cppType": "JSPROP_ENUMANDPERM", "type": "number" },
         {
           "name": "hairColor",
           "cppName": "CCP_HAIRCOLOUR",
@@ -7134,7 +7148,7 @@
           "name": "id",
           "cppID": "CGP_NAME",
           "cppType": "JSPROP_ENUMANDPERM",
-          "type": "string",
+          "type": "number",
           "readOnly": true
         },
         {
@@ -7170,17 +7184,18 @@
         {
           "name": "members",
           "cppID": "CGP_MEMBERS",
-          "cppType": "JSPROP_ENUMPERMIDX",
-          "unused": true,
-          "type": "Character[]"
+          "cppType": "JSPROP_ENUMPERMRO",
+          "readOnly": true,
+          "type": "number[]"
         },
         {
           "name": "recruits",
           "cppID": "CGP_RECRUITS",
-          "cppType": "JSPROP_ENUMPERMIDX",
-          "unused": true,
-          "type": "Character[]"
+          "cppType": "JSPROP_ENUMPERMRO",
+          "readOnly": true,
+          "type": "number[]"
         },
+        { "name": "scriptData", "cppID": "CGP_SCRIPTDATA", "cppType": "JSPROP_ENUMANDPERM", "type": "string" },
         {
           "name": "charter",
           "cppID": "CGP_CHARTER",

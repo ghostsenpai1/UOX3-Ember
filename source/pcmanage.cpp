@@ -999,20 +999,6 @@ void CPICreateCharacter::SetNewCharSkillsStats( CChar *mChar )
 		( profession >= 4 && era < ER_AOS ))
 		profession = 0; // Unsupported profession becomes an advanced character.
 
-	if( profession == 0 )
-	{
-		// Prevent newer skill selections in older shard eras, including forged packets.
-		for( UI08 index = 0; index < 4; ++index )
-		{
-			const auto id = skill[index];
-			if( !CSkills::IsSkillAvailable( id ))
-			{
-				skill[index] = 0xFF;
-				skillValue[index] = 0;
-			}
-		}
-	}
-
 	if( profession != 0 ) //player picked a character profession during character creation
 	{
 		bool extStats = cwmWorldState->ServerData()->ExtendedStartingStats();
@@ -1165,51 +1151,70 @@ void CPICreateCharacter::SetNewCharSkillsStats( CChar *mChar )
 			}
 		}
 
-		if( skillValue[0] > 50 )
+		// A modern client may submit an older three-skill creation template.
+		const bool extendedSkills = cwmWorldState->ServerData()->ExtendedStartingSkills();
+		const UI08 startingSkillSlots = extendedSkills ? 4 : 3;
+		const SI32 maxStartingSkills = extendedSkills ? 120 : 100;
+		UI08 selectedSkills = 0;
+		bool invalidSkillSelection = false;
+		totalskills = 0;
+
+		for( UI08 skillIndex = 0; skillIndex < 4; ++skillIndex )
 		{
-			skillValue[0] = 50;
+			if( skillIndex >= startingSkillSlots || skillValue[skillIndex] == 0 )
+			{
+				skill[skillIndex] = 0xFF;
+				skillValue[skillIndex] = 0;
+				continue;
+			}
+
+			// Reject unavailable skills and duplicate selections before counting points.
+			bool validSkill = CSkills::IsSkillAvailable( skill[skillIndex] );
+			for( UI08 previousIndex = 0; previousIndex < skillIndex && validSkill; ++previousIndex )
+			{
+				if( skill[previousIndex] == skill[skillIndex] )
+				{
+					validSkill = false;
+				}
+			}
+
+			if( !validSkill )
+			{
+				Console.Warning( oldstrutil::format( "Ignoring unavailable or duplicate starting skill %u (%u points): 0x%X, (%s)",
+					static_cast<unsigned>( skill[skillIndex] ), static_cast<unsigned>( skillValue[skillIndex] ), mChar->GetSerial(), mChar->GetName().c_str() ));
+				invalidSkillSelection = true;
+				skill[skillIndex] = 0xFF;
+				skillValue[skillIndex] = 0;
+				continue;
+			}
+
+			// Preserve the player's choices without exceeding 50 per skill or the total cap.
+			skillValue[skillIndex] = static_cast<UI08>( std::min<SI32>( 50, std::min<SI32>( skillValue[skillIndex], maxStartingSkills - totalskills )));
+			totalskills += skillValue[skillIndex];
+			if( skillValue[skillIndex] > 0 )
+			{
+				++selectedSkills;
+			}
+			else
+			{
+				skill[skillIndex] = 0xFF;
+			}
 		}
-		totalskills = skillValue[0];
-		if( skillValue[1] > 50 )
+
+		// A valid legacy allocation of 100 points is not an error on a server
+		// that also allows extended (120 point) character creation.
+		const bool legacyAllocation = totalskills == 100 && selectedSkills <= 3;
+		if( totalskills < maxStartingSkills && !legacyAllocation )
 		{
-			skillValue[1] = 50;
-		}
-		totalskills += skillValue[1];
-		if( skillValue[2] > 50 )
-		{
-			skillValue[2] = 50;
-		}
-		if( !cwmWorldState->ServerData()->ExtendedStartingSkills() )
-		{
-			if( skillValue[2] + totalskills > 100 )
+			if( invalidSkillSelection )
 			{
-				skillValue[2] = static_cast<UI08>( 100 - totalskills );
+				Console.Warning( oldstrutil::format( "Character created with %d valid starting skill points after filtering unavailable or duplicate skills (maximum %d): 0x%X, (%s)",
+					totalskills, maxStartingSkills, mChar->GetSerial(), mChar->GetName().c_str() ));
 			}
-			totalskills += skillValue[2];
-			if( totalskills < 100 )
+			else
 			{
-				Console.Error( oldstrutil::format( "Character created with invalid skills (under 100 total): 0x%X, (%s)", mChar->GetSerial(), mChar->GetName().c_str() ));
-			}
-		}
-		else // If ExtendedStartingSkills is enabled, allow for the fourth starting skill
-		{
-			if( skillValue[2] + totalskills > 120 )
-			{
-				skillValue[2] = static_cast<UI08>( 120 - totalskills );
-			}
-			totalskills += skillValue[2];
-			if( skillValue[3] > 50 )
-			{
-				skillValue[3] = 50;
-			}
-			if( skillValue[3] + totalskills > 120 )
-			{
-				skillValue[3] = static_cast<UI08>( 120 - totalskills );
-			}
-			totalskills += skillValue[3];
-			if( totalskills < 120 )
-			{
-				Console.Error( oldstrutil::format( "Character created with invalid skills (under 120 total): 0x%X, (%s)", mChar->GetSerial(), mChar->GetName().c_str() ));
+				Console.Error( oldstrutil::format( "Character created with invalid starting skill total (%d of %d): 0x%X, (%s)",
+					totalskills, maxStartingSkills, mChar->GetSerial(), mChar->GetName().c_str() ));
 			}
 		}
 	}

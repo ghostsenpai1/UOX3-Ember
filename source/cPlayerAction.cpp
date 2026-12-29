@@ -3378,38 +3378,9 @@ bool HandleDoubleClickTypes( CSocket *mSock, CChar *mChar, CItem *iUsed, ItemTyp
 			}
 			return true;
 		}
-		case IT_GUILDSTONE:	// Guildstone Deed
-			if( itemId == 0x14F0 || itemId == 0x1869 )	// Check for Deed/Teleporter + Guild Type
-			{
-				// If item is locked down, check if player has access to use it
-				if( iUsed->IsLockedDown() && !ValidateLockdownAccess( mChar, mSock, iUsed, false ))
-					return true;
-
-				mChar->SetSpeechItem( iUsed );		// we're using this as a generic item
-				GuildSys->PlaceStone( mSock, iUsed );
-				return true;
-			}
-			else if( itemId == 0x0ED5 )			// Check for Guildstone + Guild Type
-			{
-				mSock->TempInt( iUsed->GetTempVar( CITV_MORE ));	// track things properly
-				if( mChar->GetGuildNumber() == -1 || mChar->GetGuildNumber() != static_cast<SI16>( iUsed->GetTempVar( CITV_MORE )))
-				{
-					mSock->SysMessage( 1984 ); // You are not a member of this guild!
-				}
-				else if( mChar->GetGuildNumber() == static_cast<SI16>( iUsed->GetTempVar( CITV_MORE )))
-				{
-					GuildSys->Menu( mSock, BasePage + 1, static_cast<GUILDID>( iUsed->GetTempVar( CITV_MORE ))); // more of the stone is the guild number
-				}
-				else
-				{
-					mSock->SysMessage( 438 ); // You already belong to a guild.
-				}
-				return true;
-			}
-			else
-			{
-				Console << "Unhandled guild item type named: " << iUsed->GetName() << " with ID of: " << itemId << myendl;
-			}
+		case IT_GUILDSTONE:
+			// Guildstone behavior must be supplied by the type script.
+			mSock->SysMessage( "Guild system is unavailable." );
 			return true;
 		case IT_METALREPAIRTOOL:
 			// If item is locked down, check if player has access to use it

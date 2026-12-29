@@ -113,6 +113,9 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "TriggerTrap",				SE_TriggerTrap,				2, JSPROP_ENUMERATE ),
 	JS_FN( "CompareGuildByGuild",		SE_CompareGuildByGuild,		2, JSPROP_ENUMERATE ),
 	JS_FN( "CreateNewGuild",				SE_CreateNewGuild,			0, JSPROP_ENUMERATE ),
+	JS_FN( "GetGuilds", SE_GetGuilds, 0, JSPROP_ENUMERATE ),
+	JS_FN( "DeleteEmptyGuild", SE_DeleteEmptyGuild, 1, JSPROP_ENUMERATE ),
+	JS_FN( "SetGuildRelation", SE_SetGuildRelation, 3, JSPROP_ENUMERATE ),
 	JS_FN( "CommandLevelReq",			SE_CommandLevelReq,			1, JSPROP_ENUMERATE ),
 	JS_FN( "CommandExists",				SE_CommandExists,			1, JSPROP_ENUMERATE ),
 	JS_FN( "FirstCommand",				SE_FirstCommand,			0, JSPROP_ENUMERATE ),
@@ -3734,7 +3737,7 @@ SI32 cScript::OnSpellSuccess( CChar *tChar, SI32 SpellId )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Triggers when character with event attached says something
 //o------------------------------------------------------------------------------------------------o
-SI08 cScript::OnTalk( CChar *myChar, const char *mySpeech )
+SI08 cScript::OnTalk( CChar *myChar, const char *mySpeech, UI08 speechType )
 {
 	if( !ValidateObject( myChar ))
 		return RV_NOFUNC;
@@ -3742,15 +3745,17 @@ SI08 cScript::OnTalk( CChar *myChar, const char *mySpeech )
 	if( !ExistAndVerify( seOnTalk, "onTalk" ))
 		return RV_NOFUNC;
 
-	JS::RootedValueArray<2> params( targContext );
+	JS::RootedValueArray<3> params( targContext );
 	JS::RootedValue rval( targContext );
 	std::string lwrSpeech	= mySpeech;
-	JS::RootedString strSpeech( targContext, JS_NewStringCopyZ( targContext, oldstrutil::lower( lwrSpeech ).c_str() ));
+	if( speechType != 0x0D && speechType != 0x0E ) lwrSpeech = oldstrutil::lower( lwrSpeech );
+	JS::RootedString strSpeech( targContext, JS_NewStringCopyZ( targContext, lwrSpeech.c_str() ));
 
 	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, myChar, runTime ) );
 	params[0].set( JS::ObjectOrNullValue( charObj ) );
 	params[1].set( JS::StringValue( strSpeech ) );
-	bool retVal = InvokeEvent( "onTalk", 2, params.begin(), rval.address() );
+	params[2].setInt32( speechType );
+	bool retVal = InvokeEvent( "onTalk", 3, params.begin(), rval.address() );
 
 	if( !retVal )
 	{

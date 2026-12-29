@@ -304,7 +304,7 @@ public:
 	SI32		OnSpellCast( CChar *tChar, SI32 SpellId );
 	SI32		OnScrollCast( CChar *tChar, SI32 SpellId );
 	SI32		OnSpellSuccess( CChar *tChar, SI32 SpellId );
-	SI08		OnTalk( CChar *myChar, const char *mySpeech );
+	SI08		OnTalk( CChar *myChar, const char *mySpeech, UI08 speechType = 0 );
 	bool		OnSpeechInput( CChar *myChar, CItem *myItem, const char *mySpeech );
 	SI32		OnSpellGain( CItem *book, const SI32 spellNum );
 	SI32		OnSpellLoss( CItem *book, const SI32 spellNum );

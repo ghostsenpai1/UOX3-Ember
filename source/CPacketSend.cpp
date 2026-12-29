@@ -8872,8 +8872,8 @@ void CPToolTip::CopyCharData( CChar& mChar, size_t &totalStringLen )
 		FinalizeData( tempEntry, totalStringLen );
 	}
 
-	// Show guild title in character tooltip?
-	if( cwmWorldState->ServerData()->ShowGuildInfoInTooltip() )
+	// Show guild information only if enabled by the server and the character.
+	if( cwmWorldState->ServerData()->ShowGuildInfoInTooltip() && mChar.GetGuildToggle() )
 	{
 		if( !mChar.IsIncognito() && !mChar.IsDisguised() )
 		{
