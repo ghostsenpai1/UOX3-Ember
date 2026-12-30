@@ -1,0 +1,78 @@
+// 19550-19599
+// ML and later only; original pools use available Ember creatures.
+
+[REGIONSPAWN 19550]
+{
+NAME=Malas - Citadel west approach
+ERAS=ML,SA,HS,TOL
+NPC=brigand
+NPC=brigand
+NPC=evilmage
+MAXNPCS=10
+X1=59
+Y1=1859
+X2=110
+Y2=1910
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19551]
+{
+NAME=Malas - Citadel north halls
+ERAS=ML,SA,HS,TOL
+NPC=brigand
+NPC=evilmage
+NPC=evilmage
+MAXNPCS=14
+X1=111
+Y1=1859
+X2=191
+Y2=1910
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19552]
+{
+NAME=Malas - Citadel central halls
+ERAS=ML,SA,HS,TOL
+NPC=brigand
+NPC=evilmage
+NPC=brigand
+MAXNPCS=12
+X1=111
+Y1=1911
+X2=191
+Y2=1950
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19553]
+{
+NAME=Malas - Citadel inner halls
+ERAS=ML,SA,HS,TOL
+NPC=evilmage
+NPC=brigand
+NPC=evilmage
+MAXNPCS=10
+X1=100
+Y1=1951
+X2=191
+Y2=1982
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}

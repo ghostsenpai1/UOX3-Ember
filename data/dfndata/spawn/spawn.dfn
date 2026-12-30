@@ -212,3 +212,15 @@
 // spawn_ilshenar_world_reg_volom.dfn 		[18750-18774]
 // spawn_ilshenar_world_savage_village.dfn  [18775-18799]
 // spawn_ilshenar_world_spider_cave.dfn 	[18800-18849]
+//=====================================================
+// Malas Spawn Regions
+//=====================================================
+// spawn_malas_world_north.dfn          [19000-19099]
+// spawn_malas_world_south.dfn          [19100-19199]
+// spawn_malas_world_forts.dfn          [19200-19299]
+// spawn_malas_town_luna.dfn            [19300-19349]
+// spawn_malas_town_umbra.dfn           [19350-19399]
+// spawn_malas_town_hanses_hostel.dfn    [19400-19449]
+// spawn_malas_dungeon_bedlam.dfn       [19500-19549]
+// spawn_malas_dungeon_citadel.dfn      [19550-19599]
+// spawn_malas_dungeon_labyrinth.dfn    [19600-19649]

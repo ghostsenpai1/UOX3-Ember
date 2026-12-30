@@ -1,0 +1,62 @@
+// 19500-19549
+// ML and later only; original pools use available Ember creatures.
+
+[REGIONSPAWN 19500]
+{
+NAME=Malas - Bedlam lower halls
+ERAS=ML,SA,HS,TOL
+NPC=zombie
+NPC=skeleton
+NPC=boneknight
+NPC=bonemage
+MAXNPCS=14
+X1=73
+Y1=1601
+X2=132
+Y2=1645
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19501]
+{
+NAME=Malas - Bedlam upper halls
+ERAS=ML,SA,HS,TOL
+NPC=rottingcorpse
+NPC=skeletalmage
+NPC=lich
+NPC=ghoul
+MAXNPCS=12
+X1=73
+Y1=1646
+X2=132
+Y2=1690
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19502]
+{
+NAME=Malas - Bedlam outer annex
+ERAS=ML,SA,HS,TOL
+NPC=boneknight
+NPC=bonemage
+NPC=wraith
+NPC=lichlord
+MAXNPCS=9
+X1=145
+Y1=1715
+X2=198
+Y2=1761
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}

@@ -22,6 +22,7 @@ RESISTLIGHTNING=25 35
 TOPROV=815
 TOPEACE=815 5
 TOTAME=1200
+AosDamage=60 0 0 40 0
 }
 
 // AoS-style provisional balance reference: local TrueUO Succubus.cs; not verified historical AoS values.
@@ -315,9 +316,15 @@ MAGICRESISTANCE=700
 TACTICS=700
 WRESTLING=700
 DAMAGE=1 11
-DEF=11
+DEF=15 25
 TOPROV=566
 TOPEACE=566 5
+AosDamage=100 0 0 0 0
+HPMAX=36 48
+RESISTCOLD=0
+RESISTFIRE=0
+RESISTLIGHTNING=0
+RESISTPOISON=0
 }
 
 // AoS-style provisional balance reference: local TrueUO ElderGazer.cs; not verified historical AoS values.

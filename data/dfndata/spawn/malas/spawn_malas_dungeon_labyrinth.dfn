@@ -1,0 +1,102 @@
+// 19600-19649
+// ML and later only; original pools use available Ember creatures.
+
+[REGIONSPAWN 19600]
+{
+NAME=Malas - Labyrinth outer paths
+ERAS=ML,SA,HS,TOL
+NPC=drake
+NPC=airele
+NPC=snake
+NPC=giantspider
+MAXNPCS=12
+X1=310
+Y1=1870
+X2=370
+Y2=1910
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19601]
+{
+NAME=Malas - Labyrinth central paths
+ERAS=ML,SA,HS,TOL
+NPC=ogre
+NPC=ettin
+NPC=gargoyle
+NPC=drake
+MAXNPCS=14
+X1=371
+Y1=1870
+X2=450
+Y2=1920
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19602]
+{
+NAME=Malas - Labyrinth lower paths
+ERAS=ML,SA,HS,TOL
+NPC=rat
+NPC=snake
+NPC=giantrat
+NPC=ratman
+MAXNPCS=10
+X1=310
+Y1=1911
+X2=370
+Y2=1980
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19603]
+{
+NAME=Malas - Labyrinth inner paths
+ERAS=ML,SA,HS,TOL
+NPC=ogre
+NPC=ettin
+NPC=stonegargoyle
+NPC=airele
+MAXNPCS=14
+X1=371
+Y1=1921
+X2=450
+Y2=1980
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+}
+
+[REGIONSPAWN 19604]
+{
+NAME=Malas - Labyrinth surface approach
+ERAS=ML,SA,HS,TOL
+NPC=scorpion
+NPC=snake
+NPC=whealer
+MAXNPCS=8
+X1=1705
+Y1=956
+X2=1755
+Y2=1006
+WORLD=3
+INSTANCEID=0
+MINTIME=6
+MAXTIME=12
+CALL=2
+ONLYOUTSIDE=1
+}

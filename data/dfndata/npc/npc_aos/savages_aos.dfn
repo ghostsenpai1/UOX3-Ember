@@ -22,7 +22,7 @@ SPADELAY=5
 DAMAGE=4 10
 DEF=30 40
 TOPEACE=889 5
-TOPROV=889 5
+TOPROV=889
 RESISTFIRE=20 30
 RESISTCOLD=20 30
 RESISTPOISON=20 30
@@ -55,7 +55,7 @@ WRESTLING=630 850
 DAMAGE=1 1
 DEF=1
 TOPEACE=743 5
-TOPROV=743 5
+TOPROV=743
 }
 
 // Existing Ember baseline; historical AoS stats not independently verified.
@@ -83,7 +83,7 @@ WRESTLING=630 850
 DAMAGE=1 1
 DEF=1
 TOPEACE=743 5
-TOPROV=743 5
+TOPROV=743
 }
 
 // AoS-style provisional balance reference: local TrueUO SavageRider.cs; not verified historical AoS values.
@@ -107,6 +107,6 @@ WRESTLING=630 850
 DAMAGE=29 34
 DEF=1
 TOPEACE=743 5
-TOPROV=743 5
+TOPROV=743
 AosDamage=100 0 0 0 0
 }
