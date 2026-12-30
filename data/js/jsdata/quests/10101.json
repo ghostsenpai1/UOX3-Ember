@@ -1,0 +1,45 @@
+{
+  "questID": 10101,
+  "sourceClass": "AmbitiousQueenQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "AmbitiousQueenQuest",
+  "titleCliloc": 1054146,
+  "offerCliloc": 1054060,
+  "type": "multi",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 0,
+  "restartDelayMinutes": 0,
+  "targetKills": [
+    { "npcID": "red_queen", "amount": 5, "name": "Red Solen Queen" }
+  ],
+  "targetItems": [
+    { "sectionID": "zoogifungus", "amount": 50, "name": "Zoogi fungus" }
+  ],
+  "classicStages": [
+    {
+      "type": "kill",
+      "progressCliloc": 1054062,
+      "completionCliloc": 1054067,
+      "targetKills": [
+        { "npcID": "red_queen", "amount": 5, "name": "Red Solen Queen" }
+      ]
+    },
+    {
+      "type": "collect",
+      "directHandIn": true,
+      "fullHandIn": true,
+      "progressCliloc": 1054069,
+      "completionCliloc": 1054073,
+      "targetItems": [
+        { "sectionID": "zoogifungus", "amount": 50, "name": "Zoogi fungus" }
+      ]
+    }
+  ],
+  "rewards": [
+    { "type": "item", "sectionID": "bagofsending", "amount": 1, "name": "Bag of sending" },
+    { "type": "item", "sectionID": "powderoftranslocation", "amount": 10, "minAmount": 10, "maxAmount": 12, "name": "Powder of translocation" },
+    { "type": "gold", "amount": 250, "minAmount": 250, "maxAmount": 350, "name": "Gold" }
+  ]
+}

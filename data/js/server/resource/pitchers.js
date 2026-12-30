@@ -242,6 +242,27 @@ function onCallback1( pSock, myTarget ) // Pour Full Pitchers somewhere
 	var tileID	= pSock.GetWord( 17 );
 	var UsesLeft;
 	var Pitcher = pSock.tempObj;
+	// Quest pours use an explicitly linked, existing world object. Do not let
+	// an ordinary container, a carried item or a non-water drink count.
+	if( ValidateObject( pUser ) && !pUser.dead && ValidateObject( Pitcher ) && ValidateObject( myTarget ) && myTarget.isItem &&
+		!ValidateObject( myTarget.container ) && GetPackOwner( Pitcher, 0 ) == pUser &&
+		[ 0x1f9d, 0x1f9e, 0x0ff8, 0x0ff9 ].includes( Pitcher.id ) && Number( Pitcher.GetTag( "ContentsType" )) == 2 &&
+		Pitcher.usesLeft > 0 && pUser.InRange( myTarget, 3 ) && pUser.worldnumber == myTarget.worldnumber && pUser.instanceID == myTarget.instanceID )
+	{
+		const poured = Number( TriggerEvent( 5800, "ClassicQuestEvent", pUser, "pourWater", String( myTarget.serial ), Number( Pitcher.usesLeft ))) || 0;
+		if( poured > 0 )
+		{
+			Pitcher.usesLeft -= poured;
+			if( Pitcher.usesLeft <= 0 )
+			{
+				switchPitcherID( pSock, Pitcher );
+				Pitcher.SetTag( "ContentsType", 1 );
+				Pitcher.SetTag( "ContentsName", "nothing" );
+			}
+			pUser.SoundEffect( 37, true );
+			return;
+		}
+	}
 	if( !tileID )
 	{ //If target is the ground
 		if(( pUser.x > targX + 3 ) || ( pUser.x < targX - 3 ) || ( pUser.y > targY + 3 ) || ( pUser.y < targY - 3 ) || ( pUser.z > targZ + 15 ) || ( pUser.z < targZ - 15 ))

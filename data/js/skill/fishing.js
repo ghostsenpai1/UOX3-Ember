@@ -605,6 +605,9 @@ function onTimer( fishingTool, timerID )
 					// Create an item and consume a fish resource
 					mResource.fishAmount -= 1;
 					var itemCaught = CreateDFNItem( mChar.socket, mChar, fishType, 1, "ITEM", true );
+					if( !ValidateObject( itemCaught ))
+						return;
+					TriggerEvent( 5800, "ClassicQuestEvent", mChar, "fish", String( fishType ), 1 );
 					switch( fishType )
 					{
 						case "bigfish":

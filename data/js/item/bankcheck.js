@@ -11,50 +11,40 @@ function onUseChecked( pUser, iUsed )
 	var bankBox = pUser.FindItemLayer( 29 );
 	if( ValidateObject( bankBox ) && iUsed.container && iUsed.container.serial == bankBox.serial )
 	{
-		var checkSize = iUsed.GetTag( "CheckSize" );
-		if( checkSize > 65535 )
+		const checkSize = Number( iUsed.GetTag( "CheckSize" ));
+		if( !Number.isSafeInteger( checkSize ) || checkSize <= 0 ) return false;
+		const numOfGoldPiles = Math.ceil( checkSize / 65535 );
+		if( bankBox.totalItemCount - 1 + numOfGoldPiles > bankBox.maxItems )
 		{
-			var numOfGoldPiles = ( checkSize / 65535 );
-			var i = 0; var newGoldPile;
-			var remainingGold = checkSize;
-
-			// Check that player's bankbox can hold all the piles of gold
-			if(( bankBox.totalItemCount + numOfGoldPiles ) >= bankBox.maxItems )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 1818 ), pSock.language ); // That container is already at max capacity
-				return false;
-			}
-
-			for( i = 1; i < numOfGoldPiles + 1; i++ )
-			{
-				if( remainingGold >= 65535 )
-				{
-					newGoldPile = CreateDFNItem( pUser.socket, pUser, "0x0EED", 65535, "ITEM", false );
-					remainingGold = remainingGold - 65535;
-					newGoldPile.container = bankBox;
-				}
-				else
-				{
-					newGoldPile = CreateDFNItem( pUser.socket, pUser, "0x0EED", remainingGold, "ITEM", false );
-					newGoldPile.container = bankBox;
-					continue;
-				}
-			}
+			pSock.SysMessage( GetDictionaryEntry( 1818, pSock.language ));
+			return false;
 		}
-		else
+		// Do not consume the check or advance a quest if part of the deposit fails.
+		const created = [];
+		let remainingGold = checkSize;
+		while( remainingGold > 0 )
 		{
-			// Check that player's bankbox can hold all the piles of gold
-			if( bankBox.totalItemCount >= bankBox.maxItems )
+			const amount = Math.min( remainingGold, 65535 );
+			const pile = CreateDFNItem( pSock, pUser, "0x0EED", amount, "ITEM", false );
+			if( !ValidateObject( pile ))
 			{
-				pSock.SysMessage( GetDictionaryEntry( 1818 ), pSock.language ); // That container is already at max capacity
+				for( const gold of created ) if( ValidateObject( gold )) gold.Delete();
 				return false;
 			}
-
-			var newGoldPile = CreateDFNItem( pUser.socket, pUser, "0x0EED", checkSize, "ITEM", false );
-			newGoldPile.container = bankBox;
+			created.push( pile );
+			pile.container = bankBox;
+			if( !ValidateObject( pile.container ) || pile.container.serial != bankBox.serial )
+			{
+				for( const gold of created ) if( ValidateObject( gold )) gold.Delete();
+				return false;
+			}
+			remainingGold -= amount;
 		}
 		pUser.TextMessage( GetDictionaryEntry( 2703, pSock.language ) + " " + checkSize, false, 0x096a ); // Gold was deposited in your account:
+		const checkSection = String( iUsed.sectionID );
+		const checkSerial = String( iUsed.serial );
 		iUsed.Delete();
+		TriggerEvent( 5800, "ClassicQuestEvent", pUser, "cashCheck", checkSection, 1, checkSerial );
 	}
 	else
 	{

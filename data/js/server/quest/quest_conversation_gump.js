@@ -22,6 +22,14 @@ function QuestConversationGump( pUser, npcTarget, questID )
 		return;
 	}
 
+	if( quest.classicQuest || quest.mlQuest )
+	{
+		ShowEraQuest( pUser, npcTarget, questID, false );
+		return;
+	}
+	pUser.SetTempTag( "EraQuestGumpID", null );
+	pUser.SetTempTag( "MLQuestSelection", null );
+
 	// Fetch player's progress for the current quest and filter by player serial
 	var questProgressArray = TriggerEvent( 5800, "ReadQuestProgress", pUser );
 	var currentQuestProgress = null;
@@ -115,6 +123,17 @@ function onGumpPress( pSock, pButton, gumpData )
 
 	if( !ValidateObject( pUser ))
 		return;
+
+	if( pButton >= 7100 || pUser.GetTempTag( "MLQuestSelection" ) )
+	{
+		MLQuestSelectionResponse( pUser, pButton );
+		return;
+	}
+	if( pUser.GetTempTag( "EraQuestGumpID" ) || pButton >= 7000 )
+	{
+		EraQuestResponse( pUser, pButton );
+		return;
+	}
 
 	// If this gump was opened from login, we will NOT have an NPC.
 	var loginQuestID = parseInt( pUser.GetTempTag( "questConversationID" ), 10 );
@@ -229,11 +248,14 @@ function ResignQuest( player, questID )
 	if( socket == null )
 		return false;
 
+	if( !TriggerEvent( 5800, "RefundClassicQuestHandIns", player, questID )) return false;
 	var questProgressArray = TriggerEvent( 5800, "ReadQuestProgress", player );
 	var newQuestProgressArray = [];
 	var questFound = false;
 
 	var quest = TriggerEvent( 5801, "QuestList", questID );
+	if( !quest )
+		return false;
 
 	for( var i = 0; i < questProgressArray.length; i++ ) 
 	{
@@ -282,7 +304,17 @@ function ResignQuest( player, questID )
 	}
 
 	// Write back the updated quest progress, excluding the resigned quest
-	TriggerEvent( 5800, "WriteQuestProgress", player, newQuestProgressArray );
+	if( !TriggerEvent( 5800, "WriteQuestProgress", player, newQuestProgressArray ))
+		return false;
+	if( Number( player.GetTempTag( "ClassicQuestActiveID" )) == questID )
+	{
+		player.SetTempTag( "ClassicQuestActiveID", null );
+		player.SetTempTag( "ClassicRegionDwell", null );
+		player.KillJSTimer( 1, 5812 );
+	}
+	player.KillJSTimer( questID, 5800 );
+	if( quest.classicQuest || quest.mlQuest )
+		TriggerEvent( 5800, "SetEraQuestRestart", player, questID );
 
 	socket.SysMessage( GetDictionaryEntry(19605, socket.language ));//The quest has been completely removed from your progress.
 	return true;
@@ -343,26 +375,7 @@ function ManageQuestItems( player, questID, mark )
 	/** @type { ( item: Item ) => void } */
 	function UnMarkItem( item )
 	{
-		var saved = item.GetTag( "saveColor" );
-		if( saved != null && !isNaN(parseInt( saved )))
-		{
-			item.color = parseInt( saved );
-		}
-		else
-		{
-			item.color = 0;
-		}
-
-		item.isNewbie  = false;
-		item.isDyeable = true;
-
-		item.SetTag( "QuestItem", null );
-		item.SetTag( "QuestSectionID", null );
-		item.SetTag( "QuestID", null );
-		item.SetTag( "saveColor", null );
-		item.SetTag( "QuestGroupID", null );
-
-		item.RemoveScriptTrigger( 5806 );
+		TriggerEvent( 5800, "ClearQuestItemStatus", item );
 	}
 
 	// Optional: handle items inside nested containers
@@ -421,7 +434,7 @@ function ManageQuestItems( player, questID, mark )
 
 			var belongsToThisQuest =
 				( itemQuestID != null && String( itemQuestID ) == String( questID )) ||
-				( sectionLookup[itemSectionID] === true ) ||           // fallback if QuestID wasn�t set earlier
+				( itemQuestID == null && sectionLookup[itemSectionID] === true ) ||           // fallback if QuestID wasn�t set earlier
 				( itemQuestID == null && !quest.targetItems );         // last resort if we have no quest data at all
 
 			if( belongsToThisQuest )
@@ -450,16 +463,27 @@ function ManageQuestItems( player, questID, mark )
 /** @type { ( quest: any, questProgress: any ) => string } */
 function GetQuestObjectives( quest, questProgress )
 {
+	quest = TriggerEvent( 5800, "QuestStageDefinition", quest, questProgress ) || quest;
 	var objectives = "";
+	if( quest.classicQuest && quest.targetEvents && quest.targetEvents.length )
+	{
+		objectives += "<b>Objectives:</b><br>";
+		for( const target of quest.targetEvents )
+		{
+			const count = Number( questProgress && questProgress.classicEventCounts && questProgress.classicEventCounts[target.id] ) || 0;
+			objectives += "- " + ( target.name || target.id ) + ": " + count + "/" + target.amount + "<br>";
+		}
+	}
 
 	if( quest.targetItems && quest.targetItems.length > 0 )
 	{
-		objectives += "<b>Items to Collect:</b><br>";
+		objectives += quest.directHandIn ? "<b>Items to hand to the quest giver:</b><br>" : "<b>Items to Collect:</b><br>";
 		for( var targetItemIndex = 0; targetItemIndex < quest.targetItems.length; targetItemIndex++ )
 		{
 			var targetItem = quest.targetItems[targetItemIndex];
 			var itemName = targetItem.name || "Unknown Item";
-			var collected = ( questProgress && questProgress.collectedItems && questProgress.collectedItems[targetItem.sectionID] ) || 0;
+			const counts = questProgress && ( quest.directHandIn ? questProgress.classicDeliveredItems : questProgress.collectedItems );
+			var collected = ( counts && counts[targetItem.sectionID] ) || 0;
 
 			objectives += "- " + itemName + ": " + collected + "/" + targetItem.amount + "<br>";
 		}
@@ -711,8 +735,8 @@ function GetSkillName( skillID )
 	return skillNames[skillID] || "unknown skill";
 }
 
-/** @type { ( quest: any ) => string } */
-function GetQuestRewards( quest )
+/** @type { ( quest: any, progress?: any ) => string } */
+function GetQuestRewards( quest, progress = null )
 {
 	// List rewards
 	var rewards = "";
@@ -724,7 +748,9 @@ function GetQuestRewards( quest )
 		{
 			var reward = quest.rewards[k];
 			var rewardName = reward.name || "Unknown Reward"; // Use `name` if available, fallback to "Unknown Reward"
-			rewards += "- " + reward.amount + " " + rewardName + "<br>";
+			const amount = reward.amountFromExchange ? ( Number( progress && progress.classicExchangeAmount ) || "Variable" ) : Number.isFinite( reward.minAmount ) && Number.isFinite( reward.maxAmount ) ?
+				reward.minAmount + "-" + reward.maxAmount : reward.amount;
+			rewards += "- " + amount + " " + rewardName + "<br>";
 		}
 	}
 	else
@@ -766,6 +792,15 @@ function ProcessQuestTurnIn( player, questID )
 
 	if( !questProgress )
 		return false;
+
+	quest = TriggerEvent( 5800, "QuestStageDefinition", quest, questProgress );
+	if( !quest )
+		return false;
+	if( quest.classicQuest && quest.targetEvents && quest.targetEvents.length &&
+		!TriggerEvent( 5800, "AreAllQuestObjectivesComplete", quest, questProgress ))
+		return false;
+	if( quest.classicQuest && quest.directHandIn )
+		return TriggerEvent( 5800, "AreAllQuestObjectivesComplete", quest, questProgress );
 
 	if( quest.type == "skillgain" )
 	{
@@ -1055,6 +1090,10 @@ function FindQuestItems( player, questID )
 		if( currentItem.GetTag( "QuestItem" ))
 		{
 			var questSectionID = String( currentItem.GetTag( "QuestSectionID" ) || currentItem.sectionID );
+			const ownerQuestID = Number( currentItem.GetTag( "QuestID" )) || 0;
+			if( ( ownerQuestID && ownerQuestID != questID ) ||
+				( !ownerQuestID && ( quest.classicQuest || quest.mlQuest ) ))
+				continue;
 
 			if( requiredSectionIDs.indexOf( String( currentItem.sectionID )) != -1 || requiredSectionIDs.indexOf( questSectionID ) != -1 )
 			{
@@ -1067,6 +1106,45 @@ function FindQuestItems( player, questID )
 }
 
 /** @type { ( currChar: Character, targChar: Character ) => boolean } */
+function onDropItemOnNpc( player, questNpc, item )
+{
+	if( !ValidateObject( questNpc ) || !ValidateObject( player ) || !ValidateObject( item ) || !player.socket || player.dead ||
+		!questNpc.InRange( player, 2 ) || questNpc.worldnumber != player.worldnumber || questNpc.instanceID != player.instanceID )
+		return 0;
+	const questID = TriggerEvent( 5800, "ClassicQuestForNPC", player, questNpc ) || ResolvePlayerQuestID( player, GetNpcQuestRootID( questNpc ));
+	if( !questID )
+		return 1;
+	const quest = TriggerEvent( 5801, "QuestList", questID );
+	if( !quest || !quest.classicQuest )
+		return 1;
+	const progress = ( TriggerEvent( 5800, "ReadQuestProgress", player ) || [] ).find( row => row.serial == player.serial && row.questID == questID );
+	if( !progress && quest.offerItemID != null && item.id == Number( quest.offerItemID ) && !item.GetTag( "QuestItem" ))
+	{
+		if( !TriggerEvent( 5800, "CheckQuest", player, questID, "start" )) return 0;
+		if( quest.linkedWaterTarget && !ValidateObject( TriggerEvent( 5800, "ClassicQuestLinkedTarget", quest, questNpc )))
+		{
+			player.socket.SysMessage( "This quest's world object has not been configured." );
+			return 0;
+		}
+		player.SetTempTag( "ClassicQuestOfferItem", questID );
+		player.SetTempTag( "ClassicQuestOfferNPC", questNpc.serial );
+		if( item.amount > 1 ) item.amount--;
+		else item.Delete();
+		ShowEraQuest( player, questNpc, questID, false );
+		return ValidateObject( item ) ? 0 : 2;
+	}
+	const stage = TriggerEvent( 5800, "QuestStageDefinition", quest, progress );
+	if( !progress || !stage || ( stage.turnInNPCs && stage.turnInNPCs.length && !stage.turnInNPCs.some( id => String( id ) == String( questNpc.sectionID ))))
+		return 0;
+	const amount = TriggerEvent( 5800, "ClassicQuestHandIn", player, questID, item );
+	if( amount > 0 )
+	{
+		ShowEraQuest( player, questNpc, questID, false );
+		return ValidateObject( item ) ? 0 : 2;
+	}
+	return 0;
+}
+
 function onCharDoubleClick( pUser, questNpc ) 
 {
 	if( !ValidateObject( pUser ))
@@ -1074,11 +1152,13 @@ function onCharDoubleClick( pUser, questNpc )
 
 	if( questNpc.GetTag( "QuestTurnInOnly" ) )
 	{
-		var questEntry = TriggerEvent( 5800, "GetQuestProgressEntry", pUser, questID );
+		const questID = TriggerEvent( 5800, "ClassicQuestForNPC", pUser, questNpc ) || ResolvePlayerQuestID( pUser, GetNpcQuestRootID( questNpc ));
+		const entries = TriggerEvent( 5800, "ReadQuestProgress", pUser ) || [];
+		const questEntry = entries.find( entry => entry.serial == pUser.serial && entry.questID == questID );
 
 		if( !questEntry )
 		{
-			pSock.SysMessage( "I am not offering that quest right now." );
+			if( pUser.socket ) pUser.socket.SysMessage( "I am not offering that quest right now." );
 			return false;
 		}
 	}
@@ -1101,10 +1181,18 @@ function QuestNpcInterAction( pUser, questNpc )
 
 	pUser.SetTag( "questNpcSerial", questNpc.serial );
 
-	if( !questNpc.InRange( pUser, 2 ) )
+	if( pUser.dead || !questNpc.InRange( pUser, 2 ) || questNpc.worldnumber != pUser.worldnumber || questNpc.instanceID != pUser.instanceID )
 	{
 		socket.SysMessage( "You are too far away." );
 		return false;
+	}
+	const classicID = TriggerEvent( 5800, "ClassicQuestForNPC", pUser, questNpc );
+	if( classicID )
+	{
+		questNpc.TurnToward( pUser );
+		TriggerEvent( 5800, "ClassicQuestEvent", pUser, "talk", String( questNpc.sectionID ), 1, String( questNpc.sectionID ));
+		ShowEraQuest( pUser, questNpc, classicID, false );
+		return true;
 	}
 
 	var deliveryQuestID = parseInt( questNpc.GetTag( "DeliveryQuestID" ), 10 );
@@ -1121,6 +1209,11 @@ function QuestNpcInterAction( pUser, questNpc )
 	}
 
 	var npcRootQuestID = GetNpcQuestRootID( questNpc );
+	if( questNpc.GetTag( "MLQuestIDs" ) && TriggerEvent( 5801, "MLQuestEraEnabled" ))
+	{
+		ShowMLQuestList( pUser, questNpc );
+		return true;
+	}
 	if( npcRootQuestID <= 0 )
 		return false;
 
@@ -1138,6 +1231,13 @@ function QuestNpcInterAction( pUser, questNpc )
 
 		questNpc.TextMessage( GetDictionaryEntry( 19612, socket.language ) ); // You have completed all quests
 		return false;
+	}
+	const offer = TriggerEvent( 5801, "QuestList", playerQuestID );
+	if( offer && offer.classicQuest && offer.offerItemID != null && !IsQuestActiveForPlayer( pUser, playerQuestID ) &&
+		( Number( pUser.GetTempTag( "ClassicQuestOfferItem" )) != playerQuestID || Number( pUser.GetTempTag( "ClassicQuestOfferNPC" )) != questNpc.serial ))
+	{
+		socket.SysMessage( "You must give the quest giver the required item first." );
+		return true;
 	}
 
 	questNpc.TurnToward( pUser );
@@ -1337,6 +1437,11 @@ function ResolvePlayerQuestID( player, npcRootQuestID )
 				return currentQuestID;
 		}
 
+		// Repeatable classic quests can be offered again after their cooldown.
+		if( ( questData.classicQuest || questData.mlQuest ) && !questData.oneTimeQuest && !questData.nextQuestID &&
+			!( questData.nextQuest && questData.nextQuest.length ) )
+			return currentQuestID;
+
 		// Archived: advance using branching/linear
 		var nextQuestID = ResolveNextQuestID_Any( player, questData );
 		if( nextQuestID <= 0 )
@@ -1346,6 +1451,261 @@ function ResolvePlayerQuestID( player, npcRootQuestID )
 	}
 
 	return null;
+}
+
+// Classic quest presentation shares the existing objective, reward and save logic.
+function ClassicQuestJournal( player )
+{
+	if( !ValidateObject( player ) || !player.socket ||
+		!TriggerEvent( 5801, "ClassicQuestEraEnabled" ))
+		return;
+	const entries = TriggerEvent( 5800, "ReadQuestProgress", player ) || [];
+	for( const entry of entries )
+	{
+		const quest = TriggerEvent( 5801, "QuestList", entry.questID );
+		if( entry.serial == player.serial && quest && quest.classicQuest )
+		{
+			ShowEraQuest( player, null, entry.questID, true );
+			return;
+		}
+	}
+	player.socket.SysMessage( "You have no active classic quest." );
+}
+
+function ShowEraQuest( player, giver, questID, journal, confirmCancel = false )
+{
+	const rootQuest = TriggerEvent( 5801, "QuestList", questID );
+	const quest = rootQuest;
+	if( !quest || !( quest.classicQuest || quest.mlQuest ) || !ValidateObject( player ) || !player.socket )
+		return;
+	const entries = TriggerEvent( 5800, "ReadQuestProgress", player ) || [];
+	const progress = entries.find( entry => entry.serial == player.serial && entry.questID == questID );
+	if( journal && !progress )
+		return;
+	if( !progress && quest.bindingSchema && !TriggerEvent( 5800, "ClassicQuestBindings", quest, giver ))
+	{
+		player.socket.SysMessage( "This quest's world or item bindings have not been configured." );
+		return;
+	}
+	const stage = TriggerEvent( 5800, "QuestStageDefinition", quest, progress );
+	if( !stage )
+		return;
+	if( progress && !progress.completed && stage.encounterNPCID && !journal && !confirmCancel )
+		TriggerEvent( 5800, "EnsureClassicQuestEncounter", player, questID, true );
+	const lastStage = !quest.classicStages || ( Number( progress && progress.classicStage ) || 0 ) >= quest.classicStages.length - 1;
+	const socket = player.socket;
+	const gump = new Gump();
+	gump.AddPage( 0 );
+	gump.AddBackground( 35, 35, 480, 420, quest.mlQuest ? 3500 : 5054 );
+	gump.AddBackground( 55, 80, 440, 298, 9270 );
+	if( quest.titleCliloc )
+		gump.AddXMFHTMLGumpColor( 65, 50, 400, 25, quest.titleCliloc, false, false, 0xFFFFFF );
+	else
+		gump.AddText( 65, 52, 1152, quest.title );
+	let text = confirmCancel ? "Abandon this quest? Your current progress will be lost." :
+		!progress ? quest.description : progress.completed ? quest.complete : quest.uncomplete;
+	if( !confirmCancel )
+	{
+		text += "<br><br>" + GetQuestObjectives( stage, progress );
+		text += "<br><br>" + GetQuestRewards( quest, progress );
+		if( journal && progress.completed )
+			text += lastStage ? "<br><br>Return to your quest giver to claim your reward." : "<br><br>Return to your quest giver to continue.";
+		if( !progress )
+		{
+			const delay = TriggerEvent( 5800, "EraQuestRestartMinutes", player, questID );
+			if( delay > 0 )
+				text += "<br><br>Available again in " + delay + " minute(s).";
+		}
+	}
+	const messageCliloc = !progress ? quest.offerCliloc : progress.completed ?
+		( stage.completionCliloc || quest.completionCliloc ) : ( stage.progressCliloc || quest.progressCliloc );
+	if( messageCliloc && !confirmCancel )
+	{
+		gump.AddXMFHTMLGump( 75, 95, 400, 130, messageCliloc, true, true );
+		gump.AddHTMLGump( 75, 230, 400, 125, true, true, GetQuestObjectives( stage, progress ) +
+			( lastStage ? "<br><br>" + GetQuestRewards( quest, progress ) : "" ));
+	}
+	else if( quest.mlQuest && !confirmCancel )
+	{
+		const message = !progress ? quest.description : progress.completed ? quest.complete : quest.uncomplete;
+		gump.AddHTMLGump( 75, 95, 400, 95, true, true, message || "" );
+		gump.AddHTMLGump( 75, 195, 400, 95, true, true, GetQuestObjectives( quest, progress ));
+		gump.AddHTMLGump( 75, 295, 400, 60, true, true, GetQuestRewards( quest ));
+	}
+	else
+		gump.AddHTMLGump( 75, 95, 400, 260, true, true, text || "" );
+	if( confirmCancel )
+	{
+		gump.AddButton( 70, 395, 4005, 4007, 1, 0, 7005 );
+		gump.AddText( 105, 397, 1152, "Abandon quest" );
+		gump.AddButton( 340, 395, 4017, 4019, 1, 0, 7006 );
+		gump.AddText( 375, 397, 1152, "Keep quest" );
+	}
+	else if( !progress )
+	{
+		gump.AddButton( 70, 395, 4005, 4007, 1, 0, 7001 );
+		gump.AddText( 105, 397, 1152, "Accept quest" );
+		gump.AddButton( 340, 395, 4017, 4019, 1, 0, 7002 );
+		gump.AddText( 375, 397, 1152, "Decline" );
+	}
+	else
+	{
+		if( progress.completed && !journal )
+		{
+			gump.AddButton( 70, 395, 4005, 4007, 1, 0, 7003 );
+			gump.AddText( 105, 397, 1152, lastStage ? "Claim reward" : "Continue" );
+		}
+		else
+		{
+			gump.AddButton( 70, 395, 4005, 4007, 1, 0, 7004 );
+			gump.AddText( 105, 397, 1152, "Abandon quest" );
+		}
+		gump.AddButton( 340, 395, 4017, 4019, 1, 0, 7000 );
+		gump.AddText( 375, 397, 1152, "Close" );
+	}
+	player.SetTempTag( "EraQuestGumpID", questID );
+	player.SetTempTag( "MLQuestSelection", null );
+	player.SetTempTag( "EraQuestGiver", ValidateObject( giver ) ? giver.serial : 0 );
+	player.SetTempTag( "EraQuestConfirm", confirmCancel ? 1 : 0 );
+	gump.Send( socket );
+	gump.Free();
+}
+
+function EraQuestResponse( player, button )
+{
+	const questID = Number( player.GetTempTag( "EraQuestGumpID" ));
+	const giverSerial = Number( player.GetTempTag( "EraQuestGiver" ));
+	const confirming = Number( player.GetTempTag( "EraQuestConfirm" )) == 1;
+	player.SetTempTag( "EraQuestGumpID", null );
+	player.SetTempTag( "EraQuestGiver", null );
+	player.SetTempTag( "EraQuestConfirm", null );
+	const quest = TriggerEvent( 5801, "QuestList", questID );
+	if( !questID || !quest || !( quest.classicQuest || quest.mlQuest ) || player.dead )
+		return;
+	const entries = TriggerEvent( 5800, "ReadQuestProgress", player ) || [];
+	const progress = entries.find( entry => entry.serial == player.serial && entry.questID == questID );
+	const giver = giverSerial ? CalcCharFromSer( giverSerial ) : null;
+	const stage = TriggerEvent( 5800, "QuestStageDefinition", quest, progress );
+	const allowedStageNPC = progress && quest.classicQuest && stage && stage.turnInNPCs && stage.turnInNPCs.length;
+	const validGiver = ValidateObject( giver ) && giver.npc && giver.InRange( player, 2 ) &&
+		giver.worldnumber == player.worldnumber && giver.instanceID == player.instanceID &&
+		( allowedStageNPC ? stage.turnInNPCs.some( id => String( id ) == String( giver.sectionID )) :
+			( ResolvePlayerQuestID( player, GetNpcQuestRootID( giver )) == questID ||
+				( quest.mlQuest && GetMLQuestChoices( player, giver ).includes( questID ))));
+	if( button == 7001 && !progress && validGiver && !confirming )
+		TriggerEvent( 5800, "StartQuest", player, questID, giver );
+	else if( button == 7002 && !progress && validGiver && !confirming )
+	{
+		player.SetTempTag( "ClassicQuestOfferItem", null );
+		player.SetTempTag( "ClassicQuestOfferNPC", null );
+		if( quest.refuse ) giver.TextMessage( quest.refuse );
+	}
+	else if( button == 7003 && progress && progress.completed && validGiver && !confirming )
+	{
+		const lastStage = !quest.classicStages || ( Number( progress.classicStage ) || 0 ) >= quest.classicStages.length - 1;
+		if( lastStage && !( quest.classicQuest && quest.classicStages ) &&
+			( !ValidateObject( player.pack ) || player.pack.totalItemCount >= player.pack.maxItems ))
+		{
+			player.socket.SysMessage( "Your backpack is full." );
+			return;
+		}
+		if( ProcessQuestTurnIn( player, questID ))
+		{
+			if( TriggerEvent( 5800, "AdvanceClassicQuestStage", player, questID ))
+			{
+				ShowEraQuest( player, giver, questID, false );
+				return;
+			}
+			if( lastStage && TriggerEvent( 5800, "CompleteQuest", player, questID ))
+				ManageQuestItems( player, questID, false );
+		}
+	}
+	else if( button == 7004 && progress && !confirming )
+		ShowEraQuest( player, null, questID, true, true );
+	else if( button == 7005 && progress && confirming )
+	{
+		if( ResignQuest( player, questID ))
+			ManageQuestItems( player, questID, false );
+	}
+	else if( button == 7006 && progress && confirming )
+		ShowEraQuest( player, null, questID, true );
+}
+
+function GetMLQuestChoices( player, giver )
+{
+	if( !ValidateObject( giver ))
+		return [];
+	const roots = String( giver.GetTag( "MLQuestIDs" ) || "" ).split( "," );
+	const choices = [];
+	for( const root of roots )
+	{
+		const id = ResolvePlayerQuestID( player, Number( root ));
+		const quest = id ? TriggerEvent( 5801, "QuestList", id ) : null;
+		if( quest && quest.mlQuest && !choices.includes( id ))
+			choices.push( id );
+	}
+	return choices;
+}
+
+function ShowMLQuestList( player, giver = null )
+{
+	if( !ValidateObject( player ) || !player.socket || !TriggerEvent( 5801, "MLQuestEraEnabled" ))
+		return;
+	const entries = TriggerEvent( 5800, "ReadQuestProgress", player ) || [];
+	const active = entries.filter( entry =>
+	{
+		const quest = TriggerEvent( 5801, "QuestList", entry.questID );
+		return entry.serial == player.serial && quest && quest.mlQuest;
+	});
+	const ids = ValidateObject( giver ) ? GetMLQuestChoices( player, giver ) : active.map( entry => Number( entry.questID ));
+	const gump = new Gump();
+	gump.AddPage( 0 );
+	gump.AddBackground( 40, 40, 465, 380, 3500 );
+	gump.AddText( 60, 60, 1152, ValidateObject( giver ) ? "Available Quests" : "Quest Log (" + active.length + "/10)" );
+	if( !ids.length )
+		gump.AddText( 60, 95, 0, "No quests available." );
+	// Ten active quests; quest giver lists may contain more, with client-side pages.
+	for( let start = 0; start < Math.max( 1, ids.length ); start += 10 )
+	{
+		const page = Math.floor( start / 10 ) + 1;
+		gump.AddPage( page );
+		for( let i = start; i < Math.min( start + 10, ids.length ); i++ )
+		{
+			const quest = TriggerEvent( 5801, "QuestList", ids[i] );
+			const entry = active.find( row => Number( row.questID ) == ids[i] );
+			const y = 95 + ( i - start ) * 26;
+			gump.AddButton( 60, y, 4005, 4007, 1, 0, 7101 + i );
+			gump.AddText( 95, y + 2, 0, quest.title );
+			gump.AddText( 360, y + 2, 0, entry ? ( entry.completed ? "Complete" : "Active" ) : "Offer" );
+		}
+		if( start > 0 ) gump.AddPageButton( 60, 370, 4014, 4016, page - 1 );
+		if( start + 10 < ids.length ) gump.AddPageButton( 440, 370, 4005, 4007, page + 1 );
+	}
+	player.SetTempTag( "EraQuestGumpID", null );
+	player.SetTempTag( "MLQuestSelection", JSON.stringify( ids ));
+	player.SetTempTag( "MLQuestSelectionGiver", ValidateObject( giver ) ? giver.serial : 0 );
+	gump.Send( player.socket );
+	gump.Free();
+}
+
+function MLQuestSelectionResponse( player, button )
+{
+	const encoded = player.GetTempTag( "MLQuestSelection" );
+	const serial = Number( player.GetTempTag( "MLQuestSelectionGiver" ));
+	player.SetTempTag( "MLQuestSelection", null );
+	player.SetTempTag( "MLQuestSelectionGiver", null );
+	if( !encoded || button < 7101 || player.dead || !TriggerEvent( 5801, "MLQuestEraEnabled" ))
+		return;
+	const ids = JSON.parse( encoded );
+	const questID = Number( ids[button - 7101] );
+	if( !questID )
+		return;
+	const giver = serial ? CalcCharFromSer( serial ) : null;
+	if( serial && ( !ValidateObject( giver ) || !giver.InRange( player, 2 ) ||
+		giver.worldnumber != player.worldnumber || giver.instanceID != player.instanceID ||
+		!GetMLQuestChoices( player, giver ).includes( questID )))
+		return;
+	ShowEraQuest( player, giver, questID, !serial );
 }
 
 /** @type { ( array: any[], value: number ) => boolean } */

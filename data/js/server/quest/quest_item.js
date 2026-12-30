@@ -5,7 +5,7 @@
 /** @type { ( equipper: Character, equipping: Item ) => boolean } */
 function onEquipAttempt( pEquipper, iEquipped )
 {
-	TriggerEvent( 5800, "EquipAttempt", pEquipper, iEquipped );
+	return TriggerEvent( 5800, "EquipAttempt", pEquipper, iEquipped );
 }
 
 /** @type { ( item: Item, dropper: Character ) => number } */
@@ -51,6 +51,11 @@ function onDropItemOnItem( iDropped, cDropper, iDroppedOn )
 	// Check if the item is being dropped on another quest item
 	if( iDroppedOn.GetTag( "QuestItem" ))
 	{
+		if( iDropped.GetTag( "QuestID" ) || iDroppedOn.GetTag( "QuestID" ))
+		{
+			pSocket.SysMessage( "Unmark these quest items before stacking them." );
+			return 0;
+		}
 		// Allow stacking if both items are pileable and of the same type
 		if( iDropped.isPileable && iDroppedOn.isPileable && iDropped.sectionID == iDroppedOn.sectionID )
 		{

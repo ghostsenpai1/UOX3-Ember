@@ -4,6 +4,460 @@
 var questVersion = 1;
 var playerSettingsVersion = 1;
 
+// Stateful objective sequences follow the objective/conversation transition
+// model in RunUO 2.3 Scripts/Engines/Quests/Core (GPL-2.0).
+function QuestStageDefinition( quest, progress )
+{
+	if( !quest || !quest.classicQuest || !quest.classicStages || !quest.classicStages.length )
+		return quest;
+	const stage = quest.classicStages[Number( progress && progress.classicStage ) || 0];
+	if( !stage )
+		return null;
+	const result = Object.assign( {}, quest, {
+		targetKills: [], targetKillGroups: [], targetItems: [], targetItemGroups: [], targetTames: [], targetEvents: [],
+		turnInNPCs: [], advanceAutomatically: false, directHandIn: false, fullHandIn: false
+	}, stage );
+	const bindings = progress && progress.classicBindings || {};
+	result.targetEvents = ( result.targetEvents || [] ).map( target => target.sourceBinding ?
+		Object.assign( {}, target, { sourceIDs: Array.isArray( bindings[target.sourceBinding] ) ? bindings[target.sourceBinding] : [] }) : target );
+	return result;
+}
+
+// Binding values are supplied by the shard owner on the existing quest giver.
+// This allows the source quest logic to run against the shard's actual world
+// and inventory definitions, without hard-coding a replacement map or NPC.
+function ClassicQuestBindings( quest, giver )
+{
+	if( !quest || !quest.bindingSchema ) return {};
+	if( !ValidateObject( giver )) return null;
+	let supplied;
+	try { supplied = JSON.parse( String( giver.GetTag( "QuestBindings" ) || "{}" )); }
+	catch( error ) { return null; }
+	if( !supplied || typeof supplied != "object" || Array.isArray( supplied )) return null;
+	const result = {};
+	const regionIDs = new Set();
+	for( const [key, definition] of Object.entries( quest.bindingSchema ))
+	{
+		const value = supplied[key];
+		if( definition.type == "regionIDs" )
+		{
+			if( !Array.isArray( value ) || !value.length || ( definition.count != null && value.length != definition.count )) return null;
+			const ids = value.map( Number );
+			if( ids.some( id => !Number.isInteger( id ) || id <= 0 ) || new Set( ids ).size != ids.length ) return null;
+			if( definition.distinctRegions )
+			{
+				if( ids.some( id => regionIDs.has( id ))) return null;
+				ids.forEach( id => regionIDs.add( id ));
+			}
+			result[key] = ids;
+		}
+		else if( definition.type == "itemSerial" )
+		{
+			const serial = Number( value );
+			const object = Number.isInteger( serial ) && serial > 0 ? CalcItemFromSer( serial ) : null;
+			if( !ValidateObject( object ) || ValidateObject( object.container ) || ![ 2, 3 ].includes( object.movable ) ||
+				object.worldnumber != giver.worldnumber || object.instanceID != giver.instanceID ) return null;
+			result[key] = serial;
+		}
+		else if( definition.type == "sectionID" )
+		{
+			if( typeof value != "string" || !/^[a-zA-Z0-9_-]+$/.test( value )) return null;
+			result[key] = value;
+		}
+		else return null;
+	}
+	return result;
+}
+
+function AdvanceClassicQuestStage( player, questID )
+{
+	const quest = TriggerEvent( 5801, "QuestList", questID );
+	if( !quest || !quest.classicQuest || !quest.classicStages )
+		return false;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID );
+	if( !entry || entry.classicRefunded || !entry.completed || ( Number( entry.classicStage ) || 0 ) >= quest.classicStages.length - 1 ||
+		!AreAllQuestObjectivesComplete( QuestStageDefinition( quest, entry ), entry ))
+		return false;
+	const previousStage = QuestStageDefinition( quest, entry );
+	entry.classicStage = ( Number( entry.classicStage ) || 0 ) + 1;
+	entry.completed = false;
+	entry.questTurnIn = false;
+	entry.harvestKills = {};
+	entry.harvestKillGroups = {};
+	entry.collectedItems = {};
+	entry.classicDeliveredItems = {};
+	entry.classicEventCounts = {};
+	entry.classicEventSeen = {};
+	entry.classicEncounterSerial = 0;
+	entry.collectedItemGroups = {};
+	entry.tamedCreatures = {};
+	entry.tamedCreatureSerials = {};
+	if( !WriteQuestProgress( player, entries ))
+		return false;
+	if( previousStage.solenFriendship )
+		player.SetTag( "SolenFriendship", previousStage.solenFriendship );
+	RefreshClassicQuestStage( player, quest, entry );
+	return true;
+}
+
+// Objective-specific events from server scripts (not client gump responses).
+// Each objective has a stable id within its stage, a kind, a required amount,
+// and optional source identifiers. Distinct objectives count a source only once.
+function ClassicEventMatches( objective, kind, source, player )
+{
+	return !!objective && objective.kind == kind &&
+		( ![ "talk", "region", "regionDwell" ].includes( kind ) || ( Array.isArray( objective.sourceIDs ) && objective.sourceIDs.length > 0 )) &&
+		( !Array.isArray( objective.sourceIDs ) || !objective.sourceIDs.length || objective.sourceIDs.some( id => String( id ) == String( source ))) &&
+		( objective.world == null || Number( objective.world ) == player.worldnumber ) &&
+		( objective.regionID == null || ( player.region && Number( player.region.id ) == Number( objective.regionID )));
+}
+
+function ClassicQuestEvent( player, kind, source, amount = 1, uniqueKey = null, objectiveID = null )
+{
+	if( !ValidateObject( player ) || player.npc || player.dead || !player.socket ||
+		!player.GetTempTag( "ClassicQuestActiveID" ) || !Number.isInteger( amount ) || amount <= 0 || !TriggerEvent( 5801, "ClassicQuestEraEnabled" ))
+		return 0;
+	const entries = ReadQuestProgress( player );
+	for( const entry of entries )
+	{
+		if( entry.serial != player.serial || entry.completed || entry.classicRefunded )
+			continue;
+		const root = TriggerEvent( 5801, "QuestList", entry.questID );
+		const stage = QuestStageDefinition( root, entry );
+		if( !stage || !stage.classicQuest )
+			continue;
+		entry.classicEventCounts = entry.classicEventCounts || {};
+		entry.classicEventSeen = entry.classicEventSeen || {};
+		let added = 0;
+		for( const target of stage.targetEvents || [] )
+		{
+			if( !ClassicEventMatches( target, kind, source, player ) || !target.id || ( objectiveID !== null && String( target.id ) != String( objectiveID )) ||
+				( target.linkedTarget && String( entry.classicWorldTarget || 0 ) != String( source )) ||
+				( target.trackedCreature && ( !entry.classicEncounterSerial || String( entry.classicEncounterSerial ) != String( uniqueKey ))) ||
+				!Number.isInteger( target.amount ) || target.amount <= 0 )
+				continue;
+			const key = String( target.id );
+			const current = Number( entry.classicEventCounts[key] ) || 0;
+			if( current >= target.amount )
+				continue;
+			let count = Math.min( amount, target.amount - current );
+			if( target.distinct )
+			{
+				const seen = entry.classicEventSeen[key] || [];
+				const subject = String( uniqueKey ?? source );
+				if( !subject || seen.includes( subject ))
+					continue;
+				seen.push( subject );
+				entry.classicEventSeen[key] = seen;
+				count = 1;
+			}
+			entry.classicEventCounts[key] = current + count;
+			added = Math.max( added, count );
+		}
+		if( !added )
+			continue;
+		entry.completed = AreAllQuestObjectivesComplete( stage, entry );
+		if( !WriteQuestProgress( player, entries ))
+			return 0;
+		if( entry.completed )
+		{
+			if( !stage.advanceAutomatically || !AdvanceClassicQuestStage( player, entry.questID ))
+				player.socket.SysMessage( GetDictionaryEntry( 19623, player.socket.language ));
+		}
+		return added;
+	}
+	return 0;
+}
+
+// A world object is linked by the owner of the shard using its existing
+// placed object serial. Never infer or generate quest-specific map objects.
+function ClassicQuestLinkedTarget( quest, giver )
+{
+	if( !quest || !quest.linkedWaterTarget || !ValidateObject( giver ))
+		return null;
+	const serial = Number( giver.GetTag( "QuestWaterTargetSerial" )) || 0;
+	const target = serial ? CalcItemFromSer( serial ) : null;
+	return ValidateObject( target ) && !ValidateObject( target.container ) && [ 2, 3 ].includes( target.movable ) && target.worldnumber == giver.worldnumber &&
+		target.instanceID == giver.instanceID ? target : null;
+}
+
+// One living encounter per administrator-linked altar. Store the actual
+// creature serial in the player's quest, not merely its NPC definition ID.
+function EnsureClassicQuestEncounter( player, questID, notifyBusy = false )
+{
+	if( !ValidateObject( player ) || !player.socket || player.dead ) return false;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID );
+	const stage = QuestStageDefinition( TriggerEvent( 5801, "QuestList", questID ), entry );
+	if( !entry || entry.completed || entry.classicRefunded || !stage || !stage.classicQuest || !stage.encounterNPCID ) return false;
+	const anchorSerial = Number( ( entry.classicBindings || {} )[stage.encounterAnchorBinding] ) || 0;
+	const anchor = anchorSerial ? CalcItemFromSer( anchorSerial ) : null;
+	if( !ValidateObject( anchor ) || ValidateObject( anchor.container ) || ![ 2, 3 ].includes( anchor.movable ) ||
+		anchor.worldnumber != player.worldnumber || anchor.instanceID != player.instanceID || !player.InRange( anchor, 12 ))
+	{
+		if( notifyBusy ) player.socket.SysMessage( "Return to the linked summoning location to continue." );
+		return false;
+	}
+	const busySerial = Number( anchor.GetTag( "ClassicEncounterSerial" )) || 0;
+	const busy = busySerial ? CalcCharFromSer( busySerial ) : null;
+	if( ValidateObject( busy ) && !busy.dead )
+	{
+		if( busy.serial == entry.classicEncounterSerial && Number( busy.GetTag( "ClassicEncounterOwner" )) == player.serial ) return true;
+		if( notifyBusy ) player.socket.SysMessage( "The encounter is already in progress. Return when it has ended." );
+		return false;
+	}
+	const existing = entry.classicEncounterSerial ? CalcCharFromSer( entry.classicEncounterSerial ) : null;
+	if( ValidateObject( existing ) && !existing.dead && Number( existing.GetTag( "ClassicEncounterOwner" )) == player.serial )
+	{
+		anchor.SetTag( "ClassicEncounterSerial", existing.serial );
+		return true;
+	}
+	const creature = SpawnNPC( String( stage.encounterNPCID ), anchor.x, anchor.y, anchor.z, anchor.worldnumber, anchor.instanceID, false );
+	if( !ValidateObject( creature )) return false;
+	creature.SetTag( "ClassicEncounterOwner", player.serial );
+	creature.SetTag( "ClassicEncounterQuest", questID );
+	creature.SetTag( "ClassicEncounterAnchor", anchor.serial );
+	creature.AddScriptTrigger( 5819 );
+	entry.classicEncounterSerial = creature.serial;
+	if( !WriteQuestProgress( player, entries ))
+	{
+		creature.Delete();
+		return false;
+	}
+	anchor.SetTag( "ClassicEncounterSerial", creature.serial );
+	player.AddScriptTrigger( 5810 );
+	return true;
+}
+
+function PrepareClassicQuestKillLoot( player, creature )
+{
+	if( !ValidateObject( player ) || !player.socket || !ValidateObject( creature ) || !creature.npc ||
+		!player.GetTempTag( "ClassicQuestActiveID" ) || !TriggerEvent( 5801, "ClassicQuestEraEnabled" )) return;
+	const entries = ReadQuestProgress( player );
+	for( const entry of entries )
+	{
+		if( entry.serial != player.serial || entry.completed || entry.classicRefunded ) continue;
+		const stage = QuestStageDefinition( TriggerEvent( 5801, "QuestList", entry.questID ), entry );
+		if( !stage || !stage.classicQuest ) continue;
+		if( stage.encounterNPCID && entry.classicEncounterSerial == creature.serial &&
+			Number( creature.GetTag( "ClassicEncounterOwner" )) == player.serial )
+		{
+			creature.SetTempTag( "ClassicEncounterEligible", player.serial );
+			return;
+		}
+		if( !stage.boneLoot || creature.tamed || ValidateObject( creature.owner ) || creature.isDispellable || !creature.region ) continue;
+		const regions = ( entry.classicBindings || {} )[stage.boneLoot.regionBinding];
+		if( !Array.isArray( regions ) || !regions.includes( Number( creature.region.id )) || creature.GetTempTag( "ClassicBoneLoot" )) continue;
+		const fame = Number( creature.fame ) || 0;
+		const amount = fame < 1500 ? RandomNumber( 1, 5 ) + RandomNumber( 1, 5 ) - 1 :
+			fame < 20000 ? RandomNumber( 1, 4 ) + RandomNumber( 1, 4 ) + 8 : 50;
+		creature.SetTempTag( "ClassicBoneLoot", amount );
+		creature.AddScriptTrigger( 5819 );
+		return;
+	}
+}
+
+// The native death event supplies the actual corpse. Reward items are placed
+// there before committing a successful encounter, rather than fabricating a
+// corpse or granting credit for an unrelated monster of the same type.
+function ClassicQuestCorpseLoot( creature, corpse )
+{
+	if( !ValidateObject( creature ) || !ValidateObject( corpse ) || !corpse.corpse || !TriggerEvent( 5801, "ClassicQuestEraEnabled" )) return;
+	const bones = Number( creature.GetTempTag( "ClassicBoneLoot" )) || 0;
+	creature.SetTempTag( "ClassicBoneLoot", null );
+	if( bones > 0 )
+	{
+		const item = CreateDFNItem( null, creature, "daemonbone", bones, "ITEM", false );
+		if( ValidateObject( item ))
+		{
+			item.container = corpse;
+			if( !ValidateObject( item.container ) || item.container.serial != corpse.serial ) item.Delete();
+		}
+	}
+	const questID = Number( creature.GetTag( "ClassicEncounterQuest" )) || 0;
+	if( !questID ) return;
+	const ownerSerial = Number( creature.GetTag( "ClassicEncounterOwner" )) || 0;
+	const anchor = CalcItemFromSer( Number( creature.GetTag( "ClassicEncounterAnchor" )) || 0 );
+	if( ValidateObject( anchor ) && Number( anchor.GetTag( "ClassicEncounterSerial" )) == creature.serial )
+		anchor.SetTag( "ClassicEncounterSerial", null );
+	const player = ownerSerial ? CalcCharFromSer( ownerSerial ) : null;
+	if( !ValidateObject( player ) || player.dead || !player.socket || Number( creature.GetTempTag( "ClassicEncounterEligible" )) != player.serial ||
+		player.worldnumber != corpse.worldnumber || player.instanceID != corpse.instanceID || !player.InRange( corpse, 18 )) return;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID );
+	const stage = QuestStageDefinition( TriggerEvent( 5801, "QuestList", questID ), entry );
+	if( !entry || entry.completed || entry.classicRefunded || !stage || !stage.corpseRewardBinding || entry.classicEncounterSerial != creature.serial ) return;
+	const section = ( entry.classicBindings || {} )[stage.corpseRewardBinding];
+	const item = section ? CreateDFNItem( player.socket, player, section, 1, "ITEM", false ) : null;
+	if( !ValidateObject( item ))
+	{
+		player.socket.SysMessage( "The encounter reward could not be created. Please contact a game master." );
+		return;
+	}
+	item.container = corpse;
+	if( !ValidateObject( item.container ) || item.container.serial != corpse.serial ||
+		!ClassicQuestEvent( player, "trackedKill", String( creature.sectionID ), 1, String( creature.serial )))
+	{
+		item.Delete();
+		return;
+	}
+	CompleteQuest( player, questID );
+}
+
+function RefreshClassicQuestStage( player, quest, entry )
+{
+	const stage = QuestStageDefinition( quest, entry );
+	if( !stage || !stage.classicQuest )
+		return;
+	player.SetTempTag( "ClassicQuestActiveID", entry.questID );
+	if( ( stage.targetKills || [] ).length || ( stage.targetKillGroups || [] ).length ||
+		stage.encounterNPCID || stage.boneLoot )
+		player.AddScriptTrigger( 5810 );
+	if( ( stage.targetEvents || [] ).some( target => target.kind == "region" || target.kind == "regionDwell" ))
+	{
+		player.AddScriptTrigger( 5812 );
+		TriggerEvent( 5812, "RefreshClassicRegionObjectives", player );
+	}
+	if( stage.encounterNPCID )
+	{
+		const serial = Number( ( entry.classicBindings || {} )[stage.encounterAnchorBinding] ) || 0;
+		const anchor = serial ? CalcItemFromSer( serial ) : null;
+		if( ValidateObject( anchor )) anchor.AddScriptTrigger( 5819 );
+		EnsureClassicQuestEncounter( player, entry.questID );
+	}
+}
+
+function UseClassicQuestEncounterAnchor( player, anchor )
+{
+	if( !ValidateObject( player ) || !ValidateObject( anchor ) || !player.socket ) return false;
+	for( const entry of ReadQuestProgress( player ))
+	{
+		const stage = QuestStageDefinition( TriggerEvent( 5801, "QuestList", entry.questID ), entry );
+		if( entry.serial == player.serial && !entry.completed && !entry.classicRefunded && stage && stage.encounterNPCID &&
+			Number( ( entry.classicBindings || {} )[stage.encounterAnchorBinding] ) == anchor.serial )
+			return EnsureClassicQuestEncounter( player, entry.questID, true );
+	}
+	return false;
+}
+
+// Returns the active quest a correctly configured, nearby NPC can advance.
+function ClassicQuestForNPC( player, npc )
+{
+	if( !ValidateObject( player ) || !ValidateObject( npc ) || !npc.npc || player.dead || !player.socket ||
+		!npc.InRange( player, 2 ) || npc.worldnumber != player.worldnumber || npc.instanceID != player.instanceID )
+		return 0;
+	for( const entry of ReadQuestProgress( player ))
+	{
+		if( entry.serial != player.serial )
+			continue;
+		const stage = QuestStageDefinition( TriggerEvent( 5801, "QuestList", entry.questID ), entry );
+		if( !stage || !stage.classicQuest )
+			continue;
+		if( ( stage.turnInNPCs || [] ).some( id => String( id ) == String( npc.sectionID )) ||
+			( !entry.completed && ( stage.targetEvents || [] ).some( target => ClassicEventMatches( target, "talk", npc.sectionID, player ))))
+			return entry.questID;
+	}
+	return 0;
+}
+
+// Classic quests accept items directly from the player instead of marking
+// them as ML quest items. Record only the amount actually handed over.
+function ClassicQuestHandIn( player, questID, item )
+{
+	if( !ValidateObject( player ) || !player.socket || player.dead || !ValidateObject( item ) ||
+		item.GetTag( "QuestItem" ) || item.GetTag( "delivery" ))
+		return 0;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID );
+	const quest = QuestStageDefinition( TriggerEvent( 5801, "QuestList", questID ), entry );
+	if( !entry || entry.classicRefunded || !quest || !quest.classicQuest || !quest.directHandIn )
+		return 0;
+	const section = String( item.sectionID );
+	const target = ( quest.targetItems || [] ).find( row => String( row.sectionID ) == section );
+	if( !target )
+		return 0;
+	entry.classicDeliveredItems = entry.classicDeliveredItems || {};
+	const required = target.amount - ( entry.classicDeliveredItems[section] || 0 );
+	if( quest.fullHandIn && item.amount < required )
+	{
+		player.socket.SysMessage( "You must hand in " + required + " at once." );
+		return 0;
+	}
+	const amount = Math.min( Number( item.amount ), required );
+	if( !Number.isInteger( amount ) || amount <= 0 )
+		return 0;
+	let consumed = amount;
+	if( quest.exchange )
+	{
+		const units = Number( quest.exchange.unitsPerReward );
+		const maximum = Number( quest.exchange.maxReward );
+		if( !Number.isInteger( units ) || units <= 0 || !Number.isInteger( maximum ) || maximum <= 0 || entry.completed )
+			return 0;
+		entry.classicExchangeAmount = Math.min( Math.floor( item.amount / units ), maximum );
+		if( entry.classicExchangeAmount <= 0 ) return 0;
+		consumed = entry.classicExchangeAmount * units;
+	}
+	entry.classicDeliveredItems[section] = Math.min( target.amount, ( entry.classicDeliveredItems[section] || 0 ) + consumed );
+	if( quest.refundHandIns )
+	{
+		entry.classicRefunds = entry.classicRefunds || {};
+		entry.classicRefunds[section] = ( Number( entry.classicRefunds[section] ) || 0 ) + consumed;
+	}
+	entry.collectedItems = Object.assign( {}, entry.classicDeliveredItems );
+	entry.completed = AreAllQuestObjectivesComplete( quest, entry );
+	if( !WriteQuestProgress( player, entries ))
+		return 0;
+	if( consumed == item.amount )
+		item.Delete();
+	else
+		item.amount -= consumed;
+	if( entry.completed )
+	{
+		if( !quest.advanceAutomatically || !AdvanceClassicQuestStage( player, questID ))
+			player.socket.SysMessage( GetDictionaryEntry( 19623, player.socket.language ));
+	}
+	return consumed;
+}
+
+function RefundClassicQuestHandIns( player, questID )
+{
+	const quest = TriggerEvent( 5801, "QuestList", questID );
+	if( !quest || !quest.refundHandIns ) return true;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID );
+	if( !entry || entry.classicRefunded || ( entry.completed && Number( entry.classicStage ) >= quest.classicStages.length - 1 )) return true;
+	const refunds = Object.entries( entry.classicRefunds || {} ).filter( row => Number.isSafeInteger( row[1] ) && row[1] > 0 );
+	if( !refunds.length ) return true;
+	const bank = player.FindItemLayer( 29 );
+	if( !ValidateObject( bank ) || bank.totalItemCount + refunds.reduce( ( count, row ) => count + Math.ceil( row[1] / 65535 ), 0 ) > bank.maxItems )
+	{
+		player.socket.SysMessage( "Make room in your bank box before abandoning this quest." );
+		return false;
+	}
+	const created = [];
+	function rollback()
+	{
+		for( const item of created ) if( ValidateObject( item )) item.Delete();
+		player.socket.SysMessage( "Unable to return the handed-in items to your bank box." );
+		return false;
+	}
+	for( const [section, quantity] of refunds )
+	{
+		for( let remaining = quantity; remaining > 0; remaining -= 65535 )
+		{
+			const item = CreateDFNItem( player.socket, player, section, Math.min( remaining, 65535 ), "ITEM", false );
+			if( !ValidateObject( item )) return rollback();
+			created.push( item );
+			item.container = bank;
+			if( !ValidateObject( item.container ) || item.container.serial != bank.serial ) return rollback();
+		}
+	}
+	entry.classicRefunded = true;
+	if( !WriteQuestProgress( player, entries )) return rollback();
+	return true;
+}
+
 /** @type { ( player: Character, questID: number, questGiver?: Character | null ) => void } */
 function StartQuest( player, questID, questGiver )
 {
@@ -35,6 +489,30 @@ function StartQuest( player, questID, questGiver )
 	var tamedCreatureSerials = {};
 
 	var quest = TriggerEvent( 5801, "QuestList", questID );
+	const classicBindings = quest && quest.classicQuest ? ClassicQuestBindings( quest, questGiver ) : {};
+	if( classicBindings === null )
+	{
+		socket.SysMessage( "This quest's world or item bindings have not been configured." );
+		return;
+	}
+	let linkedTarget = null;
+	if( quest && quest.linkedWaterTarget )
+	{
+		linkedTarget = ClassicQuestLinkedTarget( quest, questGiver );
+		if( !ValidateObject( linkedTarget ))
+		{
+			socket.SysMessage( "This quest's world object has not been configured." );
+			return;
+		}
+	}
+	if( quest && quest.offerItemID != null )
+	{
+		if( !ValidateObject( questGiver ) || Number( player.GetTempTag( "ClassicQuestOfferItem" )) != questID ||
+			Number( player.GetTempTag( "ClassicQuestOfferNPC" )) != questGiver.serial )
+			return;
+		player.SetTempTag( "ClassicQuestOfferItem", null );
+		player.SetTempTag( "ClassicQuestOfferNPC", null );
+	}
 	var selectedWaypoints = [];
 
 	if( quest && quest.guidedWalk && quest.guidedWalk.enabled && ValidateObject( questGiver ) )
@@ -175,6 +653,9 @@ function StartQuest( player, questID, questGiver )
 	questProgressArray.push({
 		serial: player.serial,
 		questID: questID,
+		classicStage: 0,
+		classicBindings: classicBindings,
+		classicWorldTarget: ValidateObject( linkedTarget ) ? linkedTarget.serial : 0,
 		questProgress: 0,
 		harvestKills: harvestKills,
 		harvestKillGroups: harvestKillGroups,
@@ -210,7 +691,9 @@ function StartQuest( player, questID, questGiver )
 		nextQuestID: quest.nextQuestID || null
 	});
 
-	WriteQuestProgress( player, questProgressArray );
+	if( !WriteQuestProgress( player, questProgressArray ))
+		return;
+	RefreshClassicQuestStage( player, quest, questProgressArray[questProgressArray.length - 1] );
 	StartGuidedWalkQuestNPC( player, questID, quest, questGiver );
 	StartRaceQuestNPC( player, questID, quest, questGiver );
 
@@ -248,6 +731,42 @@ function CheckQuest( player, questID, mode)
 	// Read the player's active and archived quest data
 	var questProgressArray = ReadQuestProgress( player );
 	var archivedQuests = ReadArchivedQuests( player );
+
+	// Classic quests occupy one quest slot; custom quests remain independent.
+	if( quest.classicQuest && mode == "start" )
+	{
+		for( const entry of questProgressArray )
+		{
+			const activeQuest = TriggerEvent( 5801, "QuestList", entry.questID );
+			if( entry.serial == playerSerial && activeQuest && activeQuest.classicQuest )
+			{
+				socket.SysMessage( "You must finish or abandon your current classic quest first." );
+				return false;
+			}
+		}
+	}
+	if( quest.mlQuest && mode == "start" )
+	{
+		const activeCount = questProgressArray.filter( entry =>
+		{
+			const activeQuest = TriggerEvent( 5801, "QuestList", entry.questID );
+			return entry.serial == playerSerial && activeQuest && activeQuest.mlQuest;
+		}).length;
+		if( activeCount >= 10 )
+		{
+			socket.SysMessage( "Your ML quest log is full (10 quests)." );
+			return false;
+		}
+	}
+	if( ( quest.classicQuest || quest.mlQuest ) && mode == "start" )
+	{
+		const minutes = EraQuestRestartMinutes( player, questID );
+		if( minutes > 0 )
+		{
+			socket.SysMessage( "You can undertake this quest again in " + minutes + " minute(s)." );
+			return false;
+		}
+	}
 
 	// Prerequisite quest gate
 	if( quest.requiresQuestID != null && quest.requiresQuestID != 0 )
@@ -307,6 +826,19 @@ function CheckQuest( player, questID, mode)
 	}
 	socket.SoundEffect( 0x5B4, true );
 	return true;
+}
+
+function EraQuestRestartMinutes( player, questID )
+{
+	const restartAt = Number( player.GetTag( "QuestRestart_" + questID )) || 0;
+	return Math.max( 0, Math.ceil( ( restartAt - Date.now() ) / 60000 ));
+}
+
+function SetEraQuestRestart( player, questID )
+{
+	const quest = TriggerEvent( 5801, "QuestList", questID );
+	if( quest && ( quest.classicQuest || quest.mlQuest ) && Number( quest.restartDelayMinutes ) > 0 )
+		player.SetTag( "QuestRestart_" + questID, String( Date.now() + Number( quest.restartDelayMinutes ) * 60000 ));
 }
 
 /** @type { ( player: Character, questID: number, questData?: any ) => number } */
@@ -618,6 +1150,17 @@ function AreAllQuestObjectivesComplete( quest, questEntry )
 	}
 
 	var hasObjectives = false;
+	if( quest.classicQuest && quest.targetEvents )
+	{
+		for( const target of quest.targetEvents )
+		{
+			if( target.optional ) continue;
+			hasObjectives = true;
+			if( !target.id || !Number.isInteger( target.amount ) || target.amount <= 0 ||
+				( Number( ( questEntry.classicEventCounts || {} )[target.id] ) || 0 ) < target.amount )
+				return false;
+		}
+	}
 
 	if( quest.type == "collect" || quest.type == "timecollect" || quest.type == "multi" )
 	{
@@ -633,7 +1176,8 @@ function AreAllQuestObjectivesComplete( quest, questEntry )
 
 				hasObjectives = true;
 
-				if( !questEntry.collectedItems || ( questEntry.collectedItems[exactTarget.sectionID] || 0 ) < exactTarget.amount )
+				const counts = quest.directHandIn ? questEntry.classicDeliveredItems : questEntry.collectedItems;
+				if( !counts || ( counts[exactTarget.sectionID] || 0 ) < exactTarget.amount )
 				{
 					return false;
 				}
@@ -760,7 +1304,7 @@ function UpdateQuestProgress( player, questID, identifier, progressValue, type )
 			continue;
 		}
 
-		var quest = TriggerEvent( 5801, "QuestList", questID );
+		var quest = QuestStageDefinition( TriggerEvent( 5801, "QuestList", questID ), questEntry );
 		if( !quest )
 		{
 			continue;
@@ -819,6 +1363,8 @@ function UpdateQuestProgress( player, questID, identifier, progressValue, type )
 					}
 
 					var groupID = String( targetGroup.groupID );
+					if( groupID != String( identifier ))
+						continue;
 					questEntry.collectedItemGroups[groupID] = Math.max( 0, ( questEntry.collectedItemGroups[groupID] || 0 ) + progressValue );
 
 					if( questEntry.collectedItemGroups[groupID] > targetGroup.amount )
@@ -861,6 +1407,8 @@ function UpdateQuestProgress( player, questID, identifier, progressValue, type )
 					}
 
 					var killGroupID = String( targetKillGroup.groupID );
+					if( killGroupID != String( identifier ))
+						continue;
 					questEntry.harvestKillGroups[killGroupID] = ( questEntry.harvestKillGroups[killGroupID] || 0 ) + progressValue;
 
 					if( questEntry.harvestKillGroups[killGroupID] > targetKillGroup.amount )
@@ -1007,6 +1555,16 @@ function UpdateQuestProgress( player, questID, identifier, progressValue, type )
 
 		if( allObjectivesCompleted )
 		{
+			if( quest.classicQuest && quest.advanceAutomatically )
+			{
+				questEntry.completed = true;
+				if( WriteQuestProgress( player, questProgressArray ))
+				{
+					if( !AdvanceClassicQuestStage( player, questID ) && socket )
+						socket.SysMessage( GetDictionaryEntry( 19623, socket.language ));
+				}
+				return;
+			}
 			if( quest.questTurnIn == 1 )
 			{
 				questEntry.completed = true;
@@ -1113,6 +1671,18 @@ function CompleteQuest( player, questID )
 			return;
 		}
 
+		if( quest.classicQuest && quest.classicStages &&
+			( Number( questEntry.classicStage ) || 0 ) < quest.classicStages.length - 1 )
+			return;
+		if( quest.classicQuest && quest.classicStages )
+		{
+			const stage = QuestStageDefinition( quest, questEntry );
+			if( !AreAllQuestObjectivesComplete( stage, questEntry ) || !socket )
+				return false;
+			if( !ClaimClassicQuestRewards( player, quest, questEntry, questProgressArray ))
+				return false;
+		}
+
 		if( quest.type == "escort" )
 		{
 			if( !quest.rewards || !quest.rewards.some( reward => reward.type == "virtue" && Number( reward.virtueIndex ) == 2 ))
@@ -1139,13 +1709,14 @@ function CompleteQuest( player, questID )
 		DoStaticEffect( player.x, player.y, player.z, 0x376A, 0x40, 0x16, false );
 
 		// Handle rewards
-		if( quest.rewards && socket != null )
+		if( quest.rewards && socket != null && !( quest.classicQuest && quest.classicStages ))
 		{
 			QuestRewards( player, quest, socket );
 		}
 
 		// Archive the completed quest
 		ArchiveCompletedQuest( player, questEntry );
+		SetEraQuestRestart( player, questID );
 
 		ApplyQuestModifiers( player, quest );
 
@@ -1157,13 +1728,80 @@ function CompleteQuest( player, questID )
 	}
 
 	// Save updated progress, excluding the completed quest
-	WriteQuestProgress( player, newQuestProgressArray );
+	if( !WriteQuestProgress( player, newQuestProgressArray ))
+		return false;
+	if( Number( player.GetTempTag( "ClassicQuestActiveID" )) == questID )
+	{
+		player.SetTempTag( "ClassicQuestActiveID", null );
+		player.SetTempTag( "ClassicRegionDwell", null );
+		player.KillJSTimer( 1, 5812 );
+	}
 
 	// Handle chained quests
 	if( questCompleted )
 	{
 		StartNextQuestInChain( player, questID, socket );
 	}
+	return questCompleted;
+}
+
+// Persist each delivered reward separately, as in the classic quest system.
+// Players can return for any remaining rewards without receiving duplicates.
+function ClaimClassicQuestRewards( player, quest, entry, entries )
+{
+	const rewards = quest.rewards || [];
+	const pack = player.pack;
+	entry.classicRewardIndexes = entry.classicRewardIndexes || [];
+	for( let index = 0; index < rewards.length; index++ )
+	{
+		if( entry.classicRewardIndexes.includes( index ))
+			continue;
+		if( !ValidateObject( pack ) || pack.totalItemCount >= pack.maxItems )
+		{
+			player.socket.SysMessage( "Make room in your backpack and return for your remaining reward." );
+			return false;
+		}
+		const reward = rewards[index];
+		const section = reward.type == "gold" ? "0x0eed" : reward.type == "item" ?
+			( reward.sectionBinding ? ( entry.classicBindings || {} )[reward.sectionBinding] : Array.isArray( reward.sectionChoices ) && reward.sectionChoices.length ?
+				reward.sectionChoices[RandomNumber( 0, reward.sectionChoices.length - 1 )] : reward.sectionID ) : null;
+		const amount = reward.amountFromExchange ? Number( entry.classicExchangeAmount ) : Number.isFinite( reward.minAmount ) && Number.isFinite( reward.maxAmount ) && reward.maxAmount >= reward.minAmount ?
+			RandomNumber( reward.minAmount, reward.maxAmount ) : Number( reward.amount );
+		let color = Number( reward.color || reward.hue ) || 0;
+		if( Array.isArray( reward.colorChoices ) && reward.colorChoices.length )
+			color = Number( reward.colorChoices[RandomNumber( 0, reward.colorChoices.length - 1 )] ) || 0;
+		if( reward.bonusEvent && ( Number( ( entry.classicEventCounts || {} )[reward.bonusEvent] ) || 0 ) > 0 )
+			color = Number( reward.bonusColor ) || color;
+		const item = section && Number.isInteger( amount ) && amount > 0 ?
+			CreateDFNItem( player.socket, player, section, amount, "ITEM", false, color ) : null;
+		if( !ValidateObject( item ))
+		{
+			player.socket.SysMessage( "Your quest reward could not be created. Please try again later." );
+			return false;
+		}
+		const weight = Math.max( 0, Number( item.weight ) || 0 ) * Math.max( 1, Number( item.amount ) || 1 );
+		if( pack.totalItemCount + 1 + ( Number( item.totalItemCount ) || 0 ) > pack.maxItems ||
+			pack.weight + weight > pack.weightMax || player.weight + weight > player.weightMax * 100 )
+		{
+			item.Delete();
+			player.socket.SysMessage( "Make room in your backpack and return for your remaining reward." );
+			return false;
+		}
+		item.container = pack;
+		if( !ValidateObject( item.container ) || item.container.serial != pack.serial )
+		{
+			item.Delete();
+			return false;
+		}
+		entry.classicRewardIndexes.push( index );
+		if( !WriteQuestProgress( player, entries ))
+		{
+			item.Delete();
+			return false;
+		}
+		player.socket.SysMessage( "You receive " + amount + " " + ( reward.name || section ) + "." );
+	}
+	return true;
 }
 
 /** @type { ( player: Character, quest: any, socket: Socket ) => void } */
@@ -1176,6 +1814,10 @@ function QuestRewards( player, quest, socket )
 
 	quest.rewards.forEach( function( reward )
 	{
+		if( Number.isFinite( reward.minAmount ) && Number.isFinite( reward.maxAmount ) &&
+			reward.maxAmount >= reward.minAmount )
+			reward = Object.assign( {}, reward, { amount: RandomNumber( reward.minAmount, reward.maxAmount ) } );
+
 		switch( reward.type )
 		{
 			case "gold":
@@ -1991,6 +2633,7 @@ function RestoreQuestPlayerTriggersOnLogin( player )
 		{
 			continue;
 		}
+		RefreshClassicQuestStage( player, quest, questEntry );
 
 		var hasKillTargets =
 			( quest.targetKills && quest.targetKills.length > 0 ) ||
@@ -3084,7 +3727,9 @@ function StartNextQuestInChain( player, questID, socket )
 			socket.SysMessage( "A new quest has been unlocked: " + nextQuest.title );
 		}
 
-		StartQuest( player, nextQuestID );
+		// Classic chains offer the next stage through their quest giver.
+		if( !nextQuest.classicQuest && !nextQuest.mlQuest )
+			StartQuest( player, nextQuestID );
 	}
 }
 
@@ -3232,6 +3877,7 @@ function CreatureKilled( creature, player )
 	{
 		return false;
 	}
+	PrepareClassicQuestKillLoot( player, creature );
 
 	var questProgressArray = ReadQuestProgress( player );
 
@@ -3244,7 +3890,7 @@ function CreatureKilled( creature, player )
 			continue;
 		}
 
-		var quest = TriggerEvent( 5801, "QuestList", questEntry.questID );
+		var quest = QuestStageDefinition( TriggerEvent( 5801, "QuestList", questEntry.questID ), questEntry );
 
 		if( quest && ( quest.type == "kill" || quest.type == "timekills" || quest.type == "multi" ) && !questEntry.completed )
 		{
@@ -3318,7 +3964,7 @@ function CreatureTamed( player, creature )
 			continue;
 		}
 
-		var quest = TriggerEvent( 5801, "QuestList", questEntry.questID );
+		var quest = QuestStageDefinition( TriggerEvent( 5801, "QuestList", questEntry.questID ), questEntry );
 		if( !quest )
 		{
 			continue;
@@ -3373,340 +4019,104 @@ function CreatureTamed( player, creature )
 /** @type { ( player: Character, item: Item, isToggledOff?: boolean ) => void } */
 function ItemCollected( player, item, isToggledOff )
 {
-	if( !ValidateObject( player ))
+	if( !ValidateObject( player ) || !ValidateObject( item ) || !player.socket )
 		return;
-
-	var socket = player.socket;
-	if( socket == null )
+	if( item.GetTag( "delivery" ))
 		return;
-
-	if( typeof isToggledOff == "undefined" )
+	const marked = !!item.GetTag( "QuestItem" );
+	if( !!isToggledOff != marked )
+		return;
+	const assignedQuest = Number( item.GetTag( "QuestID" )) || 0;
+	const section = String( item.sectionID );
+	const recordedSection = String( item.GetTag( "QuestSectionID" ) || section );
+	const entries = ReadQuestProgress( player );
+	for( const entry of entries )
 	{
-		isToggledOff = false;
-	}
-
-	var questProgressArray = ReadQuestProgress( player );
-
-	for( var questEntryIndex = 0; questEntryIndex < questProgressArray.length; questEntryIndex++ )
-	{
-		var questEntry = questProgressArray[questEntryIndex];
-
-		if( questEntry.serial != player.serial )
-		{
+		if( entry.serial != player.serial || ( assignedQuest && assignedQuest != entry.questID ))
 			continue;
-		}
-
-		var quest = TriggerEvent( 5801, "QuestList", questEntry.questID );
-		var isValidType = ( quest && ( quest.type == "collect" || quest.type == "timecollect" || quest.type == "multi" ));
-
-		if( !isValidType || ( !isToggledOff && questEntry.completed ))
-		{
+		const quest = QuestStageDefinition( TriggerEvent( 5801, "QuestList", entry.questID ), entry );
+		if( !quest || ![ "collect", "timecollect", "multi" ].includes( quest.type ) ||
+			( !isToggledOff && entry.completed ))
 			continue;
-		}
-
-		if( !questEntry.collectedItems )
+		if( quest.classicQuest && quest.directHandIn )
 		{
-			questEntry.collectedItems = {};
-		}
-		if( !questEntry.collectedItemGroups )
-		{
-			questEntry.collectedItemGroups = {};
-		}
-
-		var itemSectionID = String( item.sectionID );
-		var questSectionID = String( item.GetTag( "QuestSectionID" ) || item.sectionID );
-		var handledItem = false;
-
-		if( quest.targetItems )
-		{
-			for( var targetItemIndex = 0; targetItemIndex < quest.targetItems.length; targetItemIndex++ )
+			if( isToggledOff && assignedQuest == entry.questID )
 			{
-				var targetItem = quest.targetItems[targetItemIndex];
-				if( String( targetItem.sectionID ) == itemSectionID || String( targetItem.sectionID ) == questSectionID )
-				{
-					var currentCount = questEntry.collectedItems[itemSectionID] || 0;
-					var remaining = targetItem.amount - currentCount;
-
-					if( isToggledOff )
-					{
-						if( currentCount > 0 )
-						{
-							var amountToRemove = Math.min( item.amount, currentCount );
-							UpdateQuestProgress( player, questEntry.questID, itemSectionID, -amountToRemove, "collect" );
-
-							var savedExactColor = item.GetTag( "saveColor" );
-							if( savedExactColor != null && !isNaN( parseInt( savedExactColor, 10 )))
-							{
-								item.color = parseInt( savedExactColor, 10 );
-							}
-							else
-							{
-								item.color = 0;
-							}
-
-							item.isNewbie = false;
-							item.isDyeable = true;
-							item.SetTag( "QuestItem", null );
-							item.SetTag( "QuestSectionID", null );
-							item.SetTag( "QuestGroupID", null );
-							item.SetTag( "saveColor", null );
-							item.RemoveScriptTrigger( 5806 );
-						}
-					}
-					else
-					{
-						if( remaining > 0 )
-						{
-							var amountToAdd = Math.min( item.amount, remaining );
-							UpdateQuestProgress( player, questEntry.questID, itemSectionID, amountToAdd, "collect" );
-
-							item.SetTag( "saveColor", item.color );
-							item.color = 0x04ea;
-							item.isDyeable = false;
-							item.isNewbie = true;
-							item.SetTag( "QuestItem", true );
-							item.SetTag( "QuestSectionID", questSectionID );
-							item.SetTag( "QuestGroupID", null );
-							item.AddScriptTrigger( 5806 );
-						}
-						else
-						{
-							socket.SysMessage( "Cannot collect more. Target amount reached: " + targetItem.amount );
-						}
-					}
-
-					handledItem = true;
-					break;
-				}
+				ClearQuestItemStatus( item );
+				return;
 			}
-		}
-
-		if( handledItem )
-		{
 			continue;
 		}
-
-		if( quest.targetItemGroups )
+		const targets = [];
+		for( const target of quest.targetItems || [] )
 		{
-			for( var targetGroupIndex = 0; targetGroupIndex < quest.targetItemGroups.length; targetGroupIndex++ )
+			if( String( target.sectionID ) == section || String( target.sectionID ) == recordedSection )
+				targets.push({ id: String( target.sectionID ), amount: target.amount, current: ( entry.collectedItems || {} )[target.sectionID] || 0, type: "collect" });
+		}
+		for( const group of quest.targetItemGroups || [] )
+		{
+			if( DoesItemMatchTargetGroup( section, recordedSection, group ))
+				targets.push({ id: String( group.groupID ), amount: group.amount, current: ( entry.collectedItemGroups || {} )[group.groupID] || 0, type: "collectgroup" });
+		}
+		for( const target of targets )
+		{
+			if( isToggledOff )
 			{
-				var targetGroup = quest.targetItemGroups[targetGroupIndex];
-				if( !targetGroup || !targetGroup.groupID )
-				{
+				const markedGroup = item.GetTag( "QuestGroupID" );
+				if( assignedQuest && ( markedGroup ? target.type != "collectgroup" || String( markedGroup ) != target.id : target.type != "collect" ))
 					continue;
-				}
-
-				if( !DoesItemMatchTargetGroup( itemSectionID, questSectionID, targetGroup ))
-				{
-					continue;
-				}
-
-				var groupID = String( targetGroup.groupID );
-				var currentGroupCount = questEntry.collectedItemGroups[groupID] || 0;
-				var remainingGroupAmount = targetGroup.amount - currentGroupCount;
-
-				if( isToggledOff )
-				{
-					if( currentGroupCount > 0 )
-					{
-						var amountToRemoveFromGroup = Math.min( item.amount, currentGroupCount );
-						UpdateQuestProgress( player, questEntry.questID, groupID, -amountToRemoveFromGroup, "collectgroup" );
-
-						var savedGroupColor = item.GetTag( "saveColor" );
-						if( savedGroupColor != null && !isNaN( parseInt( savedGroupColor, 10 )))
-						{
-							item.color = parseInt( savedGroupColor, 10 );
-						}
-						else
-						{
-							item.color = 0;
-						}
-
-						item.isNewbie = false;
-						item.isDyeable = true;
-						item.SetTag( "QuestItem", null );
-						item.SetTag( "QuestSectionID", null );
-						item.SetTag( "QuestGroupID", null );
-						item.SetTag( "saveColor", null );
-						item.RemoveScriptTrigger( 5806 );
-					}
-				}
-				else
-				{
-					if( remainingGroupAmount > 0 )
-					{
-						var amountToAddToGroup = Math.min( item.amount, remainingGroupAmount );
-						UpdateQuestProgress( player, questEntry.questID, groupID, amountToAddToGroup, "collectgroup" );
-
-						item.SetTag( "saveColor", item.color );
-						item.color = 0x04ea;
-						item.isDyeable = false;
-						item.isNewbie = true;
-						item.SetTag( "QuestItem", true );
-						item.SetTag( "QuestSectionID", questSectionID );
-						item.SetTag( "QuestGroupID", groupID );
-						item.AddScriptTrigger( 5806 );
-					}
-					else
-					{
-						socket.SysMessage( "Cannot collect more. Target amount reached: " + targetGroup.amount );
-					}
-				}
-
-				break;
+				const amount = Math.min( Number( item.GetTag( "QuestMarkedAmount" )) || item.amount, target.current );
+				if( amount > 0 )
+					UpdateQuestProgress( player, entry.questID, target.id, -amount, target.type );
+				ClearQuestItemStatus( item );
+				return;
 			}
+			const amount = Math.min( item.amount, target.amount - target.current );
+			if( amount <= 0 )
+				continue;
+			item.SetTag( "saveColor", item.color );
+			item.SetTag( "QuestSavedNewbie", item.isNewbie ? 1 : 0 );
+			item.SetTag( "QuestSavedDyeable", item.isDyeable ? 1 : 0 );
+			item.SetTag( "QuestItem", true );
+			item.SetTag( "QuestID", entry.questID );
+			item.SetTag( "QuestMarkedAmount", amount );
+			item.SetTag( "QuestSectionID", target.type == "collect" ? target.id : recordedSection );
+			item.SetTag( "QuestGroupID", target.type == "collectgroup" ? target.id : null );
+			item.color = 0x04ea;
+			item.isDyeable = false;
+			item.isNewbie = true;
+			item.AddScriptTrigger( 5806 );
+			UpdateQuestProgress( player, entry.questID, target.id, amount, target.type );
+			return;
 		}
 	}
+	if( isToggledOff )
+		ClearQuestItemStatus( item );
+	else
+		player.socket.SysMessage( "This item is not needed for an active quest." );
 }
 
-/** @type { ( pEquipper: Character, iEquipped: Item ) => boolean } */
-function EquipAttempt( pEquipper, iEquipped )
+function ClearQuestItemStatus( item )
 {
-	if( !ValidateObject( pEquipper ))
+	const savedColor = item.GetTag( "saveColor" );
+	item.color = savedColor == null ? 0 : Number( savedColor );
+	item.isNewbie = Number( item.GetTag( "QuestSavedNewbie" )) == 1;
+	const dyeable = item.GetTag( "QuestSavedDyeable" );
+	item.isDyeable = dyeable == null || Number( dyeable ) == 1;
+	for( const tag of [ "QuestItem", "QuestID", "QuestMarkedAmount", "QuestSectionID", "QuestGroupID", "QuestSavedNewbie", "QuestSavedDyeable", "saveColor" ] )
+		item.SetTag( tag, null );
+	item.RemoveScriptTrigger( 5806 );
+}
+/** @type { ( pEquipper: Character, iEquipped: Item ) => boolean } */
+function EquipAttempt( player, item )
+{
+	if( !ValidateObject( player ) || !ValidateObject( item ))
 		return false;
-
-	var socket = pEquipper.socket;
-	if( socket == null )
-		return false;
-
-	if( !iEquipped.GetTag( "QuestItem" ))
-	{
+	if( !item.GetTag( "QuestItem" ))
 		return true;
-	}
-
-	socket.SysMessage( GetDictionaryEntry( 19630, socket.language )); // This item cannot be equipped as it is a quest item.
-
-	var questProgressArray = ReadQuestProgress( pEquipper );
-	var itemSectionID = String( iEquipped.sectionID );
-	var questSectionID = String( iEquipped.GetTag( "QuestSectionID" ) || iEquipped.sectionID );
-
-	for( var questEntryIndex = 0; questEntryIndex < questProgressArray.length; questEntryIndex++ )
-	{
-		var questEntry = questProgressArray[questEntryIndex];
-
-		if( questEntry.serial != pEquipper.serial )
-			continue;
-
-		var quest = TriggerEvent( 5801, "QuestList", questEntry.questID );
-		var isValidType = ( quest && ( quest.type == "collect" || quest.type == "timecollect" || quest.type == "multi" ) );
-
-		if( !isValidType )
-			continue;
-
-		if( !questEntry.collectedItems )
-		{
-			questEntry.collectedItems = {};
-		}
-		if( !questEntry.collectedItemGroups )
-		{
-			questEntry.collectedItemGroups = {};
-		}
-
-		// Exact item targets
-		if( quest.targetItems && quest.targetItems.length )
-		{
-			for( var targetItemIndex = 0; targetItemIndex < quest.targetItems.length; targetItemIndex++ )
-			{
-				var targetItem = quest.targetItems[targetItemIndex];
-
-				if( String( targetItem.sectionID ) == itemSectionID || String( targetItem.sectionID ) == questSectionID )
-				{
-					var currentCount = questEntry.collectedItems[itemSectionID] || 0;
-
-					if( currentCount > 0 )
-					{
-						var amountToRemove = Math.min( iEquipped.amount, currentCount );
-						UpdateQuestProgress( pEquipper, questEntry.questID, itemSectionID, -amountToRemove, "collect" );
-
-						var savedExactColor = iEquipped.GetTag( "saveColor" );
-						if( savedExactColor != null && !isNaN( parseInt( savedExactColor, 10 )))
-						{
-							iEquipped.color = parseInt( savedExactColor, 10 );
-						}
-						else
-						{
-							iEquipped.color = 0;
-						}
-
-						iEquipped.isNewbie = false;
-						iEquipped.isDyeable = true;
-						iEquipped.SetTag( "QuestItem", null );
-						iEquipped.SetTag( "QuestSectionID", null );
-						iEquipped.SetTag( "QuestGroupID", null );
-						iEquipped.SetTag( "saveColor", null );
-						iEquipped.RemoveScriptTrigger( 5806 );
-						iEquipped.Refresh();
-
-						socket.SysMessage( "You removed Quest Item status from the item." );
-					}
-					else
-					{
-						socket.SysMessage( GetDictionaryEntry( 19629, socket.language )); // Cannot decrease further. Current count is 0.
-					}
-
-					return false;
-				}
-			}
-		}
-
-		// Grouped item targets
-		if( quest.targetItemGroups && quest.targetItemGroups.length )
-		{
-			for( var targetGroupIndex = 0; targetGroupIndex < quest.targetItemGroups.length; targetGroupIndex++ )
-			{
-				var targetGroup = quest.targetItemGroups[targetGroupIndex];
-				if( !targetGroup || !targetGroup.groupID )
-				{
-					continue;
-				}
-
-				if( !DoesItemMatchTargetGroup( itemSectionID, questSectionID, targetGroup ))
-				{
-					continue;
-				}
-
-				var groupID = String( targetGroup.groupID );
-				var currentGroupCount = questEntry.collectedItemGroups[groupID] || 0;
-
-				if( currentGroupCount > 0 )
-				{
-					var amountToRemoveFromGroup = Math.min( iEquipped.amount, currentGroupCount );
-					UpdateQuestProgress( pEquipper, questEntry.questID, groupID, -amountToRemoveFromGroup, "collectgroup" );
-
-					var savedGroupColor = iEquipped.GetTag( "saveColor" );
-					if( savedGroupColor != null && !isNaN( parseInt( savedGroupColor, 10 )))
-					{
-						iEquipped.color = parseInt( savedGroupColor, 10 );
-					}
-					else
-					{
-						iEquipped.color = 0;
-					}
-
-					iEquipped.isNewbie = false;
-					iEquipped.isDyeable = true;
-					iEquipped.SetTag( "QuestItem", null );
-					iEquipped.SetTag( "QuestSectionID", null );
-					iEquipped.SetTag( "QuestGroupID", null );
-					iEquipped.SetTag( "saveColor", null );
-					iEquipped.RemoveScriptTrigger( 5806 );
-					iEquipped.Refresh();
-
-					socket.SysMessage( "You removed Quest Item status from the item." );
-				}
-				else
-				{
-					socket.SysMessage( GetDictionaryEntry( 19629, socket.language ));
-				}
-
-				return false;
-			}
-		}
-	}
-
+	player.SysMessage( "Remove the item's quest status before equipping it." );
 	return false;
 }
-
 /** @type { ( pPlayer: Character, skill: number, skillGainAmount: number ) => boolean } */
 function AccelerateSkillGain( pPlayer, skill, skillGainAmount )
 {
@@ -4743,6 +5153,17 @@ function WriteQuestProgress( player, questProgressArray )
 		progressData.characters[playerKey].push({
 			serial: player.serial,
 			questID: parseInt( progressEntry.questID, 10 ) || 0,
+			classicStage: Number( progressEntry.classicStage ) || 0,
+			classicBindings: progressEntry.classicBindings || {},
+			classicEncounterSerial: Number( progressEntry.classicEncounterSerial ) || 0,
+			classicRefunds: progressEntry.classicRefunds || {},
+			classicRefunded: !!progressEntry.classicRefunded,
+			classicDeliveredItems: progressEntry.classicDeliveredItems || {},
+			classicEventCounts: progressEntry.classicEventCounts || {},
+			classicEventSeen: progressEntry.classicEventSeen || {},
+			classicWorldTarget: Number( progressEntry.classicWorldTarget ) || 0,
+			classicExchangeAmount: Number( progressEntry.classicExchangeAmount ) || 0,
+			classicRewardIndexes: progressEntry.classicRewardIndexes || [],
 			questProgress: progressEntry.questProgress || 0,
 
 			harvestKills: progressEntry.harvestKills || {},
@@ -4889,6 +5310,17 @@ function ReadQuestProgress( player )
 			questProgressArray.push({
 				serial: parseInt( savedEntry.serial, 10 ) || player.serial,
 				questID: questID,
+				classicStage: Number( savedEntry.classicStage ) || 0,
+				classicBindings: savedEntry.classicBindings || {},
+				classicEncounterSerial: Number( savedEntry.classicEncounterSerial ) || 0,
+				classicRefunds: savedEntry.classicRefunds || {},
+				classicRefunded: !!savedEntry.classicRefunded,
+				classicDeliveredItems: savedEntry.classicDeliveredItems || {},
+				classicEventCounts: savedEntry.classicEventCounts || {},
+				classicEventSeen: savedEntry.classicEventSeen || {},
+				classicWorldTarget: Number( savedEntry.classicWorldTarget ) || 0,
+				classicExchangeAmount: Number( savedEntry.classicExchangeAmount ) || 0,
+				classicRewardIndexes: savedEntry.classicRewardIndexes || [],
 				questProgress: savedEntry.questProgress || 0,
 
 				harvestKills: savedEntry.harvestKills || {},

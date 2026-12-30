@@ -1,6 +1,9 @@
 [ambitious_black_solen_queen_aos]
 {//Quest Npc
 GET=base_ambitious_black_solen_queen
+SCRIPT=5802
+CUSTOMINTTAG=QuestID 10102
+PRIV=4
 }
 
 [black_infilrator_queen_aos]
@@ -59,6 +62,7 @@ TOPEACE=742 5
 [black_queen_aos]
 {
 GET=base_black_queen
+SCRIPT=5818
 GOLD=500 800
 PACKITEM=picnicbasket
 PACKITEM=zoogifungus,5 25
@@ -87,6 +91,7 @@ TOPEACE=796 5
 [black_solen_warrior_aos]
 {
 GET=base_black_solen_warrior
+SCRIPT=5818
 GOLD=250 350
 //Missing Loot Item Bracelet of Binding
 PACKITEM=picnicbasket
@@ -115,6 +120,7 @@ TOPEACE=729 5
 [black_solen_worker_aos]
 {
 GET=base_black_solen_worker
+SCRIPT=5818
 GOLD=80 150
 PACKITEM=picnicbasket
 PACKITEM=zoogifungus,1 6
@@ -142,11 +148,18 @@ TOPEACE=583 5
 [black_solen_matriarch_aos]
 {//Quest Npc
 GET=base_black_solen_matriarch
+SCRIPT=5802
+CUSTOMINTTAG=QuestID 10104
+NPCAI=0
+PRIV=4
 }
 
 [ambitious_red_solen_queen_aos]
 {//Quest Npc
 GET=base_ambitious_red_solen_queen
+SCRIPT=5802
+CUSTOMINTTAG=QuestID 10101
+PRIV=4
 }
 
 [red_infilrator_queen_aos]
@@ -205,6 +218,7 @@ TOPEACE=742 5
 [red_queen_aos]
 {
 GET=base_red_queen
+SCRIPT=5818
 GOLD=500 800
 PACKITEM=picnicbasket
 PACKITEM=zoogifungus,5 25
@@ -233,6 +247,7 @@ TOPEACE=796 5
 [red_solen_warrior_aos]
 {
 GET=base_red_solen_warrior
+SCRIPT=5818
 GOLD=250 350
 //Bracelet of Binding needs created
 PACKITEM=picnicbasket
@@ -261,6 +276,7 @@ TOPEACE=729 5
 [red_solen_worker_aos]
 {
 GET=base_red_solen_worker
+SCRIPT=5818
 GOLD=80 150
 PACKITEM=picnicbasket
 PACKITEM=zoogifungus,1 6
@@ -288,4 +304,8 @@ TOPEACE=583 5
 [red_solen_matriarch_aos]
 {//Quest Npc
 GET=base_red_solen_matriarch
+SCRIPT=5802
+CUSTOMINTTAG=QuestID 10103
+NPCAI=0
+PRIV=4
 }

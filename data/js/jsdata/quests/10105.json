@@ -1,0 +1,87 @@
+{
+  "questID": 10105,
+  "sourceClass": "StudyOfSolenQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "StudyOfSolenQuest",
+  "titleCliloc": 1054041,
+  "offerCliloc": 1054042,
+  "type": "event",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 0,
+  "restartDelayMinutes": 0,
+  "bindingSchema": {
+    "nestRegions": {
+      "type": "regionIDs",
+      "count": 4,
+      "distinctRegions": true
+    },
+    "specialNest": {
+      "type": "regionIDs",
+      "count": 1,
+      "distinctRegions": true
+    }
+  },
+  "classicStages": [
+    {
+      "type": "event",
+      "progressCliloc": 1054044,
+      "completionCliloc": 1054048,
+      "targetEvents": [
+        {
+          "id": "studyNests",
+          "kind": "regionDwell",
+          "sourceBinding": "nestRegions",
+          "amount": 4,
+          "distinct": true,
+          "seconds": 30,
+          "name": "Survey areas"
+        },
+        {
+          "id": "specialNest",
+          "kind": "regionDwell",
+          "sourceBinding": "specialNest",
+          "amount": 1,
+          "distinct": true,
+          "seconds": 30,
+          "optional": true,
+          "name": "Bonus survey area"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "amount": 1,
+      "name": "Seed",
+      "sectionChoices": [
+        "CampionFlowerSeed",
+        "PoppiesSeed",
+        "SnowdropSeed",
+        "BulrusheSeed",
+        "LilieSeed",
+        "PampasGrassSeed",
+        "RusheSeed",
+        "ElephantEarPlantrSeed",
+        "FernSeed",
+        "PonytailPalmSeed",
+        "SmallPalmSeed",
+        "CenturyPlantSeed",
+        "WaterPlantSeed",
+        "SnakePlantSeed",
+        "PricklyPearCactusSeed",
+        "BarrelCactusSeed",
+        "TribarrelCactusSeed"
+      ],
+      "colorChoices": [
+        1166,
+        1158,
+        1173
+      ],
+      "bonusEvent": "specialNest",
+      "bonusColor": 1161
+    }
+  ]
+}

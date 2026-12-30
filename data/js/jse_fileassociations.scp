@@ -468,6 +468,8 @@
 5815=server/quest/quest_escort_ambush_cleanup.js
 5816=server/quest/quest_guided_npc.js
 5817=server/quest/quest_race_npc.js
+5818=server/quest/solen_friendship.js
+5819=server/quest/classic_encounter.js
 
 //-------------------------------------------
 // Magic Related Scripts [6000-6500]

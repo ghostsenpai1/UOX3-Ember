@@ -5,6 +5,23 @@ var questRegistry = {};
 var questRegistryLoaded = false;
 var questRegistryLoadError = false;
 
+function ClassicQuestEraEnabled()
+{
+	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+}
+
+function MLQuestEraEnabled()
+{
+	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "ml" );
+}
+
+function QuestAvailableInEra( quest )
+{
+	return !!quest && ( !quest.classicQuest || ClassicQuestEraEnabled() ) &&
+		( !quest.mlQuest || MLQuestEraEnabled() ) &&
+		( !quest.minEra || EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( quest.minEra ));
+}
+
 /** @type { ( questID?: number ) => object|null } */
 function QuestList( questID )
 {
@@ -15,10 +32,11 @@ function QuestList( questID )
 
 	if( !questID )
 	{
-		return questRegistry;
+		return Object.fromEntries( Object.entries( questRegistry ).filter( ([id, quest]) => QuestAvailableInEra( quest )));
 	}
 
-	return questRegistry[questID] || null;
+	var quest = questRegistry[questID];
+	return QuestAvailableInEra( quest ) ? quest : null;
 }
 
 /** @type { () => void } */
@@ -299,6 +317,20 @@ function WarnUnknownTopLevelKeys( quest, fileName )
 {
 	var validKeys = {
 		"questID": true,
+		"classicQuest": true,
+		"classicStages": true,
+		"bindingSchema": true,
+		"refundHandIns": true,
+		"linkedWaterTarget": true,
+		"offerItemID": true,
+		"sourceClass": true,
+		"titleCliloc": true,
+		"offerCliloc": true,
+		"progressCliloc": true,
+		"completionCliloc": true,
+		"minEra": true,
+		"mlQuest": true,
+		"restartDelayMinutes": true,
 		"title": true,
 		"description": true,
 		"uncomplete": true,
@@ -392,6 +424,46 @@ function ValidateRequiredQuestFields( quest, fileName )
 /** @type { ( quest: object, fileName: string ) => void } */
 function ValidateQuestFlags( quest, fileName )
 {
+	if( typeof quest.classicQuest != "undefined" && typeof quest.classicQuest != "boolean" )
+		Console.Warning( "Quest system: classicQuest must be a boolean in file " + fileName );
+	if( typeof quest.mlQuest != "undefined" && typeof quest.mlQuest != "boolean" )
+		Console.Warning( "Quest system: mlQuest must be a boolean in file " + fileName );
+	if( quest.classicQuest && quest.mlQuest )
+		Console.Warning( "Quest system: a quest cannot use both classicQuest and mlQuest in file " + fileName );
+	if( typeof quest.restartDelayMinutes != "undefined" &&
+		( !Number.isFinite( quest.restartDelayMinutes ) || quest.restartDelayMinutes < 0 ))
+		Console.Warning( "Quest system: Invalid restartDelayMinutes in file " + fileName );
+	if( quest.classicStages && ( !quest.classicQuest || !Array.isArray( quest.classicStages ) || !quest.classicStages.length ))
+		Console.Warning( "Quest system: classicStages requires a classic quest and a non-empty array in file " + fileName );
+	if( quest.classicQuest && Array.isArray( quest.classicStages ))
+	{
+		for( const [index, stage] of quest.classicStages.entries() )
+		{
+			if( !stage || typeof stage != "object" )
+			{
+				Console.Warning( "Quest system: Invalid classic stage " + index + " in " + fileName );
+				continue;
+			}
+			if( stage.targetEvents == null ) continue;
+			if( !Array.isArray( stage.targetEvents ))
+			{
+				Console.Warning( "Quest system: targetEvents must be an array in " + fileName );
+				continue;
+			}
+			const ids = new Set();
+			for( const target of stage.targetEvents )
+			{
+				if( !target || typeof target.id != "string" || !/^[a-zA-Z0-9_-]+$/.test( target.id ) ||
+					[ "__proto__", "constructor", "prototype" ].includes( target.id ) || ids.has( target.id ) ||
+					typeof target.kind != "string" || !Number.isInteger( target.amount ) || target.amount <= 0 ||
+					( target.sourceIDs != null && !Array.isArray( target.sourceIDs )) ||
+					( target.kind == "regionDwell" && ( !target.distinct || !Number.isFinite( target.seconds ) || target.seconds <= 0 || target.seconds > 3600 )))
+					Console.Warning( "Quest system: Invalid event objective in stage " + index + " of " + fileName );
+				else ids.add( target.id );
+			}
+		}
+	}
+
 	if( typeof quest.oneTimeQuest != "undefined" && !IsSimpleValue( quest.oneTimeQuest ) )
 	{
 		Console.Warning( "Quest system: Invalid oneTimeQuest value in file " + fileName );
@@ -834,7 +906,7 @@ function ValidateQuestRewards( quest, fileName )
 				break;
 
 			case "item":
-				if( !reward.sectionID )
+				if( !reward.sectionID && !( quest.classicQuest && ( reward.sectionBinding || ( Array.isArray( reward.sectionChoices ) && reward.sectionChoices.length ))))
 				{
 					Console.Warning( "Quest system: Item reward missing sectionID at index " + i + " in file " + fileName );
 				}

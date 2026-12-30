@@ -183,6 +183,8 @@ function AosMakeLoot( category, pack, luckChance, placeholder )
 
 function onDeath( npc, corpse )
 {
+	if( ValidateObject( npc ) && ValidateObject( corpse ) && ( npc.GetTempTag( "ClassicBoneLoot" ) || npc.GetTag( "ClassicEncounterQuest" )))
+		TriggerEvent( 5800, "ClassicQuestCorpseLoot", npc, corpse );
 	if( !IsAosLootEra() || !ValidateObject( npc ) || !ValidateObject( corpse )) return;
 	var luck = npc.GetAosLootLuck();
 	if( luck < 0 ) return;

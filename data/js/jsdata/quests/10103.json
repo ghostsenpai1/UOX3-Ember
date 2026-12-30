@@ -1,0 +1,117 @@
+{
+  "questID": 10103,
+  "sourceClass": "SolenMatriarchQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "SolenMatriarchQuest",
+  "titleCliloc": 1054147,
+  "offerCliloc": 1054082,
+  "type": "multi",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 0,
+  "restartDelayMinutes": 0,
+  "offerItemID": 3535,
+  "linkedWaterTarget": true,
+  "targetKillGroups": [
+    {
+      "groupID": "infiltrators",
+      "npcs": [
+        { "npcID": "black_infilrator_queen" },
+        { "npcID": "black_solen_infilrator_warrior" },
+        { "npcID": "black_infilrator_queen_aos" },
+        { "npcID": "black_solen_infilrator_warrior_aos" }
+      ],
+      "amount": 7,
+      "name": "Infiltrators"
+    }
+  ],
+  "targetItems": [
+    {
+      "sectionID": "zoogifungus",
+      "amount": 2,
+      "name": "Zoogi fungus"
+    }
+  ],
+  "classicStages": [
+    {
+      "type": "kill",
+      "progressCliloc": 1054089,
+      "completionCliloc": 1054091,
+      "turnInNPCs": [
+        "red_solen_matriarch",
+        "red_solen_matriarch_aos"
+      ],
+      "targetKillGroups": [
+        {
+          "groupID": "infiltrators",
+          "npcs": [
+            { "npcID": "black_infilrator_queen" },
+            { "npcID": "black_solen_infilrator_warrior" },
+            { "npcID": "black_infilrator_queen_aos" },
+            { "npcID": "black_solen_infilrator_warrior_aos" }
+          ],
+          "amount": 7,
+          "name": "Infiltrators"
+        }
+      ]
+    },
+    {
+      "type": "multi",
+      "progressCliloc": 1054092,
+      "completionCliloc": 1054095,
+      "turnInNPCs": [
+        "red_solen_matriarch",
+        "red_solen_matriarch_aos"
+      ],
+      "solenFriendship": "red",
+      "targetEvents": [
+        {
+          "id": "water",
+          "kind": "pourWater",
+          "linkedTarget": true,
+          "amount": 40,
+          "name": "Water (uses)"
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "progressCliloc": 1054098,
+      "completionCliloc": 1054101,
+      "directHandIn": true,
+      "fullHandIn": true,
+      "exchange": {
+        "unitsPerReward": 2,
+        "maxReward": 100
+      },
+      "turnInNPCs": [
+        "red_solen_matriarch",
+        "red_solen_matriarch_aos"
+      ],
+      "targetItems": [
+        {
+          "sectionID": "zoogifungus",
+          "amount": 2,
+          "name": "Zoogi fungus"
+        }
+      ]
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "sectionID": "powderoftranslocation",
+      "amount": 1,
+      "amountFromExchange": true,
+      "name": "Powder of translocation"
+    },
+    {
+      "type": "gold",
+      "amount": 250,
+      "minAmount": 250,
+      "maxAmount": 350,
+      "name": "Gold"
+    }
+  ]
+}

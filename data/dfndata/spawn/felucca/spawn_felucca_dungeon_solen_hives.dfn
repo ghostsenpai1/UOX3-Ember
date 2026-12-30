@@ -109,7 +109,7 @@ CALL=1
 [REGIONSPAWN 4307]
 {
 NAME=Black Solen Hive
-NPC=blck_solen_queen
+NPC=black_queen
 MAXNPCS=1
 X1=5856
 Y1=1785
@@ -124,7 +124,7 @@ CALL=1
 [REGIONSPAWN 4308]
 {
 NAME=Black Solen Hive
-NPC=blck_solen_queen
+NPC=black_queen
 MAXNPCS=1
 X1=5719
 Y1=1925
@@ -134,4 +134,52 @@ WORLD=0
 MINTIME=10
 MAXTIME=20
 CALL=1
+}
+
+[REGIONSPAWN 4309]
+{
+NAME=Black Solen Hive quest giver
+ERAS=AOS,SE,ML,SA,HS,TOL
+NPC=ambitious_black_solen_queen
+MAXNPCS=1
+X1=5760
+Y1=1945
+X2=5779
+Y2=1972
+WORLD=0
+MINTIME=10
+MAXTIME=20
+CALL=1
+}
+
+[REGIONSPAWN 4310]
+{
+NAME=Solen infiltrators
+ERAS=AOS,SE,ML,SA,HS,TOL
+NPC=red_solen_infilrator_warrior
+MAXNPCS=4
+X1=5640
+Y1=1778
+X2=5741
+Y2=1900
+WORLD=0
+MINTIME=10
+MAXTIME=20
+CALL=2
+}
+
+[REGIONSPAWN 4311]
+{
+NAME=Solen infiltrators
+ERAS=AOS,SE,ML,SA,HS,TOL
+NPC=red_infilrator_queen
+MAXNPCS=4
+X1=5746
+Y1=1780
+X2=5827
+Y2=1897
+WORLD=0
+MINTIME=10
+MAXTIME=20
+CALL=2
 }

@@ -259,6 +259,7 @@ function TitheGold( user, button )
 	if( amount <= 0 ) return;
 	user.tithing += amount;
 	user.UpdateStats( 0 );
+	TriggerEvent( 5800, "ClassicQuestEvent", user, "tithe", "gold", amount );
 	user.socket.SysMessage( "You donated " + amount + " gold. Tithing points: " + user.tithing );
 }
 

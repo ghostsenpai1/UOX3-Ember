@@ -70,6 +70,16 @@ function QuestMenu( pUser )
 	mainQuestMenu.AddText( 65, 102, 500, "Active Quests" );
 	mainQuestMenu.AddButton(180, 100, 1588, 1589, 1, 0, 21 ); // Completed Quests Button
 	mainQuestMenu.AddText( 193, 102, 0, "Completed Quests" );
+	if( TriggerEvent( 5801, "ClassicQuestEraEnabled" ))
+	{
+		mainQuestMenu.AddButton( 55, 525, 1588, 1589, 1, 0, 22 );
+		mainQuestMenu.AddText( 78, 527, 500, "Classic Quest Log" );
+	}
+	if( TriggerEvent( 5801, "MLQuestEraEnabled" ))
+	{
+		mainQuestMenu.AddButton( 180, 525, 1588, 1589, 1, 0, 23 );
+		mainQuestMenu.AddText( 203, 527, 500, "ML Quest Log" );
+	}
 
 	// Adjust the quest list start position below the category buttons
 	var questListStartY = 110 + categories.length * 16;
@@ -364,6 +374,16 @@ function onGumpPress( pSock, pButton, gumpData )
 	{
 		pSock.CloseGump( gumpID, 0 );
 		CompletedQuestsMenu( pUser );
+		return;
+	}
+	else if( pButton == 22 )
+	{
+		TriggerEvent( 5802, "ClassicQuestJournal", pUser );
+		return;
+	}
+	else if( pButton == 23 )
+	{
+		TriggerEvent( 5802, "ShowMLQuestList", pUser );
 		return;
 	}
 

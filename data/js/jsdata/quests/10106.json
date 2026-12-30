@@ -1,0 +1,73 @@
+{
+  "questID": 10106,
+  "sourceClass": "TheSummoningQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "TheSummoningQuest",
+  "titleCliloc": 1050025,
+  "offerCliloc": 1050020,
+  "type": "collect",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 0,
+  "restartDelayMinutes": 0,
+  "refundHandIns": true,
+  "bindingSchema": {
+    "huntRegions": {
+      "type": "regionIDs"
+    },
+    "altar": {
+      "type": "itemSerial"
+    },
+    "skullReward": {
+      "type": "sectionID"
+    }
+  },
+  "targetItems": [
+    {
+      "sectionID": "daemonbone",
+      "amount": 1000,
+      "name": "Daemon bones"
+    }
+  ],
+  "classicStages": [
+    {
+      "type": "collect",
+      "directHandIn": true,
+      "progressCliloc": 1050022,
+      "completionCliloc": 1050021,
+      "targetItems": [
+        {
+          "sectionID": "daemonbone",
+          "amount": 1000,
+          "name": "Daemon bones"
+        }
+      ],
+      "boneLoot": {
+        "regionBinding": "huntRegions"
+      }
+    },
+    {
+      "type": "event",
+      "progressCliloc": 1050037,
+      "completionCliloc": 1050035,
+      "encounterNPCID": "bonedaemon",
+      "encounterAnchorBinding": "altar",
+      "corpseRewardBinding": "skullReward",
+      "targetEvents": [
+        {
+          "id": "defeat",
+          "kind": "trackedKill",
+          "sourceIDs": [
+            "bonedaemon",
+            "bonedaemon_aos"
+          ],
+          "trackedCreature": true,
+          "amount": 1,
+          "name": "Summoned creature"
+        }
+      ]
+    }
+  ],
+  "rewards": []
+}
