@@ -1322,6 +1322,17 @@
       "returns": "TownRegion"
     },
     {
+      "name": "GetQuestRegionDefinition",
+      "cppName": "SE_GetQuestRegionDefinition",
+      "params": {
+        "num": 1,
+        "list": [
+          { "name": "key", "type": "string", "required": true }
+        ]
+      },
+      "returns": "string[] | null"
+    },
+    {
       "name": "GetSpawnRegion",
       "cppName": "SE_GetSpawnRegion",
       "params": {

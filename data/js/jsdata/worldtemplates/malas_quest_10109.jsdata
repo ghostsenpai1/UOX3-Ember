@@ -1,0 +1,7 @@
+3
+7955|Quest NPC spawner|0|62|2110|1306|-50|3|0|2|1|0|255|400000|125|1|quest_role_10109_giver|0|1|1|0|0|0|0@QuestDecorationKey$String$10109:giver|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|1192|513|-90|3|0|2|1|0|255|400000|125|1|quest_role_10109_guide|0|1|1|0|0|0|0@QuestDecorationKey$String$10109:guide|QuestMinEra$String$aos
+3786|Quest remains|0|0|2023|1223|-83|3|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10109:remains|QuestMinEra$String$aos
+3712|Document holder|0|0|1185|451|-90|3|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10109:scrollContainer|QuestMinEra$String$aos
+3024|Quest inscription|0|0|1193|512|-90|3|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10109:caveEntrance|QuestMinEra$String$aos
+3712|Calling document holder|0|0|1192|512|-90|3|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10109:callingContainer|QuestMinEra$String$aos

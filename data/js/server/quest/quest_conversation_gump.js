@@ -252,6 +252,7 @@ function ResignQuest( player, questID )
 	var questProgressArray = TriggerEvent( 5800, "ReadQuestProgress", player );
 	var newQuestProgressArray = [];
 	var questFound = false;
+	let resignedEntry = null;
 
 	var quest = TriggerEvent( 5801, "QuestList", questID );
 	if( !quest )
@@ -264,7 +265,14 @@ function ResignQuest( player, questID )
 		// Skip the quest that needs to be resigned, effectively removing it
 		if( questEntry.questID == questID && questEntry.serial == player.serial )
 		{
+			const stage = TriggerEvent( 5800, "QuestStageDefinition", quest, questEntry );
+			if( questEntry.completed && stage && stage.grantItem && stage.grantItem.checkSize )
+			{
+				socket.SysMessage( "The issued check has already been redeemed. Finish claiming the remaining rewards." );
+				return false;
+			}
 			questFound = true;
+			resignedEntry = questEntry;
 
 			if( quest.type == "escort" )
 			{
@@ -306,11 +314,20 @@ function ResignQuest( player, questID )
 	// Write back the updated quest progress, excluding the resigned quest
 	if( !TriggerEvent( 5800, "WriteQuestProgress", player, newQuestProgressArray ))
 		return false;
+	if( quest.classicQuest && resignedEntry )
+	{
+		TriggerEvent( 5800, "CleanupClassicQuestEncounter", player, resignedEntry );
+		TriggerEvent( 5800, "CleanupClassicQuestGrants", player, resignedEntry );
+	}
 	if( Number( player.GetTempTag( "ClassicQuestActiveID" )) == questID )
 	{
 		player.SetTempTag( "ClassicQuestActiveID", null );
 		player.SetTempTag( "ClassicRegionDwell", null );
 		player.KillJSTimer( 1, 5812 );
+		player.KillJSTimer( 2, 5812 );
+		player.SetTempTag( "ClassicSpawnRegionDwell", null );
+		player.KillJSTimer( 1, 5819 );
+		player.SetTempTag( "ClassicQuestObjectDwell", null );
 	}
 	player.KillJSTimer( questID, 5800 );
 	if( quest.classicQuest || quest.mlQuest )
@@ -472,6 +489,7 @@ function GetQuestObjectives( quest, questProgress )
 		{
 			const count = Number( questProgress && questProgress.classicEventCounts && questProgress.classicEventCounts[target.id] ) || 0;
 			objectives += "- " + ( target.name || target.id ) + ": " + count + "/" + target.amount + "<br>";
+			if( target.kind == "capture" && target.sourceIDs && target.sourceIDs.length ) objectives += "Requested: " + target.sourceIDs.join( ", " ) + "<br>";
 		}
 	}
 
@@ -1134,7 +1152,8 @@ function onDropItemOnNpc( player, questNpc, item )
 		return ValidateObject( item ) ? 0 : 2;
 	}
 	const stage = TriggerEvent( 5800, "QuestStageDefinition", quest, progress );
-	if( !progress || !stage || ( stage.turnInNPCs && stage.turnInNPCs.length && !stage.turnInNPCs.some( id => String( id ) == String( questNpc.sectionID ))))
+	if( !progress || !stage || ( ( stage.turnInBinding || ( stage.turnInNPCs && stage.turnInNPCs.length )) &&
+		!TriggerEvent( 5800, "ClassicStageNPCMatches", stage, questNpc )))
 		return 0;
 	const amount = TriggerEvent( 5800, "ClassicQuestHandIn", player, questID, item );
 	if( amount > 0 )
@@ -1190,7 +1209,8 @@ function QuestNpcInterAction( pUser, questNpc )
 	if( classicID )
 	{
 		questNpc.TurnToward( pUser );
-		TriggerEvent( 5800, "ClassicQuestEvent", pUser, "talk", String( questNpc.sectionID ), 1, String( questNpc.sectionID ));
+		if( !TriggerEvent( 5800, "ClassicQuestEvent", pUser, "talkSerial", String( questNpc.serial ), 1, String( questNpc.serial )))
+			TriggerEvent( 5800, "ClassicQuestEvent", pUser, "talk", String( questNpc.sectionID ), 1, String( questNpc.sectionID ));
 		ShowEraQuest( pUser, questNpc, classicID, false );
 		return true;
 	}
@@ -1353,6 +1373,13 @@ function GetNpcQuestRootID( questNpc )
 	var legacyQuestID = parseInt( questNpc.GetTag( "QuestID" ), 10 );
 	if( !isNaN( legacyQuestID ) && legacyQuestID > 0 )
 		return legacyQuestID;
+	// A quest-capable NPC may inherit its offer from a permanent item spawner.
+	const spawner = TriggerEvent( 5800, "ClassicNPCSpawner", questNpc );
+	if( ValidateObject( spawner ))
+	{
+		const match = /^(\d+):giver$/.exec( String( spawner.GetTag( "QuestDecorationKey" ) || "" ));
+		if( match && TriggerEvent( 5801, "QuestList", Number( match[1] ))) return Number( match[1] );
+	}
 
 	return 0;
 }
@@ -1492,6 +1519,8 @@ function ShowEraQuest( player, giver, questID, journal, confirmCancel = false )
 		return;
 	if( progress && !progress.completed && stage.encounterNPCID && !journal && !confirmCancel )
 		TriggerEvent( 5800, "EnsureClassicQuestEncounter", player, questID, true );
+	if( progress && !progress.completed && stage.grantItem && !journal && !confirmCancel )
+		TriggerEvent( 5800, "EnsureClassicQuestStageGrant", player, questID );
 	const lastStage = !quest.classicStages || ( Number( progress && progress.classicStage ) || 0 ) >= quest.classicStages.length - 1;
 	const socket = player.socket;
 	const gump = new Gump();
@@ -1503,7 +1532,7 @@ function ShowEraQuest( player, giver, questID, journal, confirmCancel = false )
 	else
 		gump.AddText( 65, 52, 1152, quest.title );
 	let text = confirmCancel ? "Abandon this quest? Your current progress will be lost." :
-		!progress ? quest.description : progress.completed ? quest.complete : quest.uncomplete;
+		!progress ? ( quest.description || "" ) : progress.completed ? ( stage.complete || quest.complete || "" ) : ( stage.uncomplete || quest.uncomplete || "" );
 	if( !confirmCancel )
 	{
 		text += "<br><br>" + GetQuestObjectives( stage, progress );
@@ -1586,10 +1615,10 @@ function EraQuestResponse( player, button )
 	const progress = entries.find( entry => entry.serial == player.serial && entry.questID == questID );
 	const giver = giverSerial ? CalcCharFromSer( giverSerial ) : null;
 	const stage = TriggerEvent( 5800, "QuestStageDefinition", quest, progress );
-	const allowedStageNPC = progress && quest.classicQuest && stage && stage.turnInNPCs && stage.turnInNPCs.length;
+	const allowedStageNPC = progress && quest.classicQuest && stage && ( stage.turnInBinding || ( stage.turnInNPCs && stage.turnInNPCs.length ));
 	const validGiver = ValidateObject( giver ) && giver.npc && giver.InRange( player, 2 ) &&
 		giver.worldnumber == player.worldnumber && giver.instanceID == player.instanceID &&
-		( allowedStageNPC ? stage.turnInNPCs.some( id => String( id ) == String( giver.sectionID )) :
+		( allowedStageNPC ? TriggerEvent( 5800, "ClassicStageNPCMatches", stage, giver ) :
 			( ResolvePlayerQuestID( player, GetNpcQuestRootID( giver )) == questID ||
 				( quest.mlQuest && GetMLQuestChoices( player, giver ).includes( questID ))));
 	if( button == 7001 && !progress && validGiver && !confirming )

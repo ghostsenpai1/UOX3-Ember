@@ -5,6 +5,7 @@ const dungeonConfig = {
 	// Original challenge layout around Ember's existing Malas travel destination.
 	// Search nearby walkable tiles rather than assuming the client map is unchanged.
 	placement: { key: "malas_vault", anchor: [433,331,-2,3,0], searchRadius: 12,
+		roomSearchRadius: 48, roomElevationTolerance: 12, roomSpacing: 24,
 		roomOffsets: [[-40,-5],[0,-45],[40,-5],[0,45]] },
 	modernEra: "se", // Enhanced mechanics, not a different boss or artifact catalogue.
 	aosRules: { puzzleStages: [3], puzzleLength: 3, puzzleSeconds: 45, trapDamage: [8,14], trapIntervalMs: 9000 },
@@ -648,8 +649,19 @@ function SyncFacilities(controller,state)
 	controller.KillJSTimer(2,dungeonScript);
 	if(pending && !active) controller.StartTimer(10000,2,dungeonScript);
 }
+function ValidPlacementAnchor(anchor)
+{
+	return Array.isArray(anchor) && anchor.length===5 && anchor.every(Number.isInteger) &&
+		anchor[0]>=0 && anchor[0]<=32767 && anchor[1]>=0 && anchor[1]<=32767 &&
+		anchor[2]>=-128 && anchor[2]<=127 && anchor[3]>=0 && anchor[3]<=255 &&
+		anchor[4]>=0 && anchor[4]<=65535;
+}
 function SafeTile(x,y,z,world,instance)
 {
+	if(!ValidPlacementAnchor([x,y,z,world,instance]) || z===-128) return false;
+	// Native map bindings require SpiderMonkey Int32 values, even when a
+	// Number represented as a double has an integral mathematical value.
+	x=x|0; y=y|0; z=z|0; world=world|0; instance=instance|0;
 	if(!IsValidMapLocation(x,y,world)) return false;
 	const terrain=GetMapElevation(x,y,world);
 	if(z!==terrain && !CheckStaticFlag(x,y,z,world,9) && !CheckDynamicFlag(x,y,z,world,instance,9)) return false;
@@ -658,19 +670,38 @@ function SafeTile(x,y,z,world,instance)
 		!DoesCharacterBlock(x,y,z,world,instance);
 }
 function TileKey(a) { return a.join(","); }
-function FindPlacement(origin,radius,reserved,door=false)
+function* PlacementElevations(x,y,oz,world,elevationTolerance,searchStaticFloors)
 {
-	const [ox,oy,oz,world,instance]=origin;
-	for(let r=0;r<=radius;r++) for(let dx=-r;dx<=r;dx++) for(let dy=-r;dy<=r;dy++)
+	const terrain=GetMapElevation(x,y,world);
+	yield oz;
+	if(terrain!==oz) yield terrain;
+	// Dungeon floors may be statics at a different Z from both the
+	// requested elevation and the underlying terrain (often void).
+	if(searchStaticFloors) for(let delta=1;delta<=elevationTolerance;delta++)
 	{
-		if(Math.max(Math.abs(dx),Math.abs(dy))!==r) continue;
-		const x=ox+dx,y=oy+dy;
-		if(!IsValidMapLocation(x,y,world)) continue;
-		const elevations=[oz,GetMapElevation(x,y,world)];
-		for(const z of elevations)
+		for(const z of [oz+delta,oz-delta])
+		{
+			if(z<=-128 || z>127 || z===terrain) continue;
+			if(CheckStaticFlag(x,y,z|0,world,9)) yield z;
+		}
+	}
+}
+function FindPlacement(origin,radius,reserved,door=false,options={})
+{
+	if(!ValidPlacementAnchor(origin) || !Number.isInteger(radius) || radius<0 || radius>256) return null;
+	const [ox,oy,oz,world,instance]=origin.map(value=>value|0);
+	const { elevationTolerance=5, accept=null, searchStaticFloors=false }=options;
+	// Visit only the current ring, starting with tiles nearest the requested position.
+	for(let r=0;r<=radius;r++) for(let dx=-r;dx<=r;dx++) for(let dy=-r;dy<=r;dy+=(Math.abs(dx)===r?1:2*r))
+	{
+		const x=(ox+dx)|0,y=(oy+dy)|0;
+		if(x<0 || x>32767 || y<0 || y>32767) continue;
+		if(accept && !accept(x,y)) continue;
+		if(!IsValidMapLocation(x|0,y|0,world|0)) continue;
+		for(const z of PlacementElevations(x,y,oz,world,elevationTolerance,searchStaticFloors))
 		{
 			const a=[x,y,z,world,instance], swing=[x-1,y+1,z,world,instance];
-			if(Math.abs(z-oz)>5 || reserved.has(TileKey(a)) || !SafeTile(...a)) continue;
+			if(Math.abs(z-oz)>elevationTolerance || reserved.has(TileKey(a)) || !SafeTile(...a)) continue;
 			if(door && (reserved.has(TileKey(swing)) || !SafeTile(...swing))) continue;
 			reserved.add(TileKey(a)); if(door) reserved.add(TileKey(swing));
 			return a;
@@ -679,6 +710,18 @@ function FindPlacement(origin,radius,reserved,door=false)
 	return null;
 }
 function Offset(a,dx,dy) { return [a[0]+dx,a[1]+dy,a[2],a[3],a[4]]; }
+function FindRoomPlacement(controller,offset,reserved,roomAnchors)
+{
+	if(!offset) return null;
+	const layout=dungeonConfig.placement, lobby=Anchor(controller);
+	const origin=Offset(lobby,offset[0],offset[1]);
+	const distance=(x,y,a)=>Math.max(Math.abs(x-a[0]),Math.abs(y-a[1]));
+	const accept=(x,y)=>distance(x,y,lobby)<=dungeonConfig.maxStageDistance &&
+		distance(x,y,lobby)>=layout.roomSpacing && roomAnchors.every(a=>distance(x,y,a)>=layout.roomSpacing);
+	return FindPlacement(origin,layout.searchRadius,reserved,false,{accept,searchStaticFloors:true}) ||
+		FindPlacement(origin,layout.roomSearchRadius,reserved,false,
+			{accept,searchStaticFloors:true,elevationTolerance:layout.roomElevationTolerance});
+}
 function CreateAt(section,a,kind="ITEM")
 {
 	if(!a) return null;
@@ -773,23 +816,34 @@ function EnsureWorld(items)
 		if(!controller) { Console.Warning("Dungeon placement: no usable controller location."); return; }
 		controller.SetTag("DungeonPlacementKey",layout.key);
 	}
-	const links=Links(controller), reserved=PlacementReservations(controller), missing=[];
+	const links=Links(controller), reserved=PlacementReservations(controller), missing=[], roomAnchors=[];
+	for(let i=0;i<dungeonConfig.stages.length;i++)
+	{
+		const spawner=LinkedSpawner(controller,i);
+		if(spawner) roomAnchors.push(Anchor(spawner));
+	}
 	for(let i=0;i<dungeonConfig.stages.length;i++)
 	{
 		if(LinkedSpawner(controller,i)) continue;
 		const offset=layout.roomOffsets[i];
-		const a=offset?FindPlacement(Offset(Anchor(controller),offset[0],offset[1]),layout.searchRadius,reserved):null;
-		if(!a) { Console.Warning("Dungeon placement: no usable tile for "+dungeonConfig.stages[i].name); return; }
+		const a=FindRoomPlacement(controller,offset,reserved,roomAnchors);
+		if(!a)
+		{
+			const location=offset?" near "+Offset(Anchor(controller),offset[0],offset[1]).slice(0,3).join(","):" (missing room offset)";
+			Console.Warning("Dungeon placement: no usable tile for "+dungeonConfig.stages[i].name+location);
+			continue;
+		}
 		missing.push([i,a]);
+		roomAnchors.push(a);
 	}
 	for(const [i,a] of missing)
 	{
 		const spawner=CreateAt(spawnerSection,a,"SPAWNER");
-		if(!spawner) { Console.Warning("Dungeon placement: spawner creation failed."); return; }
+		if(!spawner) { Console.Warning("Dungeon placement: spawner creation failed for "+dungeonConfig.stages[i].name); continue; }
 		DisableNativeRespawn(spawner); spawner.SetTag("DungeonController",String(controller.serial)); spawner.SetTag("DungeonStage",i+1);
 		links[i]=spawner.serial; controller.SetTag(linksTag,JSON.stringify(links));
 	}
-	if(!EnsureFacilities(controller)) Console.Warning("Dungeon placement: some room fixtures require GM placement or a layout adjustment.");
+	if(AllLinked(controller) && !EnsureFacilities(controller)) Console.Warning("Dungeon placement: some room fixtures require GM placement or a layout adjustment.");
 }
 function GateTravel(player,destination,controller)
 {

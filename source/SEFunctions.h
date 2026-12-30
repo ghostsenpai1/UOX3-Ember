@@ -165,6 +165,7 @@ bool SE_PostEscortNotice( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_RemoveEscortNotice( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetTownRegion( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetTownRegionFromXY( JSContext *cx, unsigned argc, JS::Value *vp );
+bool SE_GetQuestRegionDefinition( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetSpawnRegion( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetSpawnRegions( JSContext *cx, unsigned argc, JS::Value *vp );
 bool SE_GetSpawnRegionCount( JSContext *cx, unsigned argc, JS::Value *vp );

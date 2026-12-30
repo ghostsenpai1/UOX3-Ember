@@ -455,12 +455,23 @@ void CMovement::Walking( CSocket *mSock, CChar *c, UI08 dir, SI16 sequence )
 			}
 		}
 
+		cScript *questRegions = nullptr;
+		if( mSock != nullptr && !c->IsNpc() && !c->IsGM() && cwmWorldState->ServerData()->QuestSystemEnabled() )
+		{
+			questRegions = JSMapping->GetScript( static_cast<UI16>( 5800 ));
+			if( questRegions && !questRegions->QuestRegionCanEnter( c, myx, myy, myz, c->WorldNumber(), c->GetInstanceId() ))
+			{
+				DenyMovement( mSock, c, sequence );
+				return;
+			}
+		}
 		if( cwmWorldState->ServerData()->AmbientFootsteps() )
 		{
 			Effects->PlayTileSound( c, mSock );
 		}
 
 		MoveCharForDirection( c, myx, myy, myz );
+		if( questRegions ) questRegions->QuestRegionArrival( c );
 
 		c->SetPathFail( 0 );
 		if( c->GetNpcWander() == WT_FLEE || c->GetNpcWander() == WT_SCARED )

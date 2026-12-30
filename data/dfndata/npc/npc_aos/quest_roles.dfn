@@ -1,0 +1,128 @@
+// Generic quest role NPCs. Placement and appearance can be customized by the shard owner.
+[quest_role_base]
+{
+GET=basehuman
+ID=0x0190
+PRIV=4
+NPCWANDER=0
+STR=100 100
+DEX=100 100
+INT=25 25
+EQUIPITEM=shirt
+EQUIPITEM=longpants
+EQUIPITEM=shoes
+SCRIPT=5802
+}
+
+[quest_role_10105_giver]
+{
+GET=quest_role_base
+NAME=Field researcher
+TITLE=Quest Giver
+CUSTOMINTTAG=QuestID 10105
+}
+
+[quest_role_10106_giver]
+{
+GET=quest_role_base
+NAME=Ritual attendant
+TITLE=Quest Giver
+CUSTOMINTTAG=QuestID 10106
+}
+
+[quest_role_10107_giver]
+{
+GET=quest_role_base
+NAME=Collector
+TITLE=Quest Giver
+CUSTOMINTTAG=QuestID 10107
+}
+
+[quest_role_10107_artist]
+{
+GET=quest_role_base
+NAME=Artist
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10107_musician]
+{
+GET=quest_role_base
+NAME=Musician
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10107_musicsupplier]
+{
+GET=quest_role_base
+NAME=Music supplier
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10107_imagesupplier]
+{
+GET=quest_role_base
+NAME=Image supplier
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10108_giver]
+{
+GET=quest_role_base
+NAME=Alchemist
+TITLE=Quest Giver
+CUSTOMINTTAG=QuestID 10108
+}
+
+[quest_role_10108_contact]
+{
+GET=quest_role_base
+NAME=Research assistant
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10109_giver]
+{
+GET=quest_role_base
+NAME=Necromancy instructor
+TITLE=Quest Giver
+CUSTOMINTTAG=QuestID 10109
+}
+
+[quest_role_10109_guide]
+{
+GET=quest_role_base
+NAME=Guide
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10110_giver]
+{
+GET=quest_role_base
+NAME=Training instructor
+TITLE=Quest Giver
+CUSTOMINTTAG=QuestID 10110
+}
+
+[quest_role_10110_mentor]
+{
+GET=quest_role_base
+NAME=Mentor
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+
+[quest_role_10110_resourcesupplier]
+{
+GET=quest_role_base
+NAME=Resource supplier
+TITLE=Quest Contact
+CUSTOMINTTAG=QuestTurnInOnly 1
+}
+

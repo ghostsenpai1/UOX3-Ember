@@ -1,0 +1,7 @@
+3
+7955|Quest NPC spawner|0|62|1475|1645|20|1|0|2|1|0|255|400000|125|1|quest_role_10107_giver|0|1|1|0|0|0|0@QuestDecorationKey$String$10107:giver|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|1656|1614|20|1|0|2|1|0|255|400000|125|1|quest_role_10107_artist|0|1|1|0|0|0|0@QuestDecorationKey$String$10107:artist|QuestMinEra$String$aos
+2861|Observation seat|0|0|1657|1614|20|1|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10107:seat|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|1436|1693|0|1|0|2|1|0|255|400000|125|1|quest_role_10107_musician|0|1|1|0|0|0|0@QuestDecorationKey$String$10107:musician|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|1662|1572|5|1|0|2|1|0|255|400000|125|1|quest_role_10107_musicsupplier|0|1|1|0|0|0|0@QuestDecorationKey$String$10107:musicSupplier|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|1228|1705|0|1|0|2|1|0|255|400000|125|1|quest_role_10107_imagesupplier|0|1|1|0|0|0|0@QuestDecorationKey$String$10107:imageSupplier|QuestMinEra$String$aos

@@ -18,32 +18,186 @@ function QuestStageDefinition( quest, progress )
 		turnInNPCs: [], advanceAutomatically: false, directHandIn: false, fullHandIn: false
 	}, stage );
 	const bindings = progress && progress.classicBindings || {};
-	result.targetEvents = ( result.targetEvents || [] ).map( target => target.sourceBinding ?
-		Object.assign( {}, target, { sourceIDs: Array.isArray( bindings[target.sourceBinding] ) ? bindings[target.sourceBinding] : [] }) : target );
+	const rolls = progress && progress.classicObjectiveAmounts || {};
+	const choices = progress && progress.classicObjectiveChoices || {};
+	result.targetEvents = ( result.targetEvents || [] ).map( target => {
+		const resolved = Object.assign( {}, target );
+		if( target.sourceBinding ) resolved.sourceIDs = ClassicBindingValues( bindings, target.sourceBinding );
+		if( target.regionBinding ) resolved.regionIDs = ClassicBindingValues( bindings, target.regionBinding );
+		if( target.locationBinding )
+		{
+			resolved.location = bindings[target.locationBinding];
+			if( target.kind == "location" && resolved.location )
+			{
+				const box = resolved.location.rectangles && resolved.location.rectangles[0];
+				const x = box ? Math.floor( ( box.x1 + box.x2 ) / 2 ) : resolved.location.x;
+				const y = box ? Math.floor( ( box.y1 + box.y2 ) / 2 ) : resolved.location.y;
+				resolved.name += " (" + x + ", " + y + ")";
+			}
+		}
+		if( target.kind == "objectSpeech" && target.phraseBinding && bindings[target.phraseBinding] )
+			resolved.name += ': "' + bindings[target.phraseBinding] + '"';
+		const key = ( Number( progress && progress.classicStage ) || 0 ) + ":" + target.id;
+		if( choices[key] ) Object.assign( resolved, choices[key] );
+		if( Number.isInteger( rolls[key] )) resolved.amount = rolls[key];
+		return resolved;
+	});
+	if( stage.turnInBinding ) result.turnInNPCSerials = ClassicBindingValues( bindings, stage.turnInBinding );
+	result.targetItems = ( result.targetItems || [] ).map( target => target.sectionBinding ?
+		Object.assign( {}, target, { sectionID: bindings[target.sectionBinding] || "" }) : target );
 	return result;
+}
+
+function ClassicBindingValues( bindings, key )
+{
+	const value = bindings[key];
+	return Array.isArray( value ) ? value : value == null ? [] : [ value ];
+}
+
+function RollClassicObjectiveAmounts( quest )
+{
+	const amounts = {};
+	for( const [index, stage] of ( quest.classicStages || [] ).entries() )
+	{
+		for( const target of stage.targetEvents || [] )
+		{
+			if( Number.isInteger( target.minAmount ) && Number.isInteger( target.maxAmount ) &&
+				target.minAmount > 0 && target.maxAmount >= target.minAmount && target.maxAmount <= 100000 )
+				amounts[index + ":" + target.id] = RandomNumber( target.minAmount, target.maxAmount );
+		}
+	}
+	return amounts;
+}
+
+function RollClassicObjectiveChoices( quest, bindings )
+{
+	const choices = {}, used = {};
+	for( const [index, stage] of ( quest.classicStages || [] ).entries() )
+	{
+		for( const target of stage.targetEvents || [] )
+		{
+			const key = index + ":" + target.id;
+			if( target.choiceBinding )
+			{
+				const pool = bindings[target.choiceBinding] || [];
+				const taken = used[target.choiceBinding] || ( used[target.choiceBinding] = [] );
+				const available = pool.map( ( value, i ) => i ).filter( i => !taken.includes( i ));
+				if( !available.length ) continue;
+				const i = available[RandomNumber( 0, available.length - 1 )];
+				taken.push( i );
+				choices[key] = pool[i];
+			}
+			else if( target.sourceBinding && Number.isInteger( target.sampleCount ) && target.sampleCount > 0 )
+			{
+				const pool = ClassicBindingValues( bindings, target.sourceBinding ).slice(), selected = [];
+				while( pool.length && selected.length < target.sampleCount ) selected.push( pool.splice( RandomNumber( 0, pool.length - 1 ), 1 )[0] );
+				choices[key] = { sourceIDs: selected };
+			}
+		}
+	}
+	return choices;
+}
+
+function ClassicStageNPCMatches( stage, npc )
+{
+	if( !stage || !ValidateObject( npc ) || !npc.npc ) return false;
+	if( stage.turnInBinding ) return ( stage.turnInNPCSerials || [] ).some( id => ClassicNPCBindingMatches( id, npc ));
+	return ( stage.turnInNPCs || [] ).some( id => String( id ) == String( npc.sectionID ));
+}
+
+function ClassicNPCSpawner( npc )
+{
+	if( !ValidateObject( npc ) || !npc.npc || npc.tamed ) return null;
+	const serial = Number( npc.spawnSerial );
+	const spawner = serial > 0 ? CalcItemFromSer( serial ) : null;
+	return ValidateObject( spawner ) && spawner.isSpawner && spawner.worldnumber == npc.worldnumber &&
+		spawner.instanceID == npc.instanceID && String( spawner.GetTag( "QuestDecorationKey" ) || "" ) ? spawner : null;
+}
+
+function ClassicNPCBindingMatches( binding, npc )
+{
+	if( !ValidateObject( npc ) || !npc.npc || npc.tamed ) return false;
+	if( typeof binding == "string" && binding.startsWith( "spawner:" ))
+	{
+		const spawner = ClassicNPCSpawner( npc );
+		return ValidateObject( spawner ) && binding == "spawner:" + spawner.serial;
+	}
+	return Number( binding ) == npc.serial;
 }
 
 // Binding values are supplied by the shard owner on the existing quest giver.
 // This allows the source quest logic to run against the shard's actual world
 // and inventory definitions, without hard-coding a replacement map or NPC.
+let classicDecorationSearch = null;
+
+function FindClassicQuestDecoration( giver, key, range )
+{
+	if( !ValidateObject( giver ) || typeof key != "string" || !/^[a-zA-Z0-9_:-]+$/.test( key )) return 0;
+	const previous = classicDecorationSearch;
+	const search = { key: key, serial: 0, count: 0 };
+	classicDecorationSearch = search;
+	try
+	{
+		// Quest NPCs and objects can be on opposite sides of a facet.
+		// Resolve unique tagged placements at acceptance, not on every event.
+		search.giver = giver;
+		IterateOver( "ITEM" );
+		return search.count == 1 ? search.serial : 0;
+	}
+	finally { classicDecorationSearch = previous; }
+}
+
+function onIterate( item )
+{
+	return classicDecorationSearch ? MatchClassicQuestDecoration( classicDecorationSearch.giver, item ) : false;
+}
+
+function MatchClassicQuestDecoration( giver, item )
+{
+	if( !classicDecorationSearch || !ValidateObject( item ) || ValidateObject( item.container ) ||
+		![ 2, 3 ].includes( item.movable ) || item.worldnumber != giver.worldnumber || item.instanceID != giver.instanceID ||
+		String( item.GetTag( "QuestDecorationKey" ) || "" ) != classicDecorationSearch.key ) return false;
+	classicDecorationSearch.serial = item.serial;
+	classicDecorationSearch.count++;
+	return true;
+}
+
 function ClassicQuestBindings( quest, giver )
 {
 	if( !quest || !quest.bindingSchema ) return {};
 	if( !ValidateObject( giver )) return null;
 	let supplied;
-	try { supplied = JSON.parse( String( giver.GetTag( "QuestBindings" ) || "{}" )); }
+	try
+	{
+		const spawner = ClassicNPCSpawner( giver );
+		const defaults = ValidateObject( spawner ) ? JSON.parse( String( spawner.GetTag( "QuestBindings" ) || "{}" )) : {};
+		supplied = Object.assign( {}, defaults, JSON.parse( String( giver.GetTag( "QuestBindings" ) || "{}" )) );
+	}
 	catch( error ) { return null; }
 	if( !supplied || typeof supplied != "object" || Array.isArray( supplied )) return null;
 	const result = {};
 	const regionIDs = new Set();
 	for( const [key, definition] of Object.entries( quest.bindingSchema ))
 	{
-		const value = supplied[key];
-		if( definition.type == "regionIDs" )
+		let value = supplied[key] ?? definition.defaultValue ?? definition.defaultsByWorld?.[giver.worldnumber];
+		if( value == null && definition.type == "npcSerial" && definition.fromGiver ) value = giver.serial;
+		if( value == null && definition.type == "npcSerial" && definition.spawnerKey )
+		{
+			const spawnSerial = FindClassicQuestDecoration( giver, definition.spawnerKey );
+			if( spawnSerial ) value = "spawner:" + spawnSerial;
+		}
+		if( value == null && definition.type == "itemSerial" && definition.decorationKey )
+			value = FindClassicQuestDecoration( giver, definition.decorationKey, definition.decorationRange ) || null;
+		if( value == null && definition.optional ) continue;
+		if( definition.type == "regionIDs" || definition.type == "spawnRegionIDs" )
 		{
 			if( !Array.isArray( value ) || !value.length || ( definition.count != null && value.length != definition.count )) return null;
 			const ids = value.map( Number );
 			if( ids.some( id => !Number.isInteger( id ) || id <= 0 ) || new Set( ids ).size != ids.length ) return null;
+			if( definition.type == "spawnRegionIDs" && ids.some( id => {
+				const region = id <= 65535 ? GetSpawnRegion( id|0 ) : null;
+				return !region || region.world != giver.worldnumber || region.instanceID != giver.instanceID;
+			} )) return null;
 			if( definition.distinctRegions )
 			{
 				if( ids.some( id => regionIDs.has( id ))) return null;
@@ -59,14 +213,246 @@ function ClassicQuestBindings( quest, giver )
 				object.worldnumber != giver.worldnumber || object.instanceID != giver.instanceID ) return null;
 			result[key] = serial;
 		}
+		else if( definition.type == "location" )
+		{
+			if( supplied[key] == null && definition.regionKey && typeof GetQuestRegionDefinition == "function" )
+			{
+				const overlay = ReadClassicQuestRegion( definition.regionKey, giver.instanceID );
+				if( !overlay || !["OBJECTIVE","ACTION"].includes( overlay.type )) return null;
+				result[key] = overlay;
+				continue;
+			}
+			if( !value || ![value.x,value.y,value.z,value.world,value.radius,value.zTolerance].every( Number.isInteger ) ||
+				value.x < 0 || value.x > 32767 || value.y < 0 || value.y > 32767 || value.z < -127 || value.z > 127 ||
+				value.world < 0 || value.world > 255 || value.radius < 1 || value.radius > 64 || value.zTolerance < 0 || value.zTolerance > 16 ||
+				!IsValidMapLocation( value.x|0, value.y|0, value.world|0 )) return null;
+			result[key] = { x:value.x,y:value.y,z:value.z,world:value.world,radius:value.radius,zTolerance:value.zTolerance,instance:giver.instanceID };
+		}
 		else if( definition.type == "sectionID" )
 		{
 			if( typeof value != "string" || !/^[a-zA-Z0-9_-]+$/.test( value )) return null;
 			result[key] = value;
 		}
+		else if( definition.type == "npcSerial" )
+		{
+			if( typeof value == "string" && /^spawner:\d+$/.test( value ))
+			{
+				const spawner = CalcItemFromSer( Number( value.substring( 8 )));
+				if( !ValidateObject( spawner ) || !spawner.isSpawner || spawner.worldnumber != giver.worldnumber ||
+					spawner.instanceID != giver.instanceID || !String( spawner.GetTag( "QuestDecorationKey" ) || "" ).startsWith( quest.questID + ":" )) return null;
+				result[key] = value;
+				continue;
+			}
+			const serial = Number( value );
+			const npc = Number.isInteger( serial ) && serial > 0 ? CalcCharFromSer( serial ) : null;
+			if( !ValidateObject( npc ) || !npc.npc || npc.tamed || npc.instanceID != giver.instanceID ) return null;
+			const spawner = ClassicNPCSpawner( npc );
+			result[key] = ValidateObject( spawner ) ? "spawner:" + spawner.serial : serial;
+		}
+		else if( definition.type == "phrase" )
+		{
+			if( typeof value != "string" || !/^[a-zA-Z0-9 ',.-]{1,80}$/.test( value )) return null;
+			result[key] = value.trim().toLowerCase();
+		}
+		else if( definition.type == "sectionIDs" )
+		{
+			if( !Array.isArray( value ) || !value.length || ( definition.count != null && value.length != definition.count ) ||
+				( definition.minCount != null && value.length < definition.minCount ) ||
+				value.some( id => typeof id != "string" || !/^[a-zA-Z0-9_-]+$/.test( id )) || new Set( value ).size != value.length ) return null;
+			result[key] = value;
+		}
+		else if( definition.type == "objectivePool" )
+		{
+			if( !Array.isArray( value ) || value.length < ( definition.minCount || 1 ) || value.length > 64 ) return null;
+			const pool = [];
+			for( const row of value )
+			{
+				if( !row || ![ "creatureKill", "objectUse", "talkSerial" ].includes( row.kind ) || !Number.isInteger( row.amount ) || row.amount < 1 || row.amount > 100 ||
+					!Array.isArray( row.sourceIDs ) || !row.sourceIDs.length || row.sourceIDs.length > 32 ||
+					row.sourceIDs.some( id => row.kind == "creatureKill" ? typeof id != "string" || !/^[a-zA-Z0-9_-]+$/.test( id ) : !Number.isInteger( Number( id )) || Number( id ) <= 0 ) ||
+					typeof row.name != "string" || !/^[a-zA-Z0-9 ,'-]{1,80}$/.test( row.name )) return null;
+				if( row.kind != "creatureKill" && row.sourceIDs.some( id => !ValidateObject( row.kind == "objectUse" ? CalcItemFromSer( Number( id )) : CalcCharFromSer( Number( id )) ))) return null;
+				pool.push({ kind: row.kind, sourceIDs: row.sourceIDs, amount: row.amount, name: row.name });
+			}
+			result[key] = pool;
+		}
 		else return null;
 	}
 	return result;
+}
+
+// Quest overlays use ordinary DFN coordinates and never replace the player's town region.
+function ReadClassicQuestRegion( key, instance )
+{
+	const rows = GetQuestRegionDefinition( key );
+	if( !Array.isArray( rows ) || !rows.length ) return null;
+	const fields = Object.create( null ), rectangles = [];
+	let rect = Object.create( null );
+	const bounds = [ "X1", "Y1", "Z1", "X2", "Y2", "Z2" ];
+	for( const row of rows )
+	{
+		const separator = row.indexOf( "=" );
+		if( separator < 1 ) return null;
+		const tag = row.slice( 0, separator ).trim().toUpperCase(), data = row.slice( separator+1 ).trim();
+		if( bounds.includes( tag ))
+		{
+			if( tag == "X1" && Object.keys( rect ).length )
+			{
+				if( !bounds.every( field => field in rect )) return null;
+				rectangles.push( rect ); rect = Object.create( null );
+			}
+			if( tag in rect || !/^-?\d+$/.test( data )) return null;
+			rect[tag] = Number( data );
+		}
+		else if( [ "TYPE", "WORLD", "INSTANCEID", "QUESTID", "FIRSTSTAGE", "LASTSTAGE", "TRIGGER", "MODE", "GIVERKEY" ].includes( tag ))
+		{
+			if( tag in fields ) return null;
+			fields[tag] = data;
+		}
+	}
+	if( !bounds.every( field => field in rect )) return null;
+	rectangles.push( rect );
+	const world = Number( fields.WORLD ), regionInstance = fields.INSTANCEID == null ? instance : Number( fields.INSTANCEID );
+	const type = String( fields.TYPE ).toUpperCase();
+	if( ![ "OBJECTIVE", "ACTION", "OFFER", "CANCEL", "NOENTRY" ].includes( type ) || fields.WORLD == null ||
+		!Number.isInteger( world ) || world < 0 || world > 255 || !Number.isInteger( regionInstance ) || regionInstance != instance ) return null;
+	const boxes = [];
+	for( const r of rectangles )
+	{
+		if( !bounds.every( field => Number.isInteger( r[field] )) || r.X1 < 0 || r.Y1 < 0 || r.X2 > 32767 || r.Y2 > 32767 ||
+			r.X1 > r.X2 || r.Y1 > r.Y2 || r.Z1 < -127 || r.Z2 > 127 || r.Z1 > r.Z2 ||
+			!IsValidMapLocation( r.X1|0, r.Y1|0, world|0 ) || !IsValidMapLocation( r.X2|0, r.Y2|0, world|0 )) return null;
+		boxes.push({ x1:r.X1,y1:r.Y1,z1:r.Z1,x2:r.X2,y2:r.Y2,z2:r.Z2 });
+	}
+	const first = fields.FIRSTSTAGE == null ? 0 : Number( fields.FIRSTSTAGE );
+	const last = fields.LASTSTAGE == null ? 32767 : Number( fields.LASTSTAGE );
+	const trigger = String( fields.TRIGGER || "ENTER" ).toUpperCase(), mode = String( fields.MODE || "CONFIRM" ).toUpperCase();
+	if( !Number.isInteger( first ) || !Number.isInteger( last ) || first < 0 || last < first ||
+		!["ENTER","LEAVE"].includes( trigger ) || !["CONFIRM","AUTO"].includes( mode )) return null;
+	return { type,world,instance:regionInstance,rectangles:boxes,first,last,trigger,mode,
+		questID:Number( fields.QUESTID ) || 0,giverKey:fields.GIVERKEY || "" };
+}
+
+// Region rules are resolved once per instance for a short interval, not from disk on each step.
+const classicQuestRegionCache = new Map();
+function ClassicQuestRegionRules( instance )
+{
+	if( !GetServerSetting( "QuestSystemEnabled" ) || typeof GetQuestRegionDefinition != "function" ) return [];
+	const now = Date.now(), era = GetServerSetting( "CoreShardEra" ), cached = classicQuestRegionCache.get( instance );
+	if( cached && cached.era == era && now < cached.expires ) return cached.rules;
+	const rules = [];
+	for( const quest of Object.values( TriggerEvent( 5801, "QuestList" ) || {} ))
+	{
+		if( !quest.classicQuest || !Array.isArray( quest.regionRules )) continue;
+		for( const key of new Set( quest.regionRules ))
+		{
+			const region = ReadClassicQuestRegion( key, instance );
+			if( !region || !["OFFER","CANCEL","NOENTRY"].includes( region.type ) || ( region.questID && region.questID != quest.questID )) continue;
+			rules.push( Object.assign( region, { key:String(key), questID:quest.questID } ));
+		}
+	}
+	if( classicQuestRegionCache.size > 128 ) classicQuestRegionCache.clear();
+	classicQuestRegionCache.set( instance, { era, expires:now+15000, rules } );
+	return rules;
+}
+
+function ClassicQuestRegionStageAllowed( region, entry )
+{
+	const stage = entry ? Number( entry.classicStage ) || 0 : -1;
+	return !!entry && !entry.classicRefunded && stage >= region.first && stage <= region.last;
+}
+
+function ClassicQuestRegionCanEnter( player, x, y, z, world, instance )
+{
+	if( !ValidateObject( player ) || player.npc || player.isGM || !player.socket ) return true;
+	const destination = { x,y,z,worldnumber:world,instanceID:instance };
+	const regions = ClassicQuestRegionRules( instance ).filter( region => region.type == "NOENTRY" &&
+		ClassicLocationMatches( region, destination ) && !ClassicLocationMatches( region, player ));
+	if( !regions.length ) return true;
+	const entries = ReadQuestProgress( player );
+	if( regions.every( region => ClassicQuestRegionStageAllowed( region, entries.find( entry => entry.serial == player.serial && entry.questID == region.questID )))) return true;
+	const now = Date.now();
+	if( now >= ( Number( player.GetTempTag( "ClassicQuestRegionDeniedUntil" )) || 0 ))
+	{
+		player.socket.SysMessage( "You cannot enter this area at your current quest stage." );
+		player.SetTempTag( "ClassicQuestRegionDeniedUntil", String( now+1500 ));
+	}
+	return false;
+}
+
+function QueueClassicQuestRegionCheck( player )
+{
+	if( !ValidateObject( player ) || player.npc || player.isGM || !player.socket ) return;
+	const inside = ClassicQuestRegionRules( player.instanceID ).some( region => region.type != "NOENTRY" && ClassicLocationMatches( region, player ));
+	if( !inside && !player.GetTempTag( "ClassicQuestRegionInside" )) return;
+	// Defer quest UI and cancellation until movement/teleport packet processing finishes.
+	player.AddScriptTrigger( 5812 );
+	player.KillJSTimer( 3, 5812 );
+	player.StartTimer( 50, 3, 5812 );
+}
+
+let classicOfferSearch = null;
+function FindClassicRegionOfferNPC( player, npc )
+{
+	if( !classicOfferSearch || !ValidateObject( npc ) || !npc.npc || npc.tamed || npc.dead ||
+		npc.worldnumber != player.worldnumber || npc.instanceID != player.instanceID || !player.InRange( npc, 2 ) || !player.CanSee( npc )) return false;
+	const region = classicOfferSearch.region;
+	if( Number( npc.GetTag( "QuestID" ) || npc.GetTag( "QuestRootID" )) != region.questID ) return false;
+	if( region.giverKey )
+	{
+		const spawner = ClassicNPCSpawner( npc );
+		if( !ValidateObject( spawner ) || String( spawner.GetTag( "QuestDecorationKey" )) != region.giverKey ) return false;
+	}
+	classicOfferSearch.giver = npc;
+	return true;
+}
+
+function ProcessClassicQuestRegionRules( player )
+{
+	if( !ValidateObject( player ) || player.npc || player.isGM || !player.socket ) return;
+	const rules = ClassicQuestRegionRules( player.instanceID );
+	let previous = [];
+	try { previous = JSON.parse( String( player.GetTempTag( "ClassicQuestRegionInside" ) || "[]" )); } catch( error ) {}
+	if( !Array.isArray( previous )) previous = [];
+	const oldInstanceTag = player.GetTempTag( "ClassicQuestRegionInsideInstance" );
+	const oldInstance = oldInstanceTag == null ? player.instanceID : Number( oldInstanceTag );
+	const sameInstance = oldInstance == player.instanceID;
+	const current = rules.filter( r => r.type != "NOENTRY" && ClassicLocationMatches( r, player )).map( r => r.key );
+	player.SetTempTag( "ClassicQuestRegionInside", current.length ? JSON.stringify( current ) : null );
+	player.SetTempTag( "ClassicQuestRegionInsideInstance", current.length ? String( player.instanceID ) : null );
+	if( player.dead ) return;
+	const oldRules = sameInstance ? rules : ClassicQuestRegionRules( oldInstance );
+	const changed = oldRules.filter( r => r.type == "CANCEL" && r.trigger == "LEAVE" && previous.includes( r.key ) && ( !sameInstance || !current.includes( r.key )));
+	changed.push( ...rules.filter( r => r.type != "NOENTRY" && r.trigger == "ENTER" && current.includes( r.key ) && ( !sameInstance || !previous.includes( r.key ))));
+	if( !changed.length ) return;
+	const entries = ReadQuestProgress( player );
+	for( const region of changed )
+	{
+		const entry = entries.find( row => row.serial == player.serial && row.questID == region.questID );
+		if( region.type == "CANCEL" && ClassicQuestRegionStageAllowed( region, entry ))
+		{
+			if( region.mode == "AUTO" )
+			{
+				if( TriggerEvent( 5802, "ResignQuest", player, region.questID )) TriggerEvent( 5802, "ManageQuestItems", player, region.questID, false );
+			}
+			else TriggerEvent( 5802, "ShowEraQuest", player, null, region.questID, true, true );
+			return;
+		}
+		if( region.type != "OFFER" || entry || player.GetTempTag( "EraQuestGumpID" ) ) continue;
+		if( entries.some( row => row.serial == player.serial && TriggerEvent( 5801, "QuestList", row.questID )?.classicQuest )) continue;
+		const quest = TriggerEvent( 5801, "QuestList", region.questID );
+		if( !quest || quest.offerItemID != null || ( quest.oneTimeQuest && ReadArchivedQuests( player ).includes( region.questID )) || EraQuestRestartMinutes( player, region.questID ) > 0 ) continue;
+		const priorSearch = classicOfferSearch;
+		classicOfferSearch = { region, giver:null };
+		let giver;
+		try { AreaCharacterFunction( "FindClassicRegionOfferNPC", player, 2 ); giver = classicOfferSearch.giver; }
+		finally { classicOfferSearch = priorSearch; }
+		if( ValidateObject( giver ) && CheckQuest( player, region.questID ) )
+		{
+			TriggerEvent( 5802, "ShowEraQuest", player, giver, region.questID, false );
+			return;
+		}
+	}
 }
 
 function AdvanceClassicQuestStage( player, questID )
@@ -80,6 +466,9 @@ function AdvanceClassicQuestStage( player, questID )
 		!AreAllQuestObjectivesComplete( QuestStageDefinition( quest, entry ), entry ))
 		return false;
 	const previousStage = QuestStageDefinition( quest, entry );
+	entry.classicMilestones = entry.classicMilestones || {};
+	for( const [objective, count] of Object.entries( entry.classicEventCounts || {} ))
+		entry.classicMilestones[String( entry.classicStage ) + ":" + objective] = count;
 	entry.classicStage = ( Number( entry.classicStage ) || 0 ) + 1;
 	entry.completed = false;
 	entry.questTurnIn = false;
@@ -107,10 +496,22 @@ function AdvanceClassicQuestStage( player, questID )
 function ClassicEventMatches( objective, kind, source, player )
 {
 	return !!objective && objective.kind == kind &&
-		( ![ "talk", "region", "regionDwell" ].includes( kind ) || ( Array.isArray( objective.sourceIDs ) && objective.sourceIDs.length > 0 )) &&
-		( !Array.isArray( objective.sourceIDs ) || !objective.sourceIDs.length || objective.sourceIDs.some( id => String( id ) == String( source ))) &&
+		( !( objective.sourceBinding || [ "talk", "talkSerial", "region", "regionDwell", "spawnRegionDwell", "objectUse", "creatureKill" ].includes( kind )) || ( Array.isArray( objective.sourceIDs ) && objective.sourceIDs.length > 0 )) &&
+		( !Array.isArray( objective.sourceIDs ) || !objective.sourceIDs.length || objective.sourceIDs.some( id => kind == "talkSerial" ? ClassicNPCBindingMatches( id, CalcCharFromSer( Number( source ))) : String( id ) == String( source ))) &&
 		( objective.world == null || Number( objective.world ) == player.worldnumber ) &&
-		( objective.regionID == null || ( player.region && Number( player.region.id ) == Number( objective.regionID )));
+		( objective.regionID == null || ( player.region && Number( player.region.id ) == Number( objective.regionID ))) &&
+		( !objective.regionBinding || ( player.region && ( objective.regionIDs || [] ).some( id => Number( id ) == Number( player.region.id )))) &&
+		( !objective.locationBinding || ( ClassicLocationMatches( objective.location, player ) &&
+			( kind == "location" || !objective.location.type || objective.location.type == "ACTION" )));
+}
+
+function ClassicLocationMatches( location, player )
+{
+	if( !location || player.worldnumber != location.world || player.instanceID != location.instance ) return false;
+	if( Array.isArray( location.rectangles )) return location.rectangles.some( box => player.x >= box.x1 && player.x <= box.x2 &&
+		player.y >= box.y1 && player.y <= box.y2 && player.z >= box.z1 && player.z <= box.z2 );
+	return Math.max( Math.abs( player.x-location.x ), Math.abs( player.y-location.y )) <= location.radius &&
+		Math.abs( player.z-location.z ) <= location.zTolerance;
 }
 
 function ClassicQuestEvent( player, kind, source, amount = 1, uniqueKey = null, objectiveID = null )
@@ -132,7 +533,8 @@ function ClassicQuestEvent( player, kind, source, amount = 1, uniqueKey = null, 
 		let added = 0;
 		for( const target of stage.targetEvents || [] )
 		{
-			if( !ClassicEventMatches( target, kind, source, player ) || !target.id || ( objectiveID !== null && String( target.id ) != String( objectiveID )) ||
+		if( !ClassicEventMatches( target, kind, source, player ) || !target.id || ( objectiveID !== null && String( target.id ) != String( objectiveID )) ||
+				( target.grantedItem && String( ( entry.classicGrantedItems || {} )[String( entry.classicStage )] || 0 ) != String( uniqueKey )) ||
 				( target.linkedTarget && String( entry.classicWorldTarget || 0 ) != String( source )) ||
 				( target.trackedCreature && ( !entry.classicEncounterSerial || String( entry.classicEncounterSerial ) != String( uniqueKey ))) ||
 				!Number.isInteger( target.amount ) || target.amount <= 0 )
@@ -141,6 +543,7 @@ function ClassicQuestEvent( player, kind, source, amount = 1, uniqueKey = null, 
 			const current = Number( entry.classicEventCounts[key] ) || 0;
 			if( current >= target.amount )
 				continue;
+			if( kind == "creatureKill" && Number.isFinite( target.chance ) && RandomNumber( 1, 100 ) > Math.max( 0, Math.min( 100, target.chance ))) continue;
 			let count = Math.min( amount, target.amount - current );
 			if( target.distinct )
 			{
@@ -162,7 +565,8 @@ function ClassicQuestEvent( player, kind, source, amount = 1, uniqueKey = null, 
 			return 0;
 		if( entry.completed )
 		{
-			if( !stage.advanceAutomatically || !AdvanceClassicQuestStage( player, entry.questID ))
+			if( stage.completeAutomatically && Number( entry.classicStage ) == root.classicStages.length - 1 ) CompleteQuest( player, entry.questID );
+			else if( !stage.advanceAutomatically || !AdvanceClassicQuestStage( player, entry.questID ))
 				player.socket.SysMessage( GetDictionaryEntry( 19623, player.socket.language ));
 		}
 		return added;
@@ -176,7 +580,7 @@ function ClassicQuestLinkedTarget( quest, giver )
 {
 	if( !quest || !quest.linkedWaterTarget || !ValidateObject( giver ))
 		return null;
-	const serial = Number( giver.GetTag( "QuestWaterTargetSerial" )) || 0;
+	const serial = Number( giver.GetTag( "QuestWaterTargetSerial" )) || FindClassicQuestDecoration( giver, quest.questID + ":waterVat" );
 	const target = serial ? CalcItemFromSer( serial ) : null;
 	return ValidateObject( target ) && !ValidateObject( target.container ) && [ 2, 3 ].includes( target.movable ) && target.worldnumber == giver.worldnumber &&
 		target.instanceID == giver.instanceID ? target : null;
@@ -311,13 +715,21 @@ function RefreshClassicQuestStage( player, quest, entry )
 	if( !stage || !stage.classicQuest )
 		return;
 	player.SetTempTag( "ClassicQuestActiveID", entry.questID );
-	if( ( stage.targetKills || [] ).length || ( stage.targetKillGroups || [] ).length ||
+	if( !entry.completed && stage.grantItem ) EnsureClassicQuestStageGrant( player, entry.questID );
+	if( ( stage.targetKills || [] ).length || ( stage.targetKillGroups || [] ).length || ( stage.targetEvents || [] ).some( target => target.kind == "creatureKill" ) ||
 		stage.encounterNPCID || stage.boneLoot )
 		player.AddScriptTrigger( 5810 );
+	player.KillJSTimer( 2, 5812 );
+	player.SetTempTag( "ClassicSpawnRegionDwell", null );
 	if( ( stage.targetEvents || [] ).some( target => target.kind == "region" || target.kind == "regionDwell" ))
 	{
 		player.AddScriptTrigger( 5812 );
 		TriggerEvent( 5812, "RefreshClassicRegionObjectives", player );
+	}
+	if( !entry.completed && ( stage.targetEvents || [] ).some( target => target.kind == "location" || target.kind == "spawnRegionDwell" ))
+	{
+		player.AddScriptTrigger( 5812 );
+		player.StartTimer( 1000, 2, 5812 );
 	}
 	if( stage.encounterNPCID )
 	{
@@ -326,6 +738,218 @@ function RefreshClassicQuestStage( player, quest, entry )
 		if( ValidateObject( anchor )) anchor.AddScriptTrigger( 5819 );
 		EnsureClassicQuestEncounter( player, entry.questID );
 	}
+	for( const target of stage.targetEvents || [] )
+	{
+		if( target.kind == "talkSerial" )
+		{
+			for( const serial of target.sourceIDs || [] )
+			{
+				if( typeof serial == "string" && serial.startsWith( "spawner:" )) continue;
+				const npc = CalcCharFromSer( Number( serial ));
+				if( ValidateObject( npc ) && npc.npc && !npc.GetTag( "QuestID" ) && !npc.GetTag( "QuestRootID" ) && !npc.GetTag( "MLQuestIDs" )) npc.AddScriptTrigger( 5819 );
+			}
+		}
+		if( ![ "objectUse", "objectDwell", "objectSpeech" ].includes( target.kind )) continue;
+		for( const serial of target.sourceIDs || [] )
+		{
+			const item = CalcItemFromSer( Number( serial ));
+			if( ValidateObject( item )) item.AddScriptTrigger( 5819 );
+		}
+	}
+	for( const serial of stage.turnInNPCSerials || [] )
+	{
+		if( typeof serial == "string" && serial.startsWith( "spawner:" )) continue;
+		const npc = CalcCharFromSer( Number( serial ));
+		if( ValidateObject( npc ) && npc.npc && !npc.GetTag( "QuestID" ) && !npc.GetTag( "QuestRootID" ) && !npc.GetTag( "MLQuestIDs" )) npc.AddScriptTrigger( 5819 );
+	}
+}
+
+function CurrentClassicQuestStage( player )
+{
+	if( !ValidateObject( player ) || !player.socket || player.dead || !TriggerEvent( 5801, "ClassicQuestEraEnabled" )) return null;
+	const questID = Number( player.GetTempTag( "ClassicQuestActiveID" )) || 0;
+	if( !questID ) return null;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID && !row.completed && !row.classicRefunded );
+	const root = entry ? TriggerEvent( 5801, "QuestList", questID ) : null;
+	const stage = QuestStageDefinition( root, entry );
+	return stage && stage.classicQuest ? { entries, entry, stage } : null;
+}
+
+function EnsureClassicQuestStageGrant( player, questID )
+{
+	if( !ValidateObject( player ) || !player.socket || player.dead ) return false;
+	const entries = ReadQuestProgress( player );
+	const entry = entries.find( row => row.serial == player.serial && row.questID == questID && !row.completed && !row.classicRefunded );
+	const stage = entry ? QuestStageDefinition( TriggerEvent( 5801, "QuestList", questID ), entry ) : null;
+	if( !stage || !stage.grantItem ) return false;
+	const grant = stage.grantItem;
+	const key = String( Number( entry.classicStage ) || 0 );
+	entry.classicGrantedItems = entry.classicGrantedItems || {};
+	const previous = Number( entry.classicGrantedItems[key] ) || 0;
+	const existing = previous ? CalcItemFromSer( previous ) : null;
+	if( ValidateObject( existing )) return true;
+	// Never recreate a previously issued bank check (even if it was lost).
+	if( previous && grant.checkSize ) return false;
+	const section = grant.sectionBinding ? ( entry.classicBindings || {} )[grant.sectionBinding] : grant.sectionID;
+	const pack = player.pack;
+	if( !section || !ValidateObject( pack ) || pack.totalItemCount >= pack.maxItems )
+	{
+		player.socket.SysMessage( "Make room in your backpack and return to the quest giver for the required item." );
+		return false;
+	}
+	const item = CreateDFNItem( player.socket, player, String( section ), 1, "ITEM", false );
+	if( !ValidateObject( item )) return false;
+	item.SetTag( "ClassicQuestGrantOwner", player.serial );
+	item.SetTag( "ClassicQuestGrantQuest", questID );
+	if( grant.checkSize ) item.SetTag( "CheckSize", grant.checkSize );
+	else item.AddScriptTrigger( 5819 );
+	item.container = pack;
+	if( !ValidateObject( item.container ) || item.container.serial != pack.serial ) { item.Delete(); return false; }
+	entry.classicGrantedItems[key] = item.serial;
+	if( !WriteQuestProgress( player, entries )) { item.Delete(); return false; }
+	return true;
+}
+
+function CleanupClassicQuestGrants( player, entry )
+{
+	for( const serial of Object.values( entry.classicGrantedItems || {} ))
+	{
+		const item = CalcItemFromSer( Number( serial ));
+		if( ValidateObject( item ) && Number( item.GetTag( "ClassicQuestGrantOwner" )) == player.serial && Number( item.GetTag( "ClassicQuestGrantQuest" )) == entry.questID ) item.Delete();
+	}
+}
+
+function ClassicQuestGrantOwned( player, item )
+{
+	return ValidateObject( player ) && ValidateObject( item ) && Number( item.GetTag( "ClassicQuestGrantOwner" )) == player.serial &&
+		ValidateObject( player.pack ) && ValidateObject( item.container ) && item.container.serial == player.pack.serial;
+}
+
+function PrepareClassicQuestInventoryAction( player, item )
+{
+	const active = CurrentClassicQuestStage( player );
+	if( !active || !ClassicQuestGrantOwned( player, item ) || Number( item.GetTag( "ClassicQuestGrantQuest" )) != active.entry.questID ) return "";
+	const serial = Number( ( active.entry.classicGrantedItems || {} )[String( active.entry.classicStage )] ) || 0;
+	if( serial != item.serial ) return "";
+	if( ( active.stage.targetEvents || [] ).some( row => row.kind == "capture" ))
+	{
+		player.SetTempTag( "ClassicQuestCaptureTool", item.serial );
+		return "capture";
+	}
+	return ClassicQuestEvent( player, "readItem", String( item.sectionID ), 1, String( item.serial )) ? "read" : "";
+}
+
+function CaptureClassicQuestCreature( player, creature )
+{
+	const serial = Number( player.GetTempTag( "ClassicQuestCaptureTool" )) || 0;
+	player.SetTempTag( "ClassicQuestCaptureTool", null );
+	const active = CurrentClassicQuestStage( player );
+	const item = serial ? CalcItemFromSer( serial ) : null;
+	if( !active || !ClassicQuestGrantOwned( player, item ) || Number( ( active.entry.classicGrantedItems || {} )[String( active.entry.classicStage )] ) != serial ||
+		!ValidateObject( creature ) || !creature.isChar || !creature.npc || creature.dead || creature.tamed || ValidateObject( creature.owner ) ||
+		creature.worldnumber != player.worldnumber || creature.instanceID != player.instanceID || !player.InRange( creature, 8 ) || !player.CanSee( creature )) return false;
+	const section = String( creature.sectionID );
+	return ClassicQuestEvent( player, "capture", section, 1, section ) > 0;
+}
+
+function ClassicQuestFishingCatch( player )
+{
+	const active = CurrentClassicQuestStage( player );
+	if( !active ) return false;
+	const target = ( active.stage.targetEvents || [] ).find( row => row.kind == "specialFish" );
+	if( !target ) return false;
+	if( RandomNumber( 1, 100 ) <= ( Number( target.chance ) || 50 ))
+	{
+		ClassicQuestEvent( player, "specialFish", "fishing", 1 );
+		player.socket.SysMessage( "You recover a requested specimen." );
+	}
+	else player.socket.SysMessage( "The catch does not contain the requested specimen." );
+	return true;
+}
+
+// A placed item can participate in a stage without changing its DFN or
+// replacing its normal interaction for other players.
+function UseClassicQuestWorldObject( player, item )
+{
+	if( !ValidateObject( player ) || !ValidateObject( item ) || !player.socket || player.dead ||
+		ValidateObject( item.container ) || ![2, 3].includes( item.movable ) || player.worldnumber != item.worldnumber ||
+		player.instanceID != item.instanceID || !player.InRange( item, 2 ) || !player.CanSee( item )) return false;
+	const active = CurrentClassicQuestStage( player );
+	const target = active && ( active.stage.targetEvents || [] ).find( row => ClassicEventMatches( row, "objectDwell", item.serial, player ));
+	if( target )
+	{
+		if( player.x != item.x || player.y != item.y || Math.abs( player.z - item.z ) > 4 ) { player.socket.SysMessage( "Stand on the designated spot first." ); return true; }
+		player.SetTempTag( "ClassicQuestObjectDwell", JSON.stringify({ questID: active.entry.questID, stage: active.entry.classicStage, serial: item.serial, seconds: target.seconds, ticks: 0 }));
+		player.AddScriptTrigger( 5819 );
+		player.KillJSTimer( 1, 5819 );
+		player.StartTimer( 1000, 1, 5819 );
+		return true;
+	}
+	return ClassicQuestEvent( player, "objectUse", String( item.serial ), 1, String( item.serial )) > 0;
+}
+
+// Stage-controlled travel uses two administrator-placed quest objects. The
+// destination is resolved by its permanent key, never by client coordinates.
+function UseClassicQuestPortal( player, portal )
+{
+	if( !ValidateObject( portal ) || !portal.GetTag( "QuestPortalDestination" )) return false;
+	if( !ValidateObject( player ) || player.npc || player.dead || !player.socket ||
+		player.worldnumber != portal.worldnumber || player.instanceID != portal.instanceID || !player.InRange( portal, 1 ) ||
+		ValidateObject( portal.container ) || ![ 2, 3 ].includes( portal.movable ) ) return true;
+	const key = String( portal.GetTag( "QuestDecorationKey" ) || "" );
+	const match = /^(\d+):[a-zA-Z0-9_-]+$/.exec( key );
+	const quest = match && TriggerEvent( 5801, "QuestList", Number( match[1] ));
+	const first = Number( portal.GetTag( "QuestPortalFirstStage" )), last = Number( portal.GetTag( "QuestPortalLastStage" ));
+	const entry = quest && ReadQuestProgress( player ).find( row => row.serial == player.serial && row.questID == quest.questID && !row.classicRefunded );
+	if( !entry || !Number.isInteger( first ) || !Number.isInteger( last ) || first < 0 || last >= quest.classicStages.length ||
+		Number( entry.classicStage ) < first || Number( entry.classicStage ) > last )
+	{
+		player.socket.SysMessage( "This passage is not available at your current quest stage." );
+		return true;
+	}
+	const now = GetCurrentClock();
+	if( Number( player.GetTempTag( "ClassicQuestPortalCooldown" )) > now ) return true;
+	const destKey = String( portal.GetTag( "QuestPortalDestination" ));
+	if( !destKey.startsWith( quest.questID + ":" ) || destKey == key ) return true;
+	const serial = FindClassicQuestDecoration( portal, destKey );
+	const destination = serial ? CalcItemFromSer( serial ) : null;
+	if( !ValidateObject( destination ) || destination.isSpawner || destination.worldnumber != player.worldnumber || destination.instanceID != player.instanceID )
+	{
+		player.socket.SysMessage( "The passage has no valid destination." );
+		return true;
+	}
+	player.SetTempTag( "ClassicQuestPortalCooldown", now + 2000 );
+	player.Teleport( destination.x, destination.y, destination.z, destination.worldnumber, destination.instanceID );
+	return true;
+}
+
+function TickClassicQuestObjectDwell( player )
+{
+	if( !ValidateObject( player )) return;
+	const raw = player.GetTempTag( "ClassicQuestObjectDwell" );
+	player.SetTempTag( "ClassicQuestObjectDwell", null );
+	if( !raw ) return;
+	let data;
+	try { data = JSON.parse( raw ); } catch( error ) { return; }
+	const active = CurrentClassicQuestStage( player );
+	const item = CalcItemFromSer( data.serial );
+	if( !active || active.entry.questID != data.questID || active.entry.classicStage != data.stage || !ValidateObject( item ) ||
+		player.worldnumber != item.worldnumber || player.instanceID != item.instanceID || player.x != item.x || player.y != item.y || Math.abs( player.z - item.z ) > 4 ) return;
+	if( ++data.ticks >= data.seconds ) ClassicQuestEvent( player, "objectDwell", String( item.serial ), 1, String( item.serial ));
+	else { player.SetTempTag( "ClassicQuestObjectDwell", JSON.stringify( data )); player.StartTimer( 1000, 1, 5819 ); }
+}
+
+function ClassicQuestObjectSpeech( player, item, words )
+{
+	if( !ValidateObject( item ) || !item.isItem || ValidateObject( item.container ) || ![ 2, 3 ].includes( item.movable ) ||
+		!ValidateObject( player ) || !player.InRange( item, 3 ) || !player.CanSee( item ) || player.worldnumber != item.worldnumber || player.instanceID != item.instanceID ) return false;
+	const active = CurrentClassicQuestStage( player );
+	if( !active ) return false;
+	const target = ( active.stage.targetEvents || [] ).find( row => ClassicEventMatches( row, "objectSpeech", item.serial, player ));
+	const phrase = target && ( active.entry.classicBindings || {} )[target.phraseBinding];
+	if( !phrase || String( words ).trim().toLowerCase() != phrase ) return false;
+	return ClassicQuestEvent( player, "objectSpeech", String( item.serial ), 1, String( item.serial )) > 0;
 }
 
 function UseClassicQuestEncounterAnchor( player, anchor )
@@ -341,6 +965,19 @@ function UseClassicQuestEncounterAnchor( player, anchor )
 	return false;
 }
 
+function CleanupClassicQuestEncounter( player, entry )
+{
+	if( !ValidateObject( player ) || !entry || !entry.classicEncounterSerial ) return;
+	const creature = CalcCharFromSer( Number( entry.classicEncounterSerial ));
+	if( !ValidateObject( creature ) || !creature.npc || Number( creature.GetTag( "ClassicEncounterOwner" )) != player.serial ||
+		Number( creature.GetTag( "ClassicEncounterQuest" )) != entry.questID ) return;
+	const serial = Number( creature.GetTag( "ClassicEncounterAnchor" )) || 0;
+	const anchor = serial ? CalcItemFromSer( serial ) : null;
+	if( ValidateObject( anchor ) && Number( anchor.GetTag( "ClassicEncounterSerial" )) == creature.serial )
+		anchor.SetTag( "ClassicEncounterSerial", null );
+	if( !creature.dead ) creature.Delete();
+}
+
 // Returns the active quest a correctly configured, nearby NPC can advance.
 function ClassicQuestForNPC( player, npc )
 {
@@ -354,8 +991,9 @@ function ClassicQuestForNPC( player, npc )
 		const stage = QuestStageDefinition( TriggerEvent( 5801, "QuestList", entry.questID ), entry );
 		if( !stage || !stage.classicQuest )
 			continue;
-		if( ( stage.turnInNPCs || [] ).some( id => String( id ) == String( npc.sectionID )) ||
-			( !entry.completed && ( stage.targetEvents || [] ).some( target => ClassicEventMatches( target, "talk", npc.sectionID, player ))))
+		if( ClassicStageNPCMatches( stage, npc ) ||
+			( !entry.completed && ( stage.targetEvents || [] ).some( target => ClassicEventMatches( target, "talk", npc.sectionID, player ) ||
+				ClassicEventMatches( target, "talkSerial", npc.serial, player ))))
 			return entry.questID;
 	}
 	return 0;
@@ -377,6 +1015,8 @@ function ClassicQuestHandIn( player, questID, item )
 	const target = ( quest.targetItems || [] ).find( row => String( row.sectionID ) == section );
 	if( !target )
 		return 0;
+	if( target.grantedItem && ( Number( ( entry.classicGrantedItems || {} )[String( entry.classicStage )] ) != item.serial ||
+		Number( item.GetTag( "ClassicQuestGrantOwner" )) != player.serial || Number( item.GetTag( "ClassicQuestGrantQuest" )) != questID )) return 0;
 	entry.classicDeliveredItems = entry.classicDeliveredItems || {};
 	const required = target.amount - ( entry.classicDeliveredItems[section] || 0 );
 	if( quest.fullHandIn && item.amount < required )
@@ -655,6 +1295,10 @@ function StartQuest( player, questID, questGiver )
 		questID: questID,
 		classicStage: 0,
 		classicBindings: classicBindings,
+		classicObjectiveAmounts: quest.classicQuest ? RollClassicObjectiveAmounts( quest ) : {},
+		classicObjectiveChoices: quest.classicQuest ? RollClassicObjectiveChoices( quest, classicBindings ) : {},
+		classicGrantedItems: {},
+		classicMilestones: {},
 		classicWorldTarget: ValidateObject( linkedTarget ) ? linkedTarget.serial : 0,
 		questProgress: 0,
 		harvestKills: harvestKills,
@@ -1640,6 +2284,7 @@ function CompleteQuest( player, questID )
 	var questProgressArray = ReadQuestProgress( player );
 	var newQuestProgressArray = [];
 	var questCompleted = false;
+	let completedClassicEntry = null;
 
 	for( var i = 0; i < questProgressArray.length; i++ )
 	{
@@ -1716,6 +2361,7 @@ function CompleteQuest( player, questID )
 
 		// Archive the completed quest
 		ArchiveCompletedQuest( player, questEntry );
+		if( quest.classicQuest ) completedClassicEntry = questEntry;
 		SetEraQuestRestart( player, questID );
 
 		ApplyQuestModifiers( player, quest );
@@ -1730,11 +2376,16 @@ function CompleteQuest( player, questID )
 	// Save updated progress, excluding the completed quest
 	if( !WriteQuestProgress( player, newQuestProgressArray ))
 		return false;
+	if( completedClassicEntry ) CleanupClassicQuestGrants( player, completedClassicEntry );
 	if( Number( player.GetTempTag( "ClassicQuestActiveID" )) == questID )
 	{
 		player.SetTempTag( "ClassicQuestActiveID", null );
 		player.SetTempTag( "ClassicRegionDwell", null );
 		player.KillJSTimer( 1, 5812 );
+		player.KillJSTimer( 2, 5812 );
+		player.SetTempTag( "ClassicSpawnRegionDwell", null );
+		player.KillJSTimer( 1, 5819 );
+		player.SetTempTag( "ClassicQuestObjectDwell", null );
 	}
 
 	// Handle chained quests
@@ -1756,12 +2407,13 @@ function ClaimClassicQuestRewards( player, quest, entry, entries )
 	{
 		if( entry.classicRewardIndexes.includes( index ))
 			continue;
+		const reward = rewards[index];
+		if( reward.requiresMilestone && ( Number( ( entry.classicMilestones || {} )[reward.requiresMilestone] ) || 0 ) < ( Number( reward.milestoneAmount ) || 1 )) continue;
 		if( !ValidateObject( pack ) || pack.totalItemCount >= pack.maxItems )
 		{
 			player.socket.SysMessage( "Make room in your backpack and return for your remaining reward." );
 			return false;
 		}
-		const reward = rewards[index];
 		const section = reward.type == "gold" ? "0x0eed" : reward.type == "item" ?
 			( reward.sectionBinding ? ( entry.classicBindings || {} )[reward.sectionBinding] : Array.isArray( reward.sectionChoices ) && reward.sectionChoices.length ?
 				reward.sectionChoices[RandomNumber( 0, reward.sectionChoices.length - 1 )] : reward.sectionID ) : null;
@@ -3878,6 +4530,8 @@ function CreatureKilled( creature, player )
 		return false;
 	}
 	PrepareClassicQuestKillLoot( player, creature );
+	if( creature.npc && !creature.tamed && !ValidateObject( creature.owner ) && !creature.isDispellable )
+		ClassicQuestEvent( player, "creatureKill", String( creature.sectionID ), 1, String( creature.serial ));
 
 	var questProgressArray = ReadQuestProgress( player );
 
@@ -5155,6 +5809,10 @@ function WriteQuestProgress( player, questProgressArray )
 			questID: parseInt( progressEntry.questID, 10 ) || 0,
 			classicStage: Number( progressEntry.classicStage ) || 0,
 			classicBindings: progressEntry.classicBindings || {},
+			classicObjectiveAmounts: progressEntry.classicObjectiveAmounts || {},
+			classicObjectiveChoices: progressEntry.classicObjectiveChoices || {},
+			classicGrantedItems: progressEntry.classicGrantedItems || {},
+			classicMilestones: progressEntry.classicMilestones || {},
 			classicEncounterSerial: Number( progressEntry.classicEncounterSerial ) || 0,
 			classicRefunds: progressEntry.classicRefunds || {},
 			classicRefunded: !!progressEntry.classicRefunded,
@@ -5312,6 +5970,10 @@ function ReadQuestProgress( player )
 				questID: questID,
 				classicStage: Number( savedEntry.classicStage ) || 0,
 				classicBindings: savedEntry.classicBindings || {},
+				classicObjectiveAmounts: savedEntry.classicObjectiveAmounts || {},
+				classicObjectiveChoices: savedEntry.classicObjectiveChoices || {},
+				classicGrantedItems: savedEntry.classicGrantedItems || {},
+				classicMilestones: savedEntry.classicMilestones || {},
 				classicEncounterSerial: Number( savedEntry.classicEncounterSerial ) || 0,
 				classicRefunds: savedEntry.classicRefunds || {},
 				classicRefunded: !!savedEntry.classicRefunded,

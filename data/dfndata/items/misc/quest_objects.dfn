@@ -1,0 +1,245 @@
+// Functional, reusable quest inventory and world object sections.
+
+[quest_collector_painting]
+{
+GET=base_item
+SECTIONID=quest_collector_painting
+NAME=quest painting
+ID=0x0E9F
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_collector_music]
+{
+GET=base_item
+SECTIONID=quest_collector_music
+NAME=music manuscript
+ID=0x14ED
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_collector_autograph]
+{
+GET=base_item
+SECTIONID=quest_collector_autograph
+NAME=signed manuscript
+ID=0x14ED
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_collector_capturetool]
+{
+GET=base_item
+SECTIONID=quest_collector_capturetool
+NAME=specimen recorder
+ID=0x1EB8
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_collector_toy]
+{
+GET=base_item
+SECTIONID=quest_collector_toy
+NAME=crafted keepsake
+ID=0x0E2D
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_research_scroll]
+{
+GET=base_item
+SECTIONID=quest_research_scroll
+NAME=quest research scroll
+ID=0x0E34
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_calling_scroll]
+{
+GET=base_item
+SECTIONID=quest_calling_scroll
+NAME=quest instruction scroll
+ID=0x0E34
+WEIGHT=100
+SCRIPT=5819
+ORIGIN=aos
+}
+
+[quest_object_10106_altar]
+{
+GET=base_item
+SECTIONID=quest_object_10106_altar
+NAME=ritual anchor
+ID=0x0ED4
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10106:altar
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10107_seat]
+{
+GET=base_item
+SECTIONID=quest_object_10107_seat
+NAME=observation seat
+ID=0x0B2D
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10107:seat
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10108_remains]
+{
+GET=base_item
+SECTIONID=quest_object_10108_remains
+NAME=research specimen
+ID=0x0ECA
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10108:remains
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10109_remains]
+{
+GET=base_item
+SECTIONID=quest_object_10109_remains
+NAME=quest remains
+ID=0x0ECA
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10109:remains
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10109_scrollcontainer]
+{
+GET=base_item
+SECTIONID=quest_object_10109_scrollcontainer
+NAME=document holder
+ID=0x0E80
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10109:scrollContainer
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10109_caveentrance]
+{
+GET=base_item
+SECTIONID=quest_object_10109_caveentrance
+NAME=inscription
+ID=0x0BD0
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10109:caveEntrance
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10109_callingcontainer]
+{
+GET=base_item
+SECTIONID=quest_object_10109_callingcontainer
+NAME=document holder
+ID=0x0E80
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10109:callingContainer
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10110_apprenticeremains]
+{
+GET=base_item
+SECTIONID=quest_object_10110_apprenticeremains
+NAME=quest remains
+ID=0x0ECA
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10110:apprenticeRemains
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10110_bloodcontainer]
+{
+GET=base_item
+SECTIONID=quest_object_10110_bloodcontainer
+NAME=sealed container
+ID=0x0E42
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10110:bloodContainer
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_stage_portal]
+{
+GET=base_item
+SECTIONID=quest_stage_portal
+NAME=quest passage
+ID=0x1822
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10103_watervat]
+{
+GET=base_item
+SECTIONID=quest_object_10103_watervat
+NAME=quest water vat
+ID=0x0B41
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10103:waterVat
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}
+
+[quest_object_10104_watervat]
+{
+GET=base_item
+SECTIONID=quest_object_10104_watervat
+NAME=quest water vat
+ID=0x0B41
+MOVABLE=2
+DECAY=0
+SCRIPT=5819
+CUSTOMSTRINGTAG=QuestDecorationKey 10104:waterVat
+CUSTOMSTRINGTAG=QuestMinEra aos
+ORIGIN=aos
+}

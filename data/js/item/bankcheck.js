@@ -11,6 +11,8 @@ function onUseChecked( pUser, iUsed )
 	var bankBox = pUser.FindItemLayer( 29 );
 	if( ValidateObject( bankBox ) && iUsed.container && iUsed.container.serial == bankBox.serial )
 	{
+		const questGrant = Number( iUsed.GetTag( "ClassicQuestGrantQuest" )) || 0;
+		if( questGrant && Number( iUsed.GetTag( "ClassicQuestGrantOwner" )) != pUser.serial ) return false;
 		const checkSize = Number( iUsed.GetTag( "CheckSize" ));
 		if( !Number.isSafeInteger( checkSize ) || checkSize <= 0 ) return false;
 		const numOfGoldPiles = Math.ceil( checkSize / 65535 );
@@ -40,11 +42,16 @@ function onUseChecked( pUser, iUsed )
 			}
 			remainingGold -= amount;
 		}
-		pUser.TextMessage( GetDictionaryEntry( 2703, pSock.language ) + " " + checkSize, false, 0x096a ); // Gold was deposited in your account:
 		const checkSection = String( iUsed.sectionID );
 		const checkSerial = String( iUsed.serial );
-		iUsed.Delete();
-		TriggerEvent( 5800, "ClassicQuestEvent", pUser, "cashCheck", checkSection, 1, checkSerial );
+		if( questGrant && !TriggerEvent( 5800, "ClassicQuestEvent", pUser, "cashCheck", checkSection, 1, checkSerial ))
+		{
+			for( const gold of created ) if( ValidateObject( gold )) gold.Delete();
+			return false;
+		}
+		pUser.TextMessage( GetDictionaryEntry( 2703, pSock.language ) + " " + checkSize, false, 0x096a ); // Gold was deposited in your account:
+		if( ValidateObject( iUsed )) iUsed.Delete();
+		if( !questGrant ) TriggerEvent( 5800, "ClassicQuestEvent", pUser, "cashCheck", checkSection, 1, checkSerial );
 	}
 	else
 	{

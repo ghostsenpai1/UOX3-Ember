@@ -1,0 +1,195 @@
+{
+  "questID": 10108,
+  "sourceClass": "WitchApprenticeQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "Witch Apprentice",
+  "type": "event",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 0,
+  "restartDelayMinutes": 0,
+  "bindingSchema": {
+    "giver": {
+      "type": "npcSerial",
+      "fromGiver": true
+    },
+    "remains": {
+      "type": "itemSerial",
+      "decorationKey": "10108:remains",
+      "decorationRange": 24
+    },
+    "contact": {
+      "type": "npcSerial",
+      "spawnerKey": "10108:contact"
+    },
+    "ingredientPool": {
+      "type": "objectivePool",
+      "minCount": 3,
+      "defaultValue": [
+        { "kind": "creatureKill", "sourceIDs": ["mongbat"], "name": "Gather mongbat specimens", "amount": 2 },
+        { "kind": "creatureKill", "sourceIDs": ["giantspider"], "name": "Gather spider specimens", "amount": 2 },
+        { "kind": "creatureKill", "sourceIDs": ["scorpion"], "name": "Gather scorpion specimens", "amount": 2 }
+      ]
+    },
+    "impSources": {
+      "type": "sectionIDs",
+      "defaultValue": [
+        "imp",
+        "imp_aos",
+        "imp_lbr"
+      ]
+    },
+    "rewardEquipment": {
+      "type": "sectionID",
+      "defaultValue": "blackstaff"
+    },
+    "rewardMap": {
+      "type": "sectionID",
+      "defaultValue": "treasuremaplvl1"
+    }
+  },
+  "classicStages": [
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "use",
+          "kind": "objectUse",
+          "name": "Inspect the remains",
+          "amount": 1,
+          "sourceBinding": "remains"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Report findings",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "imps",
+          "kind": "creatureKill",
+          "name": "Defeat the requested creatures",
+          "amount": 1,
+          "sourceBinding": "impSources",
+          "minAmount": 1,
+          "maxAmount": 4
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the next contact",
+          "amount": 1,
+          "sourceBinding": "contact"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Return to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "ingredient",
+          "kind": "creatureKill",
+          "name": "Obtain ingredient 1",
+          "amount": 1,
+          "choiceBinding": "ingredientPool"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "ingredient",
+          "kind": "creatureKill",
+          "name": "Obtain ingredient 2",
+          "amount": 1,
+          "choiceBinding": "ingredientPool"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "ingredient",
+          "kind": "creatureKill",
+          "name": "Obtain ingredient 3",
+          "amount": 1,
+          "choiceBinding": "ingredientPool"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": false,
+      "targetEvents": [
+        {
+          "id": "finish",
+          "kind": "talkSerial",
+          "name": "Return to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ],
+      "turnInBinding": "giver"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "gold",
+      "name": "Gold",
+      "amount": 2000,
+      "minAmount": 2000,
+      "maxAmount": 2200
+    },
+    {
+      "type": "item",
+      "sectionBinding": "rewardMap",
+      "name": "Map reward",
+      "amount": 1
+    },
+    {
+      "type": "item",
+      "sectionBinding": "rewardEquipment",
+      "name": "Equipment reward",
+      "amount": 1
+    }
+  ]
+}

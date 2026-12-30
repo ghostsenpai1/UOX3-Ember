@@ -27,9 +27,57 @@ const exitButtonOn = 4018;
 const facetFelucca = 1;
 const facetTrammel = 1;
 const facetIlshenar = 1;
-const facetMalas = 0;
 const facetTokuno = 0;
 const facetTermur = 0;
+
+const malasQuestTemplates = [
+	{ button: 70, name: "malas_quest_10106", label: "The Summoning" },
+	{ button: 71, name: "malas_quest_10109", label: "Dark Tides" },
+	{ button: 72, name: "malas_quests", label: "Other AoS quest decorations", optional: true }
+];
+
+// Each facet installs its own quest spawners and decorations. The existing
+// questsave command can export each quest to <facet>_quest_<questID>.jsdata.
+const facetQuestTemplates = [
+	// 10101 and 10102 already use era-gated native Solen spawn regions.
+	{ button: 120, page: 2, world: 0, facet: "felucca", quests: [ 10104, 10105, 10108 ] },
+	{ button: 121, page: 3, world: 1, facet: "trammel", quests: [ 10103, 10105, 10107, 10108, 10110 ] }
+];
+
+function AvailableFacetQuestTemplates( entry )
+{
+	return entry.quests.map( id => entry.facet + "_quest_" + id ).filter( WelcomeTemplateAvailable );
+}
+
+function MalasSetupEnabled()
+{
+	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( "aos" );
+}
+
+function WelcomeTemplateAvailable( name )
+{
+	const file = new UOXCFile();
+	file.Open( name + ".jsdata", "r", "worldtemplates", true );
+	const length = file.Length();
+	let available = false;
+	try
+	{
+		if( length > 0 )
+		{
+			while( !file.EOF() )
+			{
+				const line = file.ReadUntil( "\n" );
+				if( line.split( "@" )[0].split( "|" ).length >= 20 ) { available = true; break; }
+			}
+		}
+	}
+	finally
+	{
+		if( length >= 0 ) file.Close();
+		file.Free();
+	}
+	return available;
+}
 
 // Transparency for background gumps
 const enableTransparentGump = true;
@@ -126,7 +174,7 @@ function DisplayAdminWelcomeGump( socket, pChar )
 	}
 
 	////////// PAGE 5 //////////
-	if( facetMalas )
+	if( MalasSetupEnabled() )
 	{
 		adminWelcome = AddPageDetails( socket, adminWelcome, 5, 60 );
 	}
@@ -234,7 +282,7 @@ function AddPageDetails( socket, adminWelcome, pageNum, checkboxStartID )
 	}
 
 	// If Malas facet is enabled
-	if( facetMalas )
+	if( MalasSetupEnabled() )
 	{
 		adminWelcome.AddButton( 230, 180, ( pageNum == 5 ? 10820 : 10800 ), ( pageNum == 5 ? 10800 : 10820 ), 0, 5, 0 );
 	}
@@ -285,6 +333,16 @@ function AddPageDetails( socket, adminWelcome, pageNum, checkboxStartID )
 		adminWelcome.AddCheckbox( 360, 240, 9722, 2153, 1, checkboxStartID + 6 );
 		adminWelcome.AddCheckbox( 360, 270, 9722, 2153, 1, checkboxStartID + 7 );
 	}
+	else if( pageNum == 5 && MalasSetupEnabled() )
+	{
+		const categories = [ "doors", "signs", "lights", "containers", "moongates", "teleporters", "misc" ];
+		for( let i = 0; i < categories.length; i++ )
+		{
+			if( WelcomeTemplateAvailable( "malas_" + categories[i] ))
+				adminWelcome.AddCheckbox( 360, 60 + 30 * i, 9722, 2153, 1, checkboxStartID + i );
+		}
+		adminWelcome.AddCheckbox( 360, 270, 9722, 2153, 1, checkboxStartID + 7 );
+	}
 	adminWelcome.AddHTMLGump( 395, 65, 70, 20, 0, 0, "<BASEFONT color=#EEEEEE>Doors</BASEFONT>" );
 	if( enableTooltips )
 	{
@@ -300,15 +358,15 @@ function AddPageDetails( socket, adminWelcome, pageNum, checkboxStartID )
 	{
 		adminWelcome.AddToolTip( tooltipClilocID, socket, "Lights!<br> lampposts, candles, wall-mounted torches, etc." );
 	}
-	adminWelcome.AddHTMLGump( 395, 155, 70, 20, 0, 0, "<BASEFONT color=#EEEEEE>Moongates</BASEFONT>" );
-	if( enableTooltips )
-	{
-		adminWelcome.AddToolTip( tooltipClilocID, socket, "Moongates at fixed locations around the world" );
-	}
-	adminWelcome.AddHTMLGump( 395, 185, 70, 20, 0, 0, "<BASEFONT color=#EEEEEE>Containers</BASEFONT>" );
+	adminWelcome.AddHTMLGump( 395, 155, 70, 20, 0, 0, "<BASEFONT color=#EEEEEE>Containers</BASEFONT>" );
 	if( enableTooltips )
 	{
 		adminWelcome.AddToolTip( tooltipClilocID, socket, "Containers! Bookcases, drawers, crates, etc." );
+	}
+	adminWelcome.AddHTMLGump( 395, 185, 70, 20, 0, 0, "<BASEFONT color=#EEEEEE>Moongates</BASEFONT>" );
+	if( enableTooltips )
+	{
+		adminWelcome.AddToolTip( tooltipClilocID, socket, "Moongates at fixed locations around the world" );
 	}
 	adminWelcome.AddHTMLGump( 395, 215, 70, 20, 0, 0, "<BASEFONT color=#EEEEEE>Teleporters</BASEFONT>" );
 	if( enableTooltips )
@@ -328,6 +386,14 @@ function AddPageDetails( socket, adminWelcome, pageNum, checkboxStartID )
 
 	// Add section with facet-specific additions
 	adminWelcome.AddBackground( 475, 30, 310, 460, gumpSecondaryBackground );
+	const facetQuests = facetQuestTemplates.find( entry => entry.page == pageNum );
+	if( facetQuests && MalasSetupEnabled() )
+	{
+		const count = AvailableFacetQuestTemplates( facetQuests ).length;
+		if( count ) adminWelcome.AddCheckbox( 25, 258, 9722, 2153, 1, facetQuests.button );
+		adminWelcome.AddHTMLGump( 60, 263, 165, 20, 0, 0, "<BASEFONT color=#EEEEEE>AoS quest decorations</BASEFONT>" );
+		adminWelcome.AddHTMLGump( 25, 285, 195, 30, 0, 0, count + " of " + facetQuests.quests.length + " available; also loaded with Spawns" );
+	}
 	switch( pageNum )
 	{
 		case 2: // Felucca
@@ -438,6 +504,19 @@ function AddPageDetails( socket, adminWelcome, pageNum, checkboxStartID )
 				adminWelcome.AddToolTip( tooltipClilocID, socket, "Decorations for Blackthorn's castle in Ilshenar, filled with golems and jukas, prior to its destruction during The Awakening story arc in 2012." );
 			}
 			break;
+		case 5: // Malas quest decoration templates
+			adminWelcome.AddHTMLGump( 480, 40, 295, 20, 0, 0, "<CENTER><BIG><BASEFONT color=#3D9A2B>Malas Quest Decorations</BASEFONT></BIG></CENTER>" );
+			for( let i = 0; i < malasQuestTemplates.length; i++ )
+			{
+				const entry = malasQuestTemplates[i];
+				const available = WelcomeTemplateAvailable( entry.name );
+				if( entry.optional && !available ) continue;
+				const y = 75 + i * 70;
+				if( available ) adminWelcome.AddCheckbox( 480, y, 9722, 2153, 1, entry.button );
+				adminWelcome.AddHTMLGump( 515, y + 5, 250, 20, 0, 0, "<BASEFONT color=#EEEEEE>" + entry.label + "</BASEFONT>" );
+				adminWelcome.AddHTMLGump( 515, y + 25, 250, 40, true, false, available ? "Load the existing quest world template." : "No placement records installed." );
+			}
+			break;
 		default:
 			break;
 	}
@@ -447,7 +526,7 @@ function AddPageDetails( socket, adminWelcome, pageNum, checkboxStartID )
 
 	// Add some helpful text
 	//adminWelcome.AddHTMLGump( 15, 30, 250, 275, true, false, "Select which parts of the default UOX3 world and Spawns to load for each facet. By default everything is enabled for supported facets" );
-	adminWelcome.AddHTMLGump( 15, 30, 200, 275, true, false, "<p>Select which parts of the <basefont color=#3D9A2B>default UOX3 Ember world</basefont> and Spawns to load for each facet. Facets <basefont color=#AD3C3C>in red</basefont><basefont color=black> have no decorations available yet.<br><br>This process might take a minute.<br><br>Return to this menu at any time via the <basefont color=#2D61D6>'welcome <basefont color=BLACK>command!</p>" );
+	adminWelcome.AddHTMLGump( 15, 30, 200, facetQuests && MalasSetupEnabled() ? 220 : 275, true, false, "<p>Select which parts of the <basefont color=#3D9A2B>default UOX3 Ember world</basefont> and Spawns to load for each facet. Facets <basefont color=#AD3C3C>in red</basefont><basefont color=black> have no decorations available yet.<br><br>This process might take a minute.<br><br>Return to this menu at any time via the <basefont color=#2D61D6>'welcome <basefont color=BLACK>command!</p>" );
 	//adminWelcome.AddHTMLGump( 15, 30, 250, 275, true, false, "Select which parts of the<br>default UOX3 world and spawns<br>to load for each facet." );
 
 	// Add buttons to cancel/get things going
@@ -547,9 +626,8 @@ function DisplayLoadingWorldTips( socket )
 /** @type { ( myObj: Socket, pressed: number, gump: GumpData ) => void } */
 function onGumpPress( pSocket, pButton, gumpData )
 {
-	totalCheckBoxes = 36;
-	numCheckedBoxes = 0;
-	selectedButtons = [];
+	let numCheckedBoxes = 0;
+	const selectedButtons = [];
 
 	switch( pButton )
 	{
@@ -572,6 +650,7 @@ function onGumpPress( pSocket, pButton, gumpData )
 			}
 			else
 			{
+				pSocket.currentChar.SetTempTag( "WelcomeWorldSelections", JSON.stringify( selectedButtons ));
 				DisplayLoadingWorldTips( pSocket );
 				pSocket.currentChar.ExecuteCommand( "save" );
 				pSocket.currentChar.StartTimer( 100, 1, true );
@@ -607,13 +686,13 @@ function SaveSeenWelcomeGump( socket )
 function onTimer( timerObj, timerID )
 {
 	var pSocket = timerObj.socket;
-	if( timerID == 1 )
+	if( timerID == 1 && pSocket )
 	{
-		if( numCheckedBoxes == totalCheckBoxes )
-		{
-			timerObj.ExecuteCommand( "decorate load" );
-		}
-		else
+		const raw = timerObj.GetTempTag( "WelcomeWorldSelections" );
+		timerObj.SetTempTag( "WelcomeWorldSelections", null );
+		let selectedButtons;
+		try { selectedButtons = JSON.parse( raw || "[]" ); } catch( error ) { return; }
+		if( !Array.isArray( selectedButtons ) || !selectedButtons.length ) return;
 		{
 			var facetName = "";
 			var buttonID = -1;
@@ -626,9 +705,45 @@ function onTimer( timerObj, timerID )
 			SetMoongateFacetStatus( 4, false );
 			SetMoongateFacetStatus( 5, false );
 
-			for( var i = 0; i < numCheckedBoxes; i++ )
+			const selections = new Set( selectedButtons.map( Number ));
+			// Quest NPCs use permanent item spawners, not the regional spawn list.
+			// Include their templates when setting up a facet's NPC population.
+			if( MalasSetupEnabled() )
 			{
-				buttonID = selectedButtons[i];
+				for( const entry of facetQuestTemplates )
+					if( selections.has( entry.world * 20 + 7 )) selections.add( entry.button );
+			}
+			for( const selection of selections )
+			{
+				buttonID = Number( selection );
+				const facetQuests = facetQuestTemplates.find( entry => entry.button == buttonID );
+				if( facetQuests )
+				{
+					if( !MalasSetupEnabled() ) continue;
+					const templates = AvailableFacetQuestTemplates( facetQuests );
+					if( templates.length ) SetMoongateFacetStatus( facetQuests.world, true );
+					pSocket.SysMessage( "Loading " + templates.length + " AoS quest decoration templates for " + facetQuests.facet + "." );
+					for( const name of templates ) pSocket.currentChar.ExecuteCommand( "decorate load " + name + "|multiple" );
+					continue;
+				}
+				if( buttonID >= 60 && buttonID <= 79 )
+				{
+					if( !MalasSetupEnabled() ) continue;
+					const questTemplate = malasQuestTemplates.find( entry => entry.button == buttonID );
+					if( questTemplate )
+					{
+						if( WelcomeTemplateAvailable( questTemplate.name ))
+						{
+							SetMoongateFacetStatus( 3, true );
+							pSocket.currentChar.ExecuteCommand( "decorate load " + questTemplate.name + "|silent multiple" );
+						}
+						else pSocket.SysMessage( questTemplate.label + ": no placement records installed." );
+						continue;
+					}
+					const categories = [ "doors", "signs", "lights", "containers", "moongates", "teleporters", "misc" ];
+					if( buttonID >= 60 && buttonID <= 66 && !WelcomeTemplateAvailable( "malas_" + categories[buttonID - 60] )) continue;
+					if( buttonID > 67 ) continue;
+				}
 				if( buttonID >= 0 && buttonID <= 19 )
 				{
 					facetName = "felucca";

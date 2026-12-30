@@ -4128,6 +4128,34 @@ bool SE_GetTownRegionFromXY( JSContext *cx, unsigned int argc, JS::Value *vp )
 }
 
 //o------------------------------------------------------------------------------------------------o
+//|	Function	-	SE_GetQuestRegionDefinition()
+//|	Purpose		-	Read a named quest-only overlay without affecting town region lookup
+//o------------------------------------------------------------------------------------------------o
+bool SE_GetQuestRegionDefinition( JSContext *cx, unsigned int argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	args.rval().setNull();
+	if( argc != 1 || !args.get( 0 ).isString() ) return true;
+	const auto key = oldstrutil::upper( JS_GetStringBytes( cx, args.get( 0 )));
+	if( key.empty() || key.size() > 80 || key.find_first_not_of( "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-" ) != std::string::npos ) return true;
+	auto section = FileLookup->FindEntry( "QUESTREGION " + key, regions_def );
+	if( section == nullptr ) return true;
+	JS::RootedObject list( cx, JS::NewArrayObject( cx, 0 ));
+	if( !list ) return false;
+	uint32_t index = 0;
+	for( const auto &entry : section->collection() )
+	{
+		const auto line = oldstrutil::upper( entry->tag ) + "=" + oldstrutil::trim( oldstrutil::removeTrailing( entry->data, "//" ));
+		JS::RootedString value( cx, JS_NewStringCopyZ( cx, line.c_str() ));
+		if( !value ) return false;
+		JS::RootedValue row( cx, JS::StringValue( value.get() ));
+		if( !JS_SetElement( cx, list, index++, row )) return false;
+	}
+	args.rval().setObject( *list );
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
 //|	Function	-	FindSpawnRegionsAt()
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Helper function to find spawn regions at a given location

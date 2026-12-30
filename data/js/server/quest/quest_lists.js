@@ -320,6 +320,7 @@ function WarnUnknownTopLevelKeys( quest, fileName )
 		"classicQuest": true,
 		"classicStages": true,
 		"bindingSchema": true,
+		"regionRules": true,
 		"refundHandIns": true,
 		"linkedWaterTarget": true,
 		"offerItemID": true,
@@ -435,6 +436,9 @@ function ValidateQuestFlags( quest, fileName )
 		Console.Warning( "Quest system: Invalid restartDelayMinutes in file " + fileName );
 	if( quest.classicStages && ( !quest.classicQuest || !Array.isArray( quest.classicStages ) || !quest.classicStages.length ))
 		Console.Warning( "Quest system: classicStages requires a classic quest and a non-empty array in file " + fileName );
+	if( typeof quest.regionRules != "undefined" && ( !quest.classicQuest || !Array.isArray( quest.regionRules ) ||
+		quest.regionRules.some( key => typeof key != "string" || !/^[a-zA-Z0-9_-]+$/.test( key ))))
+		Console.Warning( "Quest system: regionRules requires a classic quest and an array of quest region keys in file " + fileName );
 	if( quest.classicQuest && Array.isArray( quest.classicStages ))
 	{
 		for( const [index, stage] of quest.classicStages.entries() )
@@ -457,7 +461,8 @@ function ValidateQuestFlags( quest, fileName )
 					[ "__proto__", "constructor", "prototype" ].includes( target.id ) || ids.has( target.id ) ||
 					typeof target.kind != "string" || !Number.isInteger( target.amount ) || target.amount <= 0 ||
 					( target.sourceIDs != null && !Array.isArray( target.sourceIDs )) ||
-					( target.kind == "regionDwell" && ( !target.distinct || !Number.isFinite( target.seconds ) || target.seconds <= 0 || target.seconds > 3600 )))
+					( ( target.minAmount != null || target.maxAmount != null ) && ( !Number.isInteger( target.minAmount ) || !Number.isInteger( target.maxAmount ) || target.minAmount <= 0 || target.maxAmount < target.minAmount || target.maxAmount > 100000 )) ||
+					( ["regionDwell","spawnRegionDwell"].includes( target.kind ) && ( !target.distinct || !Number.isFinite( target.seconds ) || target.seconds <= 0 || target.seconds > 3600 )))
 					Console.Warning( "Quest system: Invalid event objective in stage " + index + " of " + fileName );
 				else ids.add( target.id );
 			}

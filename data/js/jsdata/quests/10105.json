@@ -13,14 +13,16 @@
   "restartDelayMinutes": 0,
   "bindingSchema": {
     "nestRegions": {
-      "type": "regionIDs",
+      "type": "spawnRegionIDs",
       "count": 4,
-      "distinctRegions": true
+      "distinctRegions": true,
+      "defaultsByWorld": { "0": [4300, 4301, 4302, 4303], "1": [14300, 14301, 14302, 14303] }
     },
     "specialNest": {
-      "type": "regionIDs",
+      "type": "spawnRegionIDs",
       "count": 1,
-      "distinctRegions": true
+      "distinctRegions": true,
+      "defaultsByWorld": { "0": [4304], "1": [14304] }
     }
   },
   "classicStages": [
@@ -31,7 +33,7 @@
       "targetEvents": [
         {
           "id": "studyNests",
-          "kind": "regionDwell",
+          "kind": "spawnRegionDwell",
           "sourceBinding": "nestRegions",
           "amount": 4,
           "distinct": true,
@@ -40,7 +42,7 @@
         },
         {
           "id": "specialNest",
-          "kind": "regionDwell",
+          "kind": "spawnRegionDwell",
           "sourceBinding": "specialNest",
           "amount": 1,
           "distinct": true,

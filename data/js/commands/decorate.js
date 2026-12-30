@@ -120,6 +120,7 @@ const moongateIDs = [ 0x0dda,0x0ddb,0x0ddc,0x0ddd,0x0dde,0x0f6c,0x0f6d,0x0f6e,0x
 // Script ID of this script, used to identify and close some gumps
 const decorate_scriptID = 1059;
 const templateSystemVer = 3;
+let questSavePrefix = "";
 
 function CommandRegistration()
 {
@@ -153,6 +154,7 @@ function command_DECORATE( socket, cmdString )
 	facetName = "";
 	objectType = "";
 	eventName = "";
+	questSavePrefix = "";
 
 	if( cmdString )
 	{
@@ -170,6 +172,21 @@ function command_DECORATE( socket, cmdString )
 			case "SAVE":
 				// Save decorations to world template files
 				HandleDecorateSave( socket, splitString );
+				break;
+			case "QUESTTAG":
+				BeginQuestDecorationTarget( socket, splitString );
+				break;
+			case "QUESTSPAWN":
+				BeginQuestSpawnerPlacement( socket, splitString );
+				break;
+			case "QUESTOBJECT":
+				BeginQuestObjectPlacement( socket, splitString );
+				break;
+			case "QUESTPORTAL":
+				BeginQuestPortalPlacement( socket, splitString );
+				break;
+			case "QUESTSAVE":
+				SaveQuestDecorationTemplate( socket, splitString );
 				break;
 			case "LOAD":
 				// Load decorations from world template files
@@ -223,6 +240,180 @@ function command_DECORATE( socket, cmdString )
 		// Open decorate gump
 		socket.SysMessage( "Opening Decorate menu..." );
 	}*/
+}
+
+function BeginQuestDecorationTarget( socket, args )
+{
+	const key = String( args[1] || "" );
+	const era = String( args[2] || "aos" ).toLowerCase();
+	if( !/^\d+:[a-zA-Z0-9_:-]+$/.test( key ) || ![ "uo", "t2a", "uor", "td", "lbr", "aos", "se", "ml", "sa", "hs", "tol" ].includes( era ))
+	{
+		socket.SysMessage( "Usage: decorate questtag <questID:objectKey> [minimumEra]" );
+		return;
+	}
+	socket.currentChar.SetTempTag( "DecorateQuestTarget", JSON.stringify({ key, era }));
+	socket.CustomTarget( 0, "Target an existing permanent quest decoration or item spawner." );
+}
+
+function BeginQuestSpawnerPlacement( socket, args )
+{
+	const key = String( args[1] || "" );
+	const defaultSections = { "10101:giver": "ambitious_red_solen_queen_aos", "10102:giver": "ambitious_black_solen_queen_aos", "10103:giver": "red_solen_matriarch_aos", "10104:giver": "black_solen_matriarch_aos" };
+	const section = String( args[2] || defaultSections[key] || "quest_role_" + key.replace( ":", "_" ).toLowerCase() );
+	const minimum = Number( args[3] || 1 ), maximum = Number( args[4] || minimum );
+	const questMatch = /^(\d+):[a-zA-Z0-9_-]+$/.exec( key );
+	const quest = questMatch && TriggerEvent( 5801, "QuestList", Number( questMatch[1] ));
+	if( !quest || !quest.classicQuest || !/^[a-zA-Z0-9_-]+$/.test( section ) ||
+		!Number.isInteger( minimum ) || !Number.isInteger( maximum ) || minimum < 1 || maximum < minimum || maximum > 255 )
+	{
+		socket.SysMessage( "Usage: decorate questspawn <questID:role> <NPC section> [minMinutes] [maxMinutes] (AoS or later)." );
+		return;
+	}
+	socket.currentChar.SetTempTag( "DecorateQuestSpawner", JSON.stringify({ key, section, minimum, maximum, era: quest.minEra || "aos", kind: "npc" }));
+	socket.CustomTarget( 1, "Select a location for the quest NPC spawner." );
+}
+
+function BeginQuestObjectPlacement( socket, args )
+{
+	const key = String( args[1] || "" );
+	const match = /^(\d+):([a-zA-Z0-9_-]+)$/.exec( key );
+	const quest = match && TriggerEvent( 5801, "QuestList", Number( match[1] ));
+	const section = String( args[2] || "quest_object_" + key.replace( ":", "_" ).toLowerCase() );
+	if( !quest || !quest.classicQuest || !/^[a-zA-Z0-9_-]+$/.test( section ))
+	{
+		socket.SysMessage( "Usage: decorate questobject <questID:role> [item section]" );
+		return;
+	}
+	socket.currentChar.SetTempTag( "DecorateQuestSpawner", JSON.stringify({ key, section, era: quest.minEra || "aos", kind: "item" }));
+	socket.CustomTarget( 1, "Select a location for the quest object." );
+}
+
+function BeginQuestPortalPlacement( socket, args )
+{
+	const key = String( args[1] || "" ), destination = String( args[2] || "" );
+	const match = /^(\d+):[a-zA-Z0-9_-]+$/.exec( key );
+	const quest = match && TriggerEvent( 5801, "QuestList", Number( match[1] ));
+	const minimumStage = Number( args[3] ), maximumStage = Number( args[4] ?? ( quest && quest.classicStages.length - 1 ));
+	if( !quest || !quest.classicQuest || !destination.startsWith( match[1] + ":" ) || !/^\d+:[a-zA-Z0-9_-]+$/.test( destination ) || key == destination ||
+		!Number.isInteger( minimumStage ) || !Number.isInteger( maximumStage ) || minimumStage < 0 || maximumStage < minimumStage || maximumStage >= quest.classicStages.length )
+	{
+		socket.SysMessage( "Usage: decorate questportal <questID:role> <questID:destinationRole> <firstStage> [lastStage]" );
+		return;
+	}
+	socket.currentChar.SetTempTag( "DecorateQuestSpawner", JSON.stringify({ key, section: "quest_stage_portal", era: quest.minEra || "aos", kind: "portal", destination, minimumStage, maximumStage }));
+	socket.CustomTarget( 1, "Select a location for the quest passage." );
+}
+
+function onCallback1( socket, target )
+{
+	const player = socket.currentChar;
+	if( !ValidateObject( player )) return;
+	const raw = player.GetTempTag( "DecorateQuestSpawner" );
+	player.SetTempTag( "DecorateQuestSpawner", null );
+	if( !raw || socket.GetWord( 11 ) == 0xFFFF ) return;
+	let data;
+	try { data = JSON.parse( raw ); } catch( error ) { return; }
+	const x = socket.GetWord( 11 ), y = socket.GetWord( 13 );
+	let z = socket.GetSByte( 16 );
+	if( !Number.isInteger( x ) || !Number.isInteger( y ) || x < 0 || x > 32767 || y < 0 || y > 32767 ||
+		!IsValidMapLocation( x|0, y|0, player.worldnumber|0 ))
+	{
+		socket.SysMessage( "Invalid quest placement location." );
+		return;
+	}
+	if(( ValidateObject( target ) && target.isItem ) || ( socket.clientMajorVer <= 7 && socket.clientSubVer < 9 ))
+		z += GetTileHeight( socket.GetWord( 17 ));
+	const item = data.kind == "npc" ? CreateBlankItem( socket, player, 1, "Quest NPC Spawner", 0x1F13, 0, "SPAWNER", false ) :
+		CreateDFNItem( socket, player, data.section, 1, "ITEM", false );
+	if( !ValidateObject( item )) return;
+	if( data.kind == "npc" )
+	{
+		item.type = 62;
+		item.spawnsection = data.section;
+		item.sectionalist = false;
+		item.mininterval = data.minimum;
+		item.maxinterval = data.maximum;
+		item.visible = 1;
+	}
+	else item.AddScriptTrigger( 5819 );
+	item.worldnumber = player.worldnumber;
+	item.instanceID = player.instanceID;
+	item.x = x; item.y = y; item.z = z;
+	item.movable = 2;
+	item.decayable = false;
+	item.SetTag( "QuestDecorationKey", data.key );
+	item.SetTag( "QuestMinEra", data.era );
+	if( data.kind == "portal" )
+	{
+		item.SetTag( "QuestPortalDestination", data.destination );
+		item.SetTag( "QuestPortalFirstStage", data.minimumStage );
+		item.SetTag( "QuestPortalLastStage", data.maximumStage );
+	}
+	if( AreaItemFunction( "CheckForQuestDecorationDuplicate", item, 1, null ) > 0 )
+	{
+		item.Delete();
+		socket.SysMessage( "A matching quest spawner already exists at this location." );
+		return;
+	}
+	socket.SysMessage( "Placed " + data.key + " using section " + data.section + "." );
+}
+
+function onCallback0( socket, target )
+{
+	const player = socket.currentChar;
+	if( !ValidateObject( player ) ) return;
+	const raw = player.GetTempTag( "DecorateQuestTarget" );
+	player.SetTempTag( "DecorateQuestTarget", null );
+	if( !raw || socket.GetWord( 1 ) || !ValidateObject( target ) || !target.isItem || target.isMulti || ValidateObject( target.multi ) ||
+		ValidateObject( target.container ) || target.decayable || !target.shouldSave || ![ 2, 3 ].includes( target.movable ))
+	{
+		socket.SysMessage( "Select a saved, immovable world item outside houses and containers." );
+		return;
+	}
+	let data;
+	try { data = JSON.parse( raw ); } catch( error ) { return; }
+	const existing = String( target.GetTag( "QuestDecorationKey" ) || "" );
+	if( existing && existing != data.key )
+	{
+		socket.SysMessage( "This item is already linked to a different quest decoration key." );
+		return;
+	}
+	target.SetTag( "QuestDecorationKey", data.key );
+	target.SetTag( "QuestMinEra", data.era );
+	socket.SysMessage( "Linked quest decoration: " + data.key );
+}
+
+function SaveQuestDecorationTemplate( socket, args )
+{
+	const name = String( args[1] || "" ).toLowerCase();
+	const prefix = String( args[2] || "" );
+	const world = facetList.indexOf( name.split( "_" )[0] );
+	if( world < 0 || !/^[a-z]+_[a-z0-9_]+$/.test( name ) || !/^\d+$/.test( prefix ))
+	{
+		socket.SysMessage( "Usage: decorate questsave <facet_template> <questID> [replace]" );
+		return;
+	}
+	const file = new UOXCFile();
+	file.Open( name + ".jsdata", "r", "worldtemplates", true );
+	const exists = file.Length() >= 0;
+	if( exists ) file.Close();
+	file.Free();
+	if( exists && String( args[3] || "" ).toLowerCase() != "replace" )
+	{
+		socket.SysMessage( "Template already exists. Specify replace to overwrite it explicitly." );
+		return;
+	}
+	questSavePrefix = prefix + ":";
+	facetID = world;
+	saveCustom = true;
+	objectType = name;
+	try
+	{
+		IterateOver( "ITEM" );
+		if( !decorateArray.length ) socket.SysMessage( "No matching permanent quest decorations were found; no file was written." );
+		else if( SaveDecorationsToFile( socket, decorateArray, false )) socket.SysMessage( "Saved " + decorateArray.length + " quest decorations to " + name + ".jsdata." );
+	}
+	finally { questSavePrefix = ""; saveCustom = false; }
 }
 
 // Get Decoration Type from command string
@@ -1806,6 +1997,21 @@ function DecorateWorld( socket )
 			}
 		}
 
+		// Quest decorations may specify a minimum shard era using the existing
+		// custom-tag format. Untagged world templates retain their normal behavior.
+		const questKey = customTags.find( tag => tag[0] == "QuestDecorationKey" );
+		const questEra = customTags.find( tag => tag[0] == "QuestMinEra" );
+		if( questKey && ( !/^[a-zA-Z0-9_:-]+$/.test( questKey[2] ) || ![ 2, 3 ].includes( movable )))
+		{
+			Console.Warning( "Invalid quest decoration key or movable setting in world template: " + questKey[2] );
+			continue;
+		}
+		if( questKey || questEra )
+		{
+			const minimumEra = questEra ? questEra[2] : "aos";
+			if( EraStringToNum( GetServerSetting( "CoreShardEra" )) < EraStringToNum( minimumEra )) continue;
+		}
+
 		if( i == twentyPercent )
 		{
 			progress = 20;
@@ -1987,6 +2193,13 @@ function DecorateWorld( socket )
 				// Associate the item with the event being loaded
 				newItem.event = eventName;
 			}
+			// Re-loading a quest template must not multiply its linked objects or
+			// invalidate the serial already saved in active quest progress.
+			if( questKey && AreaItemFunction( "CheckForQuestDecorationDuplicate", newItem, 1, null ) > 0 )
+			{
+				newItem.Delete();
+				continue;
+			}
 			newItemCount++;
 		}
 	}
@@ -1997,11 +2210,39 @@ function DecorateWorld( socket )
 	socket.CloseGump( decorate_scriptID + 0xffff, 0 );
 }
 
+function CheckForQuestDecorationDuplicate( srcItem, otherItem )
+{
+	if( !( ValidateObject( srcItem ) && ValidateObject( otherItem ) && otherItem.serial != srcItem.serial &&
+		!ValidateObject( otherItem.container ) && [ 2, 3 ].includes( otherItem.movable ) &&
+		otherItem.x == srcItem.x && otherItem.y == srcItem.y &&
+		otherItem.worldnumber == srcItem.worldnumber && otherItem.instanceID == srcItem.instanceID &&
+		String( otherItem.GetTag( "QuestDecorationKey" ) || "" ) == String( srcItem.GetTag( "QuestDecorationKey" ) || "" ))) return false;
+	if( otherItem.z == srcItem.z ) return true;
+
+	// Repair the old Solen vat elevation in place so saved quest bindings keep
+	// referencing the same object after the corrected template is loaded.
+	const key = String( srcItem.GetTag( "QuestDecorationKey" ) || "" );
+	if( ( key == "10103:waterVat" || key == "10104:waterVat" ) && otherItem.id == srcItem.id &&
+		otherItem.z == 0 && srcItem.z == 4 )
+	{
+		otherItem.z = srcItem.z;
+		return true;
+	}
+	return false;
+}
+
 /** @type { ( obj: Character | Item, mSock: Socket ) => boolean } */
 function onIterate( toCheck )
 {
 	if( ValidateObject( toCheck ) && toCheck.isItem && toCheck.container == null && !toCheck.isMulti && !ValidateObject( toCheck.multi ) && toCheck.shouldSave && !toCheck.decayable )
 	{
+		if( questSavePrefix )
+		{
+			if( toCheck.worldnumber != facetID || ![ 2, 3 ].includes( toCheck.movable ) || toCheck.GetTag( "ClassicEncounterSerial" ) ||
+				!String( toCheck.GetTag( "QuestDecorationKey" ) || "" ).startsWith( questSavePrefix )) return false;
+			SaveDecorationToArray( toCheck, decorateArray );
+			return true;
+		}
 		// Don't save items that have been spawned by spawners; save the spawners themselves only
 		//if( toCheck.spawnSerial != -1 )
 		//	return false;

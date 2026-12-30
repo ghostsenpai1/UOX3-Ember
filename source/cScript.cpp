@@ -180,6 +180,7 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "RemoveEscortNotice", SE_RemoveEscortNotice, 1, JSPROP_ENUMERATE ),
 	JS_FN( "GetTownRegion",				SE_GetTownRegion,			1, JSPROP_ENUMERATE ),
 	JS_FN( "GetTownRegionFromXY",		SE_GetTownRegionFromXY,		4, JSPROP_ENUMERATE ),
+	JS_FN( "GetQuestRegionDefinition", SE_GetQuestRegionDefinition, 1, JSPROP_ENUMERATE ),
 	JS_FN( "GetSpawnRegion",				SE_GetSpawnRegion,			1, JSPROP_ENUMERATE ),
 	JS_FN( "GetSpawnRegions",			SE_GetSpawnRegions,			4, JSPROP_ENUMERATE ),
 	JS_FN( "GetSpawnRegionCount",		SE_GetSpawnRegionCount,		0, JSPROP_ENUMERATE ),
@@ -3540,6 +3541,30 @@ bool cScript::OnLeaveRegion( CChar *leaving, UI16 region )
 	}
 
 	return ( retVal == true );
+}
+
+bool cScript::QuestRegionCanEnter( CChar *player, SI16 x, SI16 y, SI08 z, UI08 world, UI16 instance )
+{
+	JS::RootedValueArray<6> params( targContext );
+	JS::RootedValue result( targContext );
+	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, player, runTime ) );
+	params[0].set( JS::ObjectOrNullValue( charObj ));
+	params[1].set( JS::Int32Value( x ));
+	params[2].set( JS::Int32Value( y ));
+	params[3].set( JS::Int32Value( z ));
+	params[4].set( JS::Int32Value( world ));
+	params[5].set( JS::Int32Value( instance ));
+	// Only an explicit false from the quest script denies movement.
+	return !InvokeEvent( "ClassicQuestRegionCanEnter", 6, params.begin(), result.address() ) || !result.isBoolean() || result.toBoolean();
+}
+
+void cScript::QuestRegionArrival( CChar *player )
+{
+	JS::RootedValueArray<1> params( targContext );
+	JS::RootedValue result( targContext );
+	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, player, runTime ) );
+	params[0].set( JS::ObjectOrNullValue( charObj ));
+	InvokeEvent( "QueueClassicQuestRegionCheck", 1, params.begin(), result.address() );
 }
 
 //o------------------------------------------------------------------------------------------------o

@@ -1,0 +1,377 @@
+{
+  "questID": 10109,
+  "sourceClass": "DarkTidesQuest",
+  "classicQuest": true,
+  "regionRules": ["10109_OFFER", "10109_VAULT_ENTRY", "10109_CANCEL"],
+  "minEra": "aos",
+  "title": "Dark Tides",
+  "description": "Investigate the remains, consult the guide and recover the documents. The instructor will help you interpret your findings.",
+  "type": "event",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 1,
+  "restartDelayMinutes": 0,
+  "bindingSchema": {
+    "giver": {
+      "type": "npcSerial",
+      "fromGiver": true
+    },
+    "guide": {
+      "type": "npcSerial",
+      "spawnerKey": "10109:guide"
+    },
+    "tomb": {
+      "type": "location",
+      "regionKey": "10109_TOMB",
+      "defaultValue": { "x": 2023, "y": 1223, "z": -83, "world": 3, "radius": 12, "zTolerance": 8 }
+    },
+    "remains": {
+      "type": "itemSerial",
+      "decorationKey": "10109:remains",
+      "decorationRange": 24
+    },
+    "cave": {
+      "type": "location",
+      "regionKey": "10109_CAVE",
+      "defaultValue": { "x": 1192, "y": 513, "z": -90, "world": 3, "radius": 12, "zTolerance": 8 }
+    },
+    "city": {
+      "type": "regionIDs",
+      "defaultValue": [108]
+    },
+    "vault": {
+      "type": "location",
+      "regionKey": "10109_VAULT",
+      "defaultValue": { "x": 1185, "y": 451, "z": -90, "world": 3, "radius": 12, "zTolerance": 8 }
+    },
+    "scrollContainer": {
+      "type": "itemSerial",
+      "decorationKey": "10109:scrollContainer",
+      "decorationRange": 24
+    },
+    "scroll": {
+      "type": "sectionID",
+      "defaultValue": "quest_research_scroll"
+    },
+    "caveEntrance": {
+      "type": "itemSerial",
+      "decorationKey": "10109:caveEntrance",
+      "decorationRange": 24
+    },
+    "phrase": {
+      "type": "phrase",
+      "defaultValue": "open the quiet archive"
+    },
+    "hopperSources": {
+      "type": "sectionIDs",
+      "defaultValue": ["skeleton", "boneknight"]
+    },
+    "hopperReward": {
+      "type": "sectionID",
+      "defaultValue": "bagofreagents"
+    },
+    "callingContainer": {
+      "type": "itemSerial",
+      "decorationKey": "10109:callingContainer",
+      "decorationRange": 24
+    },
+    "callingScroll": {
+      "type": "sectionID",
+      "defaultValue": "quest_calling_scroll"
+    },
+    "well": {
+      "type": "location",
+      "regionKey": "10109_RITUAL",
+      "defaultValue": { "x": 2110, "y": 1306, "z": -50, "world": 3, "radius": 5, "zTolerance": 5 }
+    },
+    "bank": {
+      "type": "location",
+      "regionKey": "10109_BANK",
+      "defaultValue": { "x": 2047, "y": 1346, "z": -85, "world": 3, "radius": 8, "zTolerance": 10 }
+    },
+    "rewardEquipment": {
+      "type": "sectionID",
+      "defaultValue": "robe"
+    }
+  },
+  "classicStages": [
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "location",
+          "name": "Find the remains north of Umbra",
+          "amount": 1,
+          "locationBinding": "tomb"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "use",
+          "kind": "objectUse",
+          "name": "Interact with the designated remains",
+          "amount": 1,
+          "sourceBinding": "remains"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "location",
+          "name": "Find the guide's cave",
+          "amount": 1,
+          "locationBinding": "cave"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the guide",
+          "amount": 1,
+          "sourceBinding": "guide"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Report to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "region",
+          "name": "Find the city area",
+          "amount": 1,
+          "sourceBinding": "city"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "location",
+          "name": "Find the document holder",
+          "amount": 1,
+          "locationBinding": "vault"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "use",
+          "kind": "objectUse",
+          "name": "Retrieve the scroll",
+          "amount": 1,
+          "sourceBinding": "scrollContainer"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "read",
+          "kind": "readItem",
+          "name": "Read the scroll",
+          "amount": 1,
+          "sourceBinding": "scroll",
+          "grantedItem": true
+        }
+      ],
+      "grantItem": {
+        "sectionBinding": "scroll"
+      }
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "location",
+          "name": "Return to the cave",
+          "amount": 1,
+          "locationBinding": "cave"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "phrase",
+          "kind": "objectSpeech",
+          "name": "Speak the archive phrase at the inscription",
+          "amount": 1,
+          "sourceBinding": "caveEntrance",
+          "phraseBinding": "phrase"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "uncomplete": "The calling document is stored near the guide. Recover it when you are ready.",
+      "targetEvents": [
+        {
+          "id": "use",
+          "kind": "objectUse",
+          "name": "Retrieve the calling item",
+          "amount": 1,
+          "sourceBinding": "callingContainer"
+        },
+        {
+          "id": "optionalHoppers",
+          "kind": "creatureKill",
+          "name": "Defeat skeletons or bone knights before retrieving the document (optional)",
+          "sourceBinding": "hopperSources",
+          "amount": 5,
+          "optional": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Return to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "location",
+          "name": "Return to the instructor's ritual area",
+          "amount": 1,
+          "locationBinding": "well"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "read",
+          "kind": "readItem",
+          "name": "Use the calling item",
+          "amount": 1,
+          "sourceBinding": "callingScroll",
+          "grantedItem": true,
+          "locationBinding": "well"
+        }
+      ],
+      "grantItem": {
+        "sectionBinding": "callingScroll"
+      }
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Return to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "visit",
+          "kind": "location",
+          "name": "Locate the Umbra bank",
+          "amount": 1,
+          "locationBinding": "bank"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": false,
+      "targetEvents": [
+        {
+          "id": "cash",
+          "kind": "cashCheck",
+          "name": "Deposit the issued bank check",
+          "amount": 1,
+          "sourceIDs": [
+            "bankcheck"
+          ],
+          "grantedItem": true
+        }
+      ],
+      "completeAutomatically": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionID": "bankcheck",
+        "checkSize": 2000
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "sectionBinding": "hopperReward",
+      "name": "Optional encounter reward",
+      "amount": 1,
+      "requiresMilestone": "11:optionalHoppers",
+      "milestoneAmount": 5
+    },
+    {
+      "type": "item",
+      "sectionBinding": "rewardEquipment",
+      "name": "Equipment reward",
+      "amount": 1
+    }
+  ]
+}

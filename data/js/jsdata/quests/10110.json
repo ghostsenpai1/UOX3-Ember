@@ -1,0 +1,256 @@
+{
+  "questID": 10110,
+  "sourceClass": "UzeraanTurmoilQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "Uzeraan Turmoil",
+  "type": "event",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 1,
+  "restartDelayMinutes": 0,
+  "bindingSchema": {
+    "giver": {
+      "type": "npcSerial",
+      "fromGiver": true
+    },
+    "mentor": {
+      "type": "npcSerial",
+      "spawnerKey": "10110:mentor"
+    },
+    "apprenticeRemains": {
+      "type": "itemSerial",
+      "decorationKey": "10110:apprenticeRemains",
+      "decorationRange": 24
+    },
+    "scroll": {
+      "type": "sectionID",
+      "defaultValue": "quest_research_scroll"
+    },
+    "resourceSupplier": {
+      "type": "npcSerial",
+      "spawnerKey": "10110:resourceSupplier"
+    },
+    "fertileDirt": {
+      "type": "sectionID",
+      "defaultValue": "fertiledirt"
+    },
+    "bloodContainer": {
+      "type": "itemSerial",
+      "decorationKey": "10110:bloodContainer",
+      "decorationRange": 24
+    },
+    "daemonBlood": {
+      "type": "sectionID",
+      "defaultValue": "daemonblood"
+    },
+    "daemonBone": {
+      "type": "sectionID",
+      "defaultValue": "daemonbone"
+    },
+    "minionSources": {
+      "type": "sectionIDs",
+      "defaultValue": ["skeleton", "zombie", "boneknight"]
+    },
+    "boneSources": {
+      "type": "sectionIDs",
+      "defaultValue": ["daemon", "imp"]
+    },
+    "rewardEquipment": {
+      "type": "sectionID",
+      "defaultValue": "blackstaff"
+    }
+  },
+  "classicStages": [
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "minions",
+          "kind": "creatureKill",
+          "name": "Defeat the requested creatures",
+          "amount": 5,
+          "sourceBinding": "minionSources"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Report to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the mentor",
+          "amount": 1,
+          "sourceBinding": "mentor"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "use",
+          "kind": "objectUse",
+          "name": "Inspect the remains",
+          "amount": 1,
+          "sourceBinding": "apprenticeRemains"
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "scroll"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "scroll",
+          "name": "Deliver the scroll",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the resource supplier",
+          "amount": 1,
+          "sourceBinding": "resourceSupplier"
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "fertileDirt"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "fertileDirt",
+          "name": "Deliver the resource",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "use",
+          "kind": "objectUse",
+          "name": "Retrieve the required reagent",
+          "amount": 1,
+          "sourceBinding": "bloodContainer"
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "daemonBlood"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "daemonBlood",
+          "name": "Deliver the reagent",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "bone",
+          "kind": "creatureKill",
+          "name": "Obtain the encounter reagent",
+          "amount": 1,
+          "sourceBinding": "boneSources",
+          "chance": 25
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "daemonBone"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "daemonBone",
+          "name": "Deliver the encounter reagent",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": false,
+      "targetEvents": [
+        {
+          "id": "cash",
+          "kind": "cashCheck",
+          "name": "Deposit the issued bank check",
+          "amount": 1,
+          "sourceIDs": [
+            "bankcheck"
+          ],
+          "grantedItem": true
+        }
+      ],
+      "completeAutomatically": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionID": "bankcheck",
+        "checkSize": 2000
+      }
+    }
+  ],
+  "rewards": [
+    {
+      "type": "item",
+      "sectionBinding": "rewardEquipment",
+      "name": "Equipment reward",
+      "amount": 1
+    }
+  ]
+}

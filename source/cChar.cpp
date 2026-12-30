@@ -2023,6 +2023,12 @@ void InitializeWanderArea( CChar *c, SI16 xAway, SI16 yAway );
 //o------------------------------------------------------------------------------------------------o
 void CChar::SetLocation( SI16 newX, SI16 newY, SI08 newZ, UI08 world, UI16 instanceId )
 {
+	cScript *questRegions = nullptr;
+	if( !IsNpc() && !IsGM() && GetSocket() != nullptr && cwmWorldState->ServerData()->QuestSystemEnabled() )
+	{
+		questRegions = JSMapping->GetScript( static_cast<UI16>( 5800 ));
+		if( questRegions && !questRegions->QuestRegionCanEnter( this, newX, newY, newZ, world, instanceId )) return;
+	}
 	Dirty( UT_LOCATION );
 	MapRegion->ChangeRegion( this, newX, newY, world );
 	oldLocX = x;
@@ -2042,6 +2048,7 @@ void CChar::SetLocation( SI16 newX, SI16 newY, SI08 newZ, UI08 world, UI16 insta
 	{
 		InitializeWanderArea( this, 10, 10 );
 	}
+	if( questRegions ) questRegions->QuestRegionArrival( this );
 }
 void CChar::SetLocation( SI16 newX, SI16 newY, SI08 newZ )
 {

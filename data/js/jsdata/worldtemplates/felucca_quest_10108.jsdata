@@ -1,0 +1,4 @@
+3
+7955|Quest NPC spawner|0|62|1662|1572|5|0|0|2|1|0|255|400000|125|1|quest_role_10108_giver|0|1|1|0|0|0|0@QuestDecorationKey$String$10108:giver|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|1228|1705|0|0|0|2|1|0|255|400000|125|1|quest_role_10108_contact|0|1|1|0|0|0|0@QuestDecorationKey$String$10108:contact|QuestMinEra$String$aos
+3786|Research specimen|0|0|1384|1497|10|0|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10108:remains|QuestMinEra$String$aos

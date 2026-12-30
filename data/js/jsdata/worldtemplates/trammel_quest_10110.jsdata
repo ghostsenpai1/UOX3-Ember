@@ -1,0 +1,6 @@
+3
+7955|Quest NPC spawner|0|62|3650|2516|0|1|0|2|1|0|255|400000|125|1|quest_role_10110_giver|0|1|1|0|0|0|0@QuestDecorationKey$String$10110:giver|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|3650|2653|0|1|0|2|1|0|255|400000|125|1|quest_role_10110_mentor|0|1|1|0|0|0|0@QuestDecorationKey$String$10110:mentor|QuestMinEra$String$aos
+7955|Quest NPC spawner|0|62|3722|2647|20|1|0|2|1|0|255|400000|125|1|quest_role_10110_resourcesupplier|0|1|1|0|0|0|0@QuestDecorationKey$String$10110:resourceSupplier|QuestMinEra$String$aos
+3786|Quest remains|0|0|3651|2653|0|1|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10110:apprenticeRemains|QuestMinEra$String$aos
+3650|Sealed container|0|0|3723|2647|20|1|0|2|0|0|255|400000|125|1|0|0|0|0|0|0|0|0|5819@QuestDecorationKey$String$10110:bloodContainer|QuestMinEra$String$aos

@@ -1,0 +1,290 @@
+{
+  "questID": 10107,
+  "sourceClass": "CollectorQuest",
+  "classicQuest": true,
+  "minEra": "aos",
+  "title": "The Collector",
+  "type": "event",
+  "category": "Side Quests",
+  "questTurnIn": 1,
+  "oneTimeQuest": 0,
+  "restartDelayMinutes": 0,
+  "bindingSchema": {
+    "giver": {
+      "type": "npcSerial",
+      "fromGiver": true
+    },
+    "artist": {
+      "type": "npcSerial",
+      "spawnerKey": "10107:artist"
+    },
+    "seat": {
+      "type": "itemSerial",
+      "decorationKey": "10107:seat",
+      "decorationRange": 24
+    },
+    "musician": {
+      "type": "npcSerial",
+      "spawnerKey": "10107:musician"
+    },
+    "musicSupplier": {
+      "type": "npcSerial",
+      "spawnerKey": "10107:musicSupplier"
+    },
+    "imageSupplier": {
+      "type": "npcSerial",
+      "spawnerKey": "10107:imageSupplier"
+    },
+    "painting": {
+      "type": "sectionID",
+      "defaultValue": "quest_collector_painting"
+    },
+    "sheetMusic": {
+      "type": "sectionID",
+      "defaultValue": "quest_collector_music"
+    },
+    "autograph": {
+      "type": "sectionID",
+      "defaultValue": "quest_collector_autograph"
+    },
+    "captureTool": {
+      "type": "sectionID",
+      "defaultValue": "quest_collector_capturetool"
+    },
+    "toy": {
+      "type": "sectionID",
+      "defaultValue": "quest_collector_toy"
+    },
+    "captureSources": {
+      "type": "sectionIDs",
+      "minCount": 4,
+      "defaultValue": ["bird", "rabbit", "rat", "mongbat", "giantspider", "scorpion"]
+    },
+    "rewardEquipment": {
+      "type": "sectionID",
+      "defaultValue": "robe"
+    }
+  },
+  "classicStages": [
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "fish",
+          "kind": "specialFish",
+          "name": "Recover fishing specimens",
+          "amount": 6,
+          "chance": 50
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Return to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the artist",
+          "amount": 1,
+          "sourceBinding": "artist"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "sit",
+          "kind": "objectDwell",
+          "name": "Remain at the designated spot",
+          "amount": 1,
+          "sourceBinding": "seat",
+          "seconds": 30
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "painting"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "painting",
+          "name": "Deliver the painting",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the musician",
+          "amount": 1,
+          "sourceBinding": "musician"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Locate the music supplier",
+          "amount": 1,
+          "sourceBinding": "musicSupplier"
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "musician",
+      "grantItem": {
+        "sectionBinding": "sheetMusic"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "sheetMusic",
+          "name": "Deliver the music",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "autograph"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "autograph",
+          "name": "Deliver the autograph",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Speak to the image supplier",
+          "amount": 1,
+          "sourceBinding": "imageSupplier"
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "capture",
+          "kind": "capture",
+          "name": "Record distinct requested creatures",
+          "amount": 4,
+          "sourceBinding": "captureSources",
+          "sampleCount": 4,
+          "distinct": true
+        }
+      ],
+      "grantItem": {
+        "sectionBinding": "captureTool"
+      }
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": true,
+      "targetEvents": [
+        {
+          "id": "talk",
+          "kind": "talkSerial",
+          "name": "Return to the image supplier",
+          "amount": 1,
+          "sourceBinding": "imageSupplier"
+        }
+      ]
+    },
+    {
+      "type": "collect",
+      "advanceAutomatically": true,
+      "directHandIn": true,
+      "turnInBinding": "giver",
+      "grantItem": {
+        "sectionBinding": "toy"
+      },
+      "targetItems": [
+        {
+          "sectionBinding": "toy",
+          "name": "Deliver the resulting item",
+          "amount": 1,
+          "grantedItem": true
+        }
+      ]
+    },
+    {
+      "type": "event",
+      "advanceAutomatically": false,
+      "targetEvents": [
+        {
+          "id": "finish",
+          "kind": "talkSerial",
+          "name": "Return to quest giver",
+          "amount": 1,
+          "sourceBinding": "giver"
+        }
+      ],
+      "turnInBinding": "giver"
+    }
+  ],
+  "rewards": [
+    {
+      "type": "gold",
+      "name": "Gold",
+      "amount": 500,
+      "minAmount": 500,
+      "maxAmount": 1000
+    },
+    {
+      "type": "item",
+      "sectionBinding": "rewardEquipment",
+      "name": "Equipment reward",
+      "amount": 1
+    }
+  ]
+}

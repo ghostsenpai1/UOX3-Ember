@@ -301,6 +301,8 @@ public:
 	SI08		OnSnoopAttempt( CChar *snooped, CItem *pack, CChar *snooper );
 	bool		OnEnterRegion( CChar *entering, UI16 region );
 	bool		OnLeaveRegion( CChar *entering, UI16 region );
+	bool		QuestRegionCanEnter( CChar *player, SI16 x, SI16 y, SI08 z, UI08 world, UI16 instance );
+	void		QuestRegionArrival( CChar *player );
 	SI32		OnSpellTarget( CBaseObject *target, CChar *caster, SI32 spellNum );
 	SI32		OnSpellTargetSelect( CChar *caster, CBaseObject *target, SI32 spellNum );
 	bool		DoCallback( CSocket *tSock, SERIAL targeted, UI08 callNum );

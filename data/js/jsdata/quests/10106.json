@@ -14,13 +14,17 @@
   "refundHandIns": true,
   "bindingSchema": {
     "huntRegions": {
-      "type": "regionIDs"
+      "type": "regionIDs",
+      "defaultValue": [109]
     },
     "altar": {
-      "type": "itemSerial"
+      "type": "itemSerial",
+      "decorationKey": "10106:altar",
+      "decorationRange": 24
     },
     "skullReward": {
-      "type": "sectionID"
+      "type": "sectionID",
+      "defaultValue": "artifact_demon_skull"
     }
   },
   "targetItems": [
