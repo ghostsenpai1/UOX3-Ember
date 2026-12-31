@@ -262,7 +262,6 @@ bool CSocket_SetDWord( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_SetString( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_ReadBytes( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_OpenContainer( JSContext *cx, unsigned argc, JS::Value *vp );
-bool CSocket_OpenGump( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_CloseGump( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_WhoList( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CSocket_Music( JSContext *cx, unsigned argc, JS::Value *vp );
@@ -664,7 +663,7 @@ inline JSFunctionSpec CSocket_Methods[] =
 	JS_FN( "ReadBytes",			CSocket_ReadBytes,	1, 0 ),
 	JS_FN( "SendSelfContextMenuEntry", CSocket_SendSelfContextMenuEntry, 2, 0 ),
 	JS_FN( "OpenContainer",		CSocket_OpenContainer,	1, 0 ),
-	JS_FN( "OpenGump",			CSocket_OpenGump,	1, 0 ),
+
 	JS_FN( "CloseGump",			CSocket_CloseGump,	2, 0 ),
 	JS_FN( "OpenURL",			CSocket_OpenURL,    1, 0 ),
 	JS_FN( "BuyFrom",			CMisc_BuyFrom,		1, 0 ),

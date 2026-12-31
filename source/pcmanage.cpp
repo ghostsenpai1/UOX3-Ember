@@ -1370,31 +1370,6 @@ void CPICreateCharacter::SetNewCharGenderAndRace( CChar *mChar )
 	mChar->SetOrgSkin( mChar->GetSkin() );
 }
 
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	ShowMessageOfTheDay()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Opens the Message of the Day window
-//o------------------------------------------------------------------------------------------------o
-auto ShowMessageOfTheDay( CSocket *s ) -> void
-{
-	if( s )
-	{
-		auto Updates = FileLookup->FindEntry( "MOTD", misc_def );
-		if( Updates )
-		{
-			std::string updateData = "";
-			for( const auto &sec : Updates->collection() )
-			{
-				updateData += sec->data + " "s;
-			}
-			CPUpdScroll toSend( 2 );
-			toSend.AddString( updateData.c_str() );
-			toSend.Finalize();
-			s->Send( &toSend );
-		}
-	}
-}
-
 void SysBroadcast( const std::string& txt );
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	StartChar()
@@ -1498,7 +1473,11 @@ void StartChar( CSocket *mSock, bool onCreate )
 				//message upon entering a server
 				SysBroadcast( oldstrutil::format(1024, Dictionary->GetEntry( 1208 ), mChar->GetName().c_str() )); // message upon entering a server
 			}
-			ShowMessageOfTheDay( mSock );
+			// The MOTD is owned by the dedicated JS script and is not conditional on global login hooks.
+			if( auto motdScript = JSMapping->GetScript( 4 ))
+			{
+				motdScript->OnLogin( mSock, mChar );
+			}
 #if defined( _MSC_VER )
 #pragma note( "HTML Status for Players" )
 #endif

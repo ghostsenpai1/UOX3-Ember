@@ -56,46 +56,6 @@ void TextEntryGump( CSocket *s, SERIAL ser, UI08 type, UI08 index, SI16 maxlengt
 }
 
 //o------------------------------------------------------------------------------------------------o
-//|	Function	-	BuildGumpFromScripts()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Pull gump info from misc.dfn
-//o------------------------------------------------------------------------------------------------o
-void BuildGumpFromScripts( CSocket *s, UI16 m )
-{
-	CGumpPacket toSend( s );
-	toSend.UserId( INVALIDSERIAL );
-
-	std::string sect = std::string( "GUMPMENU " ) + oldstrutil::number( m );
-	CScriptSection *gump = FileLookup->FindEntry( sect, misc_def );
-	if( gump == nullptr )
-		return;
-
-	UI08 targType	= 0x12;
-	std::string tag	= gump->First();
-	if( oldstrutil::upper( oldstrutil::extractSection( tag, " ", 0, 0 )) == "TYPE" )
-	{
-		targType = oldstrutil::value<UI08>( oldstrutil::extractSection( tag, " ", 1, 1 ));
-		tag = gump->Next();
-	}
-	for(; !gump->AtEnd(); tag = gump->Next() )
-	{
-		auto temp = oldstrutil::format( "%s %s", tag.c_str(), gump->GrabData().c_str() );
-		toSend.addCommand( temp );
-	}
-	sect = std::string( "GUMPTEXT " ) + oldstrutil::number( m );
-	gump = FileLookup->FindEntry( sect, misc_def );
-	if( gump == nullptr )
-		return;
-
-	for( tag = gump->First(); !gump->AtEnd(); tag = gump->Next() )
-	{
-		toSend.addText( oldstrutil::format( "%s %s", tag.c_str(), gump->GrabData().c_str() ));
-	}
-	toSend.GumpId( targType );
-	toSend.Send();
-}
-
-//o------------------------------------------------------------------------------------------------o
 //|	Function	-	HandleAccountButton()
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Handles the accounts gump button
@@ -300,41 +260,6 @@ void HandleTownstoneButton( CSocket *s, SERIAL button, SERIAL ser, SERIAL type )
 			targetRegion->DoDamage( RandomNum( 0, targetRegion->GetHealth() / 8 ));	// we reduce the region's health by half
 			break;
 	}
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	HandleAccountModButton()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Handles button pressed in account gump
-//o------------------------------------------------------------------------------------------------o
-void HandleAccountModButton( CPIGumpMenuSelect *packet )
-{
-	CSocket *s = packet->GetSocket();
-
-	std::string username	= "";
-	std::string password	= "";
-	std::string emailAddy	= "";
-
-	for( UI32 i = 0; i < packet->TextCount(); ++i )
-	{
-		UI16 textId = packet->GetTextId( i );
-		switch( textId )
-		{
-			case 1000:	username	= packet->GetTextString( i );	break;
-			case 1001:	password	= packet->GetTextString( i );	break;
-			case 1002:	emailAddy	= packet->GetTextString( i );	break;
-			default:
-				Console.Warning( oldstrutil::format( "Unknown textId %i with string %s", textId, packet->GetTextString( i ).c_str() ));
-		}
-	}
-
-	CAccountBlock_st& actbAccountFind = Accounts->GetAccountByName( username );
-	if( actbAccountFind.wAccountIndex != AB_INVALID_ID )
-	{
-		s->SysMessage( 555 ); // An account by that name already exists!
-		return;
-	}
-	Console.Print( oldstrutil::format( "Attempting to add username %s at emailaddy %s", username.c_str(), emailAddy.c_str() ));
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1859,11 +1784,6 @@ bool CPIGumpMenuSelect::Handle( void )
 		return true;
 	}
 
-	if( gumpId < 0xFFFF && ( buttonId > 10000 && buttonId < 20000 ))
-	{
-		BuildGumpFromScripts( tSock, static_cast<UI16>( buttonId - 10000 ));
-		return true;
-	}
 	if( gumpId >= 8000 && gumpId <= 8020 )
 	{
 		// Legacy native guild gumps are no longer accepted.
@@ -1929,7 +1849,7 @@ bool CPIGumpMenuSelect::Handle( void )
 				HandleAccountButton( tSock, buttonId, c );
 			}
 			break;
-		case 8:	HandleAccountModButton( this );							break;	// Race Editor
+
 		case 9:	HandleAddMenuButton( tSock, buttonId );					break;	// Add Menu
 		case 11: OffList->ButtonSelect( tSock, static_cast<UI16>( buttonId ), static_cast<UI08>( gumpId ));	break;	// Who's Offline
 		case 12: Skills->HandleMakeMenu( tSock, buttonId, static_cast<SI32>( tSock->AddId() ));				break;	// New Make Menu

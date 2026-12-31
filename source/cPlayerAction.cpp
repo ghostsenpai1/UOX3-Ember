@@ -29,7 +29,6 @@ CItem *		StartTrade( CSocket *mSock, CChar *i );
 bool		CheckItemRange( CChar *mChar, CItem *i );
 void		DoHouseTarget( CSocket *mSock, UI16 houseEntry );
 void		SocketMapChange( CSocket *sock, CChar *charMoving, CItem *gate );
-void		BuildGumpFromScripts( CSocket *s, UI16 m );
 void		PlankStuff( CSocket *s, CItem *p );
 CBoatObj *	GetBoat( CSocket *s );
 void		ModelBoat( CSocket *s, CBoatObj *i );

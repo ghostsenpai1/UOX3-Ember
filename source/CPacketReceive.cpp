@@ -1558,52 +1558,15 @@ void CPITips::Receive( void )
 }
 auto CPITips::Handle() -> bool
 {
-	auto tips = FileLookup->FindEntry( "TIPS", misc_def );
-	if( tips )
+	// The packet has already been read by Receive(); JS owns the tip selection and response.
+	// Dispatch directly so tips do not depend on the OVERLOADPACKETS setting.
+	if( ValidateObject( tSock->CurrcharObj() ))
 	{
-		auto i = static_cast<UI16>( tSock->GetWord( 1 ) + 1 );
-		if( i == 0 )
+		if( auto tipsScript = JSMapping->GetScript( 4 ))
 		{
-			i = 1;
-		}
-
-		SI32 x = i;
-		std::string tag, data, sect;
-
-		for( tag = tips->First(); !tips->AtEnd(); tag = tips->Next() )
-		{
-			if( !tag.empty() && oldstrutil::upper( tag ) == "TIP" )
-			{
-				--x;
-			}
-			if( x <= 0 )
-			{
-				break;
-			}
-		}
-		if( x > 0 )
-		{
-			tag = tips->Prev();
-		}
-		data = tips->GrabData();
-
-		sect = "TIP " + oldstrutil::trim( oldstrutil::removeTrailing( data, "//" ));
-		tips = FileLookup->FindEntry( sect, misc_def );
-		if( tips )
-		{
-			std::string tipData = "";
-			for( tag = tips->First(); !tips->AtEnd(); tag = tips->Next() )
-			{
-				tipData += tips->GrabData() + " ";
-			}
-
-			CPUpdScroll toSend( 0, static_cast<UI08>( i ));
-			toSend.AddString( tipData.c_str() );
-			toSend.Finalize();
-			tSock->Send( &toSend );
+			tipsScript->OnPacketReceive( tSock, 0xA7 );
 		}
 	}
-
 	return true;
 }
 

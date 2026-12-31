@@ -81,7 +81,7 @@ function command_TESTJSOBJECTS( socket, cmdString )
 			"SysMessage", "Disconnect", "SoundEffect", "CustomTarget", "PopUpTarget",
 			"GetByte", "GetWord", "GetDWord", "GetSByte", "GetSWord", "GetSDWord",
 			"GetString", "SetByte", "SetWord", "SetDWord", "SetString", "ReadBytes",
-			"OpenContainer", "OpenGump", "CloseGump", "OpenURL", "BuyFrom", "SellTo",
+			"OpenContainer", "CloseGump", "OpenURL", "BuyFrom", "SellTo",
 			"WhoList", "Music", "GetTimer", "SetTimer", "SendAddMenu", "Page",
 			"MakeMenu", "Send", "CanSee", "DisplayDamage", "FirstTriggerWord",
 			"NextTriggerWord", "FinishedTriggerWords"

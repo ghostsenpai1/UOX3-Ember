@@ -7319,42 +7319,6 @@ bool CChar_WhisperMessage( JSContext *cx, unsigned argc, JS::Value* vp )
 	return true;
 }
 
-void BuildGumpFromScripts( CSocket *s, UI16 m );
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CSocket_OpenGump()
-//|	Prototype	-	void OpenGump( gumpMenuId )
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Opens specified gumpmenu from dfnata/misc/gumps.dfn for socket
-//o------------------------------------------------------------------------------------------------o
-bool CSocket_OpenGump( JSContext *cx, unsigned argc, JS::Value* vp )
-{
-	auto args = JS::CallArgsFromVp(argc, vp);
-	auto  obj = getThis( cx, args );
-	if( argc != 1 )
-	{
-		ScriptError( cx, "OpenGump: Invalid number of arguments (takes 1, number)" );
-		return false;
-	}
-
-	if( !args.get(0).isInt32() )
-	{
-		ScriptError( cx, "You have to pass a valid menu number" );
-	}
-
-	UI16 menuNumber = static_cast<UI16>( args.get(0).toInt32());
-  CSocket *mySock = JS::GetMaybePtrFromReservedSlot<CSocket>( obj, 0 );
-
-	if( mySock == nullptr )
-	{
-		ScriptError( cx, "OpenGump: Unknown Object has been passed" );
-		return false;
-	}
-
-	BuildGumpFromScripts( mySock, menuNumber );
-
-	return true;
-}
-
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CSocket_CloseGump()
 //|	Prototype	-	void CloseGump()

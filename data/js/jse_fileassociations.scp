@@ -40,6 +40,7 @@
 1=server/misc/admin_welcome.js
 2=server/misc/helpgump.js
 3=server/timer/long_term_timers.js
+4=server/misc/motdtips.js
 5=server/event_manager.js
 
 // turn furniture start[50-54]
@@ -607,7 +608,6 @@
 1016=commands/cleanup.js
 1017=commands/delid.js
 1018=commands/killall.js
-1019=commands/gumpmenu.js
 1020=commands/secondsperuominute.js
 1021=commands/consoletest.js
 1022=commands/fix.js

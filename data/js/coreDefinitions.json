@@ -5960,17 +5960,6 @@
           "returns": "void"
         },
         {
-          "name": "OpenGump",
-          "cppName": "CSocket_OpenGump",
-          "params": {
-            "num": 1,
-            "list": [
-              { "name": "menuNumber", "type": "number", "required": true }
-            ]
-          },
-          "returns": "void"
-        },
-        {
           "name": "CloseGump",
           "cppName": "CSocket_CloseGump",
           "params": {
