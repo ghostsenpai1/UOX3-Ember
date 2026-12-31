@@ -21,7 +21,16 @@ enum ETemplateType
 	ETT_OFFLINE,
 	ETT_PLAYER,
 	ETT_ONLINE,
+	ETT_SCRIPT,
 	ETT_INVALIDTEMPLATE = 0xFF
+};
+
+using HTMLFields = std::vector<std::pair<std::string, std::string>>;
+struct HTMLPageData
+{
+	HTMLFields values;
+	std::vector<HTMLFields> players;
+	std::vector<HTMLFields> guilds;
 };
 
 class cHTMLTemplate
@@ -35,6 +44,8 @@ private:
 	std::string		outputFile;
 	std::string		name;
 	TIMERVAL			scheduledUpdate;
+	std::string page;
+	UI16 scriptId = 8037;
 
 public:
 	cHTMLTemplate();

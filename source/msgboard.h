@@ -54,6 +54,8 @@ struct MsgBoardPost_st
 bool MsgBoardQuestEscortCreate( CChar *mNPC );
 bool EscortAction( CChar *player, CChar *escort, const char *action );
 bool MsgBoardPostQuest( CChar *mNPC, QuestTypes questType );
+std::vector<MsgBoardPost_st> GetTownNewsPosts( CChar *npc, UI08 scope, size_t limit );
+bool PublishTownNewsPost( CChar *player, CChar *npc, UI08 scope, const std::string &subject, const std::string &body );
 void	MsgBoardQuestEscortRemovePost( CChar *mNPC );
 void	MsgBoardRemoveFile( const SERIAL msgBoardSer );
 void	MsgBoardMaintenance( void );

@@ -18,6 +18,7 @@
           <strong>Time:</strong> %time</font><br>
           <br>
           <font face="Arial, Helvetica, sans-serif"><strong>Server is OffLine</strong><br>
+          %webnavigation<br>
         </td>
     </tr>
   </table>

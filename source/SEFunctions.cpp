@@ -39,6 +39,8 @@
 #include <js/Object.h>
 #include <js/Array.h>
 #include <js/Conversions.h>
+#include <js/CharacterEncoding.h>
+#include "utf8.h"
 
 void		LoadTeleportLocations( void );
 void		LoadSpawnRegions( void );
@@ -2046,6 +2048,61 @@ bool SE_GetGuilds( JSContext *cx, unsigned argc, JS::Value *vp )
 		if( !JS_SetElement( cx, list, index++, value )) return false;
 	}
 	args.rval().setObject( *list );
+	return true;
+}
+
+bool SE_GetTownNews( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	int32_t scope = 0;
+	if( argc != 2 || !JS::ToInt32( cx, args[1], &scope ) || ( scope != PT_GLOBAL && scope != PT_REGIONAL )) return false;
+	auto npc = args[0].isNull() ? nullptr : GetWrappedObject<CChar>( args[0], &UOXChar_class );
+	if( !( args[0].isNull() && scope == PT_GLOBAL ) && ( !ValidateObject( npc ) || !npc->IsNpc() )) return false;
+	JS::RootedObject list( cx, JS::NewArrayObject( cx, 0 ));
+	if( !list ) return false;
+	uint32_t index = 0;
+	for( const auto &post : GetTownNewsPosts( npc, static_cast<UI08>( scope ), 100 ))
+	{
+		JS::RootedObject row( cx, JS::NewArrayObject( cx, 0 ));
+		if( !row ) return false;
+		JS::RootedValue kind( cx, JS::Int32Value( post.toggle ));
+		if( !JS_SetElement( cx, row, 0, kind )) return false;
+		std::string body;
+		for( const auto &line : post.msgBoardLine )
+		{
+			if( !body.empty() ) body += '\n';
+			body += line.c_str();
+			if( body.size() >= 4000 ) { body.resize( 4000 ); break; }
+		}
+		const std::string fields[] = { post.poster, post.subject, post.date, body };
+		for( uint32_t field = 0; field < 4; ++field )
+		{
+			const std::string fieldText( fields[field].c_str() );
+			JS::RootedString str( cx, utf8::is_valid( fieldText.begin(), fieldText.end() ) ?
+				JS_NewStringCopyUTF8Z( cx, JS::ConstUTF8CharsZ( fieldText.c_str(), fieldText.size() )) :
+				JS_NewStringCopyN( cx, fieldText.data(), fieldText.size() ));
+			if( !str ) return false;
+			JS::RootedValue value( cx, JS::StringValue( str.get() ));
+			if( !JS_SetElement( cx, row, field + 1, value )) return false;
+		}
+		JS::RootedValue value( cx, JS::ObjectValue( *row ));
+		if( !JS_SetElement( cx, list, index++, value )) return false;
+	}
+	args.rval().setObject( *list );
+	return true;
+}
+
+bool SE_PublishTownNews( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	int32_t scope = 0;
+	if( argc != 5 || !JS::ToInt32( cx, args[2], &scope ) || ( scope != PT_GLOBAL && scope != PT_REGIONAL ) ||
+		!args[3].isString() || !args[4].isString() ) return false;
+	auto player = GetWrappedObject<CChar>( args[0], &UOXChar_class );
+	auto npc = GetWrappedObject<CChar>( args[1], &UOXChar_class );
+	const std::string subject = JS_GetStringBytes( cx, args[3] );
+	const std::string body = JS_GetStringBytes( cx, args[4] );
+	args.rval().setBoolean( PublishTownNewsPost( player, npc, static_cast<UI08>( scope ), subject, body ));
 	return true;
 }
 

@@ -88,6 +88,7 @@ public:
 		wFirstLogin		= 0x00000000;
 		wTotalPlayTime	= 0x00000000;
 		storeCredits = 0;
+		publicPostWarnings.clear();
 		dwInGame		= 0xFFFFFFFF;
 		dwLastIP		= 0x00000000;
 		bChanged		= false;
@@ -114,6 +115,7 @@ public:
 	UI08						dwLastClientVerShort;
 	UI32						wTotalPlayTime;
 	UI32						storeCredits;
+	std::string                 publicPostWarnings;
 	UI32						dwCharacters[7];
 	CChar *						lpCharacters[7];
 } CAccountBlock_st;

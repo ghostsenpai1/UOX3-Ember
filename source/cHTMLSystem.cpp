@@ -13,6 +13,10 @@
 #include "CPacketSend.h"
 #include "ObjectFactory.h"
 #include "osunique.hpp"
+#include "CJSMapping.h"
+#include "cScript.h"
+#include "AtomicFile.h"
+#include <ctime>
 cHTMLTemplates *HTMLTemplates;
 
 cHTMLTemplate::cHTMLTemplate() : updateTimer( 60 ), loaded( false ), type( ETT_INVALIDTEMPLATE ), scheduledUpdate( 0 )
@@ -82,506 +86,90 @@ bool CountNPCFunctor( CBaseObject *a, UI32 &b, [[maybe_unused]] void *extraData 
 //o------------------------------------------------------------------------------------------------o
 void cHTMLTemplate::Process( void )
 {
-	// Need to check to see if the server is actually running, of so we do not want to process the offline template.
-	if( cwmWorldState->GetKeepRun() && this->GetTemplateType() == ETT_OFFLINE )
-		return;
-
-	// Only read the Status Page if it's not already loaded
-	if( !loaded )
+	const bool online = cwmWorldState->GetKeepRun();
+	if( online && type == ETT_OFFLINE ) return;
+	if( type == ETT_INVALIDTEMPLATE || outputFile.empty() ) return;
+	if( !inputFile.empty() && !loaded )
 	{
 		LoadTemplate();
+		if( !loaded ) return;
 	}
-
-	// Parse the Content...
-	std::string ParsedContent = content;
-
-	// Replacing Placeholders
-
-	// Account-Count
-	std::string AccountCount = oldstrutil::number(( Accounts->size() ));
-	size_t Pos = ParsedContent.find( "%accounts" );
-	while( Pos != std::string::npos )
+	auto script = JSMapping ? JSMapping->GetScript( scriptId ) : nullptr;
+	if( !script )
 	{
-		ParsedContent.replace( Pos, 9, AccountCount );
-		Pos = ParsedContent.find( "%accounts" );
+		Console.Error( "HTML renderer script missing: " + oldstrutil::number( scriptId ));
+		return;
 	}
-
-	// Version
-	std::string Version = CVersionClass::GetVersion();
-	Version += ".";
-	Version += CVersionClass::GetBuild();
-	Version += " [";
-	Version += OS_STR;
-	Version += "]";
-
-	Pos = ParsedContent.find( "%version" );
-	while( Pos != std::string::npos )
+	// No client addresses, account names or live positions in website snapshots.
+	HTMLPageData data;
+	auto &values = data.values;
+	auto number = [&]( const char *key, auto value ) { values.emplace_back( key, oldstrutil::number( value )); };
+	values.emplace_back( "online", online ? "true" : "false" );
+	values.emplace_back( "servername", cwmWorldState->ServerData()->ServerName() );
+	std::string version = CVersionClass::GetVersion();
+	version += "."; version += CVersionClass::GetBuild(); version += " ["; version += OS_STR; version += "]";
+	values.emplace_back( "version", version );
+	values.emplace_back( "serverip", cwmWorldState->ServerData()->ExternalIP() );
+	number( "serverport", cwmWorldState->ServerData()->ServerPort() );
+	number( "updatetime", online ? updateTimer : 0 );
+	number( "accounts", Accounts->size() );
+	number( "charcount", ObjectFactory::GetSingleton().CountOfObjects( OT_CHAR ));
+	number( "itemcount", ObjectFactory::GetSingleton().CountOfObjects( OT_ITEM ));
+	UI32 npcCount = 0;
+	if( online ) ObjectFactory::GetSingleton().IterateOver( OT_CHAR, npcCount, nullptr, &CountNPCFunctor );
+	number( "npcs", npcCount );
+	values.emplace_back( "uptime", GetUptime() );
+	char timeStr[256];
+	RealTime( timeStr ); values.emplace_back( "time", online ? timeStr : "Down" );
+	RealTime24( timeStr ); values.emplace_back( "24time", online ? timeStr : "Down" );
+	values.emplace_back( "tstamp", online ? oldstrutil::number( std::time( nullptr )) : "Down" );
+	UI32 gm = 0, counselor = 0, player = 0;
+	if( online )
 	{
-		ParsedContent.replace( Pos, 8, Version );
-		Pos = ParsedContent.find( "%version" );
-	}
-	// Character Count
-	std::string CharacterCount = oldstrutil::number( ObjectFactory::GetSingleton().CountOfObjects( OT_CHAR ));
-	Pos	= ParsedContent.find( "%charcount" );
-	while( Pos != std::string::npos )
-	{
-		ParsedContent.replace( Pos, 10, CharacterCount );
-		Pos = ParsedContent.find( "%charcount" );
-	}
-
-	// Item Count
-	std::string ItemCount = oldstrutil::number( ObjectFactory::GetSingleton().CountOfObjects( OT_ITEM ));
-	Pos = ParsedContent.find( "%itemcount" );
-	while( Pos != std::string::npos )
-	{
-		ParsedContent.replace( Pos, 10, ItemCount );
-		Pos = ParsedContent.find( "%itemcount" );
-	}
-
-	// Connection Count (GMs, Counselors, Player)
-	UI32 gm = 0, cns = 0, ccount = 0;
-	CChar *tChar	= nullptr;
-
-	// Get all Network Connections
-	{
-		for( auto &tSock : Network->connClients )
+		for( auto &socket : Network->connClients )
 		{
-			tChar = tSock->CurrcharObj();
-			if( ValidateObject( tChar ))
-			{
-				if( tChar->IsGM() )
-				{
-					++gm;
-				}
-				else if( tChar->IsCounselor() )
-				{
-					++cns;
-				}
-				else
-				{
-					++ccount;
-				}
-			}
+			if( !socket ) continue;
+			auto character = socket->CurrcharObj();
+			if( !ValidateObject( character )) continue;
+			const bool staff = character->IsGM() || character->IsCounselor();
+			if( character->IsGM() ) ++gm;
+			else if( character->IsCounselor() ) ++counselor;
+			else ++player;
+			if( staff && type != ETT_GMSTATUS ) continue;
+			data.players.push_back({ { "playername", character->GetName() }, { "playertitle", character->GetTitle() },
+				{ "playerrace", Races->Name( character->GetRace() ) }, { "playerregion", character->GetRegion() ? character->GetRegion()->GetName() : "" } });
+		}
+		for( const auto &entry : GuildSys->AllGuilds() )
+		{
+			if( !entry.second ) continue;
+			data.guilds.push_back({ { "guildid", oldstrutil::number( entry.first ) }, { "guildname", entry.second->Name() },
+				{ "guildmembercount", oldstrutil::number( entry.second->NumMembers() ) } });
 		}
 	}
-
-	// GMs
-	std::string GMCount = oldstrutil::number( gm );
-	Pos	= ParsedContent.find( "%online_gms" );
-	while( Pos != std::string::npos )
+	number( "online_gms", gm ); number( "online_couns", counselor );
+	number( "online_player", player ); number( "online_all", gm + counselor + player );
+	number( "guildcount", data.guilds.size() );
+	if( online && ( type == ETT_GMSTATUS || content.find( "%performance" ) != std::string::npos || content.find( "%simcycles" ) != std::string::npos ))
 	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, GMCount ) : ParsedContent.replace( Pos, 11, "0" );
-		Pos = ParsedContent.find( "%online_gms" );
-	}
-
-	// Counselor
-	std::string CounsiCount	= oldstrutil::number( cns );
-	Pos	= ParsedContent.find( "%online_couns" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 13, CounsiCount ) : ParsedContent.replace( Pos, 13, "0" );
-		Pos = ParsedContent.find( "%online_couns" );
-	}
-
-	// Player
-	std::string PlayerCount	= oldstrutil::number( ccount );
-	Pos	= ParsedContent.find( "%online_player" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 14, PlayerCount ) : ParsedContent.replace( Pos, 14, "0" );
-		Pos = ParsedContent.find( "%online_player" );
-	}
-
-	// Total
-	std::string AllCount = oldstrutil::number(( ccount + gm + cns ));
-	Pos	= ParsedContent.find( "%online_all" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, AllCount ) : ParsedContent.replace( Pos, 11, "0" );
-		Pos = ParsedContent.find( "%online_all" );
-	}
-
-	// Time
-	char time_str[256];
-	RealTime( time_str );
-	Pos = ParsedContent.find( "%time" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 5, time_str ) : ParsedContent.replace( Pos, 5, "Down" );
-		Pos = ParsedContent.find( "%time" );
-	}
-
-	// 24Time
-	RealTime24( time_str );
-	Pos = ParsedContent.find( "%24time" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 7, time_str ) : ParsedContent.replace( Pos, 7, "Down" );
-		Pos = ParsedContent.find( "%24time" );
-	}
-
-	// Timestamp
-	time_t currTime;
-	time( &currTime );
-	struct tm dtime;
-	currTime = mktime( mgmtime( &dtime, &currTime ));
-	std::string timestamp = oldstrutil::number( currTime );
-	Pos = ParsedContent.find( "%tstamp" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 7, timestamp ) : ParsedContent.replace( Pos, 7, "Down" );
-		Pos = ParsedContent.find( "%tstamp" );
-	}
-
-	// Server Name
-	auto serverName = cwmWorldState->ServerData()->ServerName();
-	Pos	= ParsedContent.find( "%servername" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, serverName ) : ParsedContent.replace( Pos, 11, "Unnamed UOX3 Ember Server" );
-		Pos = ParsedContent.find( "%servername" );
-	}
-
-	// External/WAN ServerIP
-	auto serverIP = cwmWorldState->ServerData()->ExternalIP();
-	Pos	= ParsedContent.find( "%serverip" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 9, serverIP ) : ParsedContent.replace( Pos, 9, "127.0.0.1" );
-		Pos = ParsedContent.find( "%serverip" );
-	}
-
-	// Server Port
-	auto serverPort = cwmWorldState->ServerData()->ServerPort();
-	Pos	= ParsedContent.find( "%serverport" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, oldstrutil::number( serverPort )) : ParsedContent.replace( Pos, 11, "127.0.0.1" );
-		Pos = ParsedContent.find( "%serverport" );
-	}
-
-	// Playerlist
-	Pos = ParsedContent.find( "%playerlist%" );
-	while( Pos != std::string::npos )
-	{
-		size_t SecondPos = ParsedContent.find( "%playerlist%", Pos + 1 );
-		if( SecondPos == std::string::npos )	// there's no closing part!
-			break;
-		std::string myInline = ParsedContent.substr( Pos, SecondPos - Pos + 12 );
-		std::string PlayerList;
+		auto profile = cwmWorldState->ServerProfile();
+		const auto sample = [&]( const char *key, auto total, auto count )
 		{
-			for( auto &tSock : Network->connClients )
-			{
-				try
-				{
-					if( tSock )
-					{
-						auto tChar = tSock->CurrcharObj();
-						if( ValidateObject( tChar ))
-						{
-							// Don't show names of any online GMs and counselors on normal status page
-							if( this->GetTemplateType() == ETT_ONLINE && ( tChar->IsGM() || tChar->IsCounselor() ))
-								continue;
-
-							std::string parsedInline = myInline;
-							parsedInline.replace( 0, 12, "" );
-							parsedInline.replace( parsedInline.length() - 12, 12, "" );
-
-							//					Tokens for the PlayerList
-							//					%playername
-							//					%playertitle
-							//					%playerip
-							//					%playeraccount
-							//					%playerx
-							//					%playery
-							//					%playerz
-							//					%playerrace
-							//					%playerregion
-
-							// PlayerName
-							size_t sPos = parsedInline.find( "%playername" );
-							while( sPos != std::string::npos )
-							{
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 11, tChar->GetName() ) : parsedInline.replace( sPos, 11, "" );
-								sPos = parsedInline.find( "%playername" );
-							}
-
-							// PlayerTitle
-							auto playerTitle = tChar->GetTitle();
-							if( !playerTitle.empty() )
-							{
-								playerTitle = "(" + playerTitle + ")";
-							}
-							sPos = parsedInline.find( "%playertitle" );
-							while( sPos != std::string::npos )
-							{
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 12, tChar->GetTitle() ) : parsedInline.replace( sPos, 12, "" );
-								sPos = parsedInline.find( "%playertitle" );
-							}
-
-							// PlayerIP
-							sPos = parsedInline.find( "%playerip" );
-							while( sPos != std::string::npos )
-							{
-								CSocket *mySock = tChar->GetSocket();
-
-								auto ClientIP = oldstrutil::format( "%i.%i.%i.%i", mySock->ClientIP4(), mySock->ClientIP3(), mySock->ClientIP3(), mySock->ClientIP1() );
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 9, ClientIP ):parsedInline.replace( sPos, 9, "" );
-								sPos = parsedInline.find( "%playerip" );
-							}
-
-							// PlayerAccount
-							sPos = parsedInline.find( "%playeraccount" );
-							while( sPos != std::string::npos )
-							{
-								CAccountBlock_st& toScan = tChar->GetAccount();
-								if( toScan.wAccountIndex != AB_INVALID_ID )
-								{
-									( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 14, toScan.sUsername) : parsedInline.replace( sPos, 14, "" );
-								}
-								sPos = parsedInline.find( "%playeraccount" );
-							}
-
-							// PlayerX
-							sPos = parsedInline.find( "%playerx" );
-							while( sPos != std::string::npos )
-							{
-								std::string myX = oldstrutil::number( tChar->GetX() );
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 8, myX ) : parsedInline.replace( sPos, 8, "" );
-								sPos = parsedInline.find( "%playerx" );
-							}
-
-							// PlayerY
-							sPos = parsedInline.find( "%playery" );
-							while( sPos != std::string::npos )
-							{
-								std::string myY = oldstrutil::number( tChar->GetY() );
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 8, myY ) : parsedInline.replace( sPos, 8, "" );
-								sPos = parsedInline.find( "%playery" );
-							}
-
-							// PlayerZ
-							sPos = parsedInline.find( "%playerz" );
-							while( sPos != std::string::npos )
-							{
-								std::string myZ = oldstrutil::number( tChar->GetZ() );
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 8, myZ ) : parsedInline.replace( sPos, 8, "" );
-								sPos = parsedInline.find( "%playerz" );
-							}
-
-							// PlayerRace -- needs testing
-							sPos = parsedInline.find( "%playerrace" );
-							while( sPos != std::string::npos )
-							{
-								RACEID myRace			= tChar->GetRace();
-								const std::string rName	= Races->Name( myRace );
-								size_t raceLenName		= rName.length();
-
-								if( raceLenName > 0 )
-								{
-									( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 11, rName ) : parsedInline.replace( sPos, 11, "");
-								}
-								sPos = parsedInline.find( "%playerrace" );
-							}
-
-							// PlayerRegion
-							sPos = parsedInline.find( "%playerregion" );
-							while( sPos != std::string::npos )
-							{
-								( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 13, tChar->GetRegion()->GetName() ) : parsedInline.replace( sPos, 13, "" );
-								sPos = parsedInline.find( "%playerregion" );
-							}
-
-							PlayerList += parsedInline;
-						}
-					}
-				}
-				catch( ... )
-				{
-					Console << "| EXCEPTION: Invalid character/socket pointer found. Ignored." << myendl;
-				}
-			}
-		}
-
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, myInline.length(), PlayerList ) : ParsedContent.replace( Pos, myInline.length(), "");
-		Pos = ParsedContent.find( "%playerlist%" );
+			values.emplace_back( std::string( key ) + "Time", count ? std::to_string( static_cast<double>( total ) / count ) : "0" );
+			values.emplace_back( std::string( key ) + "Count", oldstrutil::number( count ));
+		};
+		sample( "network", profile->NetworkTime(), profile->NetworkTimeCount() );
+		sample( "timer", profile->TimerTime(), profile->TimerTimeCount() );
+		sample( "auto", profile->AutoTime(), profile->AutoTimeCount() );
+		sample( "loop", profile->LoopTime(), profile->LoopTimeCount() );
 	}
-
-	// GuildCount
-	std::string GuildCount = oldstrutil::number( static_cast<SI32>( GuildSys->NumGuilds() ));
-	Pos	= ParsedContent.find( "%guildcount" );
-	while( Pos != std::string::npos )
+	std::string rendered;
+	if( !script->RenderHTMLPage( page, content, data, rendered ))
 	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, GuildCount ) : ParsedContent.replace( Pos, 11, "" );
-		Pos = ParsedContent.find( "%guildcount" );
+		Console.Error( "HTML renderer failed for " + name );
+		return;
 	}
-
-	// GUILDLIST
-	Pos = ParsedContent.find( "%guildlist%" );
-	while( Pos != std::string::npos )
-	{
-		size_t SecondPos = ParsedContent.find( "%guildlist%", Pos + 1 );
-		if( SecondPos == std::string::npos )	// can't find closing
-			break;
-		std::string myInline = ParsedContent.substr( Pos, SecondPos - Pos + 11 );
-		std::string GuildList;
-
-		for( SI16 i = 0; i < static_cast<SI16>( GuildSys->NumGuilds() ); ++i )
-		{
-			std::string parsedInline = myInline;
-			parsedInline.replace( 0, 11, "" );
-			parsedInline.replace( parsedInline.length() - 11, 11, "" );
-
-			//			Tokens for the GuildList
-			//			%guildid
-			//			%guildname
-			//			%guildmembercount
-
-			// GuildId
-			size_t sPos;
-			CGuild *myGuild = GuildSys->Guild( i );
-
-			std::string GuildId	= oldstrutil::number( i );
-			sPos = parsedInline.find( "%guildid" );
-			while( sPos != std::string::npos )
-			{
-				( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 8, GuildId ) : parsedInline.replace( sPos, 8, "" );
-				sPos = parsedInline.find( "%guildid" );
-			}
-
-			// GuildName
-			sPos = parsedInline.find( "%guildname" );
-			while( sPos != std::string::npos )
-			{
-				( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 10, myGuild->Name() ) : parsedInline.replace( sPos, 10, "" );
-				sPos = parsedInline.find( "%guildname" );
-			}
-
-			// Guild Member Count
-			sPos = parsedInline.find( "%guildmembercount" );
-			while( sPos != std::string::npos )
-			{
-				( cwmWorldState->GetKeepRun() ) ? parsedInline.replace( sPos, 17,  oldstrutil::number( myGuild->NumMembers() )) : parsedInline.replace( sPos, 10, "" );
-				sPos = parsedInline.find( "%guildmembercount" );
-			}
-
-			GuildList += parsedInline;
-		}
-
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, myInline.length(), GuildList ) : ParsedContent.replace( Pos, myInline.length(), "" );
-		Pos = ParsedContent.find( "%guildlist%" );
-	}
-
-	//NPCCount
-	UI32 npccount = 0;
-	UI32 b = 0;
-	ObjectFactory::GetSingleton().IterateOver( OT_CHAR, b, nullptr, &CountNPCFunctor );
-	npccount = b;
-
-	std::string npcs = oldstrutil::number( npccount );
-	Pos	= ParsedContent.find( "%npcs" );
-	while( Pos != std::string::npos )
-	{
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 5, npcs ) : ParsedContent.replace( Pos, 5, "0" );
-		Pos = ParsedContent.find( "%npcs" );
-	}
-
-	// Performance Dump
-	R64 eps	= 0.00000000001;
-	Pos		= ParsedContent.find( "%performance" );
-	while( Pos != std::string::npos )
-	{
-		std::string performance;
-		std::ostringstream myStream( performance );
-		if( cwmWorldState->GetKeepRun() )
-		{
-			UI32 networkTimeCount	= cwmWorldState->ServerProfile()->NetworkTimeCount();
-			UI32 timerTimeCount		= cwmWorldState->ServerProfile()->TimerTimeCount();
-			UI32 autoTimeCount		= cwmWorldState->ServerProfile()->AutoTimeCount();
-			UI32 loopTimeCount		= cwmWorldState->ServerProfile()->LoopTimeCount();
-			myStream << "Network code: " << static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->NetworkTime() ) / static_cast<R32>( networkTimeCount )) << "msec [" << networkTimeCount << " samples] <BR>";
-			myStream << "Timer code: " << static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->TimerTime() ) / static_cast<R32>( timerTimeCount )) << "msec [" << timerTimeCount << " samples] <BR>";
-			myStream << "Auto code: " << static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->AutoTime() ) / static_cast<R32>( autoTimeCount )) << "msec [" << autoTimeCount << " samples] <BR>";
-			myStream << "Loop Time: " << static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->LoopTime() ) / static_cast<R32>( loopTimeCount )) << "msec [" << loopTimeCount << " samples] <BR>";
-			if( !( cwmWorldState->ServerProfile()->LoopTime() < eps ||  loopTimeCount < eps ))
-			{
-				myStream << "Simulation Cycles: " << ( 1000.0 * ( 1.0 / static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->LoopTime() ) / static_cast<R32>( loopTimeCount )))) << " per sec <BR>";
-			}
-			else
-			{
-				myStream << "Simulation Cycles: Greater than 10000 <BR> ";
-			}
-		}
-		else
-		{
-			myStream << "Network code: 0" << "<BR>";
-			myStream << "Timer code: 0" << "<BR>";
-			myStream << "Auto code: 0" << "<BR>";
-			myStream << "Loop Time: 0" << "<BR>";
-			myStream << "Simulation Cycles: 0<BR>";
-		}
-		ParsedContent.replace( Pos, 12, myStream.str() );
-		Pos = ParsedContent.find( "%performance" );
-	}
-
-	// Uptime
-	Pos = ParsedContent.find( "%uptime" );
-	while( Pos != std::string::npos )
-	{
-		std::string builtString = GetUptime();
-		ParsedContent.replace( Pos, 7, builtString );
-		Pos = ParsedContent.find( "%uptime" );
-	}
-
-	// Simulation Cycles (whatever that may be...)
-	Pos = ParsedContent.find( "%simcycles" );
-	while( Pos != std::string::npos )
-	{
-		std::string simcycles;
-		std::ostringstream myStream( simcycles );
-
-		if( cwmWorldState->GetKeepRun() )
-		{
-			if( !( cwmWorldState->ServerProfile()->LoopTime() < eps ||  cwmWorldState->ServerProfile()->LoopTimeCount() < eps ))
-			{
-				myStream << "Simulation Cycles: " << ( 1000.0 * ( 1.0 / static_cast<R32>( static_cast<R32>( cwmWorldState->ServerProfile()->LoopTime() ) / static_cast<R32>( cwmWorldState->ServerProfile()->LoopTimeCount() )))) << " per sec <BR>";
-			}
-			else
-			{
-				myStream << "Simulation Cycles: Greater than 10000 <BR> ";
-			}
-		}
-		else
-		{
-			myStream << "Simulation Cycles: 0<BR> ";
-		}
-		ParsedContent.replace( Pos, 10, myStream.str() );
-		Pos = ParsedContent.find( "%simcycles" );
-	}
-
-	// Update Time in SECONDS
-	Pos = ParsedContent.find( "%updatetime" );
-	while( Pos != std::string::npos )
-	{
-		std::string strUpdateTimer = oldstrutil::number( updateTimer );
-		( cwmWorldState->GetKeepRun() ) ? ParsedContent.replace( Pos, 11, strUpdateTimer ) : ParsedContent.replace( Pos, 11, "0" );
-		Pos = ParsedContent.find( "%updatetime" );
-	}
-
-	// End Replacing Placeholders
-
-	// Print the Content out to the new file...
-	std::ofstream Output;
-	Output.open( outputFile.c_str(), std::ios::out );
-	if( Output.is_open() )
-	{
-		Output << ParsedContent;
-		Output.close();
-	}
-	else
-	{
-		Console.Error( oldstrutil::format( " Couldn't open the template file %s for writing", outputFile.c_str() ));
-	}
+	if( !AtomicFile::CommitBatch({ { outputFile, std::move( rendered ) } }).success )
+		Console.Error( "Could not publish HTML page " + outputFile );
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -622,7 +210,7 @@ void cHTMLTemplate::LoadTemplate( void )
 	{
 		std::string Line;
 		std::getline( InputFile1, Line );
-		content += Line;
+		content += Line + "\n";
 	}
 
 	InputFile1.close();
@@ -668,23 +256,40 @@ void cHTMLTemplate::Load( CScriptSection *found )
 			if( UData == "STATUS" )
 			{
 				type = ETT_ONLINE;
+				if( page.empty() ) page = "status";
 			}
 			else if( UData == "OFFLINE" )
 			{
 				type = ETT_OFFLINE;
+				if( page.empty() ) page = "offline";
 			}
 			else if( UData == "PLAYER" )
 			{
 				type = ETT_PLAYER;
+				if( page.empty() ) page = "players";
 			}
 			else if( UData == "GUILD" )
 			{
 				type = ETT_GUILD;
+				if( page.empty() ) page = "guilds";
 			}
 			else if( UData == "GMSTATUS" )
 			{
 				type = ETT_GMSTATUS;
+				if( page.empty() ) page = "gmstatus";
 			}
+			else if( UData == "SCRIPT" )
+			{
+				type = ETT_SCRIPT;
+			}
+		}
+		else if( UTag == "PAGE" )
+		{
+			page = data;
+		}
+		else if( UTag == "SCRIPT" )
+		{
+			scriptId = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
 		}
 		else if( UTag == "INPUT" )
 		{

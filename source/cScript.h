@@ -146,7 +146,8 @@ enum ScriptEvent
 	seOnFactionEnemy,
 	seOnFactionTravel,
 	seOnFactionVendorTax,
-	seOnStoreButton
+	seOnStoreButton,
+	seOnMessageBoardContent
 };
 
 struct SEGump_st
@@ -174,6 +175,8 @@ struct JSErrorInfo
 	std::string tokenPointer;
 	unsigned int lineNum = 0;
 };
+
+struct HTMLPageData;
 
 class cScript
 {
@@ -224,8 +227,10 @@ public:
 	bool		OnStop( void );
 	bool		OnScriptLoad( void );
 	void OnWorldSave();
+	bool RenderHTMLPage( const std::string &page, const std::string &htmlTemplate, const HTMLPageData &data, std::string &output );
 	bool OnEscortAction( CChar *player, CChar *escort, const char *action );
 	bool OnMessageBoardAccess( CChar *player, CItem *board, const char *action, UI08 scope );
+	bool OnMessageBoardContent( CChar *player, const std::string &subject, const std::string &body, const char *source );
 	//
 	bool		OnPacketReceive( CSocket *mSock, UI16 packetNum );
 	bool		OnIterate( CBaseObject *a, UI32 &b, CSocket *mSock );

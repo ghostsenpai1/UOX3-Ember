@@ -28,7 +28,7 @@
           <br>
           <strong>Players Currently Online:</strong> <br>
           %playerlist%
-          %playername [%playerrace] %playertitle %playeraccount, %playerip [%playerx/%playery/%playerz]<br>
+          %playername [%playerrace] %playertitle<br>
           %playerlist%<br>
           <br>
           <strong>Guilds</strong> (%guildcount): <br>

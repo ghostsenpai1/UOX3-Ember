@@ -85,6 +85,39 @@ function SaveGuildState( myGuild, guildState )
 	myGuild.scriptData = encodeURIComponent( JSON.stringify( guildState ) );
 }
 
+// Recruitment notices live alongside the other persistent guild settings.
+function CanPublishGuildRecruitment( player, minimumMembers )
+{
+	if( !CanUseGuildMenu( player )) return false;
+	const guild = GetMemberGuild( player );
+	return !!( guild && ValidateObject( guild.master ) && guild.master.serial === player.serial && guild.members.length >= minimumMembers );
+}
+
+function PublishGuildRecruitment( player, minimumMembers, subject, body, expires )
+{
+	if( !CanPublishGuildRecruitment( player, minimumMembers )) return false;
+	if( ( subject || body ) && !TriggerEvent( 8035, "onMessageBoardContent", player, subject, body, "guild recruitment" )) return false;
+	const guild = GetMemberGuild( player );
+	const state = ReadGuildState( guild );
+	if( !subject && !body ) delete state.recruitmentNotice;
+	else state.recruitmentNotice = { subject, body, expires };
+	SaveGuildState( guild, state );
+	return true;
+}
+
+function GetGuildRecruitmentNotices( minimumMembers )
+{
+	const rows = [];
+	for( const guild of GetGuilds() )
+	{
+		if( guild.members.length < minimumMembers || !guild.scriptData ) continue;
+		const entry = ReadGuildState( guild ).recruitmentNotice;
+		if( !entry || !entry.subject || !entry.body || !( entry.expires > Date.now() )) continue;
+		rows.push( [5, guild.name, entry.subject, "", entry.body] );
+	}
+	return rows;
+}
+
 // Faction membership is stored alongside the guild's existing persistent state.
 // Never replace the rest of the guild record (alliances, wars, proposals, and key).
 function SetGuildFactionState( myGuild, factionID, leaveAt )

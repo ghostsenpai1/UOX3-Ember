@@ -471,7 +471,19 @@ function RegisterEvent( config, argsStart, argsEnd )
 		let eventToCheck = gEventList[i];
 		if( eventToCheck.callbackScriptID == config.callbackScriptID && eventToCheck.uniqueEventID == config.uniqueEventID )
 		{
-			// Event already exists in list, don't double-register, just return internal id of existing event:
+			// Upgrade previously saved events with an explicit website visibility choice.
+			let websiteChanged = false;
+			if( typeof config.publicOnWebsite === "boolean" && eventToCheck.publicOnWebsite !== config.publicOnWebsite )
+			{
+				eventToCheck.publicOnWebsite = config.publicOnWebsite;
+				websiteChanged = true;
+			}
+			if( typeof config.websiteMinimumEra === "string" && eventToCheck.websiteMinimumEra !== config.websiteMinimumEra )
+			{
+				eventToCheck.websiteMinimumEra = config.websiteMinimumEra;
+				websiteChanged = true;
+			}
+			if( websiteChanged ) SaveEvents();
 			return eventToCheck.id;
 		}
 	}
@@ -484,6 +496,8 @@ function RegisterEvent( config, argsStart, argsEnd )
 		name: config.name || config.callbackFuncStart,
 		desc: config.desc || "",
 		category: config.category || "",
+		publicOnWebsite: config.publicOnWebsite === true,
+		websiteMinimumEra: config.websiteMinimumEra || "",
 
 		// Callback options for start/end of event
 		callbackScriptID: config.callbackScriptID,
@@ -535,6 +549,21 @@ function RegisterEvent( config, argsStart, argsEnd )
 	StartHeartbeat();
 
 	return newEvent.id;
+}
+
+// Only deliberately public, enabled events appear on the website. No callback data is exported.
+function GetWebsiteEvents()
+{
+	if( !eventManagerEnabled ) return [];
+	const era = EraStringToNum( GetServerSetting( "CoreShardEra" ));
+	return gEventList.filter( event => event.publicOnWebsite === true && event.enabled !== false &&
+		( !event.websiteMinimumEra || era >= EraStringToNum( event.websiteMinimumEra )) &&
+		Number.isFinite( Number( event.nextRun )) && Number( event.nextRun ) > 0 ).map( event => ({
+		name: String( event.name || "Event" ), description: String( event.desc || "" ),
+		category: String( event.category || "" ), nextRun: Number( event.nextRun ),
+		running: event.isRunning === true, type: String( event.type || "ONCE" ),
+		duration: Math.max( 0, Number( event.duration ) || 0 )
+	}));
 }
 
 // Load events from .json file

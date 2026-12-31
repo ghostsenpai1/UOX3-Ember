@@ -2915,6 +2915,20 @@ IMPL_GET(  CAccount, timeban,       CAccountBlock_st, setInt32,  wTimeBan )
 IMPL_GET(  CAccount, firstLogin,    CAccountBlock_st, setInt32,  wFirstLogin )
 IMPL_GET(  CAccount, totalPlayTime, CAccountBlock_st, setInt32,  wTotalPlayTime )
 IMPL_GET(  CAccount, storeCredits, CAccountBlock_st, setInt32, storeCredits )
+IMPL_GETS( CAccount, publicPostWarnings, CAccountBlock_st, setString, publicPostWarnings.c_str() )
+
+FDCLS( CAccount, publicPostWarnings )
+{
+	FNARGS
+	auto account = JS::GetMaybePtrFromReservedSlot<CAccountBlock_st>( thisObj, 0 );
+	if( account == nullptr || account->wAccountIndex == 0xFFFF || !args.get( 0 ).isString() ) return false;
+	JS::RootedString warningValue( cx, args.get( 0 ).toString() );
+	const auto value = JSStringToString( cx, warningValue );
+	if( value.size() > 1024 || value.find_first_not_of( "0123456789," ) != std::string::npos ) return false;
+	account->publicPostWarnings = value;
+	account->bChanged = true;
+	return true;
+}
 
 FDCLS( CAccount, storeCredits )
 {

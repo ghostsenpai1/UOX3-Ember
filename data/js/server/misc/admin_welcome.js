@@ -713,190 +713,199 @@ function onTimer( timerObj, timerID )
 				for( const entry of facetQuestTemplates )
 					if( selections.has( entry.world * 20 + 7 )) selections.add( entry.button );
 			}
-			for( const selection of selections )
+			TriggerEvent( 1059, "BeginDecorationBatch" );
+			try
 			{
-				buttonID = Number( selection );
-				const facetQuests = facetQuestTemplates.find( entry => entry.button == buttonID );
-				if( facetQuests )
+				for( const selection of selections )
 				{
-					if( !MalasSetupEnabled() ) continue;
-					const templates = AvailableFacetQuestTemplates( facetQuests );
-					if( templates.length ) SetMoongateFacetStatus( facetQuests.world, true );
-					pSocket.SysMessage( "Loading " + templates.length + " AoS quest decoration templates for " + facetQuests.facet + "." );
-					for( const name of templates ) pSocket.currentChar.ExecuteCommand( "decorate load " + name + "|multiple" );
-					continue;
-				}
-				if( buttonID >= 60 && buttonID <= 79 )
-				{
-					if( !MalasSetupEnabled() ) continue;
-					const questTemplate = malasQuestTemplates.find( entry => entry.button == buttonID );
-					if( questTemplate )
+					buttonID = Number( selection );
+					const facetQuests = facetQuestTemplates.find( entry => entry.button == buttonID );
+					if( facetQuests )
 					{
-						if( WelcomeTemplateAvailable( questTemplate.name ))
-						{
-							SetMoongateFacetStatus( 3, true );
-							pSocket.currentChar.ExecuteCommand( "decorate load " + questTemplate.name + "|silent multiple" );
-						}
-						else pSocket.SysMessage( questTemplate.label + ": no placement records installed." );
+						if( !MalasSetupEnabled() ) continue;
+						const templates = AvailableFacetQuestTemplates( facetQuests );
+						if( templates.length ) SetMoongateFacetStatus( facetQuests.world, true );
+						pSocket.SysMessage( "Loading " + templates.length + " AoS quest decoration templates for " + facetQuests.facet + "." );
+						for( const name of templates ) pSocket.currentChar.ExecuteCommand( "decorate load " + name + "|multiple" );
 						continue;
 					}
-					const categories = [ "doors", "signs", "lights", "containers", "moongates", "teleporters", "misc" ];
-					if( buttonID >= 60 && buttonID <= 66 && !WelcomeTemplateAvailable( "malas_" + categories[buttonID - 60] )) continue;
-					if( buttonID > 67 ) continue;
-				}
-				if( buttonID >= 0 && buttonID <= 19 )
-				{
-					facetName = "felucca";
-					SetMoongateFacetStatus( 0, true );
-				}
-				else if( buttonID >= 20 && buttonID <= 39 )
-				{
-					facetName = "trammel";
-					SetMoongateFacetStatus( 1, true );
-				}
-				else if( buttonID >= 40 && buttonID <= 59 )
-				{
-					facetName = "ilshenar";
-					SetMoongateFacetStatus( 2, true );
-				}
-				else if( buttonID >= 60 && buttonID <= 79 )
-				{
-					facetName = "malas";
-					SetMoongateFacetStatus( 3, true );
-				}
-				else if( buttonID >= 80 && buttonID <= 99 )
-				{
-					facetName = "tokuno";
-					SetMoongateFacetStatus( 4, true );
-				}
-				else if( buttonID >= 100 && buttonID <= 119 )
-				{
-					facetName = "termur";
-					SetMoongateFacetStatus( 5, true );
+					if( buttonID >= 60 && buttonID <= 79 )
+					{
+						if( !MalasSetupEnabled() ) continue;
+						const questTemplate = malasQuestTemplates.find( entry => entry.button == buttonID );
+						if( questTemplate )
+						{
+							if( WelcomeTemplateAvailable( questTemplate.name ))
+							{
+								SetMoongateFacetStatus( 3, true );
+								pSocket.currentChar.ExecuteCommand( "decorate load " + questTemplate.name + "|silent multiple" );
+							}
+							else pSocket.SysMessage( questTemplate.label + ": no placement records installed." );
+							continue;
+						}
+						const categories = [ "doors", "signs", "lights", "containers", "moongates", "teleporters", "misc" ];
+						if( buttonID >= 60 && buttonID <= 66 && !WelcomeTemplateAvailable( "malas_" + categories[buttonID - 60] )) continue;
+						if( buttonID > 67 ) continue;
+					}
+					if( buttonID >= 0 && buttonID <= 19 )
+					{
+						facetName = "felucca";
+						SetMoongateFacetStatus( 0, true );
+					}
+					else if( buttonID >= 20 && buttonID <= 39 )
+					{
+						facetName = "trammel";
+						SetMoongateFacetStatus( 1, true );
+					}
+					else if( buttonID >= 40 && buttonID <= 59 )
+					{
+						facetName = "ilshenar";
+						SetMoongateFacetStatus( 2, true );
+					}
+					else if( buttonID >= 60 && buttonID <= 79 )
+					{
+						facetName = "malas";
+						SetMoongateFacetStatus( 3, true );
+					}
+					else if( buttonID >= 80 && buttonID <= 99 )
+					{
+						facetName = "tokuno";
+						SetMoongateFacetStatus( 4, true );
+					}
+					else if( buttonID >= 100 && buttonID <= 119 )
+					{
+						facetName = "termur";
+						SetMoongateFacetStatus( 5, true );
+					}
+
+					switch( buttonID )
+					{
+						case 0: // Doors
+						case 20:
+						case 40:
+						case 60:
+						case 80:
+						case 100:
+							pSocket.currentChar.ExecuteCommand( "decorate load doors " + facetName + "|silent multiple" );
+							break;
+						case 1: // Signs
+						case 21:
+						case 41:
+						case 61:
+						case 81:
+						case 101:
+							pSocket.currentChar.ExecuteCommand( "decorate load signs " + facetName + "|silent multiple" );
+							break;
+						case 2: // Lights
+						case 22:
+						case 42:
+						case 62:
+						case 82:
+						case 102:
+							pSocket.currentChar.ExecuteCommand( "decorate load lights " + facetName + "|silent multiple" );
+							break;
+						case 3: // Containers
+						case 23:
+						case 43:
+						case 63:
+						case 83:
+						case 103:
+							pSocket.currentChar.ExecuteCommand( "decorate load containers " + facetName + "|silent multiple" );
+							break;
+						case 4: // Moongates
+						case 24:
+						case 44:
+						case 64:
+						case 84:
+						case 104:
+							pSocket.currentChar.ExecuteCommand( "decorate load moongates " + facetName + "|silent multiple" );
+							break;
+						case 5: // Teleporters
+						case 25:
+						case 45:
+						case 65:
+						case 85:
+						case 105:
+							pSocket.currentChar.ExecuteCommand( "decorate load teleporters " + facetName + "|silent multiple" );
+							break;
+						case 6: // Misc
+						case 26:
+						case 46:
+						case 66:
+						case 86:
+						case 106:
+							pSocket.currentChar.ExecuteCommand( "decorate load misc " + facetName + "|silent multiple" );
+							break;
+						// Spawns
+						case 7: // Spawns, Felucca
+							pSocket.currentChar.ExecuteCommand( "enablespawns 0" );
+							doSpawnRegionRespawn = true;
+							break;
+						case 27: // Spawns, Trammel
+							pSocket.currentChar.ExecuteCommand( "enablespawns 1" );
+							doSpawnRegionRespawn = true;
+							break;
+						case 47: // Spawns, Ilshenar
+							pSocket.currentChar.ExecuteCommand( "enablespawns 2" );
+							doSpawnRegionRespawn = true;
+							break;
+						case 67: // Spawns, Malas
+							pSocket.currentChar.ExecuteCommand( "enablespawns 3" );
+							doSpawnRegionRespawn = true;
+							break;
+						case 87: // Spawns, Tokuno
+							pSocket.currentChar.ExecuteCommand( "enablespawns 4" );
+							doSpawnRegionRespawn = true;
+							break;
+						case 107: // Spawns, Ter Mur
+							pSocket.currentChar.ExecuteCommand( "enablespawns 5" );
+							doSpawnRegionRespawn = true;
+							break;
+						// Felucca Addons
+						case 10: // Original Magincia
+							pSocket.currentChar.ExecuteCommand( "decorate load felucca_magincia_original|silent multiple" );
+							break;
+						case 11: // Sea Market
+							pSocket.currentChar.ExecuteCommand( "decorate load felucca_seamarket|silent multiple" );
+							break;
+						case 12: // Solen Hive Entrances
+							pSocket.currentChar.ExecuteCommand( "decorate load felucca_solenhive|silent multiple" );
+							break;
+						// Trammel Addons
+						case 30: // Revamped Castle Blackthorn
+							pSocket.currentChar.ExecuteCommand( "decorate load trammel_blackthorncastle|silent multiple" );
+							break;
+						case 31: // Original Castle Blackthorn
+							pSocket.currentChar.ExecuteCommand( "decorate load trammel_blackthorncastle_orig|silent multiple" );
+							break;
+						case 32: // Original Magincia
+							pSocket.currentChar.ExecuteCommand( "decorate load trammel_magincia_original|silent multiple" );
+							break;
+						case 33: // New Haven
+							pSocket.currentChar.ExecuteCommand( "decorate load trammel_newhaven|silent multiple" );
+							break;
+						case 34: // Sea Market
+							pSocket.currentChar.ExecuteCommand( "decorate load trammel_seamarket|silent multiple" );
+							break;
+						case 35: // Solen Hive Entrances
+							pSocket.currentChar.ExecuteCommand( "decorate load trammel_solenhive|silent multiple" );
+							break;
+						// Ilshenar Addons
+						case 50: // Ver Lor Reg - Gargoyle City
+							pSocket.currentChar.ExecuteCommand( "decorate load ilshenar_gargoyle_city|silent multiple" );
+							break;
+						case 51: // Castle Blackthorn (Ilshenar) - Golems and Jukas
+							pSocket.currentChar.ExecuteCommand( "decorate load ilshenar_blackthorncastle|silent multiple" );
+							break;
+						default:
+							break;
+					}
 				}
 
-				switch( buttonID )
-				{
-					case 0: // Doors
-					case 20:
-					case 40:
-					case 60:
-					case 80:
-					case 100:
-						pSocket.currentChar.ExecuteCommand( "decorate load doors " + facetName + "|silent multiple" );
-						break;
-					case 1: // Signs
-					case 21:
-					case 41:
-					case 61:
-					case 81:
-					case 101:
-						pSocket.currentChar.ExecuteCommand( "decorate load signs " + facetName + "|silent multiple" );
-						break;
-					case 2: // Lights
-					case 22:
-					case 42:
-					case 62:
-					case 82:
-					case 102:
-						pSocket.currentChar.ExecuteCommand( "decorate load lights " + facetName + "|silent multiple" );
-						break;
-					case 3: // Containers
-					case 23:
-					case 43:
-					case 63:
-					case 83:
-					case 103:
-						pSocket.currentChar.ExecuteCommand( "decorate load containers " + facetName + "|silent multiple" );
-						break;
-					case 4: // Moongates
-					case 24:
-					case 44:
-					case 64:
-					case 84:
-					case 104:
-						pSocket.currentChar.ExecuteCommand( "decorate load moongates " + facetName + "|silent multiple" );
-						break;
-					case 5: // Teleporters
-					case 25:
-					case 45:
-					case 65:
-					case 85:
-					case 105:
-						pSocket.currentChar.ExecuteCommand( "decorate load teleporters " + facetName + "|silent multiple" );
-						break;
-					case 6: // Misc
-					case 26:
-					case 46:
-					case 66:
-					case 86:
-					case 106:
-						pSocket.currentChar.ExecuteCommand( "decorate load misc " + facetName + "|silent multiple" );
-						break;
-					// Spawns
-					case 7: // Spawns, Felucca
-						pSocket.currentChar.ExecuteCommand( "enablespawns 0" );
-						doSpawnRegionRespawn = true;
-						break;
-					case 27: // Spawns, Trammel
-						pSocket.currentChar.ExecuteCommand( "enablespawns 1" );
-						doSpawnRegionRespawn = true;
-						break;
-					case 47: // Spawns, Ilshenar
-						pSocket.currentChar.ExecuteCommand( "enablespawns 2" );
-						doSpawnRegionRespawn = true;
-						break;
-					case 67: // Spawns, Malas
-						pSocket.currentChar.ExecuteCommand( "enablespawns 3" );
-						doSpawnRegionRespawn = true;
-						break;
-					case 87: // Spawns, Tokuno
-						pSocket.currentChar.ExecuteCommand( "enablespawns 4" );
-						doSpawnRegionRespawn = true;
-						break;
-					case 107: // Spawns, Ter Mur
-						pSocket.currentChar.ExecuteCommand( "enablespawns 5" );
-						doSpawnRegionRespawn = true;
-						break;
-					// Felucca Addons
-					case 10: // Original Magincia
-						pSocket.currentChar.ExecuteCommand( "decorate load felucca_magincia_original|silent multiple" );
-						break;
-					case 11: // Sea Market
-						pSocket.currentChar.ExecuteCommand( "decorate load felucca_seamarket|silent multiple" );
-						break;
-					case 12: // Solen Hive Entrances
-						pSocket.currentChar.ExecuteCommand( "decorate load felucca_solenhive|silent multiple" );
-						break;
-					// Trammel Addons
-					case 30: // Revamped Castle Blackthorn
-						pSocket.currentChar.ExecuteCommand( "decorate load trammel_blackthorncastle|silent multiple" );
-						break;
-					case 31: // Original Castle Blackthorn
-						pSocket.currentChar.ExecuteCommand( "decorate load trammel_blackthorncastle_orig|silent multiple" );
-						break;
-					case 32: // Original Magincia
-						pSocket.currentChar.ExecuteCommand( "decorate load trammel_magincia_original|silent multiple" );
-						break;
-					case 33: // New Haven
-						pSocket.currentChar.ExecuteCommand( "decorate load trammel_newhaven|silent multiple" );
-						break;
-					case 34: // Sea Market
-						pSocket.currentChar.ExecuteCommand( "decorate load trammel_seamarket|silent multiple" );
-						break;
-					case 35: // Solen Hive Entrances
-						pSocket.currentChar.ExecuteCommand( "decorate load trammel_solenhive|silent multiple" );
-						break;
-					// Ilshenar Addons
-					case 50: // Ver Lor Reg - Gargoyle City
-						pSocket.currentChar.ExecuteCommand( "decorate load ilshenar_gargoyle_city|silent multiple" );
-						break;
-					case 51: // Castle Blackthorn (Ilshenar) - Golems and Jukas
-						pSocket.currentChar.ExecuteCommand( "decorate load ilshenar_blackthorncastle|silent multiple" );
-						break;
-					default:
-						break;
-				}
+			}
+			finally
+			{
+				TriggerEvent( 1059, "EndDecorationBatch" );
 			}
 
 			if( doSpawnRegionRespawn )

@@ -1294,6 +1294,8 @@
       "returns": "number"
     },
     { "name": "GetEscortDestinations", "cppName": "SE_GetEscortDestinations", "params": { "num": 1, "list": [{ "name": "npc", "type": "Character", "required": true }] }, "returns": "number[]" },
+    { "name": "GetTownNews", "cppName": "SE_GetTownNews", "params": { "num": 2, "list": [{ "name": "npc", "type": "Character|null", "required": true }, { "name": "scope", "type": "number", "required": true }] }, "returns": "any[][]" },
+    { "name": "PublishTownNews", "cppName": "SE_PublishTownNews", "params": { "num": 5, "list": [{ "name": "player", "type": "Character", "required": true }, { "name": "npc", "type": "Character", "required": true }, { "name": "scope", "type": "number", "required": true }, { "name": "subject", "type": "string", "required": true }, { "name": "body", "type": "string", "required": true }] }, "returns": "boolean" },
     { "name": "PostEscortNotice", "cppName": "SE_PostEscortNotice", "params": { "num": 1, "list": [{ "name": "npc", "type": "Character", "required": true }] }, "returns": "boolean" },
     { "name": "RemoveEscortNotice", "cppName": "SE_RemoveEscortNotice", "params": { "num": 1, "list": [{ "name": "npc", "type": "Character", "required": true }] }, "returns": "void" },
     {
@@ -7551,6 +7553,12 @@
           "type": "number"
         },
         {
+          "name": "publicPostWarnings",
+          "cppID": "CACCOUNT_PUBLICPOSTWARNINGS",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "string"
+        },
+        {
           "name": "character1",
           "cppID": "CACCOUNT_CHARACTER1",
           "cppType": "JSPROP_ENUMANDPERM",
@@ -8888,6 +8896,7 @@
     },
     { "name": "onEscortAction", "cppName": "OnEscortAction", "params": { "list": [{ "name": "player", "type": "Character", "required": false }, { "name": "npc", "type": "Character", "required": true }, { "name": "action", "type": "string", "required": true }] }, "returns": "boolean" },
     { "name": "onMessageBoardAccess", "cppName": "OnMessageBoardAccess", "params": { "list": [{ "name": "player", "type": "Character", "required": true }, { "name": "board", "type": "Item", "required": true }, { "name": "action", "type": "string", "required": true }, { "name": "scope", "type": "number", "required": true }] }, "returns": "boolean" },
+    { "name": "onMessageBoardContent", "cppName": "OnMessageBoardContent", "params": { "list": [{ "name": "player", "type": "Character", "required": true }, { "name": "subject", "type": "string", "required": true }, { "name": "body", "type": "string", "required": true }, { "name": "source", "type": "string", "required": true }] }, "returns": "boolean" },
     {
       "name": "onEscortComplete",
       "cppName": "OnEscortComplete",

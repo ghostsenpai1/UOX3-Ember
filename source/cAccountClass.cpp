@@ -34,6 +34,13 @@ static UI32 ParseStoreCredits( const std::string &value )
 	return balance;
 }
 
+static std::string ParsePublicPostWarnings( const std::string &value )
+{
+	// Comma-delimited epoch-minute timestamps, never arbitrary account-file text.
+	if( value.size() > 1024 || value.find_first_not_of( "0123456789," ) != std::string::npos ) return {};
+	return value;
+}
+
 // Login packets reserve 30 bytes for the account name. Keep newly-created
 // account names portable because they are also used as directory/file names.
 static bool IsSafeNewAccountName( const std::string &username )
@@ -495,6 +502,12 @@ UI16 cAccountClass::CreateAccountSystem( void )
 			std::getline( fs2, sLine );
 			continue;
 		}
+		else if( l == "POSTWARNINGS" )
+		{
+			actb.publicPostWarnings = ParsePublicPostWarnings( r );
+			std::getline( fs2, sLine );
+			continue;
+		}
 		else if( l == "TOTALPLAYTIME" )
 		{
 			if( !r.empty() && r.length() != 0 )
@@ -742,6 +755,7 @@ void cAccountClass::WriteAccountSection( CAccountBlock_st& actbTemp, std::fstrea
 	fsOut << "FIRSTLOGIN 0x" << std::hex << actbTemp.wFirstLogin << std::dec << std::endl;
 	fsOut << "TOTALPLAYTIME 0x" << std::hex << actbTemp.wTotalPlayTime << std::dec << std::endl;
 	fsOut << "STORECREDITS " << actbTemp.storeCredits << std::endl;
+	if( !actbTemp.publicPostWarnings.empty() ) fsOut << "POSTWARNINGS " << actbTemp.publicPostWarnings << std::endl;
 	fsOut << "LASTIP " << static_cast<SI32>(( actbTemp.dwLastIP & 0xFF000000 ) >> 24 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x00FF0000 ) >> 16 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x0000FF00 ) >> 8 ) << "." 
@@ -916,6 +930,7 @@ UI16 cAccountClass::AddAccount( std::string sUsername, std::string sPassword, co
 	fsAccountsUAD << "FIRSTLOGIN " << std::hex << "0x" << actbTemp.wFirstLogin << std::dec << "\n";
 	fsAccountsUAD << "TOTALPLAYTIME " << std::hex << "0x" << actbTemp.wTotalPlayTime << std::dec << "\n";
 	fsAccountsUAD << "STORECREDITS " << actbTemp.storeCredits << "\n";
+	if( !actbTemp.publicPostWarnings.empty() ) fsAccountsUAD << "POSTWARNINGS " << actbTemp.publicPostWarnings << "\n";
 	fsAccountsUAD << "LASTIP " << static_cast<SI32>(( actbTemp.dwLastIP & 0xFF000000 ) >> 24 ) << "." 
 								<< static_cast<SI32>(( actbTemp.dwLastIP & 0x00FF0000 ) >> 16 ) << "." 
 								<< static_cast<SI32>(( actbTemp.dwLastIP & 0x0000FF00 ) >> 8 ) << "." 
@@ -1365,6 +1380,13 @@ UI16 cAccountClass::Load( void )
 		else if( l == "STORECREDITS" )
 		{
 			actb.storeCredits = ParseStoreCredits( r );
+			std::getline( fsAccountsADM, sLine );
+			sLine = oldstrutil::trim( oldstrutil::removeTrailing( sLine, "//" ));
+			continue;
+		}
+		else if( l == "POSTWARNINGS" )
+		{
+			actb.publicPostWarnings = ParsePublicPostWarnings( r );
 			std::getline( fsAccountsADM, sLine );
 			sLine = oldstrutil::trim( oldstrutil::removeTrailing( sLine, "//" ));
 			continue;
@@ -2534,6 +2556,7 @@ void cAccountClass::WriteUADHeader( std::fstream &fsOut, CAccountBlock_st& actbT
 	fsOut << "FIRSTLOGIN " << std::hex << "0x" << actbTemp.wFirstLogin << std::dec << std::endl;
 	fsOut << "TOTALPLAYTIME " << std::hex << "0x" << actbTemp.wTotalPlayTime << std::dec << std::endl;
 	fsOut << "STORECREDITS " << actbTemp.storeCredits << std::endl;
+	if( !actbTemp.publicPostWarnings.empty() ) fsOut << "POSTWARNINGS " << actbTemp.publicPostWarnings << std::endl;
 	fsOut << "LASTIP " << static_cast<SI32>(( actbTemp.dwLastIP & 0xFF000000 ) >> 24 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x00FF0000 ) >> 16 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x0000FF00 ) >> 8 ) << "." 

@@ -908,6 +908,7 @@ DECL_GET_SET( CAccount, path )
 DECL_GET_SET( CAccount, timeban )
 DECL_GET_SET( CAccount, totalPlayTime )
 DECL_GET_SET( CAccount, storeCredits )
+DECL_GET_SET( CAccount, publicPostWarnings )
 DECL_GET_SET( CAccount, unused10 )
 DECL_GET( CAccount, character1 )
 DECL_GET( CAccount, character2 )
@@ -1792,6 +1793,7 @@ inline JSPropertySpec CAccountProperties[] =
   UX_PSGS( CAccount, isSeer,         JSPROP_ENUMANDPERM ),
   UX_PSGS( CAccount, isCounselor,    JSPROP_ENUMANDPERM ),
   UX_PSGS( CAccount, isGM,           JSPROP_ENUMANDPERM ),
+  UX_PSGS( CAccount, publicPostWarnings, JSPROP_ENUMANDPERM ),
   JS_PS_END
 };
 // clang-format on

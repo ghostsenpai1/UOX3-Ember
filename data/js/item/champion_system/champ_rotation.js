@@ -79,6 +79,8 @@ function RegisterChampRotationEvent()
 		minute: rotateMin,
 
 		name: "Champion Rotation (Daily)",
+		publicOnWebsite: true,
+		websiteMinimumEra: "lbr",
 		desc: "Rotates eligible champion types daily, retaining active selected encounters."
 	};
 

@@ -125,6 +125,8 @@ function onLogin( socket, pChar )
 	TriggerEvent( 7602, "HandleVetRewardLogin", socket, pChar );
 	TriggerEvent( 7701, "NotifyLaunchGift", pChar );
 	TriggerEvent( 7704, "HandleAnniversaryLogin", pChar );
+	TriggerEvent( 8036, "ShowTownNewsGreeting", pChar );
+	TriggerEvent( 8035, "PrunePublicPostWarnings", pChar );
 	TriggerEvent( 8022, "Humility_OnLogin", pChar );
 	TriggerEvent( 8030, "ClearProtection", pChar );
 	TriggerEvent( 8031, "ClearHonor", pChar, true );

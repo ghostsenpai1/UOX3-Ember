@@ -1,5 +1,4 @@
 const barkeepTitles = [ "barkeeper", "baker", "chef", "innkeeper", "waiter", "alchemist", "architect", "bard", "blacksmith", "carpenter", "farmer", "fisher", "healer", "herbalist", "jeweler", "mage", "merchant", "miner", "scribe", "tailor", "tinker", "weaver" ];
-const barkeepNews = []; // Optional shard-wide scenario announcements.
 
 function BarkeepAvailable( pUser, npc )
 {
@@ -81,10 +80,15 @@ function onSpeech( speech, pUser, npc )
         BarkeepBuy( pUser, npc );
         return 1;
     }
-    if( words == "news" )
+    if( words == "news" || words == npc.name.toLowerCase() + " news" )
     {
-        npc.TextMessage( barkeepNews.length ? barkeepNews[RandomNumber( 0, barkeepNews.length - 1 )] : "I have no news to share today." );
+        if( !TriggerEvent( 8036, "SpeakTownNews", pUser, npc ))
+            npc.TextMessage( "I have no news to share today.", false, 0, 0, pUser.serial );
         return 1;
+    }
+    if( words == "headlines" || words == npc.name.toLowerCase() + " headlines" )
+    {
+        if( TriggerEvent( 8036, "OpenTownNews", pUser, npc )) return 1;
     }
     for( var i = 0; i < 3; i++ )
     {
@@ -246,7 +250,11 @@ function onSpeechInput( user, target, speech, id )
         var slot = Math.floor( (id - 30) / 2 );
         var tag = id == 36 ? "BarkeepTip" : ( id % 2 == 0 ? "BarkeepKeyword" : "BarkeepRumor" ) + slot;
         if( value.toLowerCase() == "clear" ) target.SetTag( tag, null );
-        else if( value ) target.SetTag( tag, value.slice( 0, id != 36 && id % 2 == 0 ? 30 : 130 ));
+        else if( value )
+        {
+            if( (id == 36 || id % 2 == 1) && !TriggerEvent( 8035, "onMessageBoardContent", user, "", value, "barkeep rumor" )) return;
+            target.SetTag( tag, value.slice( 0, id != 36 && id % 2 == 0 ? 30 : 130 ));
+        }
     }
     target.Refresh();
     BarkeepGump( user, target );

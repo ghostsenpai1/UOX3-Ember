@@ -1282,6 +1282,11 @@ function HandleSetChar( socket, ourChar, uKey, splitString )
 			okMsg( socket );
 		}
 		break;
+	case "POSTWARNINGS":
+		if( String( splitString[1] ) !== "0" ) socket.SysMessage( "Use 'set postwarnings 0 to clear the targeted account's warnings." );
+		else if( !ourChar.npc && TriggerEvent( 8035, "ClearPublicPostWarnings", socket.currentChar, ourChar ))
+			socket.SysMessage( "Account posting warnings cleared. Any existing ban must be removed separately." );
+		break;
 	case "TIMEBAN":
 		if( !ourChar.npc )
 		{

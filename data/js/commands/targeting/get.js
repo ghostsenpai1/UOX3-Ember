@@ -1238,6 +1238,10 @@ function HandleGetChar( socket, ourChar, uKey )
 			Console.Log( socket.currentChar.name + " (serial: " + socket.currentChar.serial + ") used command <GET TIMEBAN> on account #" + myAccount.id + ". Extra Info: Cleared", "command.log" );
 		}
 		break;
+	case "POSTWARNINGS":
+		if( !ourChar.npc && socket.currentChar.commandlevel >= GetCommandLevelVal( "GM" ))
+			socket.SysMessage( TriggerEvent( 8035, "GetPublicPostWarningSummary", ourChar ));
+		break;
 	case "FIRSTLOGIN":
 		if( !ourChar.npc )
 		{

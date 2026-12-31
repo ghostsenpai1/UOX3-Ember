@@ -1,5 +1,6 @@
 #include "uox3.h"
 #include "cScript.h"
+#include "cHTMLSystem.h"
 #include "power.h"
 #include "UOXJSClasses.h"
 #include "SEFunctions.h"
@@ -11,6 +12,7 @@
 #include "cSpawnRegion.h"
 #include "StringUtility.hpp"
 #include "osunique.hpp"
+#include "utf8.h"
 #include <algorithm>
 #include <jsapi.h>
 #include <js/CallAndConstruct.h>
@@ -115,6 +117,8 @@ static JSFunctionSpec my_functions[] =
 	JS_FN( "CompareGuildByGuild",		SE_CompareGuildByGuild,		2, JSPROP_ENUMERATE ),
 	JS_FN( "CreateNewGuild",				SE_CreateNewGuild,			0, JSPROP_ENUMERATE ),
 	JS_FN( "GetGuilds", SE_GetGuilds, 0, JSPROP_ENUMERATE ),
+	JS_FN( "GetTownNews", SE_GetTownNews, 2, JSPROP_ENUMERATE ),
+	JS_FN( "PublishTownNews", SE_PublishTownNews, 5, JSPROP_ENUMERATE ),
 	JS_FN( "DeleteEmptyGuild", SE_DeleteEmptyGuild, 1, JSPROP_ENUMERATE ),
 	JS_FN( "SetGuildRelation", SE_SetGuildRelation, 3, JSPROP_ENUMERATE ),
 	JS_FN( "CommandLevelReq",			SE_CommandLevelReq,			1, JSPROP_ENUMERATE ),
@@ -638,6 +642,55 @@ void cScript::OnWorldSave()
 	if( !InvokeEvent( "onWorldSave", 0, nullptr, rval.address() )) SetEventExists( seOnWorldSave, false );
 }
 
+bool cScript::RenderHTMLPage( const std::string &page, const std::string &htmlTemplate, const HTMLPageData &data, std::string &output )
+{
+	JS::RootedValueArray<3> params( targContext );
+	JS::RootedValue result( targContext );
+	auto makeString = [&]( const std::string &text ) -> JSString *
+	{
+		if( utf8::is_valid( text.begin(), text.end() ))
+			return JS_NewStringCopyUTF8Z( targContext, JS::ConstUTF8CharsZ( text.c_str(), text.size() ));
+		return JS_NewStringCopyN( targContext, text.data(), text.size() );
+	};
+	auto fillFields = [&]( JS::HandleObject target, const HTMLFields &fields ) -> bool
+	{
+		for( const auto &field : fields )
+		{
+			JS::RootedString str( targContext, makeString( field.second ));
+			if( !str ) return false;
+			JS::RootedValue value( targContext, JS::StringValue( str.get() ));
+			if( !JS_SetProperty( targContext, target, field.first.c_str(), value )) return false;
+		}
+		return true;
+	};
+	JS::RootedObject snapshot( targContext, JS_NewPlainObject( targContext ));
+	JS::RootedString pageName( targContext, makeString( page ));
+	JS::RootedString templateText( targContext, makeString( htmlTemplate ));
+	if( !snapshot || !pageName || !templateText || !fillFields( snapshot, data.values )) return false;
+	auto fillRows = [&]( const char *key, const std::vector<HTMLFields> &rows ) -> bool
+	{
+		JS::RootedObject list( targContext, JS::NewArrayObject( targContext, 0 ));
+		if( !list ) return false;
+		uint32_t index = 0;
+		for( const auto &fields : rows )
+		{
+			JS::RootedObject row( targContext, JS_NewPlainObject( targContext ));
+			if( !row || !fillFields( row, fields )) return false;
+			JS::RootedValue value( targContext, JS::ObjectValue( *row ));
+			if( !JS_SetElement( targContext, list, index++, value )) return false;
+		}
+		JS::RootedValue value( targContext, JS::ObjectValue( *list ));
+		return JS_SetProperty( targContext, snapshot, key, value );
+	};
+	if( !fillRows( "players", data.players ) || !fillRows( "guilds", data.guilds )) return false;
+	params[0].set( JS::StringValue( pageName.get() ));
+	params[1].set( JS::StringValue( templateText.get() ));
+	params[2].set( JS::ObjectValue( *snapshot ));
+	if( !InvokeEvent( "onRenderHTMLPage", 3, params.begin(), result.address() ) || !result.isString() ) return false;
+	output = JS_GetStringBytes( targContext, result );
+	return !output.empty() && output.size() <= 8 * 1024 * 1024;
+}
+
 bool cScript::OnEscortAction( CChar *player, CChar *escort, const char *action )
 {
 	if( !ExistAndVerify( seOnEscortAction, "onEscortAction" )) return false;
@@ -662,6 +715,29 @@ bool cScript::OnMessageBoardAccess( CChar *player, CItem *board, const char *act
 	if( !p || !b || !a ) return false;
 	params[0].set( JS::ObjectOrNullValue( p )); params[1].set( JS::ObjectOrNullValue( b )); params[2].set( JS::StringValue( a )); params[3].set( JS::Int32Value( scope ));
 	return InvokeEvent( "onMessageBoardAccess", 4, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
+}
+
+bool cScript::OnMessageBoardContent( CChar *player, const std::string &subject, const std::string &body, const char *source )
+{
+	if( !ValidateObject( player ) || !ExistAndVerify( seOnMessageBoardContent, "onMessageBoardContent" )) return false;
+	// Newer clients/scripts can supply UTF-8; legacy bulletin boards can supply
+	// single-byte text. Preserve both for the script's Unicode normalization.
+	auto makeString = [&]( const std::string &text ) -> JSString *
+	{
+		if( utf8::is_valid( text.begin(), text.end() ))
+			return JS_NewStringCopyUTF8Z( targContext, JS::ConstUTF8CharsZ( text.c_str(), text.size() ));
+		return JS_NewStringCopyN( targContext, text.data(), text.size() );
+	};
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<4> params( targContext );
+	JS::RootedObject p( targContext, JSEngine->AcquireObject( IUE_CHAR, player, runTime ));
+	JS::RootedString title( targContext, makeString( subject ));
+	JS::RootedString message( targContext, makeString( body ));
+	JS::RootedString origin( targContext, JS_NewStringCopyZ( targContext, source ));
+	if( !p || !title || !message || !origin ) return false;
+	params[0].set( JS::ObjectValue( *p )); params[1].set( JS::StringValue( title ));
+	params[2].set( JS::StringValue( message )); params[3].set( JS::StringValue( origin ));
+	return InvokeEvent( "onMessageBoardContent", 4, params.begin(), rval.address() ) && rval.isBoolean() && rval.toBoolean();
 }
 
 bool cScript::OnScriptLoad( void )

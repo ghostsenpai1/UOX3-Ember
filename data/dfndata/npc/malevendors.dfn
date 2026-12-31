@@ -180,6 +180,7 @@ SHOPLIST=CobblerShopping
 GET=basevendor
 NAMELIST=1
 TITLE=5042//the Innkeeper
+SCRIPT=3112
 ID=0x0190
 EQUIPITEM=listobject13
 HAIRCOLOR=15

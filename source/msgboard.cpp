@@ -42,6 +42,7 @@
 #include "AtomicFile.h"
 
 using namespace std::string_literals;
+ItemTypes FindItemType( CItem *i );
 // Packet framing and the existing BBF record format remain native. Gameplay
 // permissions are delegated to the board policy script after structural checks.
 static auto BoardPath( const std::string &name ) -> std::filesystem::path
@@ -54,11 +55,18 @@ static bool BoardAccess( CSocket *sock, SERIAL serial, const char *action, UI08 
 {
 	auto player = sock->CurrcharObj();
 	auto board = CalcItemObjFromSer( serial );
-	if( !ValidateObject( player ) || !ValidateObject( board ) || board->GetType() != IT_MESSAGEBOARD ||
+	if( !ValidateObject( player ) || !ValidateObject( board ) || FindItemType( board ) != IT_MESSAGEBOARD ||
 		player->WorldNumber() != board->WorldNumber() || player->GetInstanceId() != board->GetInstanceId() ||
 		!ObjInRange( player, board, 3 ) || scope < PT_GLOBAL || scope > PT_LOCAL ) return false;
 	auto script = JSMapping->GetScript( static_cast<UI16>( 8035 ));
 	return script != nullptr && script->OnMessageBoardAccess( player, board, action, scope );
+}
+
+static bool BoardContentAllowed( CChar *player, const std::string &subject, const std::string &body, const char *source )
+{
+	auto script = JSMapping->GetScript( static_cast<UI16>( 8035 ));
+	// Never publish unchecked content if the moderation script cannot be called.
+	return script != nullptr && script->OnMessageBoardContent( player, subject, body, source );
 }
 
 // Read exactly one bounded record. A false return with failbit means corrupt
@@ -124,6 +132,44 @@ static bool LoadBoardRecords( const std::filesystem::path &path, std::vector<Msg
 	return !file.bad();
 }
 
+// The crier reads the same live records as bulletin boards. Local player posts
+// are deliberately excluded; only world announcements and regional notices travel.
+static std::string TownNewsFile( CChar *npc, UI08 scope )
+{
+	if( scope == PT_GLOBAL ) return "global.bbf";
+	if( !ValidateObject( npc ) || !npc->IsNpc() ) return {};
+	if( scope == PT_REGIONAL )
+	{
+		auto region = CalcRegionFromXY( npc->GetX(), npc->GetY(), npc->WorldNumber(), npc->GetInstanceId() );
+		if( region ) return "region"s + oldstrutil::number( region->GetRegionNum() ) + ".bbf";
+	}
+	return {};
+}
+
+std::vector<MsgBoardPost_st> GetTownNewsPosts( CChar *npc, UI08 scope, size_t limit )
+{
+	std::vector<MsgBoardPost_st> posts;
+	const auto name = TownNewsFile( npc, scope );
+	if( name.empty() || !limit ) return posts;
+	std::ifstream file( BoardPath( name ), std::ios::binary );
+	while( file && file.peek() != std::char_traits<char>::eof() )
+	{
+		MsgBoardPost_st post;
+		if( !ReadBoardRecord( file, post )) break;
+		if( post.toggle != 0x05 && post.toggle != QT_ESCORTQUEST ) continue;
+		if( post.toggle == 0x05 && post.parentSerial ) continue;
+		if( post.toggle == QT_ESCORTQUEST )
+		{
+			auto escort = CalcCharObjFromSer( post.parentSerial );
+			if( !ValidateObject( escort ) || escort->GetQuestType() != QT_ESCORTQUEST || ValidateObject( escort->GetOwnerObj() )) continue;
+		}
+		if( posts.size() == limit ) posts.erase( posts.begin() );
+		posts.push_back( std::move( post ));
+	}
+	std::reverse( posts.begin(), posts.end() );
+	return posts;
+}
+
 static UI08 CopyBoardString( char *dest, size_t capacity, const std::string &src )
 {
 	const size_t length = std::min( src.find( '\0' ), std::min( src.size(), std::min( capacity - 1, size_t( 254 ))));
@@ -139,7 +185,7 @@ static UI08 CopyBoardString( char *dest, size_t capacity, const std::string &src
 std::string GetMsgBoardFile( const SERIAL msgBoardSer, const UI08 msgType )
 {
 	auto board = CalcItemObjFromSer( msgBoardSer );
-	if( !ValidateObject( board ) || board->GetType() != IT_MESSAGEBOARD ) return {};
+	if( !ValidateObject( board ) || FindItemType( board ) != IT_MESSAGEBOARD ) return {};
 	switch( msgType )
 	{
 		case PT_GLOBAL: return "global.bbf";
@@ -330,6 +376,24 @@ SERIAL MsgBoardWritePost( MsgBoardPost_st& post, const std::string& fileName, co
 	return next;
 }
 
+bool PublishTownNewsPost( CChar *player, CChar *npc, UI08 scope, const std::string &subject, const std::string &body )
+{
+	if( !ValidateObject( player ) || player->IsNpc() || player->IsDead() || !player->GetSocket() ||
+		player->GetCommandLevel() < CL_GM || player->GetCommandLevel() < cwmWorldState->ServerData()->MsgBoardPostingLevel() ||
+		!ValidateObject( npc ) || !npc->IsNpc() || npc->IsDead() || player->WorldNumber() != npc->WorldNumber() ||
+		player->GetInstanceId() != npc->GetInstanceId() || !ObjInRange( player, npc, 3 )) return false;
+	const auto name = TownNewsFile( npc, scope );
+	if( name.empty() || subject.empty() || subject.size() > 254 || body.empty() || body.size() > 252 ||
+		subject.find( '\0' ) != std::string::npos || body.find( '\0' ) != std::string::npos ) return false;
+	if( !BoardContentAllowed( player, subject, body, "town crier" )) return false;
+	MsgBoardPost_st post;
+	post.toggle = 0x05;
+	post.posterLen = CopyBoardString( post.poster, sizeof( post.poster ), player->GetName() );
+	post.subjectLen = CopyBoardString( post.subject, sizeof( post.subject ), subject );
+	post.msgBoardLine.push_back( body + '\0' );
+	return MsgBoardWritePost( post, name, static_cast<PostTypes>( scope )) != INVALIDSERIAL;
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	MsgBoardPost()
 //|	Date		-	7/22/2005
@@ -373,13 +437,17 @@ void MsgBoardPost( CSocket *sock )
 	post.posterLen = CopyBoardString( post.poster, sizeof( post.poster ), player->GetName() );
 	post.subjectLen = CopyBoardString( post.subject, sizeof( post.subject ), subject );
 	const unsigned count = data[offset++];
+	std::string body;
 	for( unsigned i = 0; i < count; ++i )
 	{
 		std::string line;
 		if( !readText( line ) || line.size() > 252 ) return;
+		if( i ) body += '\n';
+		body += line;
 		line.push_back( '\0' ); post.msgBoardLine.push_back( std::move( line ));
 	}
 	if( offset != length ) return;
+	if( !BoardContentAllowed( player, subject, body, "message board" )) return;
 	const auto id = MsgBoardWritePost( post, name, scope );
 	if( id != INVALIDSERIAL )
 	{

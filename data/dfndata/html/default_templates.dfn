@@ -45,6 +45,76 @@ INPUT=offline.htf
 OUTPUT=serverstatus.html
 }
 
+[DEFAULT_NEWS]
+{
+TYPE=SCRIPT
+NAME=World News
+PAGE=news
+SCRIPT=8037
+UPDATE=60
+OUTPUT=news.html
+}
+
+[DEFAULT_RANKINGS]
+{
+TYPE=SCRIPT
+NAME=Player Rankings
+PAGE=rankings
+SCRIPT=8037
+UPDATE=300
+OUTPUT=rankings.html
+}
+
+[DEFAULT_FACTIONS]
+{
+TYPE=SCRIPT
+NAME=Faction Standings
+PAGE=factions
+SCRIPT=8037
+UPDATE=120
+OUTPUT=factions.html
+}
+
+[DEFAULT_CHAMPIONS]
+{
+TYPE=SCRIPT
+NAME=Champion Statistics
+PAGE=champions
+SCRIPT=8037
+UPDATE=300
+OUTPUT=champions.html
+}
+
+[DEFAULT_EVENTS]
+{
+TYPE=SCRIPT
+NAME=Event Calendar
+PAGE=events
+SCRIPT=8037
+UPDATE=60
+OUTPUT=events.html
+}
+
+[DEFAULT_RECRUITMENT]
+{
+TYPE=SCRIPT
+NAME=Guild Recruitment
+PAGE=recruitment
+SCRIPT=8037
+UPDATE=60
+OUTPUT=recruitment.html
+}
+
+[DEFAULT_UPDATES]
+{
+TYPE=SCRIPT
+NAME=Shard Updates
+PAGE=updates
+SCRIPT=8037
+UPDATE=60
+OUTPUT=updates.html
+}
+
 EOF
 
 

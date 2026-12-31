@@ -9,6 +9,7 @@
           </font><font size="1" face="Arial, Helvetica, sans-serif">UOX3 Ember</font><em> </em><font size="1" face="Arial, Helvetica, sans-serif">|
           %time<br>
           Page is updated every %updatetime sec.</font><br>
+          %webnavigation<br>
           <br>
           <font size="2"><font face="Arial, Helvetica, sans-serif"><strong>Characters:</strong>
           %charcount<br>

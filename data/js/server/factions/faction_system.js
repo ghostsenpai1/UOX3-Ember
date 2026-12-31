@@ -142,6 +142,35 @@ function onFactionEnemy( pSource, pTarget )
 	return sourceFaction !== 0 && targetFaction !== 0 && sourceFaction !== targetFaction;
 }
 
+// Read-only public standings; never expose member serials or treasury data.
+function GetWebsiteFactionStandings()
+{
+	if( !FactionsEnabled() ) return { enabled: false, factions: [], towns: [] };
+	const towns = factionTowns.map( ( name, index ) => {
+		const stone = FindTownStone( index + 1 );
+		const placed = ValidateObject( stone );
+		const owner = placed ? Number( ReadFactionData( stone ).owner ) || 0 : 0;
+		return { name, owner, faction: placed ? GetFactionName( owner ) : "Not placed" };
+	});
+	const guilds = GetGuilds();
+	const factions = factionDefinitions.map( definition => {
+		const stone = FindFactionStone( definition.id );
+		const members = new Set( ReadFactionData( stone ).members || [] );
+		let memberCount = 0, points = 0;
+		for( const serial of members )
+		{
+			const member = CalcCharFromSer( Number( serial ));
+			if( GetPlayerFaction( member ) !== definition.id ) continue;
+			++memberCount;
+			points += Number( ReadFactionData( member ).points ) || 0;
+		}
+		return { name: definition.name, members: memberCount, points,
+			guilds: guilds.filter( guild => GetGuildFactionID( guild ) === definition.id ).length,
+			towns: towns.filter( town => town.owner === definition.id ).length };
+	});
+	return { enabled: true, factions, towns: towns.map( town => ({ name: town.name, faction: town.faction })) };
+}
+
 function GetFactionRank( pUser )
 {
 	const killPoints = Number( ReadFactionData( pUser ).points ) || 0;

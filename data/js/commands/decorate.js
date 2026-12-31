@@ -122,6 +122,77 @@ const decorate_scriptID = 1059;
 const templateSystemVer = 3;
 let questSavePrefix = "";
 
+// Index existing permanent ground decorations once per Welcome batch, or once
+// per ordinary decorate load. No existing items are removed or overwritten.
+let decorationBatch = false;
+let decorationBatchIndex = null;
+let decorationScanIndex = null;
+
+// Lit and unlit art from lights.js represents the same placed fixture.
+const decorationLightArt = new Map();
+for( const [a, b] of [
+	[0x0a27,0x0b1d],[0x0a29,0x0b26],[0x09fb,0x09fd],[0x0a00,0x0a02],
+	[0x0a26,0x0b1a],[0x0a28,0x0a0f],[0x1853,0x1854],[0x1857,0x1858],
+	[0x142f,0x142c],[0x1433,0x1430],[0x1437,0x1434],[0x1849,0x184a],[0x184d,0x184e],
+	[0x0b20,0x0b21],[0x0b22,0x0b23],[0x0b24,0x0b25],[0xae0b,0xae0c],[0xae0d,0xae0e],[0xae0f,0xae10],
+	[0x0a18,0x0a15],[0x0a1d,0x0a1a],[0x0a25,0x0a22],[0x0a05,0x0a07],[0x0a0a,0x0a0c],
+	[0x0f64,0x0a12],[0x3d97,0x3d94],[0x3d9b,0x3d98],
+	[0x2cfd,0x2cfe],[0x2cff,0x2d00],[0x2d01,0x2d02],[0x2d03,0x2d04],
+	[0xafd1,0xafd2],[0xafd3,0xafd4],[0xa5ba,0xa5bb],[0xa5bf,0xa5c0],[0xa5c4,0xa5c5],
+	[0xa5c9,0xa5ca],[0xa747,0xa748],[0xa74b,0xa74c],[0xafa3,0xafa4],[0xafae,0xafaf],
+	[0xa7c5,0xa7c6],[0xa7c9,0xa7ca]
+]) { decorationLightArt.set( a, a ); decorationLightArt.set( b, a ); }
+for( let id = 0x24bb; id <= 0x24c9; id += 2 ) { decorationLightArt.set( id, id ); decorationLightArt.set( id + 1, id ); }
+for( let id = 0x4c40; id <= 0x4c58; id += 2 ) { decorationLightArt.set( id, id ); decorationLightArt.set( id + 1, id ); }
+for( let id = 0x4cde; id <= 0x4ce5; ++id ) decorationLightArt.set( id, id <= 0x4ce1 ? 0x4c40 : 0x4c42 );
+
+function BeginDecorationBatch()
+{
+	decorationBatch = true;
+	decorationBatchIndex = null;
+}
+
+function EndDecorationBatch()
+{
+	decorationBatch = false;
+	decorationBatchIndex = null;
+}
+
+function DecorationPlacementKey( id, hue, type, x, y, z, world, instance, section, event )
+{
+	// Locking/unlocking a door, or lighting/extinguishing a lamp, must not cause duplicates.
+	if( type == 13 ) type = 12;
+	if( type == 0 ) id = decorationLightArt.get( id ) ?? id;
+	return JSON.stringify([ world, instance, x, y, z, id, hue, type, String( section || "" ).toLowerCase(), String( event || "" ).toLowerCase() ]);
+}
+
+function IndexDecoration( item )
+{
+	if( !ValidateObject( item ) || !item.isItem || item.container != null || item.isMulti || ValidateObject( item.multi ) || !item.shouldSave || item.decayable || item.GetTag( "QuestDecorationKey" )) return;
+	let id = item.id, x = item.x, y = item.y;
+	if(( item.type == 12 || item.type == 13 ) && item.isDoorOpen )
+	{
+		id -= Number( item.GetTag( "DOOR_ID" )) || 0;
+		x -= Number( item.GetTag( "DOOR_X" )) || 0;
+		y -= Number( item.GetTag( "DOOR_Y" )) || 0;
+	}
+	const key = DecorationPlacementKey( id, item.color, item.type, x, y, item.z, item.worldnumber, item.instanceID,
+		item.isSpawner ? item.spawnsection : "", item.event );
+	decorationScanIndex.set( key, ( decorationScanIndex.get( key ) || 0 ) + 1 );
+}
+
+function GetDecorationPlacementIndex()
+{
+	if( decorationBatch && decorationBatchIndex ) return decorationBatchIndex;
+	const index = new Map();
+	decorationScanIndex = index;
+	try { IterateOver( "ITEM" ); }
+	finally { decorationScanIndex = null; }
+	if( decorationBatch ) decorationBatchIndex = index;
+	return index;
+}
+
+
 function CommandRegistration()
 {
 	RegisterCommand( "decorate", 10, true ); // Admin only command
@@ -1846,6 +1917,10 @@ function LoadDecorationsFromFile( socket )
 
 function DecorateWorld( socket )
 {
+	if( !socket ) return;
+	const placementIndex = GetDecorationPlacementIndex();
+	const matchedPlacements = new Map();
+	let existingItemCount = 0;
 	var arrayLength = decorateArray.length;
 	var id = -1;
 	var name = "";
@@ -2072,6 +2147,23 @@ function DecorateWorld( socket )
 			}
 		}
 
+		// Consume existing matching placements one at a time. Identical repeated
+		// records in a template retain their intended multiplicity without growing
+		// on subsequent loads. Quest records keep their key-based repair logic.
+		const spawnerType = ( type >= 61 && type <= 65 ) || type == 69 || type == 125;
+		const placementKey = questKey ? null : DecorationPlacementKey( id, hue, type, x, y, z, worldNum, instanceID,
+			spawnerType ? spawnSection : "", loadEvent ? eventName : "" );
+		if( placementKey !== null )
+		{
+			const matched = matchedPlacements.get( placementKey ) || 0;
+			if( matched < ( placementIndex.get( placementKey ) || 0 ))
+			{
+				matchedPlacements.set( placementKey, matched + 1 );
+				++existingItemCount;
+				continue;
+			}
+		}
+
 		var newItem;
 		if(( type >= 61 && type <= 65 ) || type == 69 || type == 125 )
 		{
@@ -2198,7 +2290,13 @@ function DecorateWorld( socket )
 			if( questKey && AreaItemFunction( "CheckForQuestDecorationDuplicate", newItem, 1, null ) > 0 )
 			{
 				newItem.Delete();
+				++existingItemCount;
 				continue;
+			}
+			if( placementKey !== null )
+			{
+				placementIndex.set( placementKey, ( placementIndex.get( placementKey ) || 0 ) + 1 );
+				matchedPlacements.set( placementKey, ( matchedPlacements.get( placementKey ) || 0 ) + 1 );
 			}
 			newItemCount++;
 		}
@@ -2207,6 +2305,7 @@ function DecorateWorld( socket )
 	var tempMsg = GetDictionaryEntry( 8066, socket.language ); // %i decorations added!
 	tempMsg = tempMsg.replace( /%i/gi, newItemCount.toString() );
 	socket.SysMessage( tempMsg.replace( /%s/gi, objectType ));
+	if( existingItemCount ) socket.SysMessage( existingItemCount + " existing decorations preserved." );
 	socket.CloseGump( decorate_scriptID + 0xffff, 0 );
 }
 
@@ -2234,6 +2333,11 @@ function CheckForQuestDecorationDuplicate( srcItem, otherItem )
 /** @type { ( obj: Character | Item, mSock: Socket ) => boolean } */
 function onIterate( toCheck )
 {
+	if( decorationScanIndex )
+	{
+		IndexDecoration( toCheck );
+		return false;
+	}
 	if( ValidateObject( toCheck ) && toCheck.isItem && toCheck.container == null && !toCheck.isMulti && !ValidateObject( toCheck.multi ) && toCheck.shouldSave && !toCheck.decayable )
 	{
 		if( questSavePrefix )

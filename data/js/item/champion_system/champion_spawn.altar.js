@@ -933,6 +933,18 @@ function StopChampion(altar,allowDormant)
 function CompleteChampion(altar,awardGold)
 {
 	if(!ValidateObject(altar) || !altar.GetTag("spawnActive") || !altar.GetTag("ChampionBossActive")) return false;
+	// Awarded encounters are counted once, before the active flag is cleared.
+	// Per-type persistent tags survive ordinary spawn resets and rotation.
+	if(awardGold && altar.instanceID === 0)
+	{
+		const type = Number(altar.GetTag("championType"));
+		if(championIDToName[type])
+		{
+			const key = "WebsiteChampionVictories" + type;
+			altar.SetTag(key,String(Math.max(0,Number(altar.GetTag(key))||0)+1));
+			altar.SetTag("WebsiteChampionLastVictory"+type,String(Date.now()));
+		}
+	}
 	CancelChampionTimers(altar);
 	for(const tag of ["spawnActive","ChampionBossActive","ChampionBossSerial","ChampionBossPending","ChampionExpireAt","ValorAdvanced","killCount","redSkullCount","whiteSkullCount"])
 		altar.SetTag(tag,null);
@@ -947,6 +959,27 @@ function CompleteChampion(altar,awardGold)
 	}
 	return true;
 }
+// Return only encounter statistics, not altar coordinates or participating player identities.
+function GetWebsiteChampionAltar(altar)
+{
+	if(!ValidateObject(altar) || !altar.isItem || !altar.HasScriptTrigger(7500) || altar.instanceID !== 0) return null;
+	const type = Number(altar.GetTag("championType")) || 0;
+	const history = [];
+	for(const id of Object.keys(championIDToName))
+	{
+		const victories = Math.max(0,Number(altar.GetTag("WebsiteChampionVictories"+id))||0);
+		if(victories && TriggerEvent(7503,"ChampionTypeAvailable",Number(id),altar.worldnumber)) history.push({ type: championIDToName[id], victories, lastVictory: Number(altar.GetTag("WebsiteChampionLastVictory"+id))||0 });
+	}
+	let current = null;
+	if(championIDToName[type] && ChampionTypeAvailable(altar))
+	{
+		const status = altar.GetTag("ChampionDisabled") ? "Disabled" : altar.GetTag("ChampionBossActive") ? "Boss" :
+			altar.GetTag("ChampionBossPending") ? "Boss" : altar.GetTag("spawnActive") ? "Waves" : altar.GetTag("ChampionRestartAt") ? "Cooldown" : "Dormant";
+		current = { type: championIDToName[type], status };
+	}
+	return { current, history };
+}
+
 let recoveryPhase="", recoveredAltars=[];
 function onScriptLoad()
 {

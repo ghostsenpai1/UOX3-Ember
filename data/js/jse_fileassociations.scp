@@ -218,6 +218,7 @@
 3109=npc/ai/veterinarian.js
 3110=npc/ai/playervendor.js
 3111=npc/ai/playerbarkeep.js
+3112=npc/ai/innkeeper_news.js
 // ------------------------
 
 // AI-Stuff
@@ -564,6 +565,8 @@
 8033=player/virtue/honesty_manager.js
 8034=server/quest/town_escort.js
 8035=server/misc/messageboard.js
+8036=server/misc/town_crier.js
+8037=server/misc/html_pages.js
 
 // House Scripts [15000-15500]
 15000=server/house/house.js
