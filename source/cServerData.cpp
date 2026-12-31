@@ -485,6 +485,8 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"DOOMSYSTEMENABLED", 462},
 	{"DOOMALLOWALLERAS", 463},
 	{"DOOMAUTOPLACE", 464},
+	{"STORECURRENCYMODE", 465},
+	{"STOREALLOWALLERAS", 466},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -729,6 +731,8 @@ auto CServerData::ResetDefaults() -> void
 	doomSystemEnabled = true;
 	doomAllowAllEras = false;
 	doomAutoPlace = true;
+	storeCurrencyMode = 3;
+	storeAllowAllEras = true;
 	HumilityVirtueEnabled( true );
 	SacrificeVirtueEnabled( true );
 	serverList.resize( 1 );		// Set the initial count to hold one server.
@@ -6628,6 +6632,10 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "DOOMALLOWALLERAS=" << ( DoomAllowAllEras() ? 1 : 0 ) << '\n';
 		ofsOutput << "DOOMAUTOPLACE=" << ( DoomAutoPlace() ? 1 : 0 ) << '\n';
 		ofsOutput << "}" << '\n';
+		ofsOutput << '\n' << "[store]" << '\n' << "{" << '\n';
+		ofsOutput << "STORECURRENCYMODE=" << static_cast<int>( StoreCurrencyMode() ) << '\n';
+		ofsOutput << "STOREALLOWALLERAS=" << ( StoreAllowAllEras() ? 1 : 0 ) << '\n';
+		ofsOutput << "}" << '\n';
 
 		ofsOutput << '\n' << "[start locations]" << '\n' << "{" << '\n';
 		for( size_t lCtr = 0; lCtr < startlocations.size(); ++lCtr )
@@ -8255,6 +8263,13 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 462: doomSystemEnabled = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 463: doomAllowAllEras = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 464: doomAutoPlace = std::stoi( value, nullptr, 0 ) == 1; break;
+		case 465:
+		{
+			const auto mode = std::stoi( value, nullptr, 0 );
+			storeCurrencyMode = mode >= 0 && mode <= 3 ? static_cast<UI08>( mode ) : 0;
+			break;
+		}
+		case 466: storeAllowAllEras = std::stoi( value, nullptr, 0 ) == 1; break;
 		case 461: // POLYMORPHMENUMODE
 		{
 			const auto mode = std::stoi( value, nullptr, 0 );

@@ -1,0 +1,156 @@
+{
+  "minimumEra": "aos",
+  "creditName": "Ember Credits",
+  "pageSize": 4,
+  "modernPageSize": 6,
+  "cartCapacity": 10,
+  "menuLifetime": 120000,
+  "modernCategories": [
+    "Featured",
+    "Character",
+    "Equipment",
+    "Decorations",
+    "Mounts",
+    "Miscellaneous"
+  ],
+  "faq": [
+    {
+      "question": "How do I purchase an item?",
+      "answer": "Select a product, choose an available currency, then add the item to your cart. Open the cart to review your order and check out."
+    },
+    {
+      "question": "Where are my purchases delivered?",
+      "answer": "Purchases are delivered to your backpack. Make sure you have enough space, carrying capacity, and funds."
+    },
+    {
+      "question": "Why are some categories empty?",
+      "answer": "Products are available according to the shard's era, currency settings, and store catalog."
+    },
+    {
+      "question": "How do promotional codes work?",
+      "answer": "Enter an eligible code on the Promotional Code screen. Each code can be redeemed once per account when promotional credits are available."
+    }
+  ],
+  "promoCodes": [],
+  "catalog": [
+    {
+      "id": "hair",
+      "enabled": true,
+      "featured": true,
+      "category": "Appearance",
+      "modernCategory": "Character",
+      "name": "Hair dye",
+      "section": "haironlydye",
+      "preview": "0x0eff",
+      "description": "Change your hair color.",
+      "era": "uor",
+      "gold": 30000,
+      "credits": 20
+    },
+    {
+      "id": "beard",
+      "enabled": true,
+      "featured": true,
+      "category": "Appearance",
+      "modernCategory": "Character",
+      "name": "Beard dye",
+      "section": "beardonlydye",
+      "preview": "0x0eff",
+      "description": "Change your beard color.",
+      "era": "uor",
+      "gold": 30000,
+      "credits": 20
+    },
+    {
+      "id": "specialhair",
+      "enabled": true,
+      "category": "Appearance",
+      "modernCategory": "Character",
+      "name": "Special hair dye",
+      "section": "specialhaironlydye",
+      "preview": "0x0eff",
+      "description": "Choose from special hair colors.",
+      "era": "uor",
+      "gold": 50000,
+      "credits": 40
+    },
+    {
+      "id": "specialbeard",
+      "enabled": true,
+      "category": "Appearance",
+      "modernCategory": "Character",
+      "name": "Special beard dye",
+      "section": "specialbeardonlydye",
+      "preview": "0x0eff",
+      "description": "Choose from special beard colors.",
+      "era": "uor",
+      "gold": 50000,
+      "credits": 40
+    },
+    {
+      "id": "fieldquiver",
+      "enabled": true,
+      "category": "Equipment",
+      "name": "Ember field quiver",
+      "section": "ember_quiver",
+      "preview": "0x2fb7",
+      "description": "A quiver for your ranged equipment.",
+      "era": "ml",
+      "gold": 12000,
+      "credits": 15
+    },
+    {
+      "id": "rangerquiver",
+      "enabled": true,
+      "category": "Equipment",
+      "name": "Ranger's quiver",
+      "section": "ember_ranger_quiver",
+      "preview": "0x2fb7",
+      "hue": 1424,
+      "description": "A colored ranger's quiver.",
+      "era": "ml",
+      "gold": 25000,
+      "credits": 30
+    },
+    {
+      "id": "gothicthrone",
+      "enabled": true,
+      "category": "Home decor",
+      "modernCategory": "Decorations",
+      "name": "Ember throne deed",
+      "section": "ember_gothic_throne",
+      "preview": "0x0b32",
+      "description": "Place a throne in your home.",
+      "era": "ml",
+      "gold": 25000,
+      "credits": 30
+    },
+    {
+      "id": "gothicportrait",
+      "enabled": true,
+      "category": "Home decor",
+      "modernCategory": "Decorations",
+      "name": "Twilight portrait deed",
+      "section": "ember_gothic_portrait",
+      "preview": "0x0ea6",
+      "hue": 1230,
+      "description": "Hang a portrait in your home.",
+      "era": "ml",
+      "gold": 18000,
+      "credits": 20
+    },
+    {
+      "id": "gothicbed",
+      "enabled": true,
+      "category": "Home decor",
+      "modernCategory": "Decorations",
+      "name": "Thorn bed deed",
+      "section": "ember_gothic_bed",
+      "preview": "0x0a63",
+      "description": "Furnish your home with a thorn bed.",
+      "era": "ml",
+      "gold": 35000,
+      "credits": 40
+    }
+  ]
+}

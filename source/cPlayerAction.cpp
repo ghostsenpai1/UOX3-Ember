@@ -2084,6 +2084,21 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 		return;
 	}
 
+	// A drop onto a stack or into a bag already in a trash can is still a
+	// deposit into that trash can, and must restart its disposal countdown.
+	if( nCont->GetType() != IT_TRASHCONT )
+	{
+		for( auto parent = nCont->GetCont(); ValidateObject( parent ) && parent->CanBeObjType( OT_ITEM ); parent = static_cast<CItem *>( parent )->GetCont() )
+		{
+			auto container = static_cast<CItem *>( parent );
+			if( container->GetType() == IT_TRASHCONT )
+			{
+				nCont = container;
+				break;
+			}
+		}
+	}
+
 	// Do not let a player seed an ungenerated AoS chest by dropping items into it.
 	if( nCont->GetObjType() == OT_SPAWNER && static_cast<CSpawnItem *>( nCont )->GetAosLootOnOpen() &&
 		nCont->GetLootGenerationLuck() == -1 && AosResistance::MagicAttributesEnabled() )
@@ -2133,10 +2148,18 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 			nCont = matchingStack;
 	}
 
+	// The type-87 disposal script is notified after normal placement below.
+	// Do not invoke its legacy manual placement hook a second time.
+	UI16 trashTrigger = 0xFFFF;
+	if( nCont->GetType() == IT_TRASHCONT && JSMapping->GetEnvokeByType()->Check( static_cast<UI16>( IT_TRASHCONT )))
+		trashTrigger = JSMapping->GetEnvokeByType()->GetScript( static_cast<UI16>( IT_TRASHCONT ));
+
 	bool executeCont = true;
 	std::vector<UI16> scriptTriggers = nItem->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
 	{
+		if( trashTrigger != 0xFFFF && scriptTrig == trashTrigger )
+			continue;
 		cScript *toExecute = JSMapping->GetScript( scriptTrig );
 		if( toExecute != nullptr )
 		{
@@ -2169,6 +2192,8 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 		std::vector<UI16> contScriptTriggers = nCont->GetScriptTriggers();
 		for( auto scriptTrig : contScriptTriggers )
 		{
+			if( trashTrigger != 0xFFFF && scriptTrig == trashTrigger )
+				continue;
 			cScript *toExecute = JSMapping->GetScript( scriptTrig );
 			if( toExecute != nullptr )
 			{
@@ -2217,13 +2242,36 @@ void DropOnItem( CSocket *mSock, SERIAL item, SERIAL dest, SI16 x, SI16 y, SI08 
 	}
 	else if( nCont->GetType() == IT_TRASHCONT )	// Trash container
 	{
-		Effects->PlaySound( mSock, 0x0042, false );
-		if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+		// The mapped JS script owns disposal timing. Never fall back to immediate
+		// deletion if the script is missing or has been disabled.
+		cScript *trashScript = trashTrigger != 0xFFFF ? JSMapping->GetScript( trashTrigger ) : nullptr;
+		if( nItem->GetType() == IT_TRASHCONT || trashScript == nullptr || !trashScript->DoesEventExist( "OnTrashDeposit" ))
 		{
-			Weight->SubtractItemWeight( mChar, nItem );
+			if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+				Weight->SubtractItemWeight( mChar, nItem );
+			mSock->SysMessage( "That item cannot be put in the trash container." );
+			Bounce( mSock, nItem );
+			return;
 		}
-		nItem->Delete();
-		mSock->SysMessage( 1201 ); // As you let go of the item it disappears.
+		// Check capacity even for items drawn from the player's own backpack.
+		if( nItem->GetCont() != nCont && GetTotalItemCount( nCont ) + 1 + GetTotalItemCount( nItem ) > nCont->GetMaxItems() )
+		{
+			if( mSock->PickupSpot() == PL_OTHERPACK || mSock->PickupSpot() == PL_GROUND )
+				Weight->SubtractItemWeight( mChar, nItem );
+			mSock->SysMessage( 1818 );
+			Bounce( mSock, nItem );
+			return;
+		}
+		// Preserve the standard drop path (access, capacity, stacking and weight).
+		if( !DropOnContainer( *mSock, *mChar, *nCont, *nItem, stackDeleted, x, y, gridLoc ))
+			return;
+		if( !ValidateObject( nItem ) || nItem->GetCont() == nCont )
+		{
+			const JS::Value params[] = { JS::Int32Value( static_cast<SI32>( nCont->GetSerial() )), JS::Int32Value( static_cast<SI32>( mChar->GetSerial() )) };
+			JS::Value result;
+			trashScript->CallParticularEvent( "OnTrashDeposit", params, 2, &result );
+			Effects->PlaySound( mSock, 0x0042, false );
+		}
 		return;
 	}
 	else if( nCont->IsSpellBook() )

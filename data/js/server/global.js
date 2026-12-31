@@ -299,6 +299,12 @@ function onHelpButton( pChar )
 	return false;
 }
 
+function onStoreButton( pChar )
+{
+	TriggerEvent( 7711, "OpenStore", pChar );
+	return false;
+}
+
 // Override hard-coded snooping request and go with scripted one
 /** @type { ( snooped: Character, pack: Item, snooper: Character ) => boolean } */
 function onSnoopAttempt( snoopTarget, targCont, pUser )

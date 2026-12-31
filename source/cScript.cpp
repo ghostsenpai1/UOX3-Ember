@@ -1717,6 +1717,26 @@ SI08 cScript::OnHelpButton( CChar *mChar )
 }
 
 //o------------------------------------------------------------------------------------------------o
+//| Function	-	cScript::OnStoreButton()
+//o------------------------------------------------------------------------------------------------o
+SI08 cScript::OnStoreButton( CChar *mChar )
+{
+	if( !ValidateObject( mChar ) || !ExistAndVerify( seOnStoreButton, "onStoreButton" ))
+		return RV_NOFUNC;
+
+	JS::RootedValue rval( targContext );
+	JS::RootedValueArray<1> params( targContext );
+	JS::RootedObject charObj( targContext, JSEngine->AcquireObject( IUE_CHAR, mChar, runTime ) );
+	params[0].set( JS::ObjectOrNullValue( charObj ) );
+	if( !InvokeEvent( "onStoreButton", 1, params.begin(), rval.address() ))
+	{
+		SetEventExists( seOnStoreButton, false );
+		return RV_NOFUNC;
+	}
+	return TryParseJSVal( rval );
+}
+
+//o------------------------------------------------------------------------------------------------o
 //| Function	-	cScript::OnContextMenuRequest()
 //o------------------------------------------------------------------------------------------------o
 //| Purpose		-	Triggers when player activates context menu on another character

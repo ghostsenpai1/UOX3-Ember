@@ -406,6 +406,8 @@ private:
 	bool doomSystemEnabled = true;
 	bool doomAllowAllEras = false;
 	bool doomAutoPlace = true;
+	UI08 storeCurrencyMode = 3;
+	bool storeAllowAllEras = true;
     UI32        itemInsuranceCost = 600, itemInsurancePvpCost = 300, itemInsurancePvpReward = 300;
 	UI32		vendorMaxFunds;					// Max amount of money the vendor can hold in the bank.
 
@@ -696,6 +698,8 @@ public:
 	bool DoomSystemEnabled() const { return doomSystemEnabled; }
 	bool DoomAllowAllEras() const { return doomAllowAllEras; }
 	bool DoomAutoPlace() const { return doomAutoPlace; }
+	UI08 StoreCurrencyMode() const { return storeCurrencyMode; }
+	bool StoreAllowAllEras() const { return storeAllowAllEras; }
 	auto		HumilityVirtueEnabled( bool setting ) -> void;
 	auto		HumilityVirtueEnabled() const -> bool;
 	auto		SacrificeVirtueEnabled( bool setting ) -> void;

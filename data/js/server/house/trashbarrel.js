@@ -6,7 +6,8 @@
 // Primarily used for trash barrels placed in player houses, but script can be assigned to
 // any item to make said item act as a trash container
 
-// As an added - optional - bonus, the script can be set to give out gold for every item disposed
+// Custom scripted containers can optionally give out gold for every item disposed.
+// Native type-87 trash cans use delayed disposal through OnTrashDeposit.
 // If enabled, the amount of gold defaults to the stack-size of the item, but can also be based on
 // the weight of the item, or the sell-value of the item divided by two. Only one of the three options
 // should be enabled at a time. This has the potential to bring down the amount of items players hoard.
@@ -19,23 +20,30 @@ var baseGoldOnSellValue = false;// Base gold reward on sell value of item
 var sellValueMultipier = 0.5;	// If based on sell value of item, apply this multiplier to gold given out
 var trashDisposeTimer = 180000; // 180000 ms = 180.000 seconds = 3 minutes
 var maxContainerWeight = 40000; // Max weight trash container can hold
+const trashScriptID = 15004;
+const trashTimerID = 1;
 
 /** @type { ( item: Item, dropper: Character, dest: Item ) => number } */
 function onDropItemOnItem( iDropped, pDropper, iDroppedOn )
 {
-	// Safe-guard to stop trashcans from getting deleted if they're dropped into another container
-	if( iDropped.type == 87 ) // Trash container
-		return 1; // Use hard code, don't bounce item
+	if( !ValidateObject( iDropped ) || !ValidateObject( pDropper ) || !ValidateObject( iDroppedOn ) || !pDropper.socket )
+		return 0;
+
+	// This script can be triggered by the dragged item as well as by its destination.
+	if( iDroppedOn.type != 87 && !iDroppedOn.HasScriptTrigger( trashScriptID ))
+		return 1;
+	if( iDropped.type == 87 || iDropped.serial == iDroppedOn.serial )
+		return 0;
 
 	var pSocket = pDropper.socket;
 
 	// Grab some vital data before dropped item is deleted
-	iPickupSpot = pSocket.pickupSpot;
-	iWeight = iDropped.weight;
-	iStackSize = iDropped.amount;
+	const iPickupSpot = pSocket.pickupSpot;
+	const iWeight = iDropped.weight;
+	const iStackSize = iDropped.amount;
 
 	// Give feedback (and potentially gold) to player
-	if( enableGoldReward == true )
+	if( enableGoldReward == true && iDroppedOn.type != 87 )
 	{
 		var goldAmount = 0;
       	if( baseGoldOnStackSize == true ) // If gold-reward is based on stack-size
@@ -94,7 +102,7 @@ function onDropItemOnItem( iDropped, pDropper, iDroppedOn )
    			pDropper.SysMessage( GetDictionaryEntry( 1935, pSocket.language)); // That container cannot hold any more items!
    			return 0;
    		}
-   		if( iDropped.multi && !iDroppedOn.multi.IsSecureContainer( iDroppedOn ))
+		if( !ValidateObject( iDroppedOn.multi ) || !iDroppedOn.multi.IsSecureContainer( iDroppedOn ))
    		{
 	   		if( iDroppedOn.weight >= maxContainerWeight || iDroppedOn.weight + iDropped.weight > maxContainerWeight )
 	   		{
@@ -106,14 +114,7 @@ function onDropItemOnItem( iDropped, pDropper, iDroppedOn )
    		// Move item into container
      	iDropped.container = iDroppedOn;
 
-		// First kill any existing timer
-		iDroppedOn.KillTimers();
-
-		// Start timer for deleting items in trash container
-		iDroppedOn.StartTimer( trashDisposeTimer, 1, true );
-		var outMessage = GetDictionaryEntry( 1939, pSocket.language ); // The item will be deleted in %i minutes.
-		var timeToDisposal = (trashDisposeTimer / 1000 / 60);
-		iDroppedOn.TextMessage( outMessage.replace( /%i/gi, timeToDisposal ), false, 0x7ef, 0, pDropper.serial );
+		ScheduleTrashDisposal( iDroppedOn, pDropper );
    	}
 
     // Subtract weight if item dropped was picked up from one of these spots:
@@ -134,20 +135,60 @@ function onDropItemOnItem( iDropped, pDropper, iDroppedOn )
 	return 2; // Don't use hard code, don't bounce item
 }
 
+// Type association bridge: called only after the normal core drop succeeded.
+function OnTrashDeposit( containerSerial, dropperSerial )
+{
+	const barrel = CalcItemFromSer( containerSerial );
+	const dropper = CalcCharFromSer( dropperSerial );
+	if( ValidateObject( barrel ) && barrel.type == 87 )
+		ScheduleTrashDisposal( barrel, dropper );
+}
+
+function ScheduleTrashDisposal( barrel, dropper )
+{
+	// Reset only this script's timer, not unrelated container timers.
+	barrel.KillJSTimer( trashTimerID, trashScriptID );
+	barrel.StartTimer( trashDisposeTimer, trashTimerID, true );
+	if( ValidateObject( dropper ) && dropper.socket )
+	{
+		const message = GetDictionaryEntry( 1939, dropper.socket.language );
+		barrel.TextMessage( message.replace( /%i/gi, trashDisposeTimer / 60000 ), false, 0x7ef, 0, dropper.serial );
+	}
+}
+
+function TrashContainsHeldItem( item )
+{
+	if( item.isItemHeld ) return true;
+	for( let child = item.FirstItem(); !item.FinishedItems(); child = item.NextItem() )
+	{
+		if( ValidateObject( child ) && TrashContainsHeldItem( child )) return true;
+	}
+	return false;
+}
+
 /** @type { ( tObject: BaseObject, timerId: number ) => void } */
 function onTimer( iDroppedOn, timerID )
 {
-	if( timerID == 1 )
+	if( timerID == trashTimerID && ValidateObject( iDroppedOn ) &&
+		( iDroppedOn.type == 87 || iDroppedOn.HasScriptTrigger( trashScriptID )))
 	{
-		var itemInTrash;
-		for( itemInTrash = iDroppedOn.FirstItem(); !iDroppedOn.FinishedItems(); itemInTrash = iDroppedOn.NextItem() )
+		const contents = [];
+		for( let itemInTrash = iDroppedOn.FirstItem(); !iDroppedOn.FinishedItems(); itemInTrash = iDroppedOn.NextItem() )
 		{
-			if( !ValidateObject( itemInTrash ))
-				continue;
-
-			itemInTrash.Delete();
+			if( ValidateObject( itemInTrash )) contents.push( itemInTrash );
 		}
 
-      	iDroppedOn.TextMessage( GetDictionaryEntry( 1937 ), false, 0x7ef ); // The trash container disposes of unwanted junk.
+		let held = false, deleted = false;
+		for( const item of contents )
+		{
+			if( !ValidateObject( item ) || item.container != iDroppedOn ) continue;
+			// A lifted item remains in its source container until the cursor drop
+			// resolves. Never erase an item while a player is actively retrieving it.
+			if( TrashContainsHeldItem( item )) { held = true; continue; }
+			item.Delete();
+			deleted = true;
+		}
+		if( held ) iDroppedOn.StartTimer( 10000, trashTimerID, true );
+		if( deleted ) iDroppedOn.TextMessage( GetDictionaryEntry( 1937 ), false, 0x7ef );
 	}
 }

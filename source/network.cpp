@@ -1172,6 +1172,21 @@ void CNetworkStuff::GetMsg( UOXSOCKET s )
 						break;
 					case 0xD9: // Spy On Client
 						break;
+					case 0xFA: // Store button (single-byte request; packet ID already read)
+					{
+						if( !mSock->LoginComplete() || !ValidateObject( ourChar ) || ourChar->IsNpc() )
+							break;
+						// Character scripts may override the global handler, like Help.
+						for( const auto scriptId : ourChar->GetScriptTriggers() )
+						{
+							auto *script = JSMapping->GetScript( scriptId );
+							if( script != nullptr && script->OnStoreButton( ourChar ) == 0 )
+								return;
+						}
+						if( auto *script = JSMapping->GetScript( static_cast<UI16>( 0 )); script != nullptr )
+							script->OnStoreButton( ourChar );
+						break;
+					}
 					case 0xFB: // Update View Public House Contents
 						mSock->Receive( 2 );
 						break;

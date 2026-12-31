@@ -7545,6 +7545,12 @@
           "type": "number"
         },
         {
+          "name": "storeCredits",
+          "cppID": "CACCOUNT_STORECREDITS",
+          "cppType": "JSPROP_ENUMANDPERM",
+          "type": "number"
+        },
+        {
           "name": "character1",
           "cppID": "CACCOUNT_CHARACTER1",
           "cppType": "JSPROP_ENUMANDPERM",
@@ -8780,6 +8786,17 @@
     {
       "name": "onHelpButton",
       "cppName": "OnHelpButton",
+      "params": {
+        "num": 1,
+        "list": [
+          { "name": "mChar", "type": "Character", "required": true }
+        ]
+      },
+      "returns": "boolean"
+    },
+    {
+      "name": "onStoreButton",
+      "cppName": "OnStoreButton",
       "params": {
         "num": 1,
         "list": [

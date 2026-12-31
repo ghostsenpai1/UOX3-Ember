@@ -22,6 +22,18 @@
 
 cAccountClass *Accounts;
 
+static UI32 ParseStoreCredits( const std::string &value )
+{
+	UI32 balance = 0;
+	for( const char digit : value )
+	{
+		if( digit < '0' || digit > '9' || balance > ( 2147483647U - static_cast<UI32>( digit - '0' )) / 10U )
+			return 0;
+		balance = balance * 10U + static_cast<UI32>( digit - '0' );
+	}
+	return balance;
+}
+
 // Login packets reserve 30 bytes for the account name. Keep newly-created
 // account names portable because they are also used as directory/file names.
 static bool IsSafeNewAccountName( const std::string &username )
@@ -477,6 +489,12 @@ UI16 cAccountClass::CreateAccountSystem( void )
 			std::getline( fs2, sLine );
 			continue;
 		}
+		else if( l == "STORECREDITS" )
+		{
+			actb.storeCredits = ParseStoreCredits( r );
+			std::getline( fs2, sLine );
+			continue;
+		}
 		else if( l == "TOTALPLAYTIME" )
 		{
 			if( !r.empty() && r.length() != 0 )
@@ -723,6 +741,7 @@ void cAccountClass::WriteAccountSection( CAccountBlock_st& actbTemp, std::fstrea
 	fsOut << "TIMEBAN 0x" << std::hex << actbTemp.wTimeBan << std::dec << std::endl;
 	fsOut << "FIRSTLOGIN 0x" << std::hex << actbTemp.wFirstLogin << std::dec << std::endl;
 	fsOut << "TOTALPLAYTIME 0x" << std::hex << actbTemp.wTotalPlayTime << std::dec << std::endl;
+	fsOut << "STORECREDITS " << actbTemp.storeCredits << std::endl;
 	fsOut << "LASTIP " << static_cast<SI32>(( actbTemp.dwLastIP & 0xFF000000 ) >> 24 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x00FF0000 ) >> 16 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x0000FF00 ) >> 8 ) << "." 
@@ -816,6 +835,7 @@ UI16 cAccountClass::AddAccount( std::string sUsername, std::string sPassword, co
 	actbTemp.wTimeBan	= 0;
 	actbTemp.wFirstLogin = 0;
 	actbTemp.wTotalPlayTime = 0;
+	actbTemp.storeCredits = 0;
 	actbTemp.dwLastIP	= 0;
 	for( UI08 ii = 0; ii < CHARACTERCOUNT; ++ii )
 	{
@@ -895,6 +915,7 @@ UI16 cAccountClass::AddAccount( std::string sUsername, std::string sPassword, co
 	fsAccountsUAD << "BANTIME " << std::hex << "0x" << actbTemp.wTimeBan << std::dec << "\n";
 	fsAccountsUAD << "FIRSTLOGIN " << std::hex << "0x" << actbTemp.wFirstLogin << std::dec << "\n";
 	fsAccountsUAD << "TOTALPLAYTIME " << std::hex << "0x" << actbTemp.wTotalPlayTime << std::dec << "\n";
+	fsAccountsUAD << "STORECREDITS " << actbTemp.storeCredits << "\n";
 	fsAccountsUAD << "LASTIP " << static_cast<SI32>(( actbTemp.dwLastIP & 0xFF000000 ) >> 24 ) << "." 
 								<< static_cast<SI32>(( actbTemp.dwLastIP & 0x00FF0000 ) >> 16 ) << "." 
 								<< static_cast<SI32>(( actbTemp.dwLastIP & 0x0000FF00 ) >> 8 ) << "." 
@@ -1337,6 +1358,13 @@ UI16 cAccountClass::Load( void )
 				actb.wTotalPlayTime = 0;
 			}
 
+			std::getline( fsAccountsADM, sLine );
+			sLine = oldstrutil::trim( oldstrutil::removeTrailing( sLine, "//" ));
+			continue;
+		}
+		else if( l == "STORECREDITS" )
+		{
+			actb.storeCredits = ParseStoreCredits( r );
 			std::getline( fsAccountsADM, sLine );
 			sLine = oldstrutil::trim( oldstrutil::removeTrailing( sLine, "//" ));
 			continue;
@@ -2505,6 +2533,7 @@ void cAccountClass::WriteUADHeader( std::fstream &fsOut, CAccountBlock_st& actbT
 	fsOut << "BANTIME " << std::hex << "0x" << actbTemp.wTimeBan << std::dec << std::endl;
 	fsOut << "FIRSTLOGIN " << std::hex << "0x" << actbTemp.wFirstLogin << std::dec << std::endl;
 	fsOut << "TOTALPLAYTIME " << std::hex << "0x" << actbTemp.wTotalPlayTime << std::dec << std::endl;
+	fsOut << "STORECREDITS " << actbTemp.storeCredits << std::endl;
 	fsOut << "LASTIP " << static_cast<SI32>(( actbTemp.dwLastIP & 0xFF000000 ) >> 24 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x00FF0000 ) >> 16 ) << "." 
 						<< static_cast<SI32>(( actbTemp.dwLastIP & 0x0000FF00 ) >> 8 ) << "." 

@@ -5999,6 +5999,8 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 462: args.rval().setBoolean( cwmWorldState->ServerData()->DoomSystemEnabled() ); break;
 			case 463: args.rval().setBoolean( cwmWorldState->ServerData()->DoomAllowAllEras() ); break;
 			case 464: args.rval().setBoolean( cwmWorldState->ServerData()->DoomAutoPlace() ); break;
+			case 465: args.rval().setInt32( cwmWorldState->ServerData()->StoreCurrencyMode() ); break;
+			case 466: args.rval().setBoolean( cwmWorldState->ServerData()->StoreAllowAllEras() ); break;
 			case 390: args.rval().setBoolean( cwmWorldState->ServerData()->VirtueSystemEnabled() ); break;
 			case 391: args.rval().setBoolean( cwmWorldState->ServerData()->CompassionVirtueEnabled() ); break;
 			case 392: args.rval().setBoolean( cwmWorldState->ServerData()->HonestyVirtueEnabled() ); break;

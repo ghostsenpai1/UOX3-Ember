@@ -69,7 +69,7 @@ public:
 	CAccountBlock_st( void ) : sUsername( "" ), sPassword( "" ), sPath( "" ), sContact( "" ),
 	wAccountIndex( 0xFFFF ), wTimeBan( 0x0000 ), wFirstLogin( 0x0000 ), dwInGame( INVALIDSERIAL ),
 	dwLastIP( 0x00000000 ), bChanged( false ), dwLastClientVer( 0 ), dwLastClientType( 0 ), dwLastClientVerShort( 0 ),
-	wTotalPlayTime( 0x00000000 )
+	wTotalPlayTime( 0x00000000 ), storeCredits( 0 )
 	{
 		for( UI08 i = 0; i < 7; ++i )
 		{
@@ -87,6 +87,7 @@ public:
 		wTimeBan		= 0x00000000;
 		wFirstLogin		= 0x00000000;
 		wTotalPlayTime	= 0x00000000;
+		storeCredits = 0;
 		dwInGame		= 0xFFFFFFFF;
 		dwLastIP		= 0x00000000;
 		bChanged		= false;
@@ -112,6 +113,7 @@ public:
 	UI08						dwLastClientType;
 	UI08						dwLastClientVerShort;
 	UI32						wTotalPlayTime;
+	UI32						storeCredits;
 	UI32						dwCharacters[7];
 	CChar *						lpCharacters[7];
 } CAccountBlock_st;

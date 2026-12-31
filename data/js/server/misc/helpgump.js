@@ -101,6 +101,11 @@ function DisplayHelpMenu( pUser )
 	{
 		helpGump.AddButton( 425, 415, 12006, 12007, 1, 0, 0 );// Close Button
 	}
+	if( TriggerEvent( 7711, "StoreEnabled" ))
+	{
+		helpGump.AddButton( 80, 415, 4005, 4007, 1, 0, 90 );
+		helpGump.AddText( 115, 415, 0x0481, "Ember Store" );
+	}
 
 	// Add first page
 	helpGump.AddPage( 1 );
@@ -357,6 +362,9 @@ function onGumpPress( pSock, pButton, gumpData )
 			break;
 		case 9: // Account Management Gump
 			ChangePasswordGump( pSock );
+			break;
+		case 90:
+			TriggerEvent( 7711, "OpenStore", pUser );
 			break;
 		case 20: // Change account password
 		{

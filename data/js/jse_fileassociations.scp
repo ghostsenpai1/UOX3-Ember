@@ -539,6 +539,7 @@
 7708=item/ember_quivers.js
 7709=item/ember_talismans.js
 7710=item/mount_barding.js
+7711=server/misc/ember_store.js
 
 //-------------------------------------------
 // Misc Player Scripts [8000-8499]
@@ -661,6 +662,7 @@
 1074=commands/anniversary_gifts.js
 1075=commands/champion_titles_cmd.js
 1076=commands/factions.js
+1077=commands/ember_store.js
 }
 
 //-------------------------------------------

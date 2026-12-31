@@ -145,7 +145,8 @@ enum ScriptEvent
 	seOnMessageBoardAccess,
 	seOnFactionEnemy,
 	seOnFactionTravel,
-	seOnFactionVendorTax
+	seOnFactionVendorTax,
+	seOnStoreButton
 };
 
 struct SEGump_st
@@ -324,6 +325,7 @@ public:
 	SI32 OnFactionVendorTax( CChar *vendor );
 	SI08		OnFactionTravel( CChar *character );
 	SI08		OnHelpButton( CChar *mChar );
+	SI08		OnStoreButton( CChar *mChar );
 	SI08		OnContextMenuRequest( CSocket *tSock, CBaseObject *baseObj );
 	SI08		OnContextMenuSelect( CSocket *tSock, CBaseObject *baseObj, UI16 popupEntry );
 	SI08		OnWarModeToggle( CChar *mChar );

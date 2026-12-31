@@ -2914,6 +2914,21 @@ IMPL_GETS( CAccount, comment,       CAccountBlock_st, setString, sContact.c_str(
 IMPL_GET(  CAccount, timeban,       CAccountBlock_st, setInt32,  wTimeBan )
 IMPL_GET(  CAccount, firstLogin,    CAccountBlock_st, setInt32,  wFirstLogin )
 IMPL_GET(  CAccount, totalPlayTime, CAccountBlock_st, setInt32,  wTotalPlayTime )
+IMPL_GET(  CAccount, storeCredits, CAccountBlock_st, setInt32, storeCredits )
+
+FDCLS( CAccount, storeCredits )
+{
+	FNARGS
+	auto account = JS::GetMaybePtrFromReservedSlot<CAccountBlock_st>( thisObj, 0 );
+	if( account == nullptr || account->wAccountIndex == 0xFFFF || !args.get( 0 ).isNumber() )
+		return false;
+	const auto value = args.get( 0 ).toNumber();
+	if( !( value >= 0 && value <= 2147483647.0 ) || value != static_cast<UI32>( value ))
+		return false;
+	account->storeCredits = static_cast<UI32>( value );
+	account->bChanged = true;
+	return true;
+}
 
 IMPL_SETS(   CAccount, comment,       CAccountBlock_st, toString, sContact.assign )
 IMPL_SET_DIR( CAccount, totalPlayTime, CAccountBlock_st, toInt32,  wTotalPlayTime )

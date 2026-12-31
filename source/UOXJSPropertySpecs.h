@@ -907,6 +907,7 @@ DECL_GET_SET( CAccount, password )
 DECL_GET_SET( CAccount, path )
 DECL_GET_SET( CAccount, timeban )
 DECL_GET_SET( CAccount, totalPlayTime )
+DECL_GET_SET( CAccount, storeCredits )
 DECL_GET_SET( CAccount, unused10 )
 DECL_GET( CAccount, character1 )
 DECL_GET( CAccount, character2 )
@@ -1763,6 +1764,7 @@ inline JSPropertySpec CAccountProperties[] =
   UX_PSGS( CAccount, timeban,        JSPROP_ENUMANDPERM ),
   UX_PSGS( CAccount, firstLogin,     JSPROP_ENUMANDPERM ),
   UX_PSGS( CAccount, totalPlayTime,  JSPROP_ENUMANDPERM ),
+  UX_PSGS( CAccount, storeCredits,   JSPROP_ENUMANDPERM ),
   UX_PSG(  CAccount, character1,     JSPROP_ENUMANDPERM ),
   UX_PSG(  CAccount, character2,     JSPROP_ENUMANDPERM ),
   UX_PSG(  CAccount, character3,     JSPROP_ENUMANDPERM ),
