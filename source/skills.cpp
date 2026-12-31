@@ -1134,7 +1134,7 @@ void CSkills::SkillUse( CSocket *s, UI08 x )
 
 		// If no onSkill event was found in a script already, check if skill has a script
 		// attached directly, with onSkill event
-		if( doSwitch && ( x != TRACKING || aos ) && cwmWorldState->skill[x].jsScript != 0xFFFF )
+		if( doSwitch && cwmWorldState->skill[x].jsScript != 0xFFFF )
 		{
 			cScript *toExecute = JSMapping->GetScript( cwmWorldState->skill[x].jsScript );
 			if( toExecute != nullptr )
@@ -1146,14 +1146,10 @@ void CSkills::SkillUse( CSocket *s, UI08 x )
 			}
 		}
 
-		// If no onSkill event has run yet, run the hardcoded version
+		// Skills are dispatched to scripts; report an unavailable implementation.
 		if( doSwitch )
 		{
-			switch( x )
-			{
-				case TRACKING:			TrackingMenu( s, TRACKINGMENUOFFSET );	break;
-				default:				s->SysMessage( 871 );					break; // That skill has not been implemented yet.
-			}
+			s->SysMessage( 871 ); // That skill has not been implemented yet.
 		}
 
 		// If skillDelay timer is still below currenttimer, it wasn't modified in onSkill event. So let's update it now!
@@ -1180,192 +1176,6 @@ void CSkills::SkillUse( CSocket *s, UI08 x )
 			s->SkillDelayMsgShown( true );
 		}
 	}
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CSkills::Tracking()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Start tracking selected NPC/PC
-//o------------------------------------------------------------------------------------------------o
-void CSkills::Tracking( CSocket *s, SI32 selection )
-{
-	VALIDATESOCKET( s );
-	CChar *i = s->CurrcharObj();
-
-	// sets trackingtarget that was selected in the gump
-	i->SetTrackingTarget( i->GetTrackingTargets( selection ));
-
-	// tracking time in seconds ... gm tracker -> basetimer + 1 seconds, 0 tracking -> 1 sec, new calc
-	s->SetTimer( tPC_TRACKING, BuildTimeValue( static_cast<R64>( cwmWorldState->ServerData()->TrackingBaseTimer() * i->GetSkill( TRACKING ) / 1000 + 1 )));
-	s->SetTimer( tPC_TRACKINGDISPLAY, BuildTimeValue( static_cast<R64>( cwmWorldState->ServerData()->TrackingRedisplayTime() )));
-	if( ValidateObject( i->GetTrackingTarget() ))
-	{
-		std::string trackingTargetName = GetNpcDictName( i->GetTrackingTarget(), nullptr, NRS_SPEECH );
-		s->SysMessage( 1644, trackingTargetName.c_str() ); // You are now tracking %s.
-	}
-	Track( i );
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CSkills::CreateTrackingMenu()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Brings up Tracking Menu, Called when player uses Tracking Skill
-//o------------------------------------------------------------------------------------------------o
-void CSkills::CreateTrackingMenu( CSocket *s, UI16 m )
-{
-	VALIDATESOCKET( s );
-	const std::string sect = std::string( "TRACKINGMENU " ) + oldstrutil::number( m );
-	CScriptSection *TrackStuff = FileLookup->FindEntry( sect, menus_def );
-	if( TrackStuff == nullptr )
-		return;
-
-	enum CreatureTypes
-	{
-		CT_ANIMAL = 0,
-		CT_CREATURE,
-		CT_PERSON
-	};
-
-	CChar *mChar			= s->CurrcharObj();
-	UI16 id					= 0;
-	CreatureTypes creatureType		= CT_ANIMAL;
-	SI32 type				= 887; // You see no signs of any animals.
-	UI08 MaxTrackingTargets = 0;
-	const UI16 distance		= ( cwmWorldState->ServerData()->TrackingBaseRange() + ( mChar->GetSkill( TRACKING ) / 50 ));
-	UnicodeTypes mLang		= s->Language();
-
-	if( m == ( 2 + TRACKINGMENUOFFSET ))
-	{
-		creatureType	= CT_CREATURE;
-		type			= 888; // You see no signs of any creatures.
-	}
-	else if( m == ( 3 + TRACKINGMENUOFFSET ))
-	{
-		creatureType	= CT_PERSON;
-		type			= 889; // You see no signs of anyone.
-	}
-
-	std::string line;
-	CPOpenGump toSend( *mChar );
-	if( m >= TRACKINGMENUOFFSET )
-	{
-		toSend.GumpIndex( m );
-	}
-	else
-	{
-		toSend.GumpIndex( m + TRACKINGMENUOFFSET );
-	}
-	std::string tag		= TrackStuff->First();
-	std::string data	= TrackStuff->GrabData();
-
-	line = tag + " " + data;
-	toSend.Question( line );
-
-	for( auto &MapArea : MapRegion->PopulateList( mChar ))
-	{
-		if( MapArea )
-		{
-			auto regChars = MapArea->GetCharList();
-			for( const auto &tempChar : regChars->collection() )
-			{
-				if( MaxTrackingTargets < cwmWorldState->ServerData()->TrackingMaxTargets() )
-				{
-					if( ValidateObject( tempChar ) && ( tempChar->GetInstanceId() == mChar->GetInstanceId() ))
-					{
-						id = tempChar->GetId();
-						if(( !cwmWorldState->creatures[id].IsHuman() || creatureType == CT_PERSON ) && ( !cwmWorldState->creatures[id].IsAnimal() || creatureType == CT_ANIMAL ))
-						{
-							const bool cmdLevelCheck = ( IsOnline(( *tempChar )) && ( mChar->GetCommandLevel() >= tempChar->GetCommandLevel() ));
-							if( tempChar != mChar && ObjInRange( tempChar, mChar, distance ) && !tempChar->IsDead() && ( cmdLevelCheck || tempChar->IsNpc() ))
-							{
-								mChar->SetTrackingTargets( tempChar, MaxTrackingTargets );
-								++MaxTrackingTargets;
-								
-								SI32 dirMessage = 898; // right next to you.
-								switch( Movement->Direction( mChar, tempChar->GetX(), tempChar->GetY() ))
-								{
-									case NORTH:		dirMessage = 890;	break; // to the North.
-									case NORTHWEST:	dirMessage = 891;	break; // to the Northwest.
-									case NORTHEAST:	dirMessage = 892;	break; // to the Northeast.
-									case SOUTH:		dirMessage = 893;	break; // to the South.
-									case SOUTHWEST:	dirMessage = 894;	break; // to the Southwest.
-									case SOUTHEAST:	dirMessage = 895;	break; // to the Southeast.
-									case WEST:		dirMessage = 896;	break; // to the West.
-									case EAST:		dirMessage = 897;	break; // to the East.
-									default:		dirMessage = 898;	break; // right next to you.
-								}
-								auto tempName = GetNpcDictName( tempChar, nullptr, NRS_SYSTEM );
-								line = tempName + " "s + Dictionary->GetEntry( dirMessage, mLang );
-								toSend.AddResponse( cwmWorldState->creatures[id].Icon(), 0, line );
-							}
-						}
-					}
-				}
-				else
-				{
-					break;
-				}
-			}
-		}
-	}
-
-	if( MaxTrackingTargets == 0 )
-	{
-		s->SysMessage( type );
-		return;
-	}
-	toSend.Finalize();
-	s->Send( &toSend );
-}
-
-void HandleCommonGump( CSocket *mSock, CScriptSection *gumpScript, UI16 gumpIndex );
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CSkills::TrackingMenu()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Brings up additional tracking menu with options listed in tracking.dfn
-//o------------------------------------------------------------------------------------------------o
-void CSkills::TrackingMenu( CSocket *s, UI16 gmindex )
-{
-	VALIDATESOCKET( s );
-	const std::string sect		= std::string( "TRACKINGMENU " ) + oldstrutil::number( gmindex );
-	CScriptSection *TrackStuff	= FileLookup->FindEntry( sect, menus_def );
-	if( TrackStuff == nullptr )
-	{
-		return;
-	}
-	HandleCommonGump( s, TrackStuff, gmindex );
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CSkills::Track()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Tracking stuff for older client
-//o------------------------------------------------------------------------------------------------o
-void CSkills::Track( CChar *i )
-{
-	CSocket *s = i->GetSocket();
-	VALIDATESOCKET( s );
-	CChar *trackTarg = i->GetTrackingTarget();
-	if( !ValidateObject( trackTarg ) || trackTarg->IsDeleted() || trackTarg->GetY() == -1 )
-	{
-		s->SysMessage( 2059 ); // You have lost your quarry.
-		s->SetTimer( tPC_TRACKING, 0 );
-		CPTrackingArrow tSend;
-		tSend.Active( 0 );
-		if( s->ClientVersion() >= CV_HS2D )
-		{
-			tSend.AddSerial( i->GetTrackingTargetSerial() );
-		}
-		s->Send( &tSend );
-		return;
-	}
-	CPTrackingArrow tSend = ( *trackTarg );
-	tSend.Active( 1 );
-	if( s->ClientType() >= CV_HS2D )
-	{
-		tSend.AddSerial( i->GetTrackingTarget()->GetSerial() );
-	}
-	s->Send( &tSend );
 }
 
 //o------------------------------------------------------------------------------------------------o

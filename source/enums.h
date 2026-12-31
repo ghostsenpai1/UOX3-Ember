@@ -414,7 +414,6 @@ enum DEFINITIONCATEGORIES
 	misc_def,
 	skills_def,
 	location_def,
-	menus_def,
 	spells_def,
 	newbie_def,
 	titles_def,

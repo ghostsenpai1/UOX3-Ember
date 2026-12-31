@@ -175,11 +175,6 @@ public:
 	bool MakeItem( CreateEntry_st &toMake, CChar *player, CSocket *sock, UI16 itemEntry, UI16 resourceColour = 0, UI16 runicProfile = 0 );
 	void ApplyRank( CSocket *s, CItem *c, UI08 rank, UI08 maxrank );
 	void HandleMakeMenu( CSocket *s, SI32 button, SI32 menu );
-
-	void CreateTrackingMenu( CSocket *s, UI16 m );
-	void TrackingMenu( CSocket *s, UI16 gmindex );
-	void Track( CChar *i );
-	void Tracking( CSocket *s, SI32 selection );
 	void MakeNecroReg( CSocket *nSocket, CItem *nItem, UI16 itemId );
 
 	void Snooping( CSocket *s, CChar *target, CItem *pack );

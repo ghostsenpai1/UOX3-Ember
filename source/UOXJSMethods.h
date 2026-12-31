@@ -105,6 +105,7 @@ bool CChar_Mark( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_SetSkillByName( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_GetAosSlayerMultiplier( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_GetAosLootLuck( JSContext *cx, unsigned argc, JS::Value *vp );
+bool CChar_GetTrackingIcon( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_TrackingArrow( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_Kill( JSContext *cx, unsigned argc, JS::Value *vp );
 bool CChar_Resurrect( JSContext *cx, unsigned argc, JS::Value *vp );
@@ -472,6 +473,7 @@ inline JSFunctionSpec CChar_Methods[] =
 	JS_FN( "SetSkillByName",		CChar_SetSkillByName,	2, 0 ),
 	JS_FN( "GetAosSlayerMultiplier", CChar_GetAosSlayerMultiplier, 1, 0 ),
 	JS_FN( "GetAosLootLuck", CChar_GetAosLootLuck, 0, 0 ),
+	JS_FN( "GetTrackingIcon", CChar_GetTrackingIcon, 0, 0 ),
 	JS_FN( "TrackingArrow", CChar_TrackingArrow, 2, 0 ),
 	JS_FN( "Kill",				CChar_Kill,				0, 0 ),
 	JS_FN( "Resurrect",			CChar_Resurrect,		0, 0 ),

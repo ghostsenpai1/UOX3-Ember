@@ -4567,6 +4567,7 @@
           { "name": "poisoner",    "type": "Character", "required": false } 
         ] }, "returns": "void" },
         { "name": "GetAosLootLuck", "cppName": "CChar_GetAosLootLuck", "params": { "num": 0, "list": [] }, "returns": "number" },
+        { "name": "GetTrackingIcon", "cppName": "CChar_GetTrackingIcon", "params": { "num": 0, "list": [] }, "returns": "number" },
         { "name": "TrackingArrow", "cppName": "CChar_TrackingArrow", "params": { "num": 2, "list": [{ "name": "serial", "type": "number" }, { "name": "active", "type": "boolean" }] }, "returns": "boolean" },
         { "name": "GetAosSlayerMultiplier", "cppName": "CChar_GetAosSlayerMultiplier", "params": { "num": 1, "list": [
           { "name": "target", "type": "Character", "required": true }

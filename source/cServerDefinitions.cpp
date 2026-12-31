@@ -41,7 +41,6 @@ const std::array<std::string, NUM_DEFS> dirNames
 	"misc"s,
 	"skills"s,
 	"location"s,
-	"menus"s,
 	"spells"s,
 	"newbie"s,
 	"titles"s,

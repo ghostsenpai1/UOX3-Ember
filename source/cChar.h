@@ -149,7 +149,6 @@ private:
 
 		SERIAL		callNum;        // Callnum GM or Counsellor is on
 		SERIAL		playerCallNum;  // Players call number in GM or Counsellor requestQueue
-		SERIAL		trackingTarget; // Tracking target ID
 		UI08		squelched;      // Squelching
 		UI08		commandLevel;   // 0 = Player, 4 = Counselor, 6 = Seer, 8 = GM, 10 = Admin
 		UI08		postType;
@@ -169,7 +168,6 @@ private:
 		UI16		deaths;
 		CSocket *	socket;
 
-		std::vector<CChar*>	trackingTargets;
 
 		std::string	origName; // original name - for Incognito
 
@@ -941,11 +939,6 @@ public:
 	void		SetLastCombatTime(TIMERVAL newValue);
 
 
-	CChar *		GetTrackingTarget( void ) const;
-	CChar *		GetTrackingTargets( UI08 targetNum ) const;
-	SERIAL		GetTrackingTargetSerial( void ) const;
-	void		SetTrackingTarget( CChar *newValue );
-	void		SetTrackingTargets( CChar *newValue, UI08 targetNum );
 
 	UI08		GetSquelched( void ) const;
 	void		SetSquelched( UI08 newValue );

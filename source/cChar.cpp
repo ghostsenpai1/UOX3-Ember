@@ -136,7 +136,6 @@ const UI32 BIT_COMBATLOS		=	3;
 
 const SI16			DEFPLAYER_CALLNUM 			= -1;
 const SI16			DEFPLAYER_PLAYERCALLNUM		= -1;
-const SERIAL		DEFPLAYER_TRACKINGTARGET 	= INVALIDSERIAL;
 const UI08			DEFPLAYER_SQUELCHED			= 0;
 const UI08			DEFPLAYER_COMMANDLEVEL 		= CL_PLAYER;
 const UI08			DEFPLAYER_POSTTYPE 			= PT_LOCAL;
@@ -159,7 +158,7 @@ const TIMERVAL		DEFPLAYER_CREATEDON			= 0;
 const UI32			DEFPLAYER_NPCGUILDJOINED	= 0;
 const UI32			DEFPLAYER_PLAYTIME			= 0;
 
-CChar::PlayerValues_st::PlayerValues_st() : callNum( DEFPLAYER_CALLNUM ), playerCallNum( DEFPLAYER_PLAYERCALLNUM ), trackingTarget( DEFPLAYER_TRACKINGTARGET ),
+CChar::PlayerValues_st::PlayerValues_st() : callNum( DEFPLAYER_CALLNUM ), playerCallNum( DEFPLAYER_PLAYERCALLNUM ),
 squelched( DEFPLAYER_SQUELCHED ), commandLevel( DEFPLAYER_COMMANDLEVEL ), postType( DEFPLAYER_POSTTYPE ), hairStyle( DEFPLAYER_HAIRSTYLE ), beardStyle( DEFPLAYER_BEARDSTYLE ),
 hairColour( DEFPLAYER_HAIRCOLOUR ), beardColour( DEFPLAYER_BEARDCOLOUR ), speechItem( nullptr ), speechMode( DEFPLAYER_SPEECHMODE ), speechId( DEFPLAYER_SPEECHID ),
 speechCallback( nullptr ), robe( DEFPLAYER_ROBE ), accountNum( DEFPLAYER_ACCOUNTNUM ), origSkin( DEFPLAYER_ORIGSKIN ), origId( DEFPLAYER_ORIGID ),
@@ -175,10 +174,6 @@ createdOn( DEFPLAYER_CREATEDON ), npcGuildJoined( DEFPLAYER_NPCGUILDJOINED ), pl
 		atrophy[j] = j;
 	}
 
-	if( cwmWorldState != nullptr )
-	{
-		trackingTargets.resize( cwmWorldState->ServerData()->TrackingMaxTargets() );
-	}
 }
 
 const SI08			DEFNPC_WANDER 				= 0;
@@ -2845,11 +2840,6 @@ void CChar::CopyData( CChar *target )
 		target->SetPlayerCallNum( GetPlayerCallNum() );
 		target->SetCommandLevel( GetCommandLevel() );
 		target->SetPostType( GetPostType() );
-		target->SetTrackingTarget( GetTrackingTarget() );
-		for( UI08 counter = 0; counter < mPlayer->trackingTargets.size(); ++counter )
-		{
-			target->SetTrackingTargets( mPlayer->trackingTargets[counter], counter );
-		}
 		for( UI08 j = STRENGTH; j <= INTELLECT; ++j )
 		{
 			target->SetAtrophy( mPlayer->atrophy[j], j );
@@ -7231,81 +7221,6 @@ void CChar::SetBeardColour( COLOUR value )
 	if( IsValidPlayer() )
 	{
 		mPlayer->beardColour = value;
-	}
-}
-
-//o------------------------------------------------------------------------------------------------o
-//| Function	-	CChar::GetTrackingTarget()
-//|					CChar::SetTrackingTarget()
-//o------------------------------------------------------------------------------------------------o
-//| Purpose		-	Gets/Sets the player character's tracking target
-//o------------------------------------------------------------------------------------------------o
-CChar *CChar::GetTrackingTarget( void ) const
-{
-	CChar *rVal = nullptr;
-	if( IsValidPlayer() )
-	{
-		rVal = CalcCharObjFromSer( mPlayer->trackingTarget );
-	}
-	return rVal;
-}
-void CChar::SetTrackingTarget( CChar *newValue )
-{
-	if( !IsValidPlayer() )
-	{
-		if( newValue != nullptr )
-		{
-			CreatePlayer();
-		}
-	}
-	if( IsValidPlayer() )
-	{
-		mPlayer->trackingTarget = CalcSerFromObj( newValue );
-	}
-}
-SERIAL CChar::GetTrackingTargetSerial( void ) const
-{
-	SERIAL rVal = INVALIDSERIAL;
-	if( IsValidPlayer() )
-	{
-		rVal = mPlayer->trackingTarget;
-	}
-	return rVal;
-}
-
-//o------------------------------------------------------------------------------------------------o
-//| Function	-	CChar::GetTrackingTargets()
-//|					CChar::SetTrackingTargets()
-//o------------------------------------------------------------------------------------------------o
-//| Purpose		-	Gets/Sets list of possible tracking targets
-//o------------------------------------------------------------------------------------------------o
-CChar *CChar::GetTrackingTargets( UI08 targetNum ) const
-{
-	CChar *rVal = nullptr;
-	if( IsValidPlayer() )
-	{
-		if( targetNum < mPlayer->trackingTargets.size() )
-		{
-			rVal = mPlayer->trackingTargets[targetNum];
-		}
-	}
-	return rVal;
-}
-void CChar::SetTrackingTargets( CChar *newValue, UI08 targetNum )
-{
-	if( !IsValidPlayer() )
-	{
-		if( newValue != nullptr )
-		{
-			CreatePlayer();
-		}
-	}
-	if( IsValidPlayer() )
-	{
-		if( targetNum < mPlayer->trackingTargets.size() )
-		{
-			mPlayer->trackingTargets[targetNum] = newValue;
-		}
 	}
 }
 

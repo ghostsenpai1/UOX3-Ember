@@ -3961,9 +3961,9 @@ void CPIGumpInput::Log( std::ostream &outStream, bool fullHeader )
 //|
 //|					void CPIHelpRequest::Handle() implimented in gumps.cpp
 //o------------------------------------------------------------------------------------------------o
-CPIHelpRequest::CPIHelpRequest( CSocket *s, UI16 menuVal ) : CPInputBuffer( s )
+CPIHelpRequest::CPIHelpRequest( CSocket *s, bool receivePacket ) : CPInputBuffer( s )
 {
-	menuNum = menuVal;
+	if( receivePacket ) Receive();
 }
 CPIHelpRequest::CPIHelpRequest( CSocket *s ) : CPInputBuffer( s )
 {
@@ -3972,7 +3972,6 @@ CPIHelpRequest::CPIHelpRequest( CSocket *s ) : CPInputBuffer( s )
 void CPIHelpRequest::Receive( void )
 {
 	tSock->Receive( 0x102, false );
-	menuNum = 1;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -4932,27 +4931,13 @@ bool CPITrackingArrow::Handle( void )
 	CChar *mChar = tSock->CurrcharObj();
 	if( ValidateObject( mChar ) && tSock->GetByte( 5 ) == 0x01 )
 	{
-		tSock->SetTimer( tPC_TRACKING, 0 );
-		CChar *trackingTarg = mChar->GetTrackingTarget();
-		if( ValidateObject( trackingTarg ))
+		// The tracking script owns the active trail and its timers.
+		auto trackingScript = JSMapping->GetScript( 821 );
+		if( trackingScript != nullptr )
 		{
-			CPTrackingArrow tSend = ( *trackingTarg );
-			tSend.Active( 0 );
-			if( tSock->ClientType() >= CV_HS2D )
-			{
-				tSend.AddSerial( trackingTarg->GetSerial() );
-			}
-			tSock->Send( &tSend );
-		}
-		else
-		{
-			CPTrackingArrow tSend;
-			tSend.Active( 0 );
-			if( tSock->ClientType() >= CV_HS2D )
-			{
-				tSend.AddSerial( mChar->GetTrackingTargetSerial() );
-			}
-			tSock->Send( &tSend );
+			const JS::Value params[] = { JS::Int32Value( static_cast<SI32>( mChar->GetSerial() )) };
+			JS::Value result;
+			trackingScript->CallParticularEvent( "CancelTracking", params, 1, &result );
 		}
 	}
 	return true;

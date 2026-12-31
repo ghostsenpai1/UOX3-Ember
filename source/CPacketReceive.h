@@ -672,13 +672,11 @@ public:
 
 class CPIHelpRequest : public CPInputBuffer
 {
-protected:
-	UI16			menuNum;
 public:
 	virtual			~CPIHelpRequest()
 	{
 	}
-	CPIHelpRequest( CSocket *s, UI16 menuVal );
+	CPIHelpRequest( CSocket *s, bool receivePacket );
 	CPIHelpRequest( CSocket *s );
 	virtual void	Receive( void ) override;
 	virtual bool	Handle( void ) override;

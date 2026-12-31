@@ -2294,33 +2294,6 @@ auto CheckPC( CSocket *mSock, CChar& mChar ) -> void
 		mSock->SetTimer( tPC_SPIRITSPEAK, 0 );
 	}
 
-	if( mSock->GetTimer( tPC_TRACKING ) > cwmWorldState->GetUICurrentTime() )
-	{
-		if( mSock->GetTimer( tPC_TRACKINGDISPLAY ) <= cwmWorldState->GetUICurrentTime() )
-		{
-			mSock->SetTimer( tPC_TRACKINGDISPLAY, BuildTimeValue( static_cast<R64>( cwmWorldState->ServerData()->TrackingRedisplayTime() )));
-			Skills->Track( &mChar );
-		}
-	}
-	else
-	{
-		if( mSock->GetTimer( tPC_TRACKING ) > ( cwmWorldState->GetUICurrentTime() / 10 ))
-		{
-			// dont send arrow-away packet all the time
-			mSock->SetTimer( tPC_TRACKING, 0 );
-			if( ValidateObject( mChar.GetTrackingTarget() ))
-			{
-				CPTrackingArrow tSend = ( *mChar.GetTrackingTarget() );
-				tSend.Active( 0 );
-				if( mSock->ClientType() >= CV_HS2D )
-				{
-					tSend.AddSerial( mChar.GetTrackingTarget()->GetSerial() );
-				}
-				mSock->Send( &tSend );
-			}
-		}
-	}
-
 	if( mChar.IsOnHorse() )
 	{
 		CItem *horseItem = mChar.GetItemAtLayer( IL_MOUNT );

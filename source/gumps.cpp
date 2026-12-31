@@ -914,8 +914,9 @@ void BuildAddMenuGump( CSocket *s, UI16 m )
 //o------------------------------------------------------------------------------------------------o
 bool CPIHelpRequest::Handle( void )
 {
-	UI16 gmnumber	= 0;
 	CChar *mChar	= tSock->CurrcharObj();
+	if( !ValidateObject( mChar ))
+		return true;
 
 	std::vector<UI16> scriptTriggers = mChar->GetScriptTriggers();
 	for( auto scriptTrig : scriptTriggers )
@@ -940,27 +941,6 @@ bool CPIHelpRequest::Handle( void )
 		}
 	}
 
-	std::string sect = std::string( "GMMENU " ) + oldstrutil::number( menuNum );
-	CScriptSection *GMMenu = FileLookup->FindEntry( sect, menus_def );
-	if( GMMenu == nullptr )
-		return true;
-
-	std::string line;
-	CPOpenGump toSend( *mChar );
-	toSend.GumpIndex( menuNum );
-	std::string tag		= GMMenu->First();
-	std::string data	= GMMenu->GrabData();
-	line = tag + " " + data;
-	toSend.Question( line );
-	for( tag = GMMenu->Next(); !GMMenu->AtEnd(); tag = GMMenu->Next() )
-	{
-		data = GMMenu->GrabData();
-		line = tag + " " + data;
-		toSend.AddResponse( gmnumber++, 0, line );
-		tag = GMMenu->Next();
-	}
-	toSend.Finalize();
-	tSock->Send( &toSend );
 	return true;
 }
 
@@ -1283,7 +1263,7 @@ void HandleGumpCommand( CSocket *s, std::string cmd, std::string data )
 				if( data.empty() )
 					return;
 
-				CPIHelpRequest toHandle( s, static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
+				CPIHelpRequest toHandle( s, false );
 				toHandle.Handle();
 			}
 			else if( cmd == "GMPAGE" )
@@ -2037,35 +2017,16 @@ bool CPIGumpInput::Handle( void )
 	return true;
 }
 
-std::string GrabMenuData( std::string sect, size_t entryNum, std::string &tag )
-{
-	std::string data;
-	CScriptSection *sectionData = FileLookup->FindEntry( sect, menus_def );
-	if( sectionData != nullptr )
-	{
-		if( sectionData->NumEntries() >= entryNum )
-		{
-			tag		= sectionData->MoveTo( entryNum );
-			data	= sectionData->GrabData();
-		}
-	}
-	return data;
-}
-
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CPIGumpChoice::Handle()
 //|	Modified	-	2/10/2003
 //o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Handles choice "Help" menu, Tracking Menu, and Polymorph menu
+//|	Purpose		-	Dispatches scripted scrolling menu choices
 //o------------------------------------------------------------------------------------------------o
 bool CPIGumpChoice::Handle( void )
 {
-	std::string sect;
-	std::string tag;
-	std::string data;
 	UI16 main		= tSock->GetWord( 5 );
 	UI16 sub		= tSock->GetWord( 7 );
-	CChar *mChar	= tSock->CurrcharObj();
 
 	if( main >= JSGUMPMENUOFFSET ) // Between 0x4000 and 0xFFFF
 	{
@@ -2080,67 +2041,7 @@ bool CPIGumpChoice::Handle( void )
 		}
 
 	}
-	else if( main >= POLYMORPHMENUOFFSET )
-	{
-		// Obsolete polymorph scroll-menu replies must never apply a spell effect.
-		// Spell 56 now validates and applies its selection through script 656.
-		return true;
-	}
-	else if( main >= TRACKINGMENUOFFSET )
-	{
-		if( main == TRACKINGMENUOFFSET )
-		{
-			sect = std::string( "TRACKINGMENU " ) + oldstrutil::number( main );
-			data = GrabMenuData( sect, ( static_cast<size_t>( sub ) * 2 ), tag );
-			if( !data.empty() && tag != "What" )
-			{
-				Skills->CreateTrackingMenu( tSock, static_cast<UI16>( std::stoul( data, nullptr, 0 )));
-			}
-		}
-		else
-		{
-			if( !Skills->CheckSkill( mChar, TRACKING, 0, mChar->GetSkillCap( TRACKING ) ))
-			{
-				tSock->SysMessage( 575 ); // You fail your attempt at tracking.
-				return true;
-			}
-			Skills->Tracking( tSock, static_cast<SI32>( sub - 1 ));
-		}
-	}
-	else if( main < ITEMMENUOFFSET ) // GM Menus
-	{
-		sect = std::string( "GMMENU " ) + oldstrutil::number( main );
-		data = GrabMenuData( sect, ( static_cast<size_t>( sub ) * 2 ), tag );
-		if( !tag.empty() )
-		{
-			HandleGumpCommand( tSock, tag, data );
-		}
-	}
 	return true;
-}
-
-//============================================================================================
-auto HandleCommonGump( CSocket *mSock, CScriptSection *gumpScript, UI16 gumpIndex ) -> void
-{
-	auto mChar = mSock->CurrcharObj();
-	std::string line;
-	UI16 modelId = 0;
-	UI16 modelColour = 0;
-	std::string tag = gumpScript->First();
-	std::string data = gumpScript->GrabData();
-	line = tag + " "s + data;
-	CPOpenGump toSend( *mChar );
-	toSend.GumpIndex( gumpIndex );
-	toSend.Question( line );
-	for( tag = gumpScript->Next(); !gumpScript->AtEnd(); tag = gumpScript->Next() )
-	{
-		data = gumpScript->GrabData();
-		modelId = static_cast<UI16>( stoul( tag, nullptr, 0 ));
-		toSend.AddResponse( modelId, modelColour, data );
-		tag = gumpScript->Next();
-	}
-	toSend.Finalize();
-	mSock->Send( &toSend );
 }
 
 //o------------------------------------------------------------------------------------------------o

@@ -5,9 +5,14 @@
 const questSystemEnabled = GetServerSetting( "QuestSystemEnabled" );
 const loginQuestEnabled = GetServerSetting( "LoginQuestEnabled" );
 
-// 0x8000-0xBFFF is reserved for script 656's classic polymorph menus.
+// 0x4000-0x7FFF: classic tracking; 0x8000-0xBFFF: classic polymorph.
 function onScrollingGumpPress( socket, menuId, button )
 {
+	if( menuId >= 0x4000 && menuId <= 0x7FFF )
+	{
+		TriggerEvent( 821, "OnClassicTrackingChoice", socket, menuId, button );
+		return false;
+	}
 	if( menuId >= 0x8000 && menuId <= 0xBFFF )
 	{
 		TriggerEvent( 656, "OnClassicPolymorphChoice", socket, menuId, button );
@@ -147,6 +152,7 @@ function onLogin( socket, pChar )
 /** @type { ( sockPlayer: Socket, pPlayer: Character ) => boolean } */
 function onLogout( pSock, pChar )
 {
+	TriggerEvent( 821, "CancelTracking", pChar.serial );
 	TriggerEvent( 7510, "GuildLogout", pChar );
 	TriggerEvent( 7511, "FactionLogout", pChar );
 	TriggerEvent( 656, "ClearPolymorphMenu", pChar );
@@ -324,6 +330,7 @@ function onDeath( pDead, iCorpse )
 		pDead.SetTempTag("SpiritualityReduction",null);
 		if(!pDead.npc)
 		{
+			TriggerEvent( 821, "CancelTracking", pDead.serial );
 			TriggerEvent( 7511, "ReleaseCarriedSigil", pDead );
 			TriggerEvent( 656, "ClearPolymorphMenu", pDead );
 			TriggerEvent(8025,"Sacrifice_RecordCorpse",pDead,iCorpse);

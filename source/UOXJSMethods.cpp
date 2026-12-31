@@ -9264,6 +9264,16 @@ bool CChar_TrackingArrow( JSContext *cx, unsigned argc, JS::Value *vp )
 	return true;
 }
 
+bool CChar_GetTrackingIcon( JSContext *cx, unsigned argc, JS::Value *vp )
+{
+	auto args = JS::CallArgsFromVp( argc, vp );
+	auto obj = getThis( cx, args );
+	auto character = JS::GetMaybePtrFromReservedSlot<CChar>( obj, 0 );
+	if( argc != 0 || !ValidateObject( character )) return false;
+	args.rval().setInt32( cwmWorldState->creatures[character->GetId()].Icon() );
+	return true;
+}
+
 bool CChar_GetAosLootLuck( JSContext *cx, unsigned argc, JS::Value *vp )
 {
 	auto args = JS::CallArgsFromVp( argc, vp );

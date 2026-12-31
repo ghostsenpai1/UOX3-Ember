@@ -80,10 +80,7 @@ using UOXSOCKET = 	std::int32_t;
 //==================================================================================================
 // Setting up constants
 //==================================================================================================
-// Offsets for Gump menu's (Relates to menus.dfn)
-constexpr auto ITEMMENUOFFSET		= 256;
-constexpr auto TRACKINGMENUOFFSET	= 4096;
-constexpr auto POLYMORPHMENUOFFSET	= 8192;
+// Scripted scrolling menu IDs begin here.
 constexpr auto JSGUMPMENUOFFSET		= 16384;
 
 constexpr auto INVALIDSERIAL	= SERIAL( 0xFFFFFFFF );

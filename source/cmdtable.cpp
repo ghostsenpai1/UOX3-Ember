@@ -631,21 +631,6 @@ void Command_Tell( CSocket *s )
 }
 
 //o------------------------------------------------------------------------------------------------o
-//|	Function	-	Command_GmMenu()
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	(d) Opens the specified GM Menu from dfndata/menus.dfn
-//o------------------------------------------------------------------------------------------------o
-void Command_GmMenu( CSocket *s )
-{
-	VALIDATESOCKET( s );
-	if( Commands->NumArguments() == 2 )
-	{
-		CPIHelpRequest toHandle( s, static_cast<UI16>( Commands->Argument( 1 )));
-		toHandle.Handle();
-	}
-}
-
-//o------------------------------------------------------------------------------------------------o
 //|	Function	-	Command_Command()
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Executes a trigger scripting command.
@@ -1504,7 +1489,6 @@ void CCommands::CommandReset()
 	CommandMap["GETLIGHT"]			= CommandMapEntry_st( CL_GM,		CMD_SOCKFUNC,	(CMD_DEFINE)&Command_GetLight);
 	CommandMap["GUARDS"]			= CommandMapEntry_st( CL_GM,		CMD_FUNC,		(CMD_DEFINE)&Command_Guards);
 	CommandMap["GMS"]				= CommandMapEntry_st( CL_CNS,		CMD_SOCKFUNC,	(CMD_DEFINE)&Command_GMs);
-	CommandMap["GMMENU"]			= CommandMapEntry_st( CL_GM,		CMD_SOCKFUNC,	(CMD_DEFINE)&Command_GmMenu);
 	CommandMap["GCOLLECT"]			= CommandMapEntry_st( CL_GM,		CMD_FUNC,		(CMD_DEFINE)&CollectGarbage);
 	CommandMap["GQ"]				= CommandMapEntry_st( CL_GM,		CMD_SOCKFUNC,	(CMD_DEFINE)&Command_GQ);
 	//H

@@ -50,6 +50,7 @@ function CommandRegistration()
 	RegisterCommand( "getmulti", 8, true ); //Get multiObject for targeted item
 	RegisterCommand( "finditem", 8, true ); //Find item at layer
 	RegisterCommand( "movespeed", 8, true ); //Set movement speed of target player
+	RegisterCommand( "gmmenu", 8, true );
 	RegisterCommand( "welcome", 8, true ); // Display UOX3 welcome gump for admin
 	RegisterCommand( "getjstimer", 8, true ); // Get time remaining for specified timer ID on targeted object
 	RegisterCommand( "setjstimer", 8, true ); // Set time remaining for specified timer ID on targeted object
@@ -1611,4 +1612,8 @@ function onCallback39( pSock, ourObj )
 	{
 		TriggerEvent( 4000, "ResurrectBondedPet", pSock, ourObj );
 	}
+}
+function command_GMMENU( socket, execString )
+{
+	TriggerEvent( 2, "DisplayHelpMenu", socket.currentChar );
 }
