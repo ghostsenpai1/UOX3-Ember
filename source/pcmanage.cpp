@@ -1545,7 +1545,7 @@ void StartChar( CSocket *mSock, bool onCreate )
 
 			CPTime tmPckt( currentHour, currentMins, currentSecs );	mSock->Send( &tmPckt );
 
-			mSock->SysMessage( "%s v%s.%s [%s] ", CVersionClass::GetProductName().c_str(), CVersionClass::GetVersion().c_str(), CVersionClass::GetBuild().c_str(), OS_STR );
+			mSock->SysMessage( "%s [%s] ", CVersionClass::GetReleaseTitle().c_str(), OS_STR );
 
 			if( cwmWorldState->ServerData()->ServerJoinPartAnnouncementsStatus() )
 			{

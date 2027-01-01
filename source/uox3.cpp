@@ -216,9 +216,9 @@ auto main( SI32 argc, char *argv[] ) ->int
 	// Ok, we probably want the Console now
 	Console.Initialize();
 
-	Console.Start( oldstrutil::format( "%s v%s.%s (%s)", CVersionClass::GetProductName().c_str(), CVersionClass::GetVersion().c_str(), CVersionClass::GetBuild().c_str(), OS_STR ));
+	Console.Start( oldstrutil::format( "%s (%s)", CVersionClass::GetReleaseTitle().c_str(), OS_STR ));
 	Console.PrintSectionBegin();
-	Console << "UOX Server start up!" << myendl << "Welcome to " << CVersionClass::GetProductName() << " v" << CVersionClass::GetVersion() << "." << CVersionClass::GetBuild() << " (" << OS_STR << ")" << myendl;
+	Console << "UOX Server start up!" << myendl << "Welcome to " << CVersionClass::GetReleaseTitle() << " (" << OS_STR << ")" << myendl;
 	Console.PrintSectionBegin();
 
 	// We are going to load some of our basic data, if that goes ok, we then initialize classes, data, network

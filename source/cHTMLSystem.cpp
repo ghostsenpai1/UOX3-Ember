@@ -106,8 +106,7 @@ void cHTMLTemplate::Process( void )
 	auto number = [&]( const char *key, auto value ) { values.emplace_back( key, oldstrutil::number( value )); };
 	values.emplace_back( "online", online ? "true" : "false" );
 	values.emplace_back( "servername", cwmWorldState->ServerData()->ServerName() );
-	std::string version = CVersionClass::GetVersion();
-	version += "."; version += CVersionClass::GetBuild(); version += " ["; version += OS_STR; version += "]";
+	std::string version = CVersionClass::GetReleaseName() + " [" + OS_STR + "]";
 	values.emplace_back( "version", version );
 	values.emplace_back( "serverip", cwmWorldState->ServerData()->ExternalIP() );
 	number( "serverport", cwmWorldState->ServerData()->ServerPort() );

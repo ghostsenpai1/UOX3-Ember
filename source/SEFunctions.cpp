@@ -6279,7 +6279,7 @@ bool SE_GetCharacterCount( JSContext *cx, unsigned int argc, JS::Value *vp )
 //o------------------------------------------------------------------------------------------------o
 bool SE_GetServerVersionString( JSContext *cx, unsigned int argc, JS::Value *vp )
 {
-	std::string versionString = CVersionClass::GetVersion() + "." + CVersionClass::GetBuild() + " [" + OS_STR + "]";
+	std::string versionString = CVersionClass::GetReleaseName() + " [" + OS_STR + "]";
 	JS::RootedString tString( cx, JS_NewStringCopyZ( cx, versionString.c_str() ));
 	auto args = JS::CallArgsFromVp(argc, vp);
 	args.rval().setString( tString );

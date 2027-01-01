@@ -13,6 +13,8 @@ public:
     CVersionClass();
     ~CVersionClass();
     static std::string	GetVersion( void );
+    static std::string	GetReleaseName( void );
+    static std::string	GetReleaseTitle( void );
     static std::string	GetBuild( void );
     static std::string	GetRealBuild( void );
     static std::string	GetScriptVersion( void );

@@ -3,7 +3,8 @@ name: Create UOX3 Ember Release
 on:
   push:
     tags:
-      - 'v*-release' # Triggers on tags ending with '-release' like v1.0-release
+      - 'v*-release' # Legacy releases
+      - 'ember-*-release' # Named releases, e.g. ember-2027-release
 
 env:
   BUILD_TYPE: Release
@@ -25,7 +26,7 @@ jobs:
         id: previoustag
         run: |
           # Get the list of all tags ending in '-release', sorted by creation date (newest first)
-          RELEASE_TAGS=$(git tag --sort=-creatordate --list 'v*-release')
+          RELEASE_TAGS=$(git tag --sort=-creatordate --list 'v*-release' 'ember-*-release')
           
           # The previous release tag is the second one in the list. The first is the one that triggered this workflow.
           PREVIOUS_TAG=$(echo "$RELEASE_TAGS" | sed -n '2p')
@@ -219,11 +220,25 @@ jobs:
           name: release-notes-artifact
           path: ${{ github.workspace }}/
 
+      - name: Set Release Title
+        id: release_title
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$RELEASE_TAG" == ember-*-release ]]; then
+            RELEASE_NAME="${RELEASE_TAG#ember-}"
+            RELEASE_NAME="${RELEASE_NAME%-release}"
+            TITLE="UOX3 Ember ${RELEASE_NAME//-/ }"
+          else
+            TITLE="Release $RELEASE_TAG"
+          fi
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.ref_name }}
-          name: "Release ${{ github.ref_name }}"
+          name: ${{ steps.release_title.outputs.title }}
           body_path: "${{ github.workspace }}/${{ env.NOTES_FILE }}"
           draft: true
           files: ${{ github.workspace }}/release_assets/*

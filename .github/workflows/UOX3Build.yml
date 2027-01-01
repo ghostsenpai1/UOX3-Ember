@@ -20,7 +20,8 @@ on:
       - '**.vcxproj'
       - '**.xcodeproj'
     tags-ignore:
-      - 'v*-release' # This will ignore all version tags ending with '-release' like v1.0-release
+      - 'v*-release' # Legacy release builds run in the release workflow
+      - 'ember-*-release' # Named release builds run in the release workflow
 
   # For pull requests, trigger when new PR is opened AND whenever PR is updated
   pull_request:

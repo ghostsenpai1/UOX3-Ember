@@ -403,10 +403,10 @@ void BuildAddMenuGump( CSocket *s, UI16 m )
 		toSend.addText( szBuffer );
 
 		toSend.addCommand( oldstrutil::format( "htmlgump %i %i %i %i %u %i %i", 245, 70, 220, 30, linenum++, 0, 0 ));
-		toSend.addText( "<CENTER><BIG><BASEFONT color=#F64040>Ultima Offline eXperiment 3</BASEFONT></BIG></CENTER>" );
+		toSend.addText( "<CENTER><BIG><BASEFONT color=#F64040>UOX3 Ember</BASEFONT></BIG></CENTER>" );
 
 		// Shard Menu Version
-		szBuffer = "v" + CVersionClass::GetVersion() + "." + CVersionClass::GetBuild();
+		szBuffer = CVersionClass::GetReleaseName();
 		toSend.addCommand( oldstrutil::format( "text %u %u %u %u", 320, 90, 27, linenum++ ));
 		toSend.addText( szBuffer );
 
@@ -1239,7 +1239,7 @@ void HandleGumpCommand( CSocket *s, std::string cmd, std::string data )
 				CGumpDisplay guiInfo( s, 400, 300 );
 				guiInfo.SetTitle( CVersionClass::GetProductName() + " Status" );
 				builtString = GetUptime();
-				guiInfo.AddData( "Version", CVersionClass::GetVersion() + "." + CVersionClass::GetBuild() + " [" + OS_STR + "]" );
+				guiInfo.AddData( "Release", CVersionClass::GetReleaseName() + " [" + OS_STR + "]" );
 				guiInfo.AddData( "Compiled By", CVersionClass::GetName() );
 				guiInfo.AddData( "Uptime", builtString );
 				guiInfo.AddData( "Accounts", Accounts->size() );
@@ -1326,7 +1326,7 @@ void HandleGumpCommand( CSocket *s, std::string cmd, std::string data )
 		case 'V':
 			if( cmd == "VERSION" )
 			{
-				s->SysMessage( "%s v%s(%s) [%s] Compiled by %s ", CVersionClass::GetProductName().c_str(), CVersionClass::GetVersion().c_str(), CVersionClass::GetBuild().c_str(), OS_STR, CVersionClass::GetName().c_str() );
+				s->SysMessage( "%s [%s] Compiled by %s ", CVersionClass::GetReleaseTitle().c_str(), OS_STR, CVersionClass::GetName().c_str() );
 			}
 			break;
 		case 'W':

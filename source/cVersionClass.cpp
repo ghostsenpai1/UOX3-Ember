@@ -16,6 +16,8 @@ const std::string REALBUILD			= "1";
 const std::string SVER				= "2.0";
 const std::string CVER				= "2.0";
 const std::string IVER				= "2.0";
+// Public release name; change this for the next named/calendar release.
+const std::string RELEASE_NAME		= "2027";
 const std::string PRODUCT			= "UOX3 Ember";
 const std::string NAME				= "UOX3 Ember";
 const std::string EMAIL				= "https://github.com/ghostsenpai1/UOX3-Ember";
@@ -36,6 +38,16 @@ CVersionClass::~CVersionClass()
 std::string CVersionClass::GetVersion( void )
 {
 	return VER;
+}
+
+std::string CVersionClass::GetReleaseName( void )
+{
+	return RELEASE_NAME;
+}
+
+std::string CVersionClass::GetReleaseTitle( void )
+{
+	return PRODUCT + " " + RELEASE_NAME;
 }
 
 std::string CVersionClass::GetBuild( void )
