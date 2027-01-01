@@ -1,0 +1,80 @@
+[advancegate]
+{
+GET=base_item
+NAME=advancement gate
+ID=0x0f6c
+TYPE=ADVANCEGATE
+MOVABLE=2
+DECAY=0
+}
+
+[advancegate_master_smith]
+{
+GET=advancegate
+NAME=Master Smith advancement gate
+CUSTOMINTTAG=AdvanceGateID 1
+}
+
+[advancegate_master_swordsman]
+{
+GET=advancegate
+NAME=Master Swordsman advancement gate
+CUSTOMINTTAG=AdvanceGateID 2
+}
+
+[advancegate_master_armsman]
+{
+GET=advancegate
+NAME=Master Armsman advancement gate
+CUSTOMINTTAG=AdvanceGateID 3
+}
+
+[advancegate_master_fencer]
+{
+GET=advancegate
+NAME=Master Fencer advancement gate
+CUSTOMINTTAG=AdvanceGateID 4
+}
+
+[advancegate_master_archer]
+{
+GET=advancegate
+NAME=Master Archer advancement gate
+CUSTOMINTTAG=AdvanceGateID 5
+}
+
+[advancegate_master_mage]
+{
+GET=advancegate
+NAME=Master Mage advancement gate
+CUSTOMINTTAG=AdvanceGateID 6
+}
+
+[advancegate_thief]
+{
+GET=advancegate
+NAME=Thief advancement gate
+CUSTOMINTTAG=AdvanceGateID 7
+}
+
+[advancegate_bard]
+{
+GET=advancegate
+NAME=Bard advancement gate
+CUSTOMINTTAG=AdvanceGateID 8
+}
+
+[advancegate_ranger]
+{
+GET=advancegate
+NAME=Ranger advancement gate
+CUSTOMINTTAG=AdvanceGateID 9
+}
+
+[advancegate_assassin]
+{
+GET=advancegate
+NAME=Assassin advancement gate
+CUSTOMINTTAG=AdvanceGateID 10
+}
+

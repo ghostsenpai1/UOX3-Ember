@@ -231,10 +231,10 @@ function onCallback0( socket, ourObj )
 			message += "Respawn min time: " + ourObj.mininterval.toString();
 			break;
 		case 80:	// single use advancement gate
-			message = "Single use advancement gate: advance.scp entry " + ourObj.morex.toString();
+			message = "Single use advancement gate: preset " + ourObj.GetTag( "AdvanceGateID" );
 			break;
 		case 81:	// multi-use advancement gate
-			message = "Multi use advancement gate: advance.scp entry " + ourObj.morex.toString();
+			message = "Multi use advancement gate: preset " + ourObj.GetTag( "AdvanceGateID" );
 			break;
 		case 82:	// monster gate
 			message = "Monster gate: monster number " + ourObj.morex.toString();

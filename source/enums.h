@@ -417,7 +417,6 @@ enum DEFINITIONCATEGORIES
 	spells_def,
 	newbie_def,
 	titles_def,
-	advance_def,
 	house_def,
 	colors_def,
 	spawn_def,

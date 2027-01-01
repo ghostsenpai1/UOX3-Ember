@@ -257,7 +257,6 @@ const SI08			DEFCHAR_HUNGER 				= 6;
 const SI08			DEFCHAR_THIRST              = 6;
 const UI16			DEFCHAR_REGIONNUM 			= 255;
 const UI16			DEFCHAR_TOWN 				= 0;
-const UI16			DEFCHAR_ADVOBJ 				= 0;
 const SERIAL		DEFCHAR_GUILDFEALTY			= INVALIDSERIAL;
 const SI16			DEFCHAR_GUILDNUMBER			= -1;
 const UI08			DEFCHAR_FLAG 				= 0x04;
@@ -291,7 +290,7 @@ oldRace( DEFCHAR_OLDRACE ), maxMana( DEFCHAR_MAXMANA ), maxMana_oldint( DEFCHAR_
 maxStam( DEFCHAR_MAXSTAM ), maxStam_olddex( DEFCHAR_MAXSTAM_OLDDEX ), sayColor( DEFCHAR_SAYCOLOUR ),
 emoteColor( DEFCHAR_EMOTECOLOUR ), cell( DEFCHAR_CELL ), packItem( nullptr ),
 targ( DEFCHAR_TARG ), attacker( DEFCHAR_ATTACKER ), hunger( DEFCHAR_HUNGER ), thirst( DEFCHAR_THIRST ), regionNum( DEFCHAR_REGIONNUM ), town( DEFCHAR_TOWN ),
-advObj( DEFCHAR_ADVOBJ ), guildFealty( DEFCHAR_GUILDFEALTY ), guildNumber( DEFCHAR_GUILDNUMBER ), flag( DEFCHAR_FLAG ),
+guildFealty( DEFCHAR_GUILDFEALTY ), guildNumber( DEFCHAR_GUILDNUMBER ), flag( DEFCHAR_FLAG ),
 spellCast( DEFCHAR_SPELLCAST ), nextAct( DEFCHAR_NEXTACTION ), stealth( DEFCHAR_STEALTH ), running( DEFCHAR_RUNNING ),
 raceGate( DEFCHAR_RACEGATE ), step( DEFCHAR_STEP ), priv( DEFCHAR_PRIV ), PoisonStrength( DEFCHAR_POISONSTRENGTH ), bodyType( DEFCHAR_BODYTYPE ), lastMoveTime( DEFCHAR_LASTMOVETIME ),
 lastCombatTime( DEFCHAR_LASTCOMBATTIME ), npcGuild( DEFCHAR_NPCGUILD ), lastWeathId( DEFCHAR_LASTWEATHID ), lastWeathPkt( DEFCHAR_LASTWEATHPKT ), lastWeathParts( DEFCHAR_LASTWEATHPARTS )
@@ -2136,22 +2135,6 @@ void CChar::SetAttacker( CChar *newValue )
 }
 
 //o------------------------------------------------------------------------------------------------o
-//| Function	-	CChar::GetAdvObj()
-//|					CChar::SetAdvObj()
-//o------------------------------------------------------------------------------------------------o
-//| Purpose		-	Gets/Sets the "morex" identifier value of the previous advancement used
-//o------------------------------------------------------------------------------------------------o
-UI16 CChar::GetAdvObj( void ) const
-{
-	return advObj;
-}
-void CChar::SetAdvObj( UI16 newValue )
-{
-	advObj = newValue;
-	UpdateRegion();
-}
-
-//o------------------------------------------------------------------------------------------------o
 //| Function	-	CChar::GetRaceGate()
 //|					CChar::SetRaceGate()
 //o------------------------------------------------------------------------------------------------o
@@ -2768,7 +2751,6 @@ void CChar::CopyData( CChar *target )
 	target->SetBrkPeaceChanceGain( GetBrkPeaceChanceGain() );
 	target->SetRegion( regionNum );
 	target->SetTown( town );
-	target->SetAdvObj( advObj );
 	target->SetDisabled( IsDisabled() );
 	target->SetCanHire( CanBeHired() );
 	target->SetCanTrain( CanTrain() );
@@ -3645,7 +3627,6 @@ bool CChar::DumpBody( std::ostream &outStream ) const
 	outStream << "Stealth=" + std::to_string( GetStealth() ) + newLine;
 	outStream << "Reserved=" + std::to_string( GetCell() ) + newLine;
 	outStream << "Region=" + std::to_string( GetRegionNum() ) + newLine;
-	outStream << "AdvanceObject=" + std::to_string( GetAdvObj() ) + newLine;
 	outStream << "AdvRaceObject=" + std::to_string( GetRaceGate() ) + newLine;
 
 	// Write out the BaseSkills and the SkillLocks here
@@ -4836,11 +4817,6 @@ bool CChar::HandleLine( std::string &UTag, std::string &data )
 						SetAtrophy( static_cast<UI08>( std::stoul( value, nullptr, 0 )), count );
 						count = count + 1;
 					}
-					rValue = true;
-				}
-				else if( UTag == "ADVANCEOBJECT" )
-				{
-					SetAdvObj( static_cast<UI16>( std::stoul( oldstrutil::trim( oldstrutil::removeTrailing( data, "//" )), nullptr, 0 )));
 					rValue = true;
 				}
 				else if( UTag == "ADVRACEOBJECT" )

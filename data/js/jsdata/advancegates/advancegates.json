@@ -1,0 +1,67 @@
+{
+  "1": {
+    "name": "Master Smith",
+    "stats": { "strength": 95, "dexterity": 80, "intelligence": 60 },
+    "skills": { "blacksmithing": 940, "mining": 940, "tinkering": 940 },
+    "equip": ["0x13e3"],
+    "pack": [["0x0fbc", 1], ["0x1bf2", 30], ["0x0e85", 1], ["0x1ebc", 1]]
+  },
+  "2": {
+    "name": "Master Swordsman",
+    "stats": { "strength": 95, "dexterity": 80, "intelligence": 60 },
+    "skills": { "swordsmanship": 940, "anatomy": 940, "tactics": 940, "parrying": 940 },
+    "pack": [["0x1b76", 1], ["0x13ba", 1]]
+  },
+  "3": {
+    "name": "Master Armsman",
+    "stats": { "strength": 95, "dexterity": 70, "intelligence": 70 },
+    "skills": { "macefighting": 940, "anatomy": 940, "tactics": 940, "parrying": 940 },
+    "pack": [["0x1b76", 1], ["0x1406", 1]]
+  },
+  "4": {
+    "name": "Master Fencer",
+    "stats": { "strength": 90, "dexterity": 85, "intelligence": 60 },
+    "skills": { "fencing": 940, "anatomy": 940, "tactics": 940, "parrying": 940 },
+    "pack": [["0x1400", 1], ["0x1b76", 1]]
+  },
+  "5": {
+    "name": "Master Archer",
+    "stats": { "strength": 85, "dexterity": 85, "intelligence": 65 },
+    "skills": { "archery": 940, "anatomy": 940, "tactics": 940 },
+    "pack": [["0x13b2", 1], ["0x0f3f", 1]]
+  },
+  "6": {
+    "name": "Master Mage",
+    "stats": { "strength": 65, "dexterity": 65, "intelligence": 95 },
+    "skills": { "magery": 940, "evaluatingintel": 940, "magicresistance": 800, "meditation": 800 },
+    "pack": [
+      ["0x1718", 1], ["0x0efa", 1], ["0x1f6d", 1], ["0x0f7a", 1],
+      ["0x0f7b", 1], ["0x0f84", 1], ["0x0f85", 1], ["0x0f86", 1],
+      ["0x0f88", 1], ["0x0f8c", 1], ["0x0f8d", 1]
+    ]
+  },
+  "7": {
+    "name": "Thief",
+    "stats": { "strength": 60, "dexterity": 95, "intelligence": 80 },
+    "skills": { "stealing": 940, "snooping": 940, "lockpicking": 800, "hiding": 940 },
+    "pack": [["0x14fb", 4], ["0x1515", 1]]
+  },
+  "8": {
+    "name": "Bard",
+    "stats": { "strength": 60, "dexterity": 80, "intelligence": 95 },
+    "skills": { "musicianship": 940, "provocation": 940, "enticement": 800, "peacemaking": 800 },
+    "pack": [["0x0eb2", 1]]
+  },
+  "9": {
+    "name": "Ranger",
+    "stats": { "strength": 65, "dexterity": 80, "intelligence": 80 },
+    "skills": { "taming": 940, "tracking": 940, "herding": 800 },
+    "pack": [["0x0e81", 1], ["0x0de1", 3], ["0x0a58", 1]]
+  },
+  "10": {
+    "name": "Assassin",
+    "stats": { "strength": 80, "dexterity": 65, "intelligence": 80 },
+    "skills": { "poisoning": 940, "alchemy": 940, "tasteid": 940 },
+    "pack": [["0x0f51", 1], ["0x0f0a", 5]]
+  }
+}

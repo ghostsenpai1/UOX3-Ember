@@ -1603,7 +1603,6 @@ bool UpdateCharsOnPlane( CSocket *mSock, CChar *mChar, CChar *tChar, UI16 dNew, 
 }
 
 void MonsterGate( CChar *s, const std::string& scriptEntry );
-void AdvanceObj( CChar *s, UI16 x, bool multiUse );
 void SocketMapChange( CSocket *sock, CChar *charMoving, CItem *gate );
 bool HandleDoubleClickTypes( CSocket *mSock, CChar *mChar, CItem *iUsed, ItemTypes iType );
 //o------------------------------------------------------------------------------------------------o
@@ -1619,13 +1618,6 @@ void HandleObjectCollisions( CSocket *mSock, CChar *mChar, CItem *itemCheck, Ite
 			if( itemCheck->GetTempVar( CITV_MOREX ) + itemCheck->GetTempVar( CITV_MOREY ) + itemCheck->GetTempVar( CITV_MOREZ ) > 0 )
 			{
 				mChar->SetLocation( static_cast<UI16>( itemCheck->GetTempVar( CITV_MOREX )), static_cast<UI16>( itemCheck->GetTempVar( CITV_MOREY )), static_cast<SI08>( itemCheck->GetTempVar( CITV_MOREZ )));
-			}
-			break;
-		case IT_ADVANCEGATE: // advancement gates
-		case IT_MULTIADVANCEGATE:
-			if( !mChar->IsNpc() )
-			{
-				AdvanceObj( mChar, static_cast<UI16>( itemCheck->GetTempVar( CITV_MOREX )), ( itemCheck->GetType() == IT_MULTIADVANCEGATE ));
 			}
 			break;
 		case IT_MONSTERGATE: // monster gates

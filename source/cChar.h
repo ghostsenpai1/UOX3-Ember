@@ -228,7 +228,6 @@ protected:
 
 	UI08		brkPeaceChanceGain;
 	UI08		brkPeaceChance;
-  	UI16    	advObj;			// Has used advance gate?
   	SERIAL  	guildFealty;	// Serial of player you are loyal to (default=yourself) (DasRaetsel)
   	SI16    	guildNumber;	// Number of guild player is in (0=no guild)     (DasRaetsel)
 
@@ -541,13 +540,11 @@ public:
     void SetAutoRenewInsurance( bool value ) { autoRenewInsurance = value; UpdateRegion(); }
 	CChar *		GetTarg( void ) const;
 	CChar *		GetAttacker( void ) const;
-	UI16		GetAdvObj( void ) const;
 	RACEID		GetRaceGate( void ) const;
 
 	void		SetPackItem( CItem *newVal );
 	void		SetTarg( CChar *newTarg );
 	void		SetAttacker( CChar *newValue );
-	void		SetAdvObj( UI16 newValue );
 	void		SetRaceGate( RACEID newValue );
 
 	SI32		GetSpellCast( void ) const;

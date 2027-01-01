@@ -20,7 +20,6 @@ const UI08 dfnDataTypes[DFNTAG_COUNTOFTAGS] =
 {
 	DFN_NUMERIC,		//	DFNTAG_AC = 0,
 	DFN_UPPERSTRING,	//	DFNTAG_ADDMENUITEM,
-	DFN_NUMERIC,		//	DFNTAG_ADVOBJ,
 	DFN_DOUBLENUMERIC,	//	DFNTAG_ALCHEMY,
 	DFN_NUMERIC,		//	DFNTAG_ARTIFACTRARITY
 	DFN_STRING,			//	DFNTAG_AMMO,
@@ -68,8 +67,6 @@ const UI08 dfnDataTypes[DFNTAG_COUNTOFTAGS] =
 	DFN_NUMERIC,		//	DFNTAG_DOORFLAG,
 	DFN_NUMERIC,		//  DFNTAG_DURABILITYHPBONUS,
 	DFN_NUMERIC,		//	DFNTAG_DYE,
-	DFN_NUMERIC,		//	DFNTAG_DYEBEARD,
-	DFN_NUMERIC,		//	DFNTAG_DYEHAIR,
 	DFN_NUMERIC,		//	DFNTAG_DEFENSECHANCE,
 	DFN_STRING,			//	DFNTAG_ELEMENTRESIST,
 	DFN_STRING,			//	DFNTAG_ERBONUS,
@@ -133,9 +130,6 @@ const UI08 dfnDataTypes[DFNTAG_COUNTOFTAGS] =
 	DFN_NUMERIC,		//	DFNTAG_ITEMID,
 	DFN_UPPERSTRING,	//	DFNTAG_ITEMLIST,
 	DFN_NUMERIC,		//	DFNTAG_KARMA,
-	DFN_NODATA,			//	DFNTAG_KILLHAIR,
-	DFN_NODATA,			//	DFNTAG_KILLBEARD,
-	DFN_NODATA,			//	DFNTAG_KILLPACK,
 	DFN_NUMERIC,		//	DFNTAG_LAYER,
 	DFN_NUMERIC,		//	DFNTAG_LIGHT,
 	DFN_NUMERIC,		//	DFNTAG_LIGHTNING,
@@ -193,7 +187,6 @@ const UI08 dfnDataTypes[DFNTAG_COUNTOFTAGS] =
 	DFN_NUMERIC,		//	DFNTAG_POISONSTRENGTH
 	DFN_NUMERIC,		//	DFNTAG_POISONED,
 	DFN_DOUBLENUMERIC,	//	DFNTAG_POISONING,
-	DFN_NUMERIC,		//	DFNTAG_POLY,
 	DFN_NUMERIC,		//	DFNTAG_PRIV,
 	DFN_DOUBLENUMERIC,	//	DFNTAG_PROVOCATION,
 	DFN_NUMERIC,		//	DFNTAG_RACE,
@@ -324,7 +317,6 @@ const std::map<std::string, DFNTAGS> strToDFNTag
 {
 	{"AC"s,					DFNTAG_AC},
 	{"ADDMENUITEM"s,		DFNTAG_ADDMENUITEM},
-	{"ADVOBJ"s,				DFNTAG_ADVOBJ},
 	{"ALCHEMY"s,			DFNTAG_ALCHEMY},
 	{"ARTIFACTRARITY"s,		DFNTAG_ARTIFACTRARITY},
 	{"AMMO"s,				DFNTAG_AMMO},
@@ -384,8 +376,6 @@ const std::map<std::string, DFNTAGS> strToDFNTag
 	{"AOSDURABILITYBONUS"s, DFNTAG_DURABILITYHPBONUS},
 	{"DYE"s,				DFNTAG_DYE},
 	{"DYEABLE"s,			DFNTAG_DYE},
-	{"DYEHAIR"s,			DFNTAG_DYEHAIR},
-	{"DYEBEARD"s,			DFNTAG_DYEBEARD},
 	{"DEFENSECHANCE"s,		DFNTAG_DEFENSECHANCE},
 	{"ELEMENTRESIST"s,		DFNTAG_ELEMENTRESIST},
 	{"ERBONUS"s,			DFNTAG_ERBONUS},	
@@ -455,9 +445,6 @@ const std::map<std::string, DFNTAGS> strToDFNTag
 	{"ITEMLIST"s,			DFNTAG_ITEMLIST},
 	{"ITEMID"s,				DFNTAG_ITEMID},
 	{"KARMA"s,				DFNTAG_KARMA},
-	{"KILLHAIR"s,			DFNTAG_KILLHAIR},
-	{"KILLBEARD"s,			DFNTAG_KILLBEARD},
-	{"KILLPACK"s,			DFNTAG_KILLPACK},
 	{"LAYER"s,				DFNTAG_LAYER},
 	{"LIGHT"s,				DFNTAG_LIGHT},
 	{"LIGHTNING"s,			DFNTAG_LIGHTNING},
@@ -512,7 +499,6 @@ const std::map<std::string, DFNTAGS> strToDFNTag
 	{"PARRYING"s,			DFNTAG_PARRYING},
 	{"PEACEMAKING"s,		DFNTAG_PEACEMAKING},
 	{"PILEABLE"s,			DFNTAG_PILEABLE},
-	{"POLY"s,				DFNTAG_POLY},
 	{"POISONDAMAGE"s,		DFNTAG_POISONDAMAGE},
 	{"POISONSTRENGTH"s,		DFNTAG_POISONSTRENGTH},
 	{"POISONED"s,			DFNTAG_POISONED},
@@ -1043,7 +1029,6 @@ auto CScriptSection::CreateSection( std::istream& input ) -> void
 				}
 				switch( dfnCat )
 				{
-					case advance_def:
 					case hard_items_def:	// as it's the same format as items_def, in essence
 					case npc_def:
 					case items_def:
@@ -1109,7 +1094,7 @@ auto CScriptSection::CreateSection( std::istream& input ) -> void
 									catch (...)
 									{
 										toAdd2->ndata = 0;
-										Console.Warning( oldstrutil::format( "Invalid data (%s) found for %s tag in advance/harditems/item or character DFNs", value.c_str(), utag.c_str() ));
+										Console.Warning( oldstrutil::format( "Invalid data (%s) found for %s tag in harditems/item or character DFNs", value.c_str(), utag.c_str() ));
 									}
 									break;
 								case DFN_DOUBLENUMERIC:
