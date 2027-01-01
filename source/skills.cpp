@@ -2318,7 +2318,6 @@ void CSkills::NewMakeMenu( CSocket *s, SI32 menu, [[maybe_unused]] UI08 skill )
 
 	UI16 background = cwmWorldState->ServerData()->BackgroundPic();
 	UI16 btnCancel	= cwmWorldState->ServerData()->ButtonCancel();
-	[[maybe_unused]] UI16 btnLeft	= cwmWorldState->ServerData()->ButtonLeft();
 	UI16 btnRight	= cwmWorldState->ServerData()->ButtonRight();
 
 	CGumpPacket toSend( s );
@@ -2327,64 +2326,12 @@ void CSkills::NewMakeMenu( CSocket *s, SI32 menu, [[maybe_unused]] UI08 skill )
 
 	CreateMenu_st	ourMenu		= p->second;
 	UI32		textCounter = 0;
-	CScriptSection *GumpHeader = FileLookup->FindEntry( "ADDMENU HEADER", misc_def );
-	if( GumpHeader == nullptr )
-	{
-		toSend.addCommand( oldstrutil::format( "resizepic 0 0 %i 400 320", background) );
-		toSend.addCommand( "page 0" );
-		toSend.addCommand( "text 200 20 0 0" );
-		toSend.addText( "Create menu" );
-		++textCounter;
-		toSend.addCommand( oldstrutil::format( "button 360 15 %i %i 1 0 1", btnCancel, btnCancel + 1 ));
-	}
-	else
-	{
-		std::string tag, data, UTag;
-		for( tag = GumpHeader->First(); !GumpHeader->AtEnd(); tag = GumpHeader->Next() )
-		{
-			UTag = oldstrutil::upper( tag );
-			data = GumpHeader->GrabData();
-			data = oldstrutil::trim( oldstrutil::removeTrailing( data, "//" ));
-			if( UTag == "BUTTONLEFT" )
-			{
-				btnLeft = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
-			}
-			else if( UTag == "BUTTONRIGHT" )
-			{
-				btnRight = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
-			}
-			else if( UTag == "BUTTONCANCEL" )
-			{
-				btnCancel = static_cast<UI16>( std::stoul( data, nullptr, 0 ));
-			}
-			else
-			{
-				std::string built = tag;
-				if( !data.empty() )
-				{
-					built += " ";
-					built += data;
-				}
-				toSend.addCommand( built );
-			}
-		}
-		CScriptSection *GumpText = FileLookup->FindEntry( "ADDMENU TEXT", misc_def );
-		if( GumpText != nullptr )
-		{
-			for( tag = GumpText->First(); !GumpText->AtEnd(); tag = GumpText->Next() )
-			{
-				data = GumpText->GrabData();
-				std::string built = tag;
-				if( !data.empty() )
-				{
-					built += " ";
-					built += data;
-				}
-				toSend.addText( built );
-				++textCounter;
-			}
-		}
-	}
+	toSend.addCommand( oldstrutil::format( "resizepic 0 0 %i 400 320", background ));
+	toSend.addCommand( "page 0" );
+	toSend.addCommand( "text 200 20 0 0" );
+	toSend.addText( "Create menu" );
+	++textCounter;
+	toSend.addCommand( oldstrutil::format( "button 360 15 %i %i 1 0 1", btnCancel, btnCancel + 1 ));
 
 	UI16 xLoc = 60, yLoc = 40;
 	std::map<UI16, CreateEntry_st>::iterator imIter;

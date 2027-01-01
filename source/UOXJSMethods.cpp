@@ -2999,6 +2999,44 @@ bool CSocket_Disconnect( JSContext *cx, unsigned argc, JS::Value* vp )
 	return true;
 }
 
+// Compatibility adapter for scripts using the numeric Teleport/SetLocation/Gate overloads.
+struct ScriptGoLocation
+{
+	SI16 x = -1, y = -1;
+	SI08 z = -1;
+	UI08 worldNum = 0;
+	UI16 instanceId = 0;
+};
+
+static bool ResolveScriptGoPlace( JSContext *cx, SI32 placeNum, ScriptGoLocation &location )
+{
+	if( placeNum <= 0 || placeNum > 65535 )
+		return false;
+	auto script = JSMapping->GetScript( 1024 ); // commands/go.js
+	if( script == nullptr )
+		return false;
+	JS::RootedValue result( cx );
+	JS::Value parameter = JS::Int32Value( placeNum );
+	if( !script->CallParticularEvent( "GoPlaceCoordinates", &parameter, 1, result.address() ) || !result.isString() )
+		return false;
+	auto values = oldstrutil::sections( JS_GetStringBytes( cx, result.get() ), "," );
+	if( values.size() != 5 )
+		return false;
+	try
+	{
+		location.x = static_cast<SI16>( std::stoi( values[0] ));
+		location.y = static_cast<SI16>( std::stoi( values[1] ));
+		location.z = static_cast<SI08>( std::stoi( values[2] ));
+		location.worldNum = static_cast<UI08>( std::stoi( values[3] ));
+		location.instanceId = static_cast<UI16>( std::stoi( values[4] ));
+		return Map->InsideValidWorld( location.x, location.y, location.worldNum );
+	}
+	catch( const std::exception & )
+	{
+		return false;
+	}
+}
+
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CBase_Teleport()
 //|	Prototype	-	void Teleport( togoto )
@@ -3075,15 +3113,16 @@ bool CBase_Teleport( JSContext *cx, unsigned argc, JS::Value* vp )
 			}
 			else if( args.get(0).isInt32() )
 			{
-				UI16 placeNum = args.get(0).toInt32();
-				if( cwmWorldState->goPlaces.find( placeNum ) != cwmWorldState->goPlaces.end() )
+				ScriptGoLocation toGoTo;
+				if( ResolveScriptGoPlace( cx, args.get(0).toInt32(), toGoTo ))
 				{
-					GoPlaces_st toGoTo = cwmWorldState->goPlaces[placeNum];
 					x		= toGoTo.x;
 					y		= toGoTo.y;
 					z		= toGoTo.z;
 					world	= toGoTo.worldNum;
+					instanceId = toGoTo.instanceId;
 				}
+				else return true;
 			}
 			else	// Needs to be implemented
 			{
@@ -8995,15 +9034,16 @@ bool CChar_Gate( JSContext *cx, unsigned argc, JS::Value* vp )
 		}
 		else
 		{
-			UI16 placeNum = args.get(0).toInt32();
-			if( cwmWorldState->goPlaces.find( placeNum ) != cwmWorldState->goPlaces.end() )
+			ScriptGoLocation toGoTo;
+			if( args.get(0).isInt32() && ResolveScriptGoPlace( cx, args.get(0).toInt32(), toGoTo ))
 			{
-				GoPlaces_st toGoTo = cwmWorldState->goPlaces[placeNum];
 				destX		= toGoTo.x;
 				destY		= toGoTo.y;
 				destZ		= toGoTo.z;
 				destWorld	= toGoTo.worldNum;
+				destInstanceId = toGoTo.instanceId;
 			}
+			else return true;
 		}
 	}
 	else

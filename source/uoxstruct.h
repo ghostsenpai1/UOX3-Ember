@@ -293,18 +293,6 @@ struct UOXFileWrapper_st
 	FILE *mWrap;
 };
 
-struct GoPlaces_st
-{
-	SI16 x;
-	SI16 y;
-	SI08 z;
-	UI08 worldNum;
-	UI16 instanceId;
-	GoPlaces_st() : x( -1 ), y( -1 ), z( -1 ), worldNum( 0 ), instanceId( 0 )
-	{
-	}
-};
-
 // Teleport Locations
 class CTeleLocationEntry
 {

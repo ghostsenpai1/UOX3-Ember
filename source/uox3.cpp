@@ -159,7 +159,6 @@ void		LoadSpawnRegions( void );
 void		LoadRegions( void );
 void		LoadTeleportLocations( void );
 void		LoadCreatures( void );
-void		LoadPlaces( void );
 
 //o------------------------------------------------------------------------------------------------o
 // Misc Pre-Declarations
@@ -656,9 +655,6 @@ auto StartInitialize( CServerData &serverdata ) -> void
 	LoadTeleportLocations();
 	Console.PrintDone();
 
-	Console << "Loading GoPlaces               ";
-	LoadPlaces();
-	Console.PrintDone();
 	generator = std::mt19937( rd() ); // Standard mersenne_twister_engine seeded with rd()
 
 	auto packetSection = JSMapping->GetSection( SCPT_PACKET );
@@ -1076,7 +1072,6 @@ auto DoMessageLoop() -> void
 							LoadCustomTitle();
 							LoadSkills();
 							Races->Load();
-							LoadPlaces();
 							Skills->Load(); break;
 						case '7': // Reload JS
 							JSEngine->Reload();

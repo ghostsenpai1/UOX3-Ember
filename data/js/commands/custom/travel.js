@@ -1,6 +1,6 @@
 /// <reference path="../../definitions.d.ts" />
 // @ts-check
-// This command is a shortcut for opening up itemmenu 6000, which has teleport locations
+// This command opens the script-driven Go Locations menu.
 
 function CommandRegistration()
 {
@@ -11,5 +11,5 @@ function CommandRegistration()
 function command_TRAVEL( socket, cmdString )
 {
 	var pUser = socket.currentChar;
-	pUser.ExecuteCommand( "itemmenu 6000" );
+	pUser.ExecuteCommand( "go" );
 }

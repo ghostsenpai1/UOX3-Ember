@@ -1,649 +1,406 @@
-/// <reference path="../definitions.d.ts" />
-// @ts-check
-// This command is used to quickly teleport to a specific place, character, or set of coordinates
-// See location map at bottom of file for list of locations to teleport directly to using
-// 'go [locationName]
+const locationFolder = "locations";
+const worldNames = ["Felucca", "Trammel", "Ilshenar", "Malas", "Tokuno", "Ter Mur"];
+const travelPageSize = 12;
+let goLocations = null;
+let highestGoLocationID = 0;
 
 function CommandRegistration()
 {
 	RegisterCommand( "go", 4, true );
+	RegisterCommand( "goplace", 4, true );
+	RegisterCommand( "addgo", 10, true );
+	RegisterCommand( "reloadgo", 10, true );
 }
 
-/** @type { ( socket: Socket, cmdString: string ) => void } */
+function locationKey( name )
+{
+	return String( name ).toLowerCase().replace( /[^a-z0-9]/g, "" );
+}
+
+function validInteger( value, min, max )
+{
+	return Number.isInteger( value ) && value >= min && value <= max;
+}
+
+function validLocation( loc )
+{
+	return loc && typeof loc.name == "string" && loc.name.trim().length > 0 &&
+		validInteger( loc.x, 0, 32767 ) && validInteger( loc.y, 0, 32767 ) &&
+		validInteger( loc.z, -128, 127 ) && validInteger( loc.world, 0, 5 ) &&
+		validInteger( loc.instance, 0, 65535 ) &&
+		Array.isArray( loc.aliases ) && loc.aliases.every( alias => typeof alias == "string" ) &&
+		( !loc.worlds || ( Array.isArray( loc.worlds ) && loc.worlds.includes( loc.world ) &&
+			loc.worlds.every( world => validInteger( world, 0, 5 ))));
+}
+
+function readLocationFile( name, optional )
+{
+	const file = new UOXCFile();
+	let opened = false;
+	let text = "";
+	try
+	{
+		file.Open( name, "r", locationFolder, true );
+		if( file.Length() < 0 )
+		{
+			if( optional ) return "";
+			throw new Error( "Cannot open " + name );
+		}
+		opened = true;
+		while( !file.EOF() )
+		{
+			const line = file.ReadUntil( "\n" );
+			if( line != null ) text += line + ( optional ? "\n" : "" );
+		}
+		return text.replace( /^\uFEFF/, "" ).replace( /\u00FF/g, "" ).replace( /\u00A0/g, " " ).trim();
+	}
+	finally
+	{
+		if( opened ) file.Close();
+		file.Free();
+	}
+}
+
+function LoadGoLocations( force = false )
+{
+	if( goLocations && !force ) return goLocations;
+	try
+	{
+		const locations = JSON.parse( readLocationFile( "locations.json", false ));
+		if( !locations || typeof locations != "object" || Array.isArray( locations ) || !Object.keys( locations ).length )
+			throw new Error( "Missing location table" );
+
+		for( const [id, loc] of Object.entries( locations ))
+		{
+			if( !validInteger( Number( id ), 1, 65535 ) || String( Number( id )) != id || !validLocation( loc ))
+				throw new Error( "Invalid location " + id );
+		}
+
+		// Keep IDs reserved even after deletion so existing numeric references are never reused.
+		const knownIDs = new Set( Object.keys( locations ).map( Number ));
+		// Apply additions and removals in journal order, without changing the shipped table.
+		for( const line of readLocationFile( "custom_locations.jsonl", true ).split( /\r?\n/ ))
+		{
+			if( !line.trim() ) continue;
+			try
+			{
+				const record = JSON.parse( line );
+				if( !record || !validInteger( record.id, 1, 65535 )) throw new Error( "Invalid custom location ID" );
+				if( record.removed === true )
+				{
+					knownIDs.add( record.id );
+					delete locations[record.id];
+					continue;
+				}
+				if( knownIDs.has( record.id ) || !validLocation( record.location ))
+					throw new Error( "Invalid or duplicate custom location ID" );
+				knownIDs.add( record.id );
+				locations[record.id] = record.location;
+			}
+			catch( error ) { Console.Warning( "Go locations: " + error.message ); }
+		}
+		highestGoLocationID = Math.max( 0, ...knownIDs );
+		goLocations = locations;
+		return goLocations;
+	}
+	catch( error )
+	{
+		Console.Error( "Go locations: " + error.message );
+		return null;
+	}
+}
+
+function FindGoLocation( name, world = -1, currentWorld = -1 )
+{
+	const locations = LoadGoLocations();
+	if( !locations ) return null;
+	const key = locationKey( name );
+	if( !key ) return null;
+	const entries = Object.entries( locations );
+	// Explicit IDs and legacy aliases take precedence over display names.
+	let matches = /^\d+$/.test( String( name )) ? entries.filter( ([id]) => Number( id ) == Number( name )) :
+		entries.filter( ([id, loc]) => loc.aliases.some( alias => locationKey( alias ) == key ));
+	if( !matches.length ) matches = entries.filter( ([id, loc]) => locationKey( loc.name ) == key );
+	if( world >= 0 ) matches = matches.filter( ([id, loc]) => ( loc.worlds || [loc.world] ).includes( world ));
+	if( matches.length > 1 )
+	{
+		const local = matches.filter( ([id, loc]) => ( loc.worlds || [loc.world] ).includes( currentWorld ));
+		if( local.length == 1 ) matches = local;
+	}
+	if( matches.length != 1 ) return null;
+	const [id, loc] = matches[0];
+	const targetWorld = world >= 0 ? world : ( loc.worlds || [loc.world] ).includes( currentWorld ) ? currentWorld : loc.world;
+	return { id: Number( id ), name: loc.name, x: loc.x, y: loc.y, z: loc.z, world: targetWorld, instance: loc.instance };
+}
+
+// Keep the engine's numeric SetLocation/Gate API backed by the same JavaScript table.
+function GoPlaceCoordinates( id )
+{
+	const loc = FindGoLocation( id );
+	return loc ? [loc.x, loc.y, loc.z, loc.world, loc.instance].join( "," ) : "";
+}
+
+function TravelToLocation( socket, loc )
+{
+	if( !loc )
+	{
+		socket.SysMessage( "Location not found. Use 'go to browse destinations." );
+		return;
+	}
+	try { socket.currentChar.SetLocation( loc.x, loc.y, loc.z, loc.world, loc.instance ); }
+	catch( error ) { socket.SysMessage( "Unable to travel to that location or facet." ); }
+}
+
+function command_GOPLACE( socket, cmdString )
+{
+	const parts = ( cmdString || "" ).trim().split( /[\s,]+/ );
+	const world = parts.length > 1 ? Number( parts[1] ) : -1;
+	if( !/^\d+$/.test( parts[0] ) || !validInteger( world, -1, 5 ))
+	{
+		socket.SysMessage( "Usage: 'goplace <location ID> [world]" );
+		return;
+	}
+	TravelToLocation( socket, FindGoLocation( parts[0], world, socket.currentChar.worldnumber ));
+}
+
 function command_GO( socket, cmdString )
 {
-	var mChar = socket.currentChar;
-	if( cmdString && mChar )
+	const player = socket.currentChar;
+	if( !ValidateObject( player )) return;
+	const input = ( cmdString || "" ).trim();
+	if( !input ) { ShowGoMenu( socket ); return; }
+	const parts = input.split( /\s+/ );
+	const command = parts[0].toLowerCase();
+	if( command == "list" ) { ShowGoMenu( socket, parts.slice( 1 ).join( " " )); return; }
+	if( command == "place" ) { command_GOPLACE( socket, parts.slice( 1 ).join( " " )); return; }
+	if( command == "char" )
 	{
-		var splitString = cmdString.split( " " );
-		if( splitString.length == 1 )
+		let target = null;
+		if( parts.length == 5 ) target = CalcCharFromSer( ...parts.slice( 1 ).map( value => parseInt( value )) );
+		else if( parts.length == 2 && /^0x/i.test( parts[1] )) target = CalcCharFromSer( parseInt( parts[1] ));
+		else if( parts.length == 2 && /^\d+$/.test( parts[1] ))
 		{
-			// There was only one entry, let's check locationMap
-			var namedLocation = splitString[0].toUpperCase();
-			if( locationMap.hasOwnProperty( namedLocation ))
-			{
-				// Match was found! Teleport player to location ID defined in locationMap
-				var locationVal = locationMap[namedLocation];
-				mChar.SetLocation( locationVal );
-			}
-			else
-			{
-				var locMapKey = locationMap.hasOwnPropertyCI( namedLocation );
-				if( locMapKey !== false )
-				{
-					var locationVal = locationMap[locMapKey];
-					mChar.SetLocation( locationVal );
-					return;
-				}
-				// Default to opening the travel menu
-				mChar.ExecuteCommand( "itemmenu 6000" );
-			}
-
-			return;
+			const targetSocket = GetSocketFromIndex( Number( parts[1] ));
+			if( targetSocket ) target = targetSocket.currentChar;
 		}
-
-		switch( splitString[0].toUpperCase() )
+		if( !ValidateObject( target )) socket.SysMessage( GetDictionaryEntry( 1110, socket.language ));
+		else if( target.commandLevel > player.commandLevel ) socket.SysMessage( GetDictionaryEntry( 19, socket.language ));
+		else player.SetLocation( target );
+		return;
+	}
+	if( parts.length >= 3 && /^-?\d+$/.test( parts[0] ))
+	{
+		const [x, y, z, world = player.worldnumber, instance = player.instanceID] = parts.map( Number );
+		if( parts.length <= 5 && validInteger( x, 0, 32767 ) && validInteger( y, 0, 32767 ) &&
+			validInteger( z, -128, 127 ) && validInteger( world, 0, 5 ) && validInteger( instance, 0, 65535 ))
+			player.SetLocation( x, y, z, world, instance );
+		else socket.SysMessage( "Usage: 'go <x> <y> <z> [world] [instance]" );
+		return;
+	}
+	let loc = FindGoLocation( input, -1, player.worldnumber );
+	if( !loc )
+	{
+		for( let world = 0; world < worldNames.length; world++ )
 		{
-			case "PLACE":
-				if( splitString[1] )
-				{
-					mChar.SetLocation( parseInt( splitString[1] ));
-				}
+			const prefix = worldNames[world].toLowerCase() + " ";
+			if( input.toLowerCase().startsWith( prefix ))
+			{
+				const name = input.slice( prefix.length );
+				loc = FindGoLocation( name, world, player.worldnumber );
+				if( !loc ) { ShowGoMenu( socket, name, world ); return; }
 				break;
-			case "CHAR":
-				var teleTo;
-				if( splitString[4] )	// 4-byte Serial
-				{
-					var a1 = parseInt( splitString[1] );
-					var a2 = parseInt( splitString[2] );
-					var a3 = parseInt( splitString[3] );
-					var a4 = parseInt( splitString[4] );
-					teleTo = CalcCharFromSer( a1, a2, a3, a4 );
-				}
-				else if( splitString[1] )
-				{
-					var ourNum = parseInt( splitString[1] );
-					if( splitString[1].match( /0x/i ))	// Whole Serial
-					{
-						teleTo = CalcCharFromSer( ourNum );
-					}
-					else	// Socket index
-					{
-						var tSock = GetSocketFromIndex( ourNum );
-						if( tSock )
-						{
-							teleTo = tSock.currentChar;
-						}
-					}
-				}
-
-				if( teleTo )
-				{
-					if( teleTo.commandLevel > mChar.commandLevel )
-					{
-						socket.SysMessage( GetDictionaryEntry( 19, socket.language )); // You cannot move to your betters!
-					}
-					else
-					{
-						mChar.SetLocation( teleTo );
-					}
-				}
-				else
-				{
-					socket.SysMessage( GetDictionaryEntry( 1110, socket.language )); // No such character exists!
-				}
-				break;
-			default:
-				var x = 0, y = 0, z = 0;
-				var worldNumber = mChar.worldnumber;
-				var instanceID = mChar.instanceID;
-				if( splitString[4] )
-				{
-					instanceID = parseInt( splitString[4] );
-				}
-
-				if( splitString[3] )
-				{
-					worldNumber = parseInt( splitString[3] );
-				}
-
-				if( splitString[2] )
-				{
-					x = parseInt( splitString[0] );
-					y = parseInt( splitString[1] );
-					z = parseInt( splitString[2] );
-				}
-				else
-				{
-					return;
-				}
-				mChar.SetLocation( x, y, z, worldNumber, instanceID );
-				break;
+			}
 		}
 	}
-	else if( mChar )
-	{
-		mChar.ExecuteCommand( "itemmenu 6000" );
-	}
+	if( loc ) TravelToLocation( socket, loc );
+	else ShowGoMenu( socket, input );
 }
 
-// This maps location names with location IDs in locations.dfn
-const locationMap = {
-	// locationName: locationID
-	// Location names should be without spaces
+function command_RELOADGO( socket )
+{
+	if( socket.currentChar.commandLevel < 10 ) return;
+	socket.SysMessage( LoadGoLocations( true ) ? "Go locations reloaded." : "Unable to reload go locations. Check the server console." );
+}
 
-	// Special Locations
-	"JailCell1": 1,
-	"JailCell2": 2,
-	"JailCell3": 3,
-	"JailCell4": 4,
-	"JailCell5": 5,
-	"JailCell6": 6,
-	"JailCell7": 7,
-	"JailCell8": 8,
-	"JailCell9": 9,
-	"JailCell10": 10,
-	"HelDeskOfHell": 11,
-	"HelpRoomBackdoor": 12,
-	"GreenAcres": 13,
-	"ErrorSpawnLocation": 14,
-
-	// Cities - Britannia
-	"BritainLordBritishThrone": 15,
-	"CastleBritish": 15,
-	"BritainLordBlackthornsCastle": 16,
-	"CastleBlackthorn": 16,
-	"BritainCenter": 20,
-	"Britain": 20,
-	"BritainLordBritishCastleEntrance": 21,
-	"CastleBritishEntrance": 21,
-	"BritainBlackthornCastleEntrance": 22,
-	"CastleBlackthornEntrance": 22,
-	"BritainSuburbs": 23,
-	"BritainPark": 24,
-	"BritainFarmlands": 25,
-	"BritainCemetery": 26,
-	"BritainGraveyard": 26,
-	"BritainWestBank": 27,
-	"BritainBankWest": 27,
-	"BritainEastBank": 28,
-	"BritainBankEast": 28,
-	"BuccsDen": 30,
-	"BuccsDenDocks": 30,
-	"BuccsDenBathhouse": 31,
-	"BuccsDenTavern": 32,
-	"BuccsDenHiddenCaves": 33,
-	"BuccsDenBank": 34,
-	"Cove": 40,
-	"CoveGates": 40,
-	"CoveGuardPost": 41,
-	"CoveOrcFort": 42,
-	"CoveCemetery": 43,
-	"CoveGraveyard": 43,
-	"CoveBank": 44,
-	"Jhelom": 50,
-	"JhelomMainIsland": 50,
-	"JhelomFightingPit": 51,
-	"JhelomEastDocks": 52,
-	"JhelomDocksEast": 52,
-	"JhelomCemetery": 53,
-	"JhelomGraveyard": 53,
-	"JhelomMediumIsland": 54,
-	"JhelomSmallIsland": 55,
-	"JhelomBank": 56,
-	"MaginciaDocks": 60,
-	"MaginciaParliament": 61,
-	"MaginciaPark": 62,
-	"MaginciaBank": 63,
-	"Minoc": 70,
-	"MinocNorth": 70,
-	"MinocSouth": 71,
-	"MinocGypsyCamp": 72,
-	"MinocBridge": 73,
-	"MinocMiningCamp": 74,
-	"MinocBank": 75,
-	"Moonglow": 80,
-	"MoonglowCenter": 80,
-	"MoonGlowDocks": 81,
-	"MoonGlowTelescope": 82,
-	"MoonglowZoo": 83,
-	"MoonglowCemetery": 84,
-	"MoonglowGraveyard": 84,
-	"MoonglowBank": 85,
-	"Nuhelm": 90,
-	"NujelmDocks": 90,
-	"NujelmPalace": 91,
-	"NujelmNorth": 92,
-	"NujelmEast": 93,
-	"NujelmWest": 94,
-	"NujelmChessBoard": 95,
-	"NujelmCemetery": 96,
-	"NujelmGraveyard": 96,
-	"NujelmBank": 97,
-	"Ocllo": 100,
-	"OclloDocks": 100,
-	"OclloNorth": 101,
-	"OclloFarmlands": 102,
-	"OclloBank": 103,
-	"SerpentsHold": 110,
-	"SerpentsHoldNorth": 110,
-	"SerpentsHoldWestDocks": 111,
-	"SerpentsHoldDocksWest": 111,
-	"SerpentsHoldSouth": 112,
-	"SerpentsHoldSouthGuardpost": 113,
-	"SerpentsHoldBank": 114,
-	"SkaraBrae": 120,
-	"SkaraBraeWestDocks": 120,
-	"SkaraBraeDocksWest": 120,
-	"SkaraBraeWest": 121,
-	"SkaraBraeEastDocks": 122,
-	"SkaraBraeDocksEast": 122,
-	"SkaraBraeSouth": 123,
-	"SkaraBraeNorth": 124,
-	"SkaraBraeEast": 125,
-	"SkaraBraeBank": 126,
-	"Trinsic": 130,
-	"TrinsicCenter": 130,
-	"TrinsicWestGate": 131,
-	"TrinsicGateWest": 131,
-	"TrinsicSouthGate": 132,
-	"TrinsicGateSouth": 132,
-	"TrinsicNorth": 133,
-	"TrinsicSouth": 134,
-	"TrinsicEastDocks": 135,
-	"TrinsicDocksEast": 135,
-	"TrinsicIslandPark": 136,
-	"TrinsicPark": 136,
-	"TrinsicBankWest": 137,
-	"TrinsicWestBank": 137,
-	"TrinsicBankEast": 138,
-	"TrinsicEastBank": 138,
-	"Vesper": 140,
-	"VesperCenter": 140,
-	"VesperDocks": 141,
-	"VesperNorth": 142,
-	"VesperEast": 143,
-	"VesperGraveyard": 144,
-	"VesperCemetery": 144,
-	"VesperWest": 145,
-	"VesperBank": 146,
-	"WindEntrance": 150,
-	"WindOutsideEntrance": 150,
-	"WindCaves": 151,
-	"WindSouth": 152,
-	"Wind": 153,
-	"WindEast": 153,
-	"WindWest": 154,
-	"WindPark": 155,
-	"Yew": 160,
-	"YewCenter": 160,
-	"YewEmpathAbbey": 161,
-	"YewCourts": 162,
-	"YewPrison": 162,
-	"YewHiddenCave": 163,
-	"YewCemetery": 164,
-	"YewGraveyard": 164,
-	"YewOrcFort": 165,
-	"YewBank": 166,
-
-	// Shrines - Britannia
-	"Chaos": 170,
-	"Compassion": 171,
-	"Honesty": 172,
-	"Honor": 173,
-	"Humility": 174,
-	"Justice": 175,
-	"Sacrifice": 176,
-	"Spirituality": 177,
-	"Valor": 178,
-
-	// Dungeons - Britannia
-	"Covetous": 200,
-	"CovetousEntrance": 200,
-	"CovetousLevel1": 201,
-	"CovetousLevel2": 202,
-	"CovetousLevel3": 203,
-	"CovetousLakeRoom": 204,
-	"CovetousTortureRoom": 205,
-	"Deceit": 210,
-	"DeceitEntrance": 210,
-	"DeceitLevel1": 211,
-	"DeceitLevel2": 212,
-	"DeceitLevel3": 213,
-	"DeceitLevel4": 214,
-	"Despise": 220,
-	"DespiseEntrance": 220,
-	"DespiseEntryWay": 221,
-	"DespiseLevel1": 222,
-	"DespiseLevel2": 223,
-	"DespiseLevel3": 224,
-	"Destard": 230,
-	"DestardEntrance": 230,
-	"DestardLevel1": 231,
-	"DestardLevel2": 232,
-	"DestardLevel3": 233,
-	"Hythloth": 240,
-	"HythlothEntrance": 240,
-	"HythlothLevel1": 241,
-	"HythlothLevel2": 242,
-	"HythlothLevel3": 243,
-	"HythlothLevel4": 244,
-	"Shame": 250,
-	"ShameEntrance": 250,
-	"ShameLevel1": 251,
-	"ShameLevel2": 252,
-	"ShameLevel3": 253,
-	"ShameLevel4": 254,
-	"Wrong": 260,
-	"WrongEntrance": 260,
-	"WrongLevel1": 261,
-	"WrongLevel2": 262,
-	"WrongLevel3": 263,
-	"Ice": 265,
-	"IceT2AEntrance": 265,
-	"IceBritEntrance": 266,
-	"IceLevel1": 267,
-	"IceRatmanFort": 268,
-	"IceIceDemonLair": 269,
-	"Fire": 275,
-	"FireT2AEntrance": 275,
-	"FireBritEntrance": 276,
-	"FireLevel1": 277,
-	"FireLevel2": 278,
-	"HythlothFirepit": 300,
-	"YewBrigandCamp": 301,
-	"BritainBrigandCamp": 301,
-	"YewFortOfTheDamned": 302,
-
-	// Lost Lands
-	"BritainSewers": 303,
-	"Papua": 304,
-	"PapuaMageShop": 304,
-	"Delucia": 305,
-	"DeluciaCenter": 305,
-	"IceDungeon": 306,
-	"PapuaBank": 307,
-	"DeluciaBank": 308,
-
-	// Cities - Ilshenar
-	"GargoyleCityBank": 400,
-	"GargoyleCity": 401,
-	"GargoyleCityCenter": 401,
-	"Lakeshire": 402,
-	"DesertOutpostWest": 403,
-	"DesertOutpostEast": 404,
-	"Mistas": 405,
-	"Montor": 406,
-	"RegVolon": 407,
-	"SavageVillage": 408,
-	"TerortSkitas": 409,
-
-	// Dungeons - Ilshenar
-	"Ankh": 420,
-	"AnkhEntrance": 421,
-	"AnkhLevel1": 422,
-	"AnkhKirinPassage": 423,
-	"AnkhSerpentinePassage": 424,
-	"Blood": 430,
-	"BloodEntrance": 430,
-	"BloodLevel1": 431,
-	"Exodus": 435,
-	"ExodusEntrance": 435,
-	"ExodusLevel1": 436,
-	"Rock": 440,
-	"RockEntrance": 440,
-	"RockLevel1": 441,
-	"RockLevel2": 442,
-	"SorcerersDungeon": 445,
-	"SorcerersDungeonEntrance": 445,
-	"SorcerersDungeonLevel1": 446,
-	"SorcerersDungeonLevel2": 447,
-	"SorcerersDungeonLevel3": 448,
-	"SorcerersDungeonLevel4": 449,
-	"SorcerersDungeonLevel5": 450,
-	"Spectre": 460,
-	"SpectreEntrance": 460,
-	"SpectreLevel1": 461,
-	"Wisp": 465,
-	"WispEntrance": 465,
-	"WispLevel1": 466,
-	"WispLevel2": 467,
-	"WispLevel3": 468,
-	"WispLevel4": 469,
-	"WispLevel5": 470,
-	"WispLevel6": 471,
-	"WispLevel7": 472,
-	"WispLevel8": 473,
-	"TwistedWeald": 485,
-
-	// Caves - Ilshenar
-	"AncientLair": 490,
-	"AncientLairEntrance": 490,
-	"AncientLairLevel1": 491,
-	"LizardPassage": 495,
-	"LizardPassageEntrance": 495,
-	"LizardPassageLevel1": 496,
-	"LizardPassageLevel2": 497,
-	"MushroomCave": 500,
-	"MushroomCaveEntrance": 500,
-	"RatCave": 505,
-	"RatCaveEntrance": 505,
-	"RatCaveLevel1": 506,
-	"RatCaveLevel2": 507,
-	"SpiderCave": 510,
-	"SpiderCaveEntrance": 510,
-	"SpiderCaveLevel1": 511,
-	"SpiderCaveLevel2": 512,
-	"SpiderCaveEtherealKeep": 513,
-
-	// Shrines - Ilshenar
-	"IlshenarCompassion": 520,
-	"IlshenarHonesty": 521,
-	"IlshenarHonor": 522,
-	"IlshenarHumility": 523,
-	"IlshenarJustice": 524,
-	"IlshenarSacrifice": 525,
-	"IlshenarSpirituality": 526,
-	"IlshenarValor": 527,
-	"GargoyleShrineOfVirtues": 528,
-
-	// Other - Ilshenar
-	"AncientCitadel": 535,
-	"HarpyNest": 536,
-	"HealersGrove": 537,
-	"BanditTown": 538,
-	"Bet-LemReg": 539,
-	"BurnedForest": 540,
-	"IlshenarCastleBlackthorn": 541,
-	"CentralIlshenarDesert": 542,
-	"CyclopsCamp": 543,
-	"CyclopsPyramid": 544,
-	"ElementalValley": 545,
-	"GargoyleMiningCamp": 546,
-	"LizardmanVillage": 547,
-	"MeerCatacombs": 548,
-	"MeerCatacombsInside": 549,
-	"RatmanVilla": 550,
-	"PassOfKarnaughLevel1": 551,
-	"PassOfKarnaughLevel2": 552,
-	"SavageCamp": 553,
-	"SheepFarm": 554,
-	"UndeadCamp": 555,
-	"UndeadFort": 556,
-
-	// Cities - Malas
-	"Luna": 600,
-	"LunaCenter": 600,
-	"LunaBank": 600,
-	"LunaShrineOfWisdom": 601,
-	"Umbra": 610,
-	"UmbraCenter": 610,
-	"UmbraBank": 610,
-
-	// Dungeons - Malas
-	"Doom": 620,
-	"DoomEntrance": 620,
-	"DoomTunnel": 621,
-	"DoomInside": 622,
-	"DoomGauntlet": 623,
-	"DoomGuardiansRoom": 624,
-	"DoomLampRoom": 625,
-	"Labyrinth": 626,
-	"LabyrinthEntrance": 626,
-	"LabyrinthInside": 627,
-	"LabyrinthNorthWest": 628,
-	"LabyrinthCenter": 629,
-	"LabyrinthEnd": 630,
-
-	// Points of Interest - Malas
-	"BrokenMountains": 640,
-	"CorruptedForest": 641,
-	"CrumblinContinent": 642,
-	"CrystalFens": 643,
-	"DivideOfTheAbyss": 644,
-	"DryHighlands": 645,
-	"ForgottenPyramid": 646,
-	"GravewaterLake": 647,
-	"GrimswindRuins": 648,
-	"NorthernCrags": 649,
-	"OrcFortress": 650,
-	"HansesHostel": 651,
-
-	// Caves/Mines - Malas
-	"MalasMine1": 665,
-	"MalasMine2": 666,
-	"MalasMine3": 667,
-	"MalasMine4": 668,
-	"MalasMine5": 669,
-	"MalasMine6": 670,
-	"MalasMine7": 671,
-	"MalasMine8": 672,
-	"MalasMine9": 673,
-
-	// Orc Forts - Malas
-	"MalasOrcFort1": 680,
-	"MalasOrcFort2": 681,
-	"MalasOrcFort3": 682,
-	"MalasOrcFort4": 683,
-	"MalasOrcFort5": 684,
-	"MalasOrcFort6": 685,
-
-	// Cities - Tokuno Islands
-	"Zento": 800,
-	"ZentoCenter": 800,
-	"ZentoBank": 800,
-	"ZentoShrine": 801,
-	"ZentoMoongate": 802,
-	"TheWaste": 810,
-	"InuTheCrone": 811,
-
-	// Isamu-Jima - Tokuno Islands
-	"IsamuMoongate": 820,
-	"IsamuShrine": 821,
-	"LotusLakes": 822,
-	"MountSho": 823,
-	"DragonValley": 824,
-	"WinterSpur": 825,
-
-	// Homare-Jima - Tokuno Islands
-	"HomareMoongate": 830,
-	"HomareShrine": 831,
-	"FieldOfEchoes": 832,
-	"CraneMarsh": 833,
-	"BushidoDojo": 834,
-	"KitsuneWoods": 835,
-
-	// Dungeons - Tokuno Islands
-	"FanDancerDojo": 840,
-	"FanDancerDojoEntrance": 840,
-	"FanDancerDojoLevel1": 841,
-	"FanDancerDojoLevel2": 842,
-	"FanDancerDojoLevel3": 843,
-	"TheCitadel": 851,
-	"TheCitadelEntrance": 851,
-	"TheCitadelInside": 852,
-	"YomotsuMines": 860,
-	"YomotsuMinesEntrance": 860,
-
-	// Cities - Ter Mur
-	"RoyalCity": 1000,
-	"RoyalCityBank": 1000,
-	"RoyalCityMoongate": 1001,
-	"HolyCity": 1020,
-	"HolyCityMoongate": 1020,
-	"Dugan": 1030,
-
-	// Dungeons - Ter Mur
-	"TombOfKings": 1050,
-	"TombOfKingsEntrance": 1050,
-	"TombOfKingsGateToStygianAbyss": 1051,
-	"StygianAbyssExitToTombOfKings": 1055,
-	"StygianAbyssExitToUnderworld": 1056,
-	"StygianAbyssAbyssalLair": 1057,
-	"StygianAbyssCavernsOfTheDiscarded": 1058,
-	"StygianAbyssClanScratch": 1059,
-	"StygianAbyssCrimsonVeins": 1060,
-	"StygianAbyssEnslavedGoblins": 1061,
-	"StygianAbyssFairyDragonLair": 1062,
-	"StygianAbyssFireTempleRuins": 1063,
-	"StygianAbyssHydra": 1064,
-	"StygianAbyssLandsOfTheLich": 1065,
-	"StygianAbyssLavaCaldera": 1066,
-	"StygianAbyssMedusasLair": 1067,
-	"StygianAbyssPassageOfTears": 1068,
-	"StygianAbyssSecretGarden": 1069,
-	"StygianAbyssSerpentLair": 1070,
-	"StygianAbyssSilverSapling": 1071,
-	"StygianAbyssStygianDragonLair": 1072,
-	"StygianAbyssSutekTheMage": 1073,
-	"Underworld": 1080,
-	"UnderworldEntrance": 1080,
-
-	// Points of Interest - Ter Mur
-	"AtollBend": 1100,
-	"ChickenChase": 1101,
-	"CityResidential": 1102,
-	"CoralDesert": 1103,
-	"FishermansReach": 1104,
-	"GatedIsle": 1105,
-	"HighPlain": 1106,
-	"HolyCityIsland": 1107,
-	"KepetchWaste": 1108,
-	"LavaLake": 1109,
-	"LavapitPyramid": 1110,
-	"LostSettlement": 1111,
-	"NorthernSteppes": 1112,
-	"RaptorIsland": 1113,
-	"RoyalPark": 1114,
-	"ShrineOfSingularity": 1115,
-	"SlithValley": 1116,
-	"SpiderIsland": 1117,
-	"SpidersGuarde": 1118,
-	"TalonPoint": 1119,
-	"TreefellowCourse": 1120,
-	"VoidIsle": 1121,
-	"WalledCircus": 1122,
-	"WaterfallPoint": 1123,
-
-	// Champion Spawns - Britannia (Felucca/Trammel)
-	"ChampUnholy": 1200,
-	"ChampVermin": 1201,
-	"ChampCold": 1202,
-	"ChampAbyss": 1203,
-	"ChampArachnid": 1204,
-	"ChampForest": 1205,
-	"ChampHabitat": 1206,
-
-	// Define a custom method - hasOwnPropertyCI - on the object, which can
-	// be used to do case-insensitive property comparisons
-	hasOwnPropertyCI: function( prop ) {
-		for( var key in this )
-		{
-			if( this.hasOwnProperty( key ) && key.toLowerCase() === prop.toLowerCase() )
-			{
-				return key;
-			}
-		}
-		return false;
+function AppendGoLocationRecord( record )
+{
+	const file = new UOXCFile();
+	let opened = false;
+	try
+	{
+		file.Open( "custom_locations.jsonl", "a", locationFolder, true );
+		if( file.Length() < 0 ) throw new Error( "Cannot open custom location file" );
+		opened = true;
+		file.Write( "\n" + JSON.stringify( record ) + "\n" );
+		return true;
 	}
-};
+	catch( error ) { Console.Error( "Go locations: " + error.message ); return false; }
+	finally { if( opened ) file.Close(); file.Free(); }
+}
+
+function command_ADDGO( socket, cmdString )
+{
+	const player = socket.currentChar;
+	if( !ValidateObject( player ) || player.commandLevel < 10 ) return;
+	const name = ( cmdString || "" ).trim();
+	const key = locationKey( name );
+	if( !/^[a-zA-Z][a-zA-Z0-9 _'().&-]{0,63}$/.test( name ) || ["list", "place", "char"].includes( key ))
+	{
+		socket.SysMessage( "Usage: 'addgo <name> (1-64 characters, starting with a letter)." );
+		return;
+	}
+	const locations = LoadGoLocations( true );
+	if( !locations ) return;
+	if( Object.values( locations ).some( loc => locationKey( loc.name ) == key || loc.aliases.some( alias => locationKey( alias ) == key )))
+	{
+		socket.SysMessage( "A location with that name or alias already exists." );
+		return;
+	}
+	const id = highestGoLocationID + 1;
+	const loc = { name, x: player.x, y: player.y, z: player.z, world: player.worldnumber,
+		instance: player.instanceID, aliases: [], category: "Custom" };
+	if( !validInteger( id, 1, 65535 ) || !validLocation( loc ))
+	{
+		socket.SysMessage( "Unable to save this location." );
+		return;
+	}
+	const updated = AppendGoLocationRecord( { id, location: loc } ) ? LoadGoLocations( true ) : null;
+	if( updated && updated[id] && updated[id].name == name )
+		socket.SysMessage( "Saved go location " + name + " (#" + id + ")." );
+	else socket.SysMessage( "Could not save the location. Check the server console." );
+}
+
+function ShowGoRemoveConfirmation( socket, state, id )
+{
+	const player = socket.currentChar;
+	if( !ValidateObject( player ) || player.commandLevel < 10 ) return;
+	const locations = LoadGoLocations();
+	const loc = locations && locations[id];
+	if( !loc ) { socket.SysMessage( "Location no longer exists." ); ShowGoMenu( socket, state.filter, state.world, state.page ); return; }
+	state.removeID = Number( id );
+	state.removeName = loc.name;
+	player.SetTempTag( "GoMenuState", JSON.stringify( state ));
+	const gump = new Gump();
+	gump.AddPage( 0 );
+	gump.AddBackground( 0, 0, 520, 180, 5054 );
+	gump.AddText( 20, 14, 0, "Remove Go Location?" );
+	gump.AddText( 20, 44, 0, "#" + id + " - " + ( loc.name.length > 50 ? loc.name.slice( 0, 47 ) + "..." : loc.name ));
+	gump.AddText( 20, 68, 0, "Facets: " + ( loc.worlds || [loc.world] ).map( world => worldNames[world] ).join( ", " ));
+	gump.AddText( 20, 96, 0, "Removes this entry from all listed facets and named/ID lookups." );
+	gump.AddText( 20, 116, 0, "Scripts using this location ID may stop working." );
+	gump.AddButton( 20, 146, 4005, 4006, 1, 0, 6 );
+	gump.AddText( 53, 146, 0, "Confirm removal" );
+	gump.AddButton( 350, 146, 4017, 4018, 1, 0, 7 );
+	gump.AddText( 383, 146, 0, "Cancel" );
+	gump.Send( socket );
+	gump.Free();
+}
+
+function RemoveGoLocation( socket, id, name )
+{
+	const player = socket.currentChar;
+	if( !ValidateObject( player ) || player.commandLevel < 10 || !validInteger( id, 1, 65535 )) return;
+	const locations = LoadGoLocations( true );
+	if( !locations || !locations[id] || locations[id].name != name )
+	{
+		socket.SysMessage( "Location changed or no longer exists. Nothing was removed." );
+		return;
+	}
+	const updated = AppendGoLocationRecord( { id, removed: true } ) ? LoadGoLocations( true ) : null;
+	if( updated && !Object.hasOwn( updated, id )) socket.SysMessage( "Removed go location " + name + " (#" + id + ")." );
+	else socket.SysMessage( "Could not remove the location. Check the server console." );
+}
+
+function ShowGoMenu( socket, filter = "", world = -1, page = 0 )
+{
+	filter = String( filter || "" ).trim();
+	const player = socket.currentChar;
+	if( !ValidateObject( player ) || player.commandLevel < 4 ) return;
+	const locations = LoadGoLocations();
+	if( !locations ) { socket.SysMessage( "Go locations could not be loaded." ); return; }
+	const key = locationKey( filter );
+	const rows = Object.entries( locations ).filter( ([id, loc]) =>
+		( world < 0 || ( loc.worlds || [loc.world] ).includes( world )) &&
+		( !key || [id, loc.name, loc.category || "", ...loc.aliases].some( value => locationKey( value ).includes( key ))));
+	rows.sort( ( a, b ) => a[1].name.localeCompare( b[1].name ) || Number( a[0] ) - Number( b[0] ));
+	const pageCount = Math.max( 1, Math.ceil( rows.length / travelPageSize ));
+	page = Math.max( 0, Math.min( page, pageCount - 1 ));
+	const slice = rows.slice( page * travelPageSize, ( page + 1 ) * travelPageSize );
+	player.SetTempTag( "GoMenuState", JSON.stringify( { filter, world, page, ids: slice.map( ([id]) => id ) } ));
+
+	const gump = new Gump();
+	let textIndex = 0;
+	const addText = ( x, y, hue, text ) => { gump.AddText( x, y, hue, text ); textIndex++; };
+	gump.AddPage( 0 );
+	gump.AddBackground( 0, 0, 650, 452, 5054 );
+	addText( 20, 12, 0, "Go Locations" );
+	addText( 520, 12, 0, ( page + 1 ) + " / " + pageCount );
+	gump.AddBackground( 20, 37, 385, 28, 2620 );
+	gump.AddButton( 415, 41, 4005, 4006, 1, 0, 1 );
+	addText( 448, 41, 0, "Search" );
+	if( player.commandLevel >= 10 )
+	{
+		gump.AddButton( 520, 41, 4005, 4006, 1, 0, 5 );
+		addText( 553, 41, 0, "Save here" );
+		addText( 592, 108, 0, "Remove" );
+	}
+	for( let i = -1; i < worldNames.length; i++ )
+	{
+		const index = i + 1;
+		const x = 20 + ( index % 4 ) * 150;
+		const y = 72 + Math.floor( index / 4 ) * 24;
+		gump.AddButton( x, y, world == i ? 4009 : 4008, 4010, 1, 0, 10 + index );
+		addText( x + 34, y, world == i ? 63 : 0, i < 0 ? "All facets" : worldNames[i] );
+	}
+	for( let i = 0; i < slice.length; i++ )
+	{
+		const [id, loc] = slice[i];
+		const y = 128 + i * 22;
+		gump.AddButton( 20, y, 4005, 4007, 1, 0, 100 + i );
+		addText( 53, y, 0, loc.name.length > 46 ? loc.name.slice( 0, 43 ) + "..." : loc.name );
+		addText( 475, y, 0, worldNames[world >= 0 ? world : loc.world] + " #" + id );
+		if( player.commandLevel >= 10 ) gump.AddButton( 608, y, 4017, 4018, 1, 0, 200 + i );
+	}
+	if( !slice.length ) addText( 20, 128, 0, "No matching destinations." );
+	if( page > 0 ) { gump.AddButton( 20, 410, 4014, 4015, 1, 0, 2 ); addText( 53, 410, 0, "Previous" ); }
+	if( page + 1 < pageCount ) { gump.AddButton( 145, 410, 4005, 4006, 1, 0, 3 ); addText( 178, 410, 0, "Next" ); }
+	if( player.commandLevel >= 8 ) { gump.AddButton( 380, 410, 4014, 4015, 1, 0, 4 ); addText( 413, 410, 0, "Add menu" ); }
+	// Text entries append strings without advancing the gump's automatic text ID.
+	// Add the entry last, using the next string index and a visible hue.
+	gump.AddTextEntryLimited( 30, 43, 365, 20, 55, 1, textIndex, filter || " ", 64 );
+	gump.Send( socket );
+	gump.Free();
+}
+
+function onGumpPress( socket, button, gumpData )
+{
+	const player = socket.currentChar;
+	if( !ValidateObject( player ) || player.commandLevel < 4 ) return;
+	let state;
+	try { state = JSON.parse( player.GetTempTag( "GoMenuState" )); }
+	catch( error ) { return; }
+	if( !state ) return;
+	if( state.removeID )
+	{
+		if( button == 6 && player.commandLevel >= 10 ) RemoveGoLocation( socket, state.removeID, state.removeName );
+		if( button == 6 || button == 7 || !button ) ShowGoMenu( socket, state.filter, state.world, state.page );
+		return;
+	}
+	if( !button ) { player.SetTempTag( "GoMenuState", null ); return; }
+	if( button == 1 ) ShowGoMenu( socket, gumpData.getEdit( 0 ) || "", state.world );
+	else if( button == 2 || button == 3 ) ShowGoMenu( socket, state.filter, state.world, state.page + ( button == 2 ? -1 : 1 ));
+	else if( button == 4 && player.commandLevel >= 8 ) socket.SendAddMenu( 0 );
+	else if( button == 5 && player.commandLevel >= 10 )
+	{
+		command_ADDGO( socket, gumpData.getEdit( 0 ));
+		ShowGoMenu( socket );
+	}
+	else if( button >= 10 && button <= 16 ) ShowGoMenu( socket, state.filter, button - 11 );
+	else if( player.commandLevel >= 10 && button >= 200 && button < 200 + state.ids.length )
+		ShowGoRemoveConfirmation( socket, state, state.ids[button - 200] );
+	else if( button >= 100 && button < 100 + state.ids.length )
+	{
+		TravelToLocation( socket, FindGoLocation( state.ids[button - 100], state.world, -1 ));
+		player.SetTempTag( "GoMenuState", null );
+	}
+}

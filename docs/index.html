@@ -16,7 +16,7 @@
 			<img class="headerImg" src="logo.gif" style="max-height: 150px;padding: 0 0"/>
 		</div>
 		<!--<h1>Ultima Offline eXperiment 3 - Docs</h1>-->
-		<h1>UOX3 Documentation</h1>
+		<h1>UOX3 Ember Documentation</h1>
 	</div>
 </header>
 
@@ -27,8 +27,8 @@
 </div>
 
 <div style="text-align: center; margin-top: 0; margin-bottom: 0">
-	<p style="margin:0"><small>Last Updated: 23. August, 2026</small></p>
-	<p style="margin:0"><small>Written for UOX3 Version: v0.99.7e</small></p>
+	<p style="margin:0"><small>Last Updated: 1 January 2027</small></p>
+	<p style="margin:0"><small>Written for UOX3 Ember 2027</small></p>
 </div>
 
 <div id="filterMainDocs" contenteditable="true" placeholder="(Search...)" style="margin: 0 auto; background-color: #fff; padding: 5px; width: 250px; margin-top: 5px;"></div>
@@ -2849,6 +2849,17 @@ packitem=0x0f8d,30
 							Check journal for specific messages sent from server (UOSteam)</p>
 						</div>
 					</div>
+
+<input type="checkbox" id="spoiler_ini_ember_GGSENABLED__GGSALLOWLBR__GGSTIMERPERCENT"><label for="spoiler_ini_ember_GGSENABLED__GGSALLOWLBR__GGSTIMERPERCENT">GGSENABLED, GGSALLOWLBR, GGSTIMERPERCENT <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Enable guaranteed gain, allow it in LBR, and scale the gain timer as a percentage.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_STATGAINRESTRICTIONS__STATGAININTERVAL__STATGAINDAILYLIMIT__STATGAINALLOWML"><label for="spoiler_ini_ember_STATGAINRESTRICTIONS__STATGAININTERVAL__STATGAINDAILYLIMIT__STATGAINALLOWML">STATGAINRESTRICTIONS, STATGAININTERVAL, STATGAINDAILYLIMIT, STATGAINALLOWML <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Enable stat gain restrictions; configure interval and daily gain limit; allow restrictions in ML.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_POWERHOURENABLED__POWERHOURDURATION__POWERHOURCOOLDOWN__POWERHOURMULTIPLIER"><label for="spoiler_ini_ember_POWERHOURENABLED__POWERHOURDURATION__POWERHOURCOOLDOWN__POWERHOURMULTIPLIER">POWERHOURENABLED, POWERHOURDURATION, POWERHOURCOOLDOWN, POWERHOURMULTIPLIER <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Enable power hour; duration and cooldown are minutes; multiplier scales skill gain. POWERHOURALLOWT2A and POWERHOURALLOWAOS extend era availability.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_POLYMORPHMENUMODE"><label for="spoiler_ini_ember_POLYMORPHMENUMODE">POLYMORPHMENUMODE <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>0 automatic by era; 1 classic; 2 graphical.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_AOSCORPSELOOTRIGHTSSECONDS__AOSPARTYREPUTATIONRANGE"><label for="spoiler_ini_ember_AOSCORPSELOOTRIGHTSSECONDS__AOSPARTYREPUTATIONRANGE">AOSCORPSELOOTRIGHTSSECONDS, AOSPARTYREPUTATIONRANGE <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Corpse loot rights duration in seconds; range for party reputation sharing.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_ITEMINSURANCEENABLED__ITEMINSURANCECOST__ITEMINSURANCEPVPCOST__ITEMINSURANCEPVPREWARD"><label for="spoiler_ini_ember_ITEMINSURANCEENABLED__ITEMINSURANCECOST__ITEMINSURANCEPVPCOST__ITEMINSURANCEPVPREWARD">ITEMINSURANCEENABLED, ITEMINSURANCECOST, ITEMINSURANCEPVPCOST, ITEMINSURANCEPVPREWARD <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Insurance availability, normal cost, PvP cost and PvP reward.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_VIRTUESYSTEMENABLED__individual__VIRTUEENABLED"><label for="spoiler_ini_ember_VIRTUESYSTEMENABLED__individual__VIRTUEENABLED">VIRTUESYSTEMENABLED, individual *VIRTUEENABLED <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Master and per-virtue controls. HONESTYMAXGENERATION, HONESTYFELUCCAGENERATION, HONESTYTRAMMELGENERATION and HONESTYAUTOPLACEBOXES control Honesty generation/placement.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_FACTIONSYSTEMENABLED__FACTIONALLOWALLERAS__FACTIONAUTOPLACE"><label for="spoiler_ini_ember_FACTIONSYSTEMENABLED__FACTIONALLOWALLERAS__FACTIONAUTOPLACE">FACTIONSYSTEMENABLED, FACTIONALLOWALLERAS, FACTIONAUTOPLACE <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Faction availability, era override, automatic placement.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_DOOMSYSTEMENABLED__DOOMALLOWALLERAS__DOOMAUTOPLACE"><label for="spoiler_ini_ember_DOOMSYSTEMENABLED__DOOMALLOWALLERAS__DOOMAUTOPLACE">DOOMSYSTEMENABLED, DOOMALLOWALLERAS, DOOMAUTOPLACE <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>Doom availability, era override, automatic placement.</p></div>
+<input type="checkbox" id="spoiler_ini_ember_STORECURRENCYMODE__STOREALLOWALLERAS"><label for="spoiler_ini_ember_STORECURRENCYMODE__STOREALLOWALLERAS">STORECURRENCYMODE, STOREALLOWALLERAS <i class="fas fa-angle-down"></i></label><div class="spoiler"><p>0 disabled, 1 gold, 2 credits, 3 both; allow store access outside its normal era.</p></div>
 				  </div>
 				</div>
 			</li>
@@ -4492,7 +4503,7 @@ packitem=0x0f8d,30
 						<input type="checkbox" id="spoiler_cmd_xgo">
 						<label for="spoiler_cmd_xgo">xGo <i class="fas fa-angle-down"></i></label>
 						<div class="spoiler">
-							<p>Sends targeted player to specified location from location.dfn, or to a specific set of coordinates with optional world and instance parameters.</p>
+							<p>Sends targeted player to a specified location or coordinates with optional world and instance parameters. The old location.dfn is removed; see the <a href="#goLocations">current Go Locations system</a>.</p>
 							<p>Command: <span class="hl">'xGo</span><br>
 							Parameters: <span class="hl"><em>(d)</em></span> / <span class="hl"><em>(x y z)</em></span> / <span class="hl"><em>(x y z world)</em></span> / <span class="hl"><em>(x y z world instance)</em></span></p>
 						</div>
@@ -4744,11 +4755,11 @@ packitem=0x0f8d,30
 						</div>
 						<div class="itemTypesDiv">
 							<p><span class="hl">80</span><strong> - IT_ADVANCEGATE</strong><br>
-							Single-use <a href="#advancementGates" title="UOX3 Documentation - Advancement Gates">Advancement Gate</a>. Setting MOREX value determines which section of UOX3/dfndata/advance/advance.dfn to apply when player steps through.</p>
+							Single-use <a href="#advancementGates" title="UOX3 Documentation - Advancement Gates">Advancement Gate</a>. Configure the gate using its AdvanceGateID custom integer tag and the <a href="#advancementGates">JSON profile</a>.</p>
 						</div>
 						<div class="itemTypesDiv">
 							<p><span class="hl">81</span><strong> - IT_MULTIADVANCEGATE</strong><br>
-							Multi-use <a href="#advancementGates" title="UOX3 Documentation - Advancement Gates">Advancement Gate</a>. Setting MOREX value determines which section of UOX3/dfndata/advance/advance.dfn to apply when player steps through.</p>
+							Multi-use <a href="#advancementGates" title="UOX3 Documentation - Advancement Gates">Advancement Gate</a>. Configure the gate using its AdvanceGateID custom integer tag and the <a href="#advancementGates">JSON profile</a>.</p>
 						</div>
 						<div class="itemTypesDiv">
 							<p><span class="hl">82</span><strong> - IT_MONSTERGATE</strong><br>
@@ -5635,70 +5646,18 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 
 			<li class="cd-faq__item">
 				<a class="cd-faq__trigger" href="#advancementGates" id="advancementGates"><span>Advancement Gates</span></a>
-				<div class="cd-faq__content">
-				  <div class="text-component">
-					<p><em>Advancement Gates is a concept in UOX3 that allows you to set up automated shortcuts for giving players a boost to stats, skills and items in-game without GM intervention. They can for instance be used to create custom class templates beyond what is offered during character creation in the client, can be used for events where you'd like to give players some special items, and can even be combined with another concept such as <strong>Monster Gates</strong> and the <strong>Race System</strong> to allow players to take on the roles of monsters on your shard.</em></p>
-					<div class="note"><p style="color: black; font-style: italic">Note: Although they're called advancement "gates", they can actually be any object the player is able to walk onto/collide with!</p></div>
-					<h3>advance.dfn</h3>
-					<p>The basis for the advancement gates lies in DFNDATA/ADVANCE/advance.dfn. Below is an example of an entry from that file, with explanations for what each line does (click to expand):</p>
-					<input type="checkbox" id="spoiler_advance_1">
-					<label for="spoiler_advance_1">Advancement Gate in advance.dfn <i class="fas fa-angle-down"></i></label>
-					<div class="spoiler">
-						<p><span class="hl">// Master Smith</span> Label for easy identification of advancement gates<br>
-						<span class="hl">[ADVANCEMENT 1]</span> Unique identifier<br>
-						<span class="hl">{</span><br>
-						<span class="hl">STR=95</span> Sets Strength to 95<br>
-						<span class="hl">DEX=80</span> Sets Dexterity to 80<br>
-						<span class="hl">INT=60</span> Sets Intelligence to 60<br>
-						<span class="hl">BLACKSMITHING=940</span> Sets Blacksmithing skill to 94.0<br>
-						<span class="hl">MINING=940</span> Sets Mining skill to 94.0<br>
-						<span class="hl">TINKERING=940</span> Sets Tinkering skill to 94.0<br>
-						<span class="hl">EQUIPITEM=0x13e3</span> Adds an equips a smith's hammer<br>
-						<span class="hl">PACKITEM=0x0fbc</span> Adds tongs in backpack<br>
-						<span class="hl">PACKITEM=0x1bf2,30</span> Adds 30 iron ingots in backpack<br>
-						<span class="hl">PACKITEM=0x0e85</span> Adds a pick-axe in backpack<br>
-						<span class="hl">PACKITEM=0x1ebc</span> Adds Tinker's Tools in backpack<br>
-						<span class="hl">}</span></p>
-						<p>An additional tag that is supported, but not used in the above example, is the <span class="hl">SKIN=0x####</span> tag, which allows you to modify the skincolor of a character to the specified hue.</p>
-					</div>
-					<p>Once a player steps into a gate with the above advancement setup, they'll have their stats and skills set as defined, and will get any items listed added to their inventory.</p>
-					<h3>Setting Up an Advancement Gate</h3>
-					<p>To actually set up an advancement gate in-game, there are two paths you can take. You can either add them by hand, in-game, using GM commands, or you can set up predefined items in the item DFNs that can be quickly added anywhere at any time with a single GM command. Let's look at each option.</p>
-					<input type="checkbox" id="spoiler_advance_2">
-					<label for="spoiler_advance_2">Manual Setup <i class="fas fa-angle-down"></i></label>
-					<div class="spoiler">
-						<p><strong>1)</strong> Add a gate item (or another item players can walk over) where you want your advancement gate to be.<br>
-						<p style="margin-left: 20px">For a blue moongate, try <span class="hl">'add 0x0f6c</span><br>
-						For a red moongate, use <span class="hl">'add 0x0dda</span></p>
-						<p>You can also dye these a different color using the <span class="hl">'dye</span> command.</p>
-						<p><strong>2a)</strong> If you want players to only able to make use of the advancement gate a single time, use <span class="hl">'set type 80</span> and targeting the gate to set it up as a "single use" advancement gate.</p>
-						<p><strong>2b)</strong> Alternatively, use <span class="hl">'set type 81</span> to make it a "multiple use" advancement gate that can be used over and over again.</p>
-						<p><strong>3)</strong> Use <span class="hl">'set morex #</span> to point the advancement gate to a unique identifier already setup in advance.dfn (see above). For example, <strong>'set morex 1</strong> would assign the [ADVANCEMENT 1] gate setup from advance.dfn to the item, and players stepping onto the gate will become a Master Smith, based on the example from above.</p>
-						<p><strong>4)</strong> To make sure your gate item doesn't vanish into thin air, use the <span class="hl">'nodecay</span> command on it to stop it from decaying.</p>
-						<p><strong>5)</strong> To make sure your players can't pick it up and run away with it, use the <span class="hl">'set movable 3</span> command on it.</p>
-						<p><strong>6)</strong> Finally, use the <span class="hl">'tweak</span> command on the gate to give it an identifying name so players can tell what it is if they click on it.</p>
-					</div>
-					<input type="checkbox" id="spoiler_advance_3">
-					<label for="spoiler_advance_3">Predefined Item Setup <i class="fas fa-angle-down"></i></label>
-					<div class="spoiler">
-						<p>If you want to create re-usable definitions (templates, if you will) for advancement gates that let you quickly add them in multiple areas without having to set up each one from scratch, you can add items like this to a custom .dfn file inside the DFNDATA/ITEMS/ folder:</p>
-						<p style="margin-left: 20px">
-						<span class="hl">[adv_gate_mastersmith]</span> Name of custom item<br>
-						<span class="hl">{</span><br>
-						<span class="hl">get=base_item</span> Inherit basic item properties from base item so we don't have to re-add them here<br>
-						<span class="hl">name=Master Smith Advancement Gate</span> Name that shows when players click on the gate<br>
-						<span class="hl">id=0x0f6c</span> ID of the item to be used as a gate; a blue moongate in this example<br>
-						<span class="hl">type=80</span> Sets item to "single use advancement gate" itemType (use 81 for multi-use gates)<br>
-						<span class="hl">morex=1</span> Assigns the advancement ID from advance.dfn<br>
-						<span class="hl">decay=0</span> Makes item not decay<br>
-						<span class="hl">movable=3</span> Makes item immovable<br>
-						<span class="hl">}</span></p>
-						<p>For each advancement gate setup you have in advance.dfn, set up one such item definition. Once done, either restart UOX3 or reload DFNs using the UOX3 console menu (press <span class="hl">*</span> to deactivate safe mode, followed by <span class="hl">7</span> to reload DFNs or <strong>?</strong> to see menu).</p>
-						<p>The next time you log into your shard, you can use the following GM command to add your custom advancement gate item anywhere you want:</p>
-						<p><span class="hl">'add item adv_gate_mastersmith</span> (replace name with name you give your custom gate item)</p>
-					</div>
-				  </div>
-				</div> <!-- cd-faq__content -->
+				<div class="cd-faq__content"><div class="text-component">
+<p>Do not use <code>dfndata/advance/advance.dfn</code> or MOREX-based profile selection for new gates. Define presets in <code>data/js/jsdata/advancegates/advancegates.json</code>; the gate script reads the <code>AdvanceGateID</code> custom integer tag. Item DFN examples are in <code>data/dfndata/items/gmmenu/advancegates.dfn</code>. Profiles are keyed by positive integer IDs; stats and skills accept a fixed value or a two-element range. Existing saved gates need the correct script and profile tag before use. Single-use gates track <code>AdvanceGateUsed</code> on the player; type 81 is the multi-use behavior in the script.</p>
+<pre><code class="language-json">{
+  "101": {
+    "name": "Custom training",
+    "stats": { "strength": [30, 40] },
+    "skills": { "blacksmithing": 500 },
+    "pack": [["0x1bf2", 10]]
+  }
+}</code></pre>
+<p>Merge this sample into the preset object with an unused ID; set <code>CUSTOMINTTAG=AdvanceGateID 101</code> on a gate based on the distributed DFN. Reload the script or restart after changing the cached profiles.</p>
+</div></div>
 			</li>
 
 			<li class="cd-faq__item">
@@ -5736,58 +5695,155 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 				<div class="cd-faq__content">
 				  <div class="text-component">
 						<h4>About Bulk Order Deeds</h4>
-						<p>This system allows players to <span class="hl">earn gold, fame and special items</span> by completing <span class="hl">Bulk Order Deeds (BOD)</span> that are randomly <span class="hl">offered to players who sell goods</span> to relevant shopkeepers. BODs are basically <span class="hl">requests by shopkeepers</span> for the player to craft a specific amount of items of a particular type and/or quality, such as 10 longswords, or 7 chainmail tunics, etc.</p>
-						<p>Currently, this is <span class="hl">only implemented for the Blacksmithing skill</span>, and BODs are only offered by and can be completed for the following NPCs, with the type of NPC determining the type of items being requested in the BOD: <strong>blacksmiths, armorsmiths and weaponsmiths</strong>.</p>
+						<p>Bulk Order Deeds (BODs) let players earn <span class="hl">gold, fame and special rewards</span> for completing crafting orders from shopkeepers. Ember supports both <span class="hl">Blacksmithing and Tailoring</span>. Blacksmiths, armorsmiths and weaponsmiths issue smithing deeds; tailors issue tailoring deeds.</p>
+						<p>The older small-order system remains available in earlier eras. From <span class="hl">AoS onward</span>, Ember uses the data-driven small and large order system, including colored materials, exceptional quality, recipe eligibility and point-based rewards. The shard era is controlled by CoreShardEra in uox.ini.</p>
 						<h4>How it Works</h4>
-						<p>When a BOD is offered, the player sees a gump with information about what kind of item is required to complete the BOD, and how many. At this point, the player can choose to decline or accept the offer.</p>
-						<p>If the player accepts the offer, they receive a BOD item, which can be double-clicked to see the requirements again. The player can also drag and drop items they have crafted onto the BOD item, which will be absorbed by the BOD if they meet the requirements.</p>
-						<p>Once the BOD has been filled with all the required items, the player can hand it into a NPC of the same type, and they'll receive some rewards in return.</p>
+						<ul>
+							<li>Depending on the server settings, a shopkeeper may offer a deed when you sell goods, or when you select Bulk Order Info from the shopkeeper's context menu.</li>
+							<li>AoS orders request 10, 15 or 20 items per item type. The offer depends on your skill, available recipes, material eligibility and order quality. Accept the offer to receive the deed in your backpack; AoS offers expire after two minutes.</li>
+							<li>Double-click a small deed and use its combine button to target crafted items in your backpack. The item must match the required type, material and exceptional quality. Accepted items are consumed and the progress increases.</li>
+							<li>Return a completed deed to a shopkeeper of the same trade. The completed deed is consumed after the reward is issued. You must have room in your backpack for the reward.</li>
+						</ul>
+						<h4>Large Bulk Order Deeds</h4>
+						<p>Large orders become possible in AoS at a configured minimum skill (701, or 70.1 skill, in the distributed JSON). Their chance increases with skill up to the configured limit. Instead of individual crafted goods, combine completed small deeds into the large deed.</p>
+						<p>Each small deed must match the large deed's trade, quantity, material, quality and an outstanding required item type. Both deeds must be in your backpack. The small deed is consumed when combined. A large deed may only be turned in after all its required item types are complete.</p>
+						<input type="checkbox" id="spoiler_bod_large_groups">
+						<label for="spoiler_bod_large_groups">Large Order Groups <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<p><strong>Smithing:</strong> ringmail, chainmail, platemail, polearms, fencing, axes, swords and maces.</p>
+							<p><strong>Tailoring:</strong> bone armor, farmer, female leather, fisher, gypsy, hats, jester, lady, male leather, pirate, shoes, studded, town crier and wizard.</p>
+							<table class="table"><thead><tr><th>Trade</th><th>Set</th><th>Small deeds needed</th><th>Bonus points</th><th>Special materials allowed</th></tr></thead><tbody>
+<tr><td>Smithing</td><td>Ringmail</td><td>4</td><td>200</td><td>Yes</td></tr>
+<tr><td>Smithing</td><td>Chainmail</td><td>3</td><td>300</td><td>Yes</td></tr>
+<tr><td>Smithing</td><td>Platemail</td><td>6</td><td>400</td><td>Yes</td></tr>
+<tr><td>Smithing</td><td>Polearms</td><td>2</td><td>200</td><td>No</td></tr>
+<tr><td>Smithing</td><td>Fencing</td><td>5</td><td>300</td><td>No</td></tr>
+<tr><td>Smithing</td><td>Axes</td><td>6</td><td>350</td><td>No</td></tr>
+<tr><td>Smithing</td><td>Swords</td><td>6</td><td>350</td><td>No</td></tr>
+<tr><td>Smithing</td><td>Maces</td><td>6</td><td>350</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Bone armor</td><td>5</td><td>400</td><td>Yes</td></tr>
+<tr><td>Tailoring</td><td>Farmer</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Female leather</td><td>6</td><td>500</td><td>Yes</td></tr>
+<tr><td>Tailoring</td><td>Fisher</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Gypsy</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Hats</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Jester</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Lady</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Male leather</td><td>6</td><td>500</td><td>Yes</td></tr>
+<tr><td>Tailoring</td><td>Pirate</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Shoes</td><td>4</td><td>300</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Studded</td><td>5</td><td>400</td><td>Yes</td></tr>
+<tr><td>Tailoring</td><td>Town crier</td><td>5</td><td>400</td><td>No</td></tr>
+<tr><td>Tailoring</td><td>Wizard</td><td>4</td><td>300</td><td>No</td></tr>
+</tbody></table>
+<p>Example: A large exceptional ringmail order for 20 dull copper items requires four completed small deeds for the four ringmail pieces, each requesting 20 exceptional dull copper items. Craft and combine 80 pieces in total, then combine each completed small deed into the large deed. A 10-piece deed, an iron deed or a deed for the wrong piece will not count. A weapon-only vendor will not offer armor sets.</p>
+<p>Large order chance starts at 70.1 skill. The default chance is (displayed skill - 70) / 150, capped at 20%. For example, 85.0 skill gives a 10% chance, and 100.0 gives 20%, provided all recipes in an eligible set can be made. Exceptional orders become possible at 70.0 skill; the selected recipes must have a nonzero exceptional crafting chance.</p>
+						</div>
+						<h4>Order Cooldowns</h4>
+						<p>Offer cooldowns are separate for each trade: 1 hour at 50.0 skill or below, 2 hours at 50.1–69.9, and 6 hours at 70.0 or above. AoS starts the cooldown when the order is offered, so declining does not allow immediate rerolls. Turning in a completed deed resets the offer cooldown for that trade. A separate 10-second delay applies between successful turn-ins.</p>
 						<h4>BOD Rewards</h4>
-						<p>Upon completion of a BOD, the player is rewarded with Gold, Fame and a special item. The amount of Gold/Fame, and how special the item they receive is, <span class="hl">depends on the difficulty</span> of filling the BOD.</p>
+						<p>AoS rewards are calculated from the order's quantity, material, exceptional quality and large-order group. Points select the highest qualifying reward tier; a weighted item is chosen from that tier. Gold is calculated from the configured gold table with a small random variation and the server reward multiplier. Payments of 5,000 gold or more are issued as bank checks. Fame is also awarded.</p>
 						<input type="checkbox" id="spoiler_bod_items">
 						<label for="spoiler_bod_items">Special BOD Rewards <i class="fas fa-angle-down"></i></label>
 						<div class="spoiler">
-							<p>If CoreShardEra setting in uox.ini is <span class="hl">LBR or lower</span>, these items are available:</p>
-							<ul>
-								<li>Sturdy Pickaxe/Sturdy Shovel</li>
-								<li>Leather Gloves of Mining +1</li>
-								<li>Studded Leather Gloves of Mining +3</li>
-								<li>Ringmail Gloves of Mining +5</li>
-								<li>Dull Copper Runic Hammer</li>
-								<li>Shadow Iron Runic Hammer</li>
-								<li>Colored Anvil</li>
-								<li>Copper Runic Hammer</li>
-								<li>Bronze Runic Hammer</li>
-								<li>+10 Ancient Smithy Hammer</li>
-								<li>+15 Ancient Smithy Hammer</li>
-								<li>Gold Runic Hammer</li>
-								<li>+30 Ancient Smithy Hammer</li>
-								<li>Agapite Runic Hammer</li>
-								<li>+60 Ancient Smithy Hammer</li>
-								<li>Verite Runic Hammer</li>
-								<li>Valorite Runic Hammer</li>
-							</ul>
-							<p>If CoreShardEra setting is <span class="hl">AoS or higher</span>, a few additional items are available:</p>
-							<ul>
-								<li>Gargoyle's Pickaxe/Prospector's Tool</li>
-								<li>Powder of Temperament</li>
-								<li>Blacksmith Scroll of Power +15</li>
-								<li>Blacksmith Scroll of Power +20</li>
-							</ul>
+							<p><strong>Blacksmithing:</strong> sturdy mining tools, mining gloves (+1/+3/+5), gargoyle's pickaxes, prospector's tools, powder of temperament, colored anvils, runic hammers from dull copper to valorite, ancient smithy hammers (+10/+15/+30/+60) and blacksmithing power scrolls (+5/+10/+15/+20).</p>
+							<p><strong>Tailoring:</strong> colored cloth and sandals, stretched hide deeds, tapestry deeds, bear rug deeds, clothing bless deeds, spined/horned/barbed runic sewing kits and tailoring power scrolls (+5/+10/+15/+20).</p>
+							<h4>How Reward Points Are Calculated (AoS+)</h4>
+<p>Reward points = quantity points + material points + exceptional points + large set points. Quantities of 10, 15 and 20 award 10, 25 and 50 points respectively. Exceptional orders award 200 additional points for smithing or 100 for tailoring. Large sets add the bonus in the Large Order Groups table; small orders have no set bonus.</p>
+<h4>Smithing Material Points</h4>
+<table class="table"><thead><tr><th>Metal</th><th>Points</th><th>Offer weight</th></tr></thead><tbody>
+<tr><td>Iron</td><td>0</td><td>50</td></tr>
+<tr><td>Dull copper</td><td>200</td><td>25</td></tr>
+<tr><td>Shadow iron</td><td>250</td><td>10</td></tr>
+<tr><td>Copper</td><td>300</td><td>8</td></tr>
+<tr><td>Bronze</td><td>350</td><td>4</td></tr>
+<tr><td>Gold</td><td>400</td><td>2</td></tr>
+<tr><td>Agapite</td><td>450</td><td>1</td></tr>
+<tr><td>Verite</td><td>500</td><td>0.5</td></tr>
+<tr><td>Valorite</td><td>550</td><td>0.5</td></tr>
+</tbody></table>
+<h4>Tailoring Material Points</h4>
+<table class="table"><thead><tr><th>Leather</th><th>Points</th><th>Offer weight</th></tr></thead><tbody>
+<tr><td>Regular</td><td>0</td><td>50</td></tr>
+<tr><td>Spined</td><td>50</td><td>25</td></tr>
+<tr><td>Horned</td><td>100</td><td>15</td></tr>
+<tr><td>Barbed</td><td>150</td><td>10</td></tr>
+</tbody></table>
+<p>Offer weights are relative weights, not guaranteed percentages: only materials your character has enough skill to use are included. For example, an exceptional 20-piece dull copper ringmail large order earns 50 + 200 + 200 + 200 = 650 points, qualifying for a copper runic hammer and a base gold payment of 20,000 (before variation and multipliers). A normal 10-piece iron small order earns 10 points and receives the lowest reward tier and a base gold payment of 150.</p>
+<h4>Blacksmithing Rewards</h4>
+<table class="table"><thead><tr><th>Minimum points</th><th>Reward (one item selected)</th></tr></thead><tbody>
+<tr><td>0</td><td>Sturdy Shovel</td></tr>
+<tr><td>25</td><td>Sturdy Pickaxe</td></tr>
+<tr><td>50</td><td>Sturdy Shovel (45%); Sturdy Pickaxe (45%); Mining Gloves 1 (10%)</td></tr>
+<tr><td>200</td><td>Gargoyles Pickaxe (45%); Prospectors Tool (45%); Mining Gloves 3 (10%)</td></tr>
+<tr><td>400</td><td>Gargoyles Pickaxe (40%); Prospectors Tool (40%); Powder Of Temperament (20%)</td></tr>
+<tr><td>450</td><td>Powder Of Temperament (90%); Mining Gloves 5 (10%)</td></tr>
+<tr><td>500</td><td>Dull Copper Runic Hammer</td></tr>
+<tr><td>550</td><td>Dull Copper Runic Hammer (60%); Shadow Iron Runic Hammer (40%)</td></tr>
+<tr><td>600</td><td>Shadow Iron Runic Hammer</td></tr>
+<tr><td>625</td><td>Shadow Iron Runic Hammer (30%); Power scroll Blacksmithing 5 (60%); Dull Copper Colored Anvil (10%)</td></tr>
+<tr><td>650</td><td>Copper Runic Hammer</td></tr>
+<tr><td>675</td><td>Shadow Iron Colored Anvil (10%); Power scroll Blacksmithing 10 (60%); Copper Runic Hammer (30%)</td></tr>
+<tr><td>700</td><td>Bronze Runic Hammer</td></tr>
+<tr><td>750</td><td>Ancient Smithy Hammer 10</td></tr>
+<tr><td>800</td><td>Power scroll Blacksmithing 15</td></tr>
+<tr><td>850</td><td>Ancient Smithy Hammer 15</td></tr>
+<tr><td>900</td><td>Power scroll Blacksmithing 20</td></tr>
+<tr><td>950</td><td>Gold Runic Hammer</td></tr>
+<tr><td>1000</td><td>Ancient Smithy Hammer 30</td></tr>
+<tr><td>1050</td><td>Agapite Runic Hammer</td></tr>
+<tr><td>1100</td><td>Ancient Smithy Hammer 60</td></tr>
+<tr><td>1150</td><td>Verite Runic Hammer</td></tr>
+<tr><td>1200</td><td>Valorite Runic Hammer</td></tr>
+</tbody></table>
+<h4>Tailoring Rewards</h4>
+<table class="table"><thead><tr><th>Minimum points</th><th>Reward (one item selected)</th></tr></thead><tbody>
+<tr><td>0</td><td>Colored cloth (100)</td></tr>
+<tr><td>50</td><td>Colored cloth (100)</td></tr>
+<tr><td>100</td><td>Colored cloth (100)</td></tr>
+<tr><td>150</td><td>Colored cloth (100) (90%); Sandals (10%)</td></tr>
+<tr><td>200</td><td>Colored cloth (100) (80%); Sandals (20%)</td></tr>
+<tr><td>300</td><td>Smallstretchedhideeastdeed (25%); Smallstretchedhidesouthdeed (25%); Mediumstretchedhideeastdeed (25%); Mediumstretchedhidesouthdeed (25%)</td></tr>
+<tr><td>350</td><td>Spined Runic Sewing Kit</td></tr>
+<tr><td>400</td><td>Power scroll Tailoring 5 (40%); Lightflowertapestryeastdeed (15%); Lightflowertapestrysouthdeed (15%); Darkflowertapestryeastdeed (15%); Darkflowertapestrysouthdeed (15%)</td></tr>
+<tr><td>450</td><td>Brownbearrugdeedeast (25%); Brownbearrugdeedsouth (25%); Polarbearrugdeedeast (25%); Polarbearrugdeedsouth (25%)</td></tr>
+<tr><td>500</td><td>Power scroll Tailoring 10</td></tr>
+<tr><td>550</td><td>Clothing Bless Deed</td></tr>
+<tr><td>575</td><td>Power scroll Tailoring 15</td></tr>
+<tr><td>600</td><td>Horned Runic Sewing Kit</td></tr>
+<tr><td>650</td><td>Power scroll Tailoring 20</td></tr>
+<tr><td>700</td><td>Barbed Runic Sewing Kit</td></tr>
+</tbody></table>
+<p>The highest threshold not exceeding the order's total points is selected, then one reward is chosen from that tier. Percentages shown are the chance within that tier (rounded). The gold payment is separate, using the order's material, quantity, exceptional requirement and set. The base gold is randomized to approximately 90-111% and multiplied by BODGOLDREWARDMULTIPLIER. Fame is the square of whole points / 50 (rounded down before squaring), multiplied by BODFAMEREWARDMULTIPLIER.</p>
 						</div>
 						<h4>Setup Details</h4>
-						<p>Relevant scripts:</p>
 						<ul>
-							<li><span class="hl">js/npc/vendor_bdo_dispenser.js</span> // Attached to NPCs that offer BODs</li>
-							<li><span class="hl">js/item/smallbod.js</span> // Attached to actual BOD deed item</li>
+							<li><span class="hl">js/npc/ai/vendor_bdo_dispenser.js</span> - NPC offers, cooldowns, turn-ins and legacy rewards.</li>
+							<li><span class="hl">js/item/smallbod.js</span> - small deed requirements and combining crafted items.</li>
+							<li><span class="hl">js/item/largebod.js</span> - AoS offers, large deed combining and rewards.</li>
+							<li><span class="hl">js/jsdata/crafting/bulk_orders.json</span> - small recipes, quantities, large groups, material weights, point values, gold tables and reward tiers.</li>
 						</ul>
-						<p>The feature comes with some uox.ini settings for easy customization:</p>
+						<p>Vendor DFNs use <span class="hl">bodType</span> (1 = smithing, 2 = tailoring) and <span class="hl">bodSubtype</span> (smithing: 1 = weapons, 2 = armor, 3 = both; tailoring: 1). For example, set bodType to 1 and bodSubtype to 3 for a blacksmith who offers both weapon and armor orders; set bodType to 2 and bodSubtype to 1 for a tailor. The deed sections are smallbod_blacksmith, smallbod_tailor, largebod_blacksmith and largebod_tailor.</p>
+						<input type="checkbox" id="spoiler_bod_json">
+						<label for="spoiler_bod_json">Configuring AoS Bulk Orders <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<ul>
+								<li><span class="hl">largeMinSkill, largeChanceDivisor, largeMaxChance</span> - defaults 701 (70.1 skill), 1500 and 0.20. The divisor uses internal tenths of skill points; 0.20 means a maximum 20% chance.</li>
+								<li><span class="hl">quantities, quantityPoints</span> - order sizes and corresponding reward points.</li>
+								<li><span class="hl">smith / tailor</span> - trade skill ID, smallRecipes (CreateEntry IDs), materialHues, materialWeights, materialPoints, exceptionalPoints and groups.</li>
+								<li><span class="hl">groups</span> - name, recipes, points, goldIndex and whether special material can be requested.</li>
+								<li><span class="hl">gold</span> - rows for regular/exceptional small and large orders, indexed by quantity and material.</li>
+								<li><span class="hl">rewards</span> - minimum points and weighted item DFN sections, with optional amount and hues.</li>
+							</ul>
+							<p>Keep recipe IDs valid and quantity/material arrays aligned with their point, weight and gold tables. Avoid renaming groups in an existing shard without reviewing outstanding large deeds. Reload the script or restart to reload JSON data. See <a href="#uox3Crafting">Crafting System</a> for craft recipes and resource profiles.</p>
+						</div>
+						<p>These uox.ini settings customize the system:</p>
 						<ul>
-							<li><span class="hl">OFFERBODSFROMITEMSALES=1</span> // If enabled, shopkeepers might offer BODs when players sell items to them</li>
-							<li><span class="hl">OFFERBODSFROMCONTEXTMENU=0</span> // If enabled, shopkeepers might offer BODs via context menu option. Disabled by default, feature from > AoS.</li>
-							<li><span class="hl">BODSFROMCRAFTEDITEMSONLY=0</span> // If enabled, only selling of crafted items will trigger BOD offers, instead of selling any random items</li>
-							<li><span class="hl">BODGOLDREWARDMULTIPLIER=1</span> // Reward multiplier for Gold given for completing a BODs - defaults to 1.0</li>
-							<li><span class="hl">BODFAMEREWARDMULTIPLIER=1</span> // Reward multiplier for Fame given for completing a BOD - defaults to 1.0</li>
+							<li><span class="hl">OFFERBODSFROMITEMSALES</span> - permit offers when items are sold.</li>
+							<li><span class="hl">OFFERBODSFROMCONTEXTMENU</span> - permit offers through Bulk Order Info.</li>
+							<li><span class="hl">BODSFROMCRAFTEDITEMSONLY</span> - restrict sale-triggered offers to crafted items.</li>
+							<li><span class="hl">BODGOLDREWARDMULTIPLIER</span> - gold multiplier (1 = standard).</li>
+							<li><span class="hl">BODFAMEREWARDMULTIPLIER</span> - fame multiplier (1 = standard).</li>
 						</ul>
 				  </div>
 				</div> <!-- cd-faq__content -->
@@ -5838,7 +5894,7 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 						<p>
 							Champion Spawns are <span class="hl">multi-stage PvM events</span> that take place at special altar locations.
 							Players fight through escalating waves of monsters until a <span class="hl">Champion Boss</span> appears.
-							After the boss is defeated, rewards are distributed to top contributing players.
+							After the boss is defeated, eligible players may receive rewards according to era and facet. The main champion types become available in LBR and later; Habitat requires ToL or later and is excluded from Trammel.
 						</p>
 
 						<h4>Quick Setup (Shard Admin / GM)</h4>
@@ -5848,7 +5904,7 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 
 						<ul>
 							<li><span class="hl">'champspawn abyss</span> - creates the Abyss altar and starts it immediately</li>
-							<li><span class="hl">'champspawn all</span> - creates all predefined altars and starts them immediately</li>
+							<li><span class="hl">'champspawn all</span> - creates all available predefined altars in the GM's current facet and instance; existing altars are skipped</li>
 						</ul>
 
 						<p>
@@ -5929,11 +5985,11 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 							<ul>
 								<li><span class="hl">abyss</span> - demon / underworld theme</li>
 								<li><span class="hl">arachnid</span> - spiders and poison theme</li>
-								<li><span class="hl">cold</span> - ice and snow theme</li>
+								<li><span class="hl">cold</span> - Cold Blood champion (reptiles and Ophidians)</li>
 								<li><span class="hl">forest</span> - nature theme</li>
 								<li><span class="hl">unholy</span> - undead / corrupted theme</li>
 								<li><span class="hl">vermin</span> - infestation theme</li>
-								<li><span class="hl">habitat</span> - special theme (not available on Trammel)</li>
+								<li><span class="hl">habitat</span> - Dragon Turtle champion (ToL+; not available on Trammel)</li>
 							</ul>
 						</div>
 
@@ -5941,18 +5997,30 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 						<label for="spoiler_champ_progression">How Progression Works <i class="fas fa-angle-down"></i></label>
 						<div class="spoiler">
 							<ul>
-								<li>Each altar progresses through multiple <span class="hl">stages</span></li>
-								<li>Each stage spawns monsters from its configured pool</li>
-								<li>Killing monsters advances the stage automatically</li>
-								<li>The final stage spawns the <span class="hl">Champion Boss</span></li>
+								<li>Each altar progresses through 16 red-skull steps spread across four monster ranks; white skulls display progress toward the next red skull</li>
+								<li>Each rank spawns monsters from the pool listed below. Monsters become more powerful as the spawn progresses, while the kill requirement and population decrease. The default kill targets per red skull are 256, 128, 64 and 32 for ranks 1-4; spawn radii are 30, 22, 15 and 7 tiles. If an interval expires with fewer than one-fifth of the required kills, one red skull is lost; partial progress is reset.</li>
+								<li>Credited kills from the current rank advance the skull count. Earlier surviving waves and auxiliary/mini-boss creatures do not advance higher-rank progress.</li>
+								<li>At 16 red skulls the <span class="hl">Champion Boss</span> appears. Defeat it to complete the event; the altar handles the gold shower and cleanup.</li>
+<li>Default timers: waves refill every 30 seconds, progress is checked against a 10-minute expiration interval, and a completed altar automatically restarts after 30 minutes. The spawn radius starts at 30 tiles and shrinks with higher ranks. The default gold shower uses 50 piles within 25 tiles of the altar.</li>
 							</ul>
 						</div>
 
-						<input type="checkbox" id="spoiler_champ_rotation">
+						<h4>Champion Bosses and Monster Waves</h4>
+<table class="table"><thead><tr><th>Spawn</th><th>Champion boss</th><th>Rank 1</th><th>Rank 2</th><th>Rank 3</th><th>Rank 4</th></tr></thead><tbody>
+<tr><td>Abyss</td><td>Semidar</td><td>Greater mongbats, imps</td><td>Gargoyles, harpies</td><td>Fire and stone gargoyles</td><td>Daemons, succubi</td></tr>
+<tr><td>Arachnid</td><td>Mephitis</td><td>Scorpions, giant spiders</td><td>Terathan drones and warriors</td><td>Dread spiders, Terathan matriarchs</td><td>Poison elementals, Terathan avengers</td></tr>
+<tr><td>Cold Blood</td><td>Rikktor</td><td>Lizardmen, snakes</td><td>Lava lizards, Ophidian warriors/enforcers</td><td>Drakes, Ophidian justicars/zealots</td><td>Dragons, Ophidian avengers/apprentices</td></tr>
+<tr><td>Forest</td><td>Lord Oaks</td><td>Pixies, shadow wisps</td><td>Ki-rin, wisps</td><td>Centaurs, unicorns</td><td>Ethereal warriors, serpentine dragons</td></tr>
+<tr><td>Unholy Terror</td><td>Neira</td><td>Ghouls, shades, spectres, wraiths</td><td>Bone mages, mummies, skeletal mages</td><td>Bone knights, skeletal knights, liches</td><td>Lich lords, rotting corpses</td></tr>
+<tr><td>Vermin Horde</td><td>Barracoon</td><td>Giant rats, slimes</td><td>Dire wolves, ratmen</td><td>Hell hounds, ratman mages</td><td>Ratman archers, silver serpents</td></tr>
+<tr><td>Habitat</td><td>Dragon Turtle</td><td>Lizardmen, snakes</td><td>Lava lizards, Ophidian warriors/enforcers</td><td>Drakes, Ophidian justicars/zealots</td><td>Dragons, Ophidian avengers/apprentices</td></tr>
+</tbody></table>
+<p>Lord Oaks summons Silvani when first damaged. A mini-boss or summoned companion does not replace the primary champion as the objective.</p>
+<input type="checkbox" id="spoiler_champ_rotation">
 						<label for="spoiler_champ_rotation">Daily Champion Rotation (automatic activation) <i class="fas fa-angle-down"></i></label>
 						<div class="spoiler">
 							<p>
-								This shard uses the Event System to run an automatic <span class="hl">daily champion rotation</span>.
+								The optional <span class="hl">daily champion rotation</span> uses the Event Manager. Configure it in champ_rotation.js.
 							</p>
 
 							<ul>
@@ -5967,13 +6035,13 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 							</ul>
 
 							<p>
-								<span class="hl">Result:</span> At any time, there are always <span class="hl">2 active champion spawns</span> on the shard,
+								<span class="hl">Result:</span> With the distributed policy enabled, rotation selects <span class="hl">2 champion types</span> in the configured facet and instance,
 								and the active pair rotates daily.
 							</p>
 
 							<p>
 								<span class="hl">Note:</span> If you manually create or enable additional altars, the rotation may disable them on the next scheduled run,
-								depending on how the rotation script is configured.
+								depending on how the rotation script is configured. Set enableDailyRotation to false to disable the policy; activeChampionSpawns, rotateHour, rotateMin, rotateDays, champWorld and champInstance control its schedule and scope.
 							</p>
 						</div>
 
@@ -5998,7 +6066,7 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 								<li><span class="hl">sharedList</span> - common rewards (can go to multiple players)</li>
 								<li><span class="hl">decorativeList</span> - decorative or vanity rewards</li>
 							</ul>
-							<p>Some champion types may also award <span class="hl">power scrolls</span> if enabled.</p>
+							<p>The default top-damager special reward mode is disabled; ML+ can instead use a weighted participation reward. In Felucca, LBR+ bosses distribute six power-scroll rolls among eligible participants (+10, +15 or +20), and credited wave kills may award +5 scrolls. Eligible skill names are era-filtered. Justice protection can duplicate qualifying scroll rewards. Other wave rewards, including Scrolls of Transcendence, use the era/facet settings in champion_scrolls.js.</p>
 						</div>
 
 						<input type="checkbox" id="spoiler_champ_config">
@@ -6011,9 +6079,49 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 							</ul>
 							<p>Supporting scripts:</p>
 							<ul>
-								<li><span class="hl">js/item/champion_system/champion_spawn_altar.js</span> - altar/controller logic</li>
-								<li><span class="hl">js/item/champion_system/champion_spawn_monster.js</span> - tracking, progression, rewards</li>
+								<li><span class="hl">js/item/champion_system/champion_spawn.altar.js</span> - altar/controller logic</li>
+								<li><span class="hl">js/item/champion_system/champion_spawn_monster.js</span> - damage credit, progression, scrolls and rewards</li><li><span class="hl">js/item/champion_system/champion_scrolls.js</span> - stat scrolls and Scrolls of Transcendence</li><li><span class="hl">js/item/champion_system/champion_titles.js</span> - title progression and selection</li><li><span class="hl">js/item/champion_system/harrower_ritual.js</span> - convergence altar and Harrower encounter</li><li><span class="hl">js/item/champion_system/champ_rotation.js</span> - optional scheduled rotation</li>
 							</ul>
+						</div>
+<input type="checkbox" id="spoiler_champ_harrower">
+						<label for="spoiler_champ_harrower">Harrower Encounter and Champion Skulls <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<p>Eligible champion boss participants can earn a champion skull; the skull goes to the highest eligible contributor. The ritual requires the six distinct skull types (Abyss, Arachnid, Cold, Forest, Unholy and Vermin). The default ritual is enabled in LBR and later, on Felucca (world 0).</p>
+							<h4>Starting the Harrower</h4>
+<ol><li>For shard setup, use <span class="hl">'add ember_harrower_altar</span> and place the shrine in an accessible open area of Felucca.</li><li>Collect one skull from each of the six required champion families. Keep them individually in your backpack.</li><li>Stand near the shrine, double-click it and target one skull. An accepted skull is consumed; the shrine indicates which offerings remain. Duplicate or unrelated skulls are rejected.</li><li>Repeat for all six types. The encounter begins automatically when the final offering is accepted. If a suitable spawn position cannot be found, the offerings remain stored; double-click the shrine again to retry.</li><li>Defeat the first form, then the tentacle guards and True Harrower. The final form is protected while the configured guards survive. Only one convergence encounter can be active at a time.</li></ol>
+							<p>The Harrower has two forms and configurable tentacle guards. The final form is protected by guards when guardsShieldFinalForm is enabled. Encounter duration, cooldown, contribution eligibility and rewards are configurable in ritualConfig. The default time limit is 120 minutes, with a 30-minute cooldown. Eligible Felucca participants may receive stat scrolls raising the total stat cap by up to +25, subject to era and configuration.</p>
+							<h4>Harrower Configuration Defaults</h4>
+<table class="table"><thead><tr><th>Setting</th><th>Default</th><th>Explanation</th></tr></thead><tbody>
+<tr><td>enabled / minimumEra / worlds</td><td>true / lbr / [0]</td><td>Enables the encounter in LBR+ on Felucca.</td></tr>
+<tr><td>guardCount / guardsShieldFinalForm</td><td>4 / true</td><td>Four tentacles protect the final form until defeated.</td></tr>
+<tr><td>encounterMinutes / cooldownMinutes</td><td>120 / 30</td><td>Time to complete the encounter and recovery period before another ritual.</td></tr>
+<tr><td>spawnRadius / leashRadius</td><td>8 / 36</td><td>Spawn and encounter leash distances in tiles.</td></tr>
+<tr><td>rewardGold / rewardPlayers</td><td>10,000 / 12</td><td>Configured gold reward and maximum players for the regular contribution rewards.</td></tr>
+<tr><td>minRewardDamage / rewardActivityMinutes</td><td>100 / 15</td><td>Minimum credited damage and recent activity window for reward eligibility.</td></tr>
+<tr><td>maxContributors / tickMs</td><td>128 / 5000</td><td>Contributor tracking limit and encounter update interval in milliseconds.</td></tr>
+</tbody></table>
+<p>These settings are in the ritualConfig block of harrower_ritual.js. Use <span class="hl">'harrowerreset</span> for a GM reset instead of manually deleting encounter objects.</p>
+						</div>
+						<input type="checkbox" id="spoiler_champ_titles">
+						<label for="spoiler_champ_titles">Champion Titles and Scrolls <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<h4>Champion Titles (AoS and later)</h4>
+<p>Each champion family has an independent achievement score. Credited monster kills award 1, 2, 3 or 4 points for ranks 1-4; a credited champion kill awards 100 points. Scores are capped at 1,800 and decay by 90 points per elapsed day. The first title requires 300 points, the second 600, and the third 900 plus at least one champion victory in that family. Progress in one family does not grant titles in another.</p>
+<table class="table"><thead><tr><th>Family</th><th>300 points</th><th>600 points</th><th>900 points + boss</th></tr></thead><tbody>
+<tr><td>Abyss</td><td>Abyss Scout</td><td>Abyss Vanguard</td><td>Abyss Vanquisher</td></tr>
+<tr><td>Arachnid</td><td>Web Scout</td><td>Web Vanguard</td><td>Web Vanquisher</td></tr>
+<tr><td>Cold Blood</td><td>Scale Scout</td><td>Scale Vanguard</td><td>Scale Vanquisher</td></tr>
+<tr><td>Forest</td><td>Grove Scout</td><td>Grove Vanguard</td><td>Grove Vanquisher</td></tr>
+<tr><td>Unholy Terror</td><td>Crypt Scout</td><td>Crypt Vanguard</td><td>Crypt Vanquisher</td></tr>
+<tr><td>Vermin Horde</td><td>Horde Scout</td><td>Horde Vanguard</td><td>Horde Vanquisher</td></tr>
+<tr><td>Dragon Turtle (ToL+)</td><td>Shell Scout</td><td>Shell Vanguard</td><td>Shell Vanquisher</td></tr>
+</tbody></table>
+<p>Harrower victories earn permanent titles: Convergence Victor for a Harrower victory, Convergence Veteran when at least three of the six champion families have also been defeated, and Convergence Paragon when all six have been defeated. Higher earned Harrower ranks do not decay. Champion titles supplement, rather than replace, guild, reputation and skill titles. In AoS through ML, the character's own context menu toggles champion title display. In SA and later, use the title selection menu (also available through <span class="hl">'champtitles</span>) to choose an earned title or hide it.</p>
+							<h4>Power Scrolls, Stat Scrolls and Scrolls of Transcendence</h4>
+<ul><li><strong>Power Scrolls (LBR+):</strong> increase the cap for the named skill by +5, +10, +15 or +20 over its normal cap. For example, a +15 scroll raises a normal 100.0 skill cap to 115.0; it does not immediately increase skill.</li>
+<li><strong>Stat Scrolls (LBR+):</strong> raise the total stat cap by +5, +10, +15, +20 or +25. A better scroll replaces the previous bonus rather than stacking. Harrower scroll tiers have default weights 40, 30, 18, 9 and 3 respectively. Sixteen scroll rolls are configured.</li>
+<li><strong>Scrolls of Transcendence (ML+):</strong> raise a named base skill directly. The configured wave reward chance is 3%. In Felucca, half of successful wave reward rolls are Scrolls of Transcendence and the other half are +5 power scrolls; other facets award Transcendence scrolls instead. Felucca values range from +0.6 to +1.0, while other facets use +0.1 to +0.5. The maximum supported configured value is +5.0; the scroll cannot exceed applicable skill caps.</li></ul>
+<p>Keep a single scroll in your backpack, double-click it and confirm its use. A successful use consumes the scroll. Stat scrolls do not stack with earlier stat scroll bonuses, and Scrolls of Transcendence cannot bypass normal skill-cap restrictions.</p>
 						</div>
 
 					</div>
@@ -6681,6 +6789,89 @@ export UOX3_MOZJS_LIBRARY="$PWD/spidermonkey/uox3-mozjs-bridge/target/release/li
 </table>
 
 <p>Do not reuse an ID in another create DFN. Before adding entries, search all files under <span class="hl">dfndata/create/</span>, not only the file being edited. Resource variants should keep the same offset inside each material's 100-ID block so JSON arrays such as <span class="hl">oreMake</span> and <span class="hl">graniteMake</span> remain easy to audit.</p>
+<h3>AoS Crafting System</h3>
+						<p>From AoS onward, blacksmithing and tailoring use the AoS material profiles, exceptional quality and equipment property system. The earlier crafting behavior remains era-gated. Craft recipes, resources and menu entries are still managed through the existing JSON crafting data described above.</p>
+						<input type="checkbox" id="spoiler_craft_aos_materials">
+						<label for="spoiler_craft_aos_materials">AoS Metals and Leather <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<p><span class="hl">js/jsdata/crafting/aos_crafting.json</span> defines material hues, minimum skill and bonuses. Metal armor can receive physical, fire, cold, poison and energy resistances, durability, luck and lower requirements. Metal weapons use damage conversion instead of armor resistances. Spined, horned and barbed leather apply armor bonuses.</p>
+							<p>Open the appropriate crafting menu, select the desired metal or leather in the resource selector, and then select an item. The material must be available in your backpack and you must meet its minimum skill as well as the requirements of the recipe. The following are Ember's default bonuses in addition to the item's base properties.</p>
+<h4>Armor and Shield Material Bonuses</h4>
+<p>Resistance values are additional resistance points; durability and lower requirements are percentages. A zero means the material grants no bonus to that property.</p>
+<table class="table"><thead><tr><th>Material</th><th>Skill</th><th>Hue</th><th>Physical</th><th>Fire</th><th>Cold</th><th>Poison</th><th>Energy</th><th>Durability %</th><th>Luck</th><th>Lower req. %</th></tr></thead><tbody>
+<tr><td>Dull copper</td><td>65.0</td><td>0x973</td><td>6</td><td>0</td><td>0</td><td>0</td><td>0</td><td>50</td><td>0</td><td>20</td></tr>
+<tr><td>Shadow iron</td><td>70.0</td><td>0x966</td><td>2</td><td>1</td><td>0</td><td>0</td><td>5</td><td>100</td><td>0</td><td>0</td></tr>
+<tr><td>Copper</td><td>75.0</td><td>0x7DD</td><td>1</td><td>1</td><td>0</td><td>5</td><td>2</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Bronze</td><td>80.0</td><td>0x6D6</td><td>3</td><td>0</td><td>5</td><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Gold</td><td>85.0</td><td>0x8A5</td><td>1</td><td>1</td><td>2</td><td>0</td><td>2</td><td>0</td><td>40</td><td>30</td></tr>
+<tr><td>Agapite</td><td>90.0</td><td>0x979</td><td>2</td><td>3</td><td>2</td><td>2</td><td>2</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Verite</td><td>95.0</td><td>0x89F</td><td>3</td><td>3</td><td>2</td><td>3</td><td>1</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Valorite</td><td>99.0</td><td>0x8AB</td><td>4</td><td>0</td><td>3</td><td>3</td><td>3</td><td>50</td><td>0</td><td>0</td></tr>
+<tr><td>Spined</td><td>65.0</td><td>0x8AC</td><td>5</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>40</td><td>0</td></tr>
+<tr><td>Horned</td><td>80.0</td><td>0x845</td><td>2</td><td>3</td><td>2</td><td>2</td><td>2</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Barbed</td><td>99.0</td><td>0x851</td><td>2</td><td>1</td><td>2</td><td>3</td><td>4</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<h4>Weapon Material Bonuses</h4>
+<p>Damage percentages describe the elemental conversion of the weapon's damage, not extra damage. For example, bronze converts 40% of physical damage into fire damage. Gold instead provides 40 luck and 50% lower requirements.</p>
+<table class="table"><thead><tr><th>Metal</th><th>Physical %</th><th>Fire %</th><th>Cold %</th><th>Poison %</th><th>Energy %</th><th>Durability %</th><th>Luck</th><th>Lower req. %</th></tr></thead><tbody>
+<tr><td>Dull copper</td><td>100</td><td>0</td><td>0</td><td>0</td><td>0</td><td>100</td><td>0</td><td>50</td></tr>
+<tr><td>Shadow iron</td><td>80</td><td>0</td><td>20</td><td>0</td><td>0</td><td>50</td><td>0</td><td>0</td></tr>
+<tr><td>Copper</td><td>70</td><td>0</td><td>0</td><td>10</td><td>20</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Bronze</td><td>60</td><td>40</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Gold</td><td>100</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>40</td><td>50</td></tr>
+<tr><td>Agapite</td><td>50</td><td>0</td><td>30</td><td>0</td><td>20</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Verite</td><td>40</td><td>0</td><td>0</td><td>40</td><td>20</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>Valorite</td><td>40</td><td>10</td><td>20</td><td>10</td><td>20</td><td>0</td><td>0</td><td>0</td></tr>
+</tbody></table>
+<p>In <span class="hl">aos_crafting.json</span>, each metal or leather has a name, hue and minSkill (650 = 65.0); armor defines resistances, durabilityBonus, luck and lowerRequirements. Metal weapon profiles substitute damageConversion for resistances. The unconverted portion stays physical. To customize bronze fire damage to 30%, set its weapon damageConversion.fire value to 30; keep the same hue as the resource and recipe. The base material has no special-material bonus.</p>
+						</div>
+						<input type="checkbox" id="spoiler_craft_aos_runic">
+						<label for="spoiler_craft_aos_runic">Runic Tools and Exceptional Quality <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<p>Runic hammers and runic sewing kits can generate magical equipment properties. <span class="hl">js/jsdata/crafting/runic.json</span> contains the enabled flag and profiles, including tool section ID, hue, minimum/maximum property count, AoS intensity range and ML minimum intensity. Higher tool tiers can generate more or stronger properties. The crafting system applies the applicable era rules.</p>
+							<h4>Runic Tool Tiers</h4>
+<p>Runic tools are special crafting rewards, not simply colored ordinary tools. Use the hammer or sewing kit to craft eligible equipment; the tool can add magical properties in addition to the normal item and material bonuses. The default profiles are:</p>
+<table class="table"><thead><tr><th>Runic tool</th><th>Properties</th><th>AoS intensity</th><th>ML+ minimum intensity</th></tr></thead><tbody>
+<tr><td>Dull Copper Runic Hammer</td><td>1-2</td><td>10-35%</td><td>40%</td></tr>
+<tr><td>Shadow Iron Runic Hammer</td><td>2-2</td><td>20-45%</td><td>45%</td></tr>
+<tr><td>Copper Runic Hammer</td><td>2-3</td><td>25-50%</td><td>50%</td></tr>
+<tr><td>Bronze Runic Hammer</td><td>3-3</td><td>30-65%</td><td>55%</td></tr>
+<tr><td>Gold Runic Hammer</td><td>3-4</td><td>35-75%</td><td>60%</td></tr>
+<tr><td>Agapite Runic Hammer</td><td>4-4</td><td>40-80%</td><td>65%</td></tr>
+<tr><td>Verite Runic Hammer</td><td>4-5</td><td>45-90%</td><td>70%</td></tr>
+<tr><td>Valorite Runic Hammer</td><td>5-5</td><td>50-100%</td><td>85%</td></tr>
+<tr><td>Spined Runic Sewing Kit</td><td>1-3</td><td>20-40%</td><td>40%</td></tr>
+<tr><td>Horned Runic Sewing Kit</td><td>3-4</td><td>30-70%</td><td>45%</td></tr>
+<tr><td>Barbed Runic Sewing Kit</td><td>4-5</td><td>40-100%</td><td>50%</td></tr>
+</tbody></table>
+<p>Property intensity is a percentage of the selected magical property's available strength, not a guarantee of that numerical property value. The table lists the original AoS intensity range and the minimum used in ML and later. The enabled option in runic.json controls runic property generation. Each profile identifies the tool by section and hue and defines minProperties, maxProperties, aosMinIntensity, aosMaxIntensity and mlMinIntensity.</p>
+<h4>Exceptional Quality and Maker's Marks</h4>
+<p>Crafting success and exceptional quality are separate chances. The recipe and the crafter's skill determine the chance of making an item and, on success, whether it is exceptional. Higher skill generally improves both chances. Maker's marks allow eligible exceptional equipment to display the creator's name; the maker must have at least 100.0 base skill for the eligible craft. The crafting menu's maker's mark preference controls whether the item is marked, left unmarked or the player is asked at crafting time. Exceptional items are also required for exceptional bulk orders.</p>
+						</div>
+						<input type="checkbox" id="spoiler_craft_aos_repair">
+						<label for="spoiler_craft_aos_repair">Repair, Repair Deeds and Enhancement <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<p>AoS craft menus support equipment repair for the appropriate trade. Select Repair, then target equipment or a blank scroll to create a repair service contract. Creating a repair deed requires at least 50.0 base skill in the selected craft; the deed stores the craft and skill used. A recipient uses the contract near a suitable repair vendor. The equipment must be in the backpack, damaged and repairable by the trade. Repair attempts can reduce maximum durability when ItemRepairDurabilityLoss is enabled; a valid repair deed is consumed on the attempt even if the repair fails.</p>
+							<p>Blacksmiths and tailors can enhance compatible equipment using the selected special material. Enhancement checks material eligibility, skill, recipe, and available resources. Successful enhancement applies material bonuses; failure can consume some resources or destroy the item. An already material-enhanced item cannot be enhanced a second time.</p>
+							<h4>Using a Repair Contract</h4>
+<ol><li>Open a carpenter, bowyer, tailor, blacksmith or tinker crafting menu and choose Repair.</li><li>Target a blank scroll instead of equipment to create a contract for that trade. Your base skill must be at least 50.0.</li><li>Give or sell the contract to another player. To use it, stand near a suitable repair vendor, double-click the contract and target equipment eligible for that trade. The contract uses the skill recorded when it was created rather than the recipient's crafting skill.</li></ol>
+<h4>Enhancing Equipment</h4>
+<ol><li>Open the blacksmithing or tailoring menu and select the desired special metal or leather.</li><li>Select Enhance and target eligible equipment. The material, required skill, recipe and resource requirements must all be valid.</li><li>If successful, the item receives the selected material's bonuses. This is useful for equipment whose existing magical properties you want to retain. Enhancement is not guaranteed: a failure can consume resources or destroy the equipment. Previously enhanced equipment cannot be enhanced again. A successful enhancement consumes the full recipe resources, while either failure outcome consumes half (rounded up). Every applicable material property is a separate risk check; existing resistance and magical properties can increase that risk.</li></ol>
+						</div>
+						<input type="checkbox" id="spoiler_craft_aos_barding">
+						<label for="spoiler_craft_aos_barding">Dragon Barding and Bulk Order Rewards <i class="fas fa-angle-down"></i></label>
+						<div class="spoiler">
+							<p>Dragon barding deeds can be used on eligible swamp dragons in AoS and later. The mount armor system is configured in <span class="hl">js/item/mount_barding.js</span>. Profiles define the deed, mount and body art, normal and exceptional durability and damage absorption. The distributed profile uses 1,000 durability/10% absorption for normal barding and 2,500 durability/20% for exceptional barding; these are configurable values.</p>
+							<p>To equip barding, keep the deed in your backpack, double-click it and target an eligible swamp dragon. Normal barding absorbs 10% of damage and has 1,000 durability; exceptional barding absorbs 20% and has 2,500 durability. The armor changes the dragon's appearance and wears down while absorbing damage. When its durability is exhausted the barding is removed. Shard admins can adjust the deed, mount and body art, durability, absorption and minimum era in the mount barding profile.</p>
+<p>Blacksmiths and tailors can also complete small and large bulk orders for special crafting rewards, including runic tools and crafting power scrolls. See <a href="#bulkOrderDeeds">Bulk Order Deeds</a> for exact reward thresholds and an example of completing a large deed.</p>
+						</div>
+						<h3>Additional Crafting JSON Files</h3>
+						<ul>
+							<li><span class="hl">aos_crafting.json</span> - AoS craft types, metals and leathers, material bonuses and skill requirements.</li>
+							<li><span class="hl">runic.json</span> - runic tool profiles and property intensity.</li>
+							<li><span class="hl">bulk_orders.json</span> - AoS deed recipes, groups, materials, point and reward tables.</li>
+						</ul>
+						<p>All three are under js/jsdata/crafting/. Reload the relevant scripts or restart after changing cached configuration. Maintain the original era restrictions when adding recipes, lumber, gems or other materials.</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
@@ -7157,6 +7348,7 @@ function TestWeekly( args )
 							</ul></p>
 						<h3>Escort Quest Rewards</h3>
 						<p>The rewards for completing an escort quest are based partly on a given quest NPC's fame, and partly on the amount of gold they're carrying. This setup provides some flexibility for how shard admins want to handle the NPC escorts and associated rewards. For instance, one could setup a Nobleman with high fame (but little gold), a merchant with low fame (but a lot of gold), or an adventurer (with random amount of fame and random amount of gold). The formulate used to calculate the final reward given to the player looks like this: <span class="hl">rewardAmount = (( totalFame / 100 ) * 50 ) + ( totalGold * 0.25 )</span></p>
+<h3>Ember escort scripts</h3><p>Town escorts use <code>data/js/server/quest/town_escort.js</code>. The JavaScript API exposes <code>GetEscortDestinations</code>, <code>PostEscortNotice</code> and <code>RemoveEscortNotice</code>. See the <a href="#questSystem">Quest System</a>.</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
@@ -7302,6 +7494,7 @@ function TestWeekly( args )
 					</div>
 					<h4>onDeath JS Event</h4>
 					<p>For a more custom approach to NPC loot, with more control over what kind of items drop and under which circumstances, you can make use the JS Event onDeath in a script attached to an NPC, which triggers for NPCs upon death and lets you defined your own rules for what should happen. For more information on how to setup JS scripts, check the <a href="#scriptingJS">Scripting - JS Engine</a> section of this document!</p>
+<h3>AoS loot in Ember</h3><p>Named loot packs, weighted base-item pools and property generation in <code>data/dfndata/items/gear/aos_loot.dfn</code>. NPCs can select a pack via <code>AOSLOOTPACK</code>; spawner containers can use <code>AOSLOOTONOPEN</code>. Loot luck is exposed by <code>Character.GetAosLootLuck()</code>. Corpse rights and party reputation range are independently configurable.</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
@@ -9164,6 +9357,7 @@ TAG=QuestID 2200
 							<li>Reload scripts after editing quest JSON files</li>
 							<li>Keep JSON valid: no comments, no trailing commas, and use double quotes around keys and string values</li>
 						</ul>
+<h3>Quests and escorts in Ember</h3><p>Quest core, menu, NPC/item handlers, kill/skill/region hooks and town escorts in <code>data/js/server/quest/</code>. Quest definitions and index are in <code>data/js/jsdata/quests/</code>; placement uses world templates under <code>jsdata/worldtemplates/</code>. Escort destination and notice functions are exposed in the JS API. Region and spawner NPC routes should use the scripted quest logic.</p>
 
 					</div>
 				</div>
@@ -9491,6 +9685,7 @@ FENCINGL=1 // Uses MOD1, i.e. 5.0% penalty to fencing
 						</ul>
 					</p>
 					<p>Each additional SKILLPOINT entry sets a ceiling for the previous one. Thus entries should be created for every step you wish there to be, to gradually slow down skill gain. By default these steps are: 0-100, 100-200, 200-300, 300-400, 400-500, 500-600, 600-700, 700-800, 800-900, 900-990, 990-1000. Note that all skill values are *10, thus 100 instead of 10.0</p>
+<h3>Skills and professions in Ember</h3><p>Skill gain updates, guaranteed gain, stat gain limits, power hour, era-sensitive skill rules and profession starting kits. Configure <code>GGS*</code>, <code>STATGAIN*</code> and <code>POWERHOUR*</code>. The profession kit DFN is <code>data/dfndata/newbie/professions.dfn</code>; custom profession 0 retains BESTSKILL behavior. Skill values in the DFNs and skill objects normally use tenths of a point (1000 = 100.0).</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
@@ -9714,6 +9909,7 @@ FENCINGL=1 // Uses MOD1, i.e. 5.0% penalty to fencing
 						<li><strong>Circle 7:</strong> 	Chain Lightning, FlameStrike, Mana Vampire, Meteor Swarm</li>
 						<li><strong>Circle 8:</strong> 	Earthquake, Energy Vortex</li>
 					</ul></p>
+<h3>Spells and NPC casting in Ember</h3><p>Spell scripts and registered definitions in <code>data/js/magic/</code> and <code>data/dfndata/spells/spells.dfn</code> cover magery, necromancy and chivalry. NPC casting logic and equipment properties respect the relevant mechanics. Polymorph uses <code>data/js/magic/spells/polymorph.js</code>; <code>POLYMORPHMENUMODE</code> selects automatic era-based (0), classic (1), or graphical (2).</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
@@ -10125,6 +10321,7 @@ custominttag=vetRewardYear 1
 
 					<h4>Adding New Rewards</h4>
 					<p>To add a new veteran reward, create or reuse a DFN item section, then add an entry for it in <span class="hl">vet_rewards_table.json</span>. For special behavior, attach a script to the item in DFN. For basic rewards, no script is required beyond optional tooltip support.</p>
+<h3>Veteran and anniversary rewards in Ember</h3><p>Reward tables in <code>data/js/jsdata/vetrewards/vet_rewards_table.json</code> and anniversary campaigns in <code>data/js/jsdata/anniversary/anniversary_campaigns.json</code>. Preserve reward eligibility and era restrictions when editing reward tables.</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
@@ -10218,10 +10415,126 @@ custominttag=vetRewardYear 1
 						<pre><code class="language-javascript">1701|#|0|12|2891|655|0|0|0|2|0|0|0|0||0|1|0|0|0|0|0|0|0|0
 id|name|hue|type|x|y|z|world|instance|movable|visible|dir|  weight|weightmax|maxitems|amount|spawnsection|sectionalist|  mininterval|maxinterval|more|morex|morey|morez|[|scriptid]</code></pre></p>
 					</div>
+<h3>World setup in Ember</h3><p>Use the welcome/decorate tooling and existing <code>data/js/jsdata/worldtemplates/</code> facet templates for placement, including quests, signs, teleporters, spawners and lights. Review era/facet selection before decorating a live world.</p>
 				  </div>
 				</div> <!-- cd-faq__content -->
 			</li>
-		</ul> <!-- cd-faq__group -->
+					<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#goLocations" id="goLocations"><span>Go Locations and Travel</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+
+<p>The <code>location.dfn</code>, <code>travelmenu.dfn</code> and <code>travelmenu.bulk.dfn</code> data have moved to <code>data/js/jsdata/locations/locations.json</code>. Each numeric ID maps to an object with name, x, y, z, world, instance and aliases; optional category and worlds support menu grouping and availability across facets. World IDs are 0–5. <code>'go</code> opens the menu without arguments; <code>'goplace</code> performs named lookup, <code>'addgo &lt;name&gt;</code> records your current location, and <code>'reloadgo</code> refreshes the cache (level 10 staff). <code>'travel</code> opens the same Go menu. Search and facet filters are built in. Level 10 staff can remove entries from the menu; removal includes all facet/name/ID lookups for that entry.</p>
+<p>Custom additions and removal records are appended to <code>custom_locations.jsonl</code>. Keep this file when updating the distributed <code>locations.json</code>; a removal record has an ID and <code>removed: true</code>. Do not edit the removed legacy DFNs. Back up the JSONL file before manual edits.</p>
+
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#aosCombat" id="aosCombat"><span>AoS Combat and Equipment</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Elemental combat</h3><p>AoS physical, fire, cold, poison and energy resistance and damage distribution; damage, hit and defense chance, swing speed and stat bonuses interact with the combat era. See item/NPC definitions and <a href="UOX3DFNTags.html">current DFN tags</a>. Keep damage distributions and resistance values distinct.</p><h3>Magic equipment</h3><p>Lower mana and reagent cost, faster casting/recovery, spell channeling, mage armor/weapon, night sight, self-repair, durability, lower requirements, skill bonuses, best weapon skill, slayers, hit spells/area damage and leeches. Use the exposed item properties rather than unrelated custom tags.</p><h3>Weapon classification and moves</h3><p>Weapon artwork classification is maintained in <code>data/js/server/data/weapontypes.js</code>; the core imports the table from script 2500 via <code>ExportWeaponTypes()</code> and refreshes its cache when the script registry generation changes. For new art using an existing weapon category, edit the JS table and reload scripts; a new native category still requires core work. <code>data/js/combat/special_moves.js</code> handles weapon abilities. NPC DFNs use <code>SPECIALMOVE</code> and <code>SPECIALMOVECHANCE</code>. Use the move definitions rather than inventing IDs.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#itemInsurance" id="itemInsurance"><span>Item Insurance</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Item insurance</h3><p><code>data/js/player/itemInsurance.js</code>, <code>ITEMINSURANCEENABLED</code>, <code>ITEMINSURANCECOST</code>, <code>ITEMINSURANCEPVPCOST</code>, and <code>ITEMINSURANCEPVPREWARD</code>. Character <code>autoRenewInsurance</code> and <code>ToggleItemInsurance(item)</code>; item <code>insured</code> and <code>insurancePaid</code> are read-only JS bindings. Use the insurance method instead of forcing the flags.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#aosHousing" id="aosHousing"><span>AoS Housing and Customization</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Housing</h3><p>AoS house foundations/customization, roles, storage/lockdowns/secures, moving crates, vendor relocation, barkeeps, strongboxes and trash barrels (native type 87 disposes of deposited items after three minutes; adjust <code>trashDisposeTimer</code> in <code>trashbarrel.js</code>, in milliseconds). <code>data/js/server/house/</code>, <code>data/dfndata/house/house_aos.dfn</code>, <code>house_foundations.dfn</code>. See JS methods <code>AosHouseRole</code>, <code>AosRelocateVendor</code>, <code>AosStoredVendorList</code> and the <code>House*Customize</code> functions. Use the house API to maintain ownership and storage rules; do not directly change calculated counters.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#virtueSystem" id="virtueSystem"><span>Virtue System</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Virtues</h3><p>Individual virtue scripts and gumps in <code>data/js/player/virtue/</code>; enable globally via <code>VIRTUESYSTEMENABLED</code> and individually via the corresponding virtue setting. Honesty generation and lost-and-found configuration uses <code>data/js/jsdata/virtues/honesty.json</code> plus <code>HONESTY*</code> settings. This includes Compassion, Honesty, Honor, Humility, Justice, Sacrifice, Spirituality and Valor.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#playerGuilds" id="playerGuilds"><span>Player Guilds</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Guilds</h3><p><code>data/js/server/guilds/guild_system.js</code>. Membership, guild master, fealty, title toggle, relations, stone and script data are available through the guild/character bindings. Global functions <code>GetGuilds</code>, <code>DeleteEmptyGuild</code>, <code>SetGuildRelation</code> provide the core bridge.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#factionSystem" id="factionSystem"><span>Faction System</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Factions</h3><p><code>data/js/server/factions/faction_system.js</code>, <code>faction_crafting.js</code>, <code>faction_mounts.js</code>; item/NPC faction DFNs. Membership, guild integration, guards/vendors, town tax and treasury, imbuing, death skill loss, traps, strongholds and stones. <code>FACTIONSYSTEMENABLED</code>, <code>FACTIONALLOWALLERAS</code>, <code>FACTIONAUTOPLACE</code> govern availability/placement. <code>'factions</code> opens the player system and <code>'factionsetup</code> registers GM setup. Use the system entry points rather than directly changing persistent faction data.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#doomEncounters" id="doomEncounters"><span>Doom Encounters</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Doom encounters</h3><p>AoS-era encounter system controlled by <code>DOOMSYSTEMENABLED</code>, <code>DOOMALLOWALLERAS</code>, and <code>DOOMAUTOPLACE</code>. Verify the appropriate facet/world and placement before enabling on an established shard.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#plantMutation" id="plantMutation"><span>Plant Growing and Mutation Encounters</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Plant growth and mutation encounters</h3><p>Plant bowls, seeds and the plant growth cycle are implemented in <code>data/js/item/plant_growing/</code>. The mutation surgery encounter uses <code>data/js/item/mutation_system/surgery_controller.js</code> and plague beast AI in <code>data/js/npc/ai/monster/plaguebeast.js</code>. Preserve ownership, access and era checks when customizing these scripts.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#aosEquipment" id="aosEquipment"><span>Quivers and Talismans</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Quivers and talismans</h3><p>Equipment scripts <code>data/js/item/ember_quivers.js</code> and <code>data/js/item/ember_talismans.js</code> handle their additional behavior. Define equipment using the relevant item DFNs, layer and script association rather than assigning an unrelated item type.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#emberStore" id="emberStore"><span>Ember Store</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Ember Store</h3><p><code>data/js/server/misc/ember_store.js</code> and <code>data/js/jsdata/store/ember_store.json</code>. Catalog, categories, prices, eligibility, promotions, cart capacity and page sizes are data-driven. Configure <code>STORECURRENCYMODE</code> and <code>STOREALLOWALLERAS</code>. Currency mode 0 disables the store, 1 enables gold, 2 enables credits, and 3 enables both. Commands <code>'store</code> and GM <code>'storecredits</code>; account <code>storeCredits</code> tracks the balance. Use the store transaction and credit commands for purchases/credit changes.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#townNews" id="townNews"><span>Town Crier and Public News</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Town news and public posts</h3><p><code>data/js/server/misc/town_crier.js</code>. <code>GetTownNews</code>, <code>PublishTownNews</code>, and account <code>publicPostWarnings</code> are exposed. Use the script's moderation rules for publishing, warnings and account eligibility rather than bypassing them through direct writes.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#shardWebPages" id="shardWebPages"><span>Shard Web Pages</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Shard web pages</h3><p><code>data/js/server/misc/html_pages.js</code> renders server status, players, guilds, news, rankings, factions, champion statistics, events, recruitment and updates. Register new scripted pages in <code>data/dfndata/html/default_templates.dfn</code> with TYPE=SCRIPT, PAGE, SCRIPT, UPDATE (seconds), OUTPUT. The scheduler calls <code>onRenderHTMLPage(page, template, data)</code> and writes returned HTML. Keep GM-only output private; do not publish account, IP or exact player coordinate data.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+			<li class="cd-faq__item">
+				<a class="cd-faq__trigger" href="#multiShard" id="multiShard"><span>Multi-Shard Login</span></a>
+				<div class="cd-faq__content">
+					<div class="text-component">
+<h3>Login and shard data</h3><p>Multi-login/shard support: see <code>data/shards.ini.example</code> and the active server settings. Keep account and world files backed up; do not publish shared/account data or generated GM pages.</p>
+					</div>
+				</div> <!-- cd-faq__content -->
+			</li>
+</ul> <!-- cd-faq__group -->
 
 		<ul id="scriptingDFN" class="cd-faq__group">
 			<li class="cd-faq__title title-maindoc"><h1>Scripting - DFN System</h1></li>
@@ -10234,7 +10547,7 @@ id|name|hue|type|x|y|z|world|instance|movable|visible|dir|  weight|weightmax|max
 					<input type="checkbox" id="spoiler_dfnsystem_advance">
 					<label for="spoiler_dfnsystem_advance">advance <i class="fas fa-angle-down"></i></label>
 					<div class="spoiler">
-						<p><strong>Location:</strong> <span class="hl">UOX3\dfndata\advance\advance.dfn</span><br>
+						<p><strong>Location:</strong> <span class="hl">Removed — see <a href="#advancementGates">JSON advancement profiles</a></span><br>
 						Used to setup advancement gates/objects that can quickly boost players skills and stats to desired level. See <a href="#advancementGates" title="UOX3 Documentation - Advancement Gates">separate feature documentation</a> for more info.</p>
 					</div>
 					<input type="checkbox" id="spoiler_dfnsystem_carve">
@@ -10294,8 +10607,8 @@ id|name|hue|type|x|y|z|world|instance|movable|visible|dir|  weight|weightmax|max
 					<input type="checkbox" id="spoiler_dfnsystem_location">
 					<label for="spoiler_dfnsystem_location">location <i class="fas fa-angle-down"></i></label>
 					<div class="spoiler">
-						<p><strong>Location:</strong> <span class="hl">UOX3\dfndata\location\location.dfn</span><br>
-						Contains definitions of locations in the world - points of interest that GMs can travel directly to using the 'goplace # command, where # aligns with location IDs in this file.</p>
+						<p><strong>Location:</strong> <span class="hl">Removed — see <a href="#goLocations">JSON Go Locations</a></span><br>
+						Locations are now maintained in the JSON Go Locations system. Use the current guide above for the menu, named or numeric lookup, custom additions and removal.</p>
 					</div>
 					<input type="checkbox" id="spoiler_dfnsystem_maps">
 					<label for="spoiler_dfnsystem_maps">maps <i class="fas fa-angle-down"></i></label>

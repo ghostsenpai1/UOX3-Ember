@@ -50,7 +50,6 @@ void		UnloadSpawnRegions( void );
 void		LoadSkills( void );
 void		LoadCreatures( void );
 void		LoadCustomTitle( void );
-void		LoadPlaces( void );
 void		ScriptError( JSContext *cx, const char *txt, ... );
 
 #define __EXTREMELY_VERBOSE__
@@ -3138,7 +3137,6 @@ bool SE_Reload( JSContext *cx, unsigned int argc, JS::Value *vp )
 			LoadCustomTitle();
 			LoadSkills();
 			Races->Load();
-			LoadPlaces();
 			Skills->Load();
 			break;
 		case 5: // Reload JScripts
@@ -3164,7 +3162,6 @@ bool SE_Reload( JSContext *cx, unsigned int argc, JS::Value *vp )
 			Commands->Load();
 			LoadSkills();
 			Races->Load();
-			LoadPlaces();
 			Skills->Load();
 			messageLoop << MSG_RELOADJS;
 			HTMLTemplates->Unload();

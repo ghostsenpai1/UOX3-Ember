@@ -83,7 +83,6 @@ auto LoadSpawnRegions() -> void;
 auto LoadRegions() -> void;
 auto LoadTeleportLocations() -> void;
 auto LoadCreatures() -> void;
-auto LoadPlaces() -> void;
 auto UnloadRegions() -> void;
 auto UnloadSpawnRegions() -> void;
 auto LoadTeleportLocations() -> void;

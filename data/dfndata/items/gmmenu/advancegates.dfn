@@ -3,7 +3,7 @@
 GET=base_item
 NAME=advancement gate
 ID=0x0f6c
-TYPE=ADVANCEGATE
+TYPE=80
 MOVABLE=2
 DECAY=0
 }
