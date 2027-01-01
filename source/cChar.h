@@ -302,7 +302,8 @@ protected:
 
 public:
 
-	BodyType	GetBodyType( void );
+	BodyType	GetBodyType( void ) const;
+	bool		IsHumanoid( void ) const;
 
 	virtual void	SetWeight( SI32 newVal, bool doWeightUpdate = true ) override;
 	auto		GetWeightMax() const -> SI32;

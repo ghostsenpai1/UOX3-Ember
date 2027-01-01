@@ -30,7 +30,7 @@ function DealAreaDamage( srcObj, trgChar )
 				hpDrain = RandomNumber( 5, 10 );
 
 				// Double drain from male characters
-				if( trgChar.gender == 0 || trgChar.gender == 2 || trgChar.gender == 4 )
+				if( TriggerEvent( 8039, "IsMaleBody", trgChar.id ) === true )
 					hpDrain *= 2;
 				drainFX = 0x374a;
 				drianFXLength = 0x0f;

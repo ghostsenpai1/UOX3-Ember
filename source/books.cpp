@@ -23,15 +23,34 @@
 //o------------------------------------------------------------------------------------------------o
 #include "uox3.h"
 #include "books.h"
-#include "cServerDefinitions.h"
-#include "ssection.h"
+#include "CJSMapping.h"
+#include "cScript.h"
 #include "CPacketSend.h"
 #include "StringUtility.hpp"
 #include "osunique.hpp"
+#include <algorithm>
+#include <utility>
 
 using namespace std::string_literals;
 
 CBooks *Books = nullptr;
+
+bool CheckItemRange( CChar *mChar, CItem *i );
+
+namespace
+{
+	bool CanAccessBook( CSocket *socket, CItem *book )
+	{
+		if( socket == nullptr || !ValidateObject( book ) || book->GetType() != IT_BOOK ) return false;
+		CChar *player = socket->CurrcharObj();
+		if( !ValidateObject( player ) || player->IsDead() || !CheckItemRange( player, book )) return false;
+		if( player->IsGM() || player->IsCounselor() ) return true;
+		if( !CheckItemLineOfSight( player, book )) return false;
+		CChar *owner = FindItemOwner( book );
+		if( ValidateObject( owner ) && owner != player ) return false;
+		return book->GetMultiObj() == nullptr || book->GetMultiObj() == player->GetMultiObj() || owner == player;
+	}
+}
 
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CPINewBookHeader::Handle()
@@ -45,8 +64,15 @@ bool CPINewBookHeader::Handle( void )
 	{
 		const SERIAL bookSer = tSock->GetDWord( 3 );
 		CItem *mBook = CalcItemObjFromSer( bookSer );
-		if( !ValidateObject( mBook ))
+		if( !CanAccessBook( tSock, mBook ) || mBook->GetTempVar( CITV_MOREX ) != 666 || tSock->InLength() < 15 )
 			return true;
+
+		const size_t packetLength = tSock->GetWord( 1 );
+		if( packetLength < 15 || packetLength > static_cast<size_t>( tSock->InLength() )) return true;
+		const size_t titleLen = tSock->GetWord( 11 );
+		if( titleLen > packetLength - 15 ) return true;
+		const size_t authorLen = tSock->GetWord( 13 + titleLen );
+		if( authorLen > packetLength - 15 - titleLen ) return true;
 
 		const std::string fileName = cwmWorldState->ServerData()->Directory( CSDDP_BOOKS ) + oldstrutil::number( bookSer, 16 ) + std::string( ".bok" );
 
@@ -59,9 +85,6 @@ bool CPINewBookHeader::Handle( void )
 
 		if( file.is_open() )	// If it isn't open now, our create and open failed
 		{
-			const size_t titleLen = tSock->GetWord( 11 );
-			const size_t authorLen = tSock->GetWord( 13 + titleLen );
-
 			char titleBuff[62];
 			char authBuff[32];
 
@@ -98,60 +121,15 @@ bool CPINewBookHeader::Handle( void )
 	return true;
 }
 
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CBooks::OpenPreDefBook()
-//|	Date		-	11/5/2005
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Opens "Read Only" Books defined in /misc/books.dfn
-//o------------------------------------------------------------------------------------------------o
+// Predefined book content and packets are owned by core JavaScript script 6.
 auto CBooks::OpenPreDefBook( CSocket *mSock, CItem *i ) -> void
 {
-	if( mSock )
+	if( mSock && ValidateObject( i ) && JSMapping )
 	{
-		auto temp	= "BOOK "s + oldstrutil::number( i->GetTempVar( CITV_MORE ));
-		auto book = FileLookup->FindEntry( temp, misc_def );
-		if( book )
-		{
-			CPNewBookHeader toSend;
-			toSend.Serial( i->GetSerial() );
-			toSend.Flag1( 0 );
-			toSend.Flag2( 0 );
-
-			bool part1 = false, part2 = false, part3 = false;
-			for( const auto &sec : book->collection() )
-			{
-				auto tag = sec->tag;
-				auto UTag = oldstrutil::upper( tag );
-				auto data = sec->data;
-				if( UTag == "PAGES" )
-				{
-					part1 = true;
-					toSend.Pages( static_cast<UI16>( std::stoul( data, nullptr, 0 )));
-				}
-				else if( UTag == "TITLE" )
-				{
-					part2 = true;
-					toSend.Title( data );
-				}
-				else if( UTag == "AUTHOR" )
-				{
-					part3 = true;
-					toSend.Author( data );
-				}
-				if( part1 && part2 && part3 )
-				{
-					break;
-				}
-			}
-			toSend.Finalize();
-			mSock->Send( &toSend );
-		}
-
-		ReadPreDefBook( mSock, i, 1 );
+		if( auto bookScript = JSMapping->GetScript( 6 ))
+			bookScript->OnUseChecked( mSock->CurrcharObj(), i );
 	}
 }
-
-
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	CBooks::OpenBook()
 //|	Date		-	11/5/2005
@@ -162,13 +140,13 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 {
 	if( mSock != nullptr )
 	{
-		CPBookPage cpbpToSend;
 		CPNewBookHeader bInfo;
 		bInfo.Serial( mBook->GetSerial() );
 
 		UI16 numPages = 0;
 
 		std::string bookTitle, bookAuthor;
+		std::vector<std::vector<std::string>> savedPages;
 		const std::string fileName = cwmWorldState->ServerData()->Directory( CSDDP_BOOKS ) + oldstrutil::number( mBook->GetSerial(), 16 ) + std::string( ".bok" );
 
 		std::ifstream file( fileName.c_str(), std::ios::in | std::ios::binary );
@@ -180,19 +158,25 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 
 			if( !file.fail() )
 			{
-				char rBuffer[2];
-				char tempString[62];
+				unsigned char rBuffer[2] = {};
+				char tempString[63] = {};
 
 				file.read( tempString, 62 );
 				bookTitle = tempString;
 
+				memset( tempString, 0, sizeof( tempString ));
 				file.read( tempString, 32 );
 				bookAuthor = tempString;
 
-				file.read( rBuffer, 2 );
-				numPages = static_cast<UI16>(( rBuffer[0] << 8 ) + rBuffer[1]);
+				file.read( reinterpret_cast<char *>( rBuffer ), 2 );
+				numPages = static_cast<UI16>(( rBuffer[0] << 8 ) | rBuffer[1] );
+				if( !file || numPages == 0 || numPages > 255 )
+				{
+					Console.Error( "Invalid writable book header: " + fileName );
+					return;
+				}
 
-				cpbpToSend.Serial( mBook->GetSerial() );
+				savedPages.reserve( numPages );
 				for( UI16 pageNum = 0; pageNum < numPages; ++pageNum )
 				{
 					UI08 blankLineCtr = 0;
@@ -200,7 +184,12 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 					tempLines.resize( 0 );
 					for( UI08 lineNum = 0; lineNum < 8; ++lineNum )
 					{
-						file.read( tempString, 34 );
+						memset( tempString, 0, sizeof( tempString ));
+						if( !file.read( tempString, 34 ))
+						{
+							Console.Error( "Truncated writable book: " + fileName );
+							return;
+						}
 						tempLines.push_back( tempString );
 						if( tempString[0] == 0x00 )
 						{
@@ -211,13 +200,13 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 					{
 						tempLines.clear();
 					}
-					cpbpToSend.NewPage( -1, &tempLines );
+					savedPages.push_back( std::move( tempLines ));
 				}
-				cpbpToSend.Finalize();
 			}
 			else
 			{
 				Console.Error( oldstrutil::format( "Failed to seek to book file %s", fileName.c_str() ));
+				return;
 			}
 
 			file.close();
@@ -263,54 +252,15 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 		bInfo.Finalize();
 		mSock->Send( &bInfo );
 
-		if( bookExists ) // dont send book contents if the file doesnt exist (yet)!
+		// Batch data to stay within the 16-bit packet length even for 255-page books.
+		for( size_t first = 0; first < savedPages.size(); first += 32 )
 		{
+			CPBookPage cpbpToSend;
+			cpbpToSend.Serial( mBook->GetSerial() );
+			for( size_t page = first; page < std::min( first + 32, savedPages.size() ); ++page )
+				cpbpToSend.NewPage( static_cast<SI16>( page + 1 ), &savedPages[page] );
+			cpbpToSend.Finalize();
 			mSock->Send( &cpbpToSend );
-		}
-	}
-}
-
-//o------------------------------------------------------------------------------------------------o
-//|	Function	-	CBooks::ReadPreDefBook()
-//|	Date		-	11/5/2005
-//o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Sends pager number "p" of a Pre-defined Book to the socket
-//o------------------------------------------------------------------------------------------------o
-auto CBooks::ReadPreDefBook( CSocket *mSock, CItem *i, UI16 p ) -> void
-{
-	if( mSock )
-	{
-		auto temp	= "BOOK "s + oldstrutil::number( i->GetTempVar( CITV_MORE ));
-		CScriptSection *book	= FileLookup->FindEntry( temp, misc_def );
-		if( book )
-		{
-			UI16 curPage = p;
-			for( const auto &sec : book->collection() )
-			{
-				auto tag = sec->tag;
-				if( tag == "PAGE" )
-				{
-					--curPage;
-					if( curPage == 0 ) // we found our page
-					{
-						temp = "PAGE "s + sec->data;
-						auto page = FileLookup->FindEntry( temp, misc_def );
-						if( page )
-						{
-							CPBookPage cpbpSend(( *i ));
-							cpbpSend.NewPage( p );
-							for( const auto &sec2 : page->collection() )
-							{
-								temp = sec2->data;
-								cpbpSend.AddLine( temp );
-							}
-							cpbpSend.Finalize();
-							mSock->Send( &cpbpSend );
-						}
-						break;
-					}
-				}
-			}
 		}
 	}
 }
@@ -326,51 +276,52 @@ bool CPIBookPage::Handle( void )
 	if( tSock != nullptr )
 	{
 		CItem *mBook = CalcItemObjFromSer( tSock->GetDWord( 3 ));
-		if( !ValidateObject( mBook ))
+		if( !CanAccessBook( tSock, mBook ) ||
+			tSock->InLength() < 13 || tSock->GetWord( 1 ) < 13 || tSock->GetWord( 1 ) > tSock->InLength() )
 			return true;
 
-		const UI16 pageNum = tSock->GetWord( 9 );
-
-		if( mBook->GetTempVar( CITV_MOREX ) != 666 ) // Just incase, make sure it is a writable book
+		if( mBook->GetTempVar( CITV_MOREX ) != 666 )
 		{
-			if( mBook->GetTempVar( CITV_MOREX ) != 999 )
+			if( mBook->GetTempVar( CITV_MOREX ) != 999 && JSMapping )
 			{
-				Books->ReadPreDefBook( tSock, mBook, pageNum );
+				if( auto bookScript = JSMapping->GetScript( 6 ))
+					bookScript->OnPacketReceive( tSock, 0x66 );
 			}
 			return true;
 		}
 
 		const std::string fileName = cwmWorldState->ServerData()->Directory( CSDDP_BOOKS ) + oldstrutil::number( mBook->GetSerial(), 16 ) + std::string( ".bok" );
-		UI16 totalLines	= tSock->GetWord( 11 );
-
-		// Cap amount of lines sent in one go at 8 per page
-		if( totalLines > 8 )
+		const UI16 pageCount = tSock->GetWord( 7 );
+		if( pageCount == 0 || pageCount > 255 ) return true;
+		const size_t packetLength = tSock->GetWord( 1 );
+		struct BookPageUpdate
 		{
-			totalLines = 8;
-		}
-
-		// Each page has 8 lines of 34 bytes for each line
-		char tempLines[8][34];
-
-		UI16 bufferCount = 0;
-		for( UI08 lineNum = 0; lineNum < totalLines; ++lineNum )
+			UI16 number;
+			char lines[8][34] = {};
+		};
+		std::vector<BookPageUpdate> updates;
+		updates.reserve( pageCount );
+		size_t offset = 9;
+		for( UI16 page = 0; page < pageCount; ++page )
 		{
-			memset( tempLines[lineNum], 0x00, 34 );
-
-			UI08 i = 0;
-			for( i = 0; i < 34; ++i )
+			if( offset + 4 > packetLength ) return true;
+			BookPageUpdate update{};
+			update.number = tSock->GetWord( offset );
+			const UI16 totalLines = tSock->GetWord( offset + 2 );
+			offset += 4;
+			if( update.number == 0 || update.number > 255 || totalLines > 8 ) return true;
+			for( UI16 line = 0; line < totalLines; ++line )
 			{
-				tempLines[lineNum][i] = tSock->Buffer()[13+bufferCount];
-				++bufferCount;
-				if( tempLines[lineNum][i] == 0x00 )
-					break;
+				const size_t start = offset;
+				while( offset < packetLength && tSock->GetByte( offset ) != 0 ) ++offset;
+				if( offset == packetLength ) return true;
+				const size_t length = std::min<size_t>( offset - start, 33 );
+				memcpy( update.lines[line], &tSock->Buffer()[start], length );
+				++offset;
 			}
-			if( tempLines[lineNum][i] != 0x00 )
-			{
-				tempLines[lineNum][i] = 0x00;
-			}
+			updates.push_back( update );
 		}
-
+		if( offset != packetLength ) return true;
 		if( !FileExists( fileName ))
 		{
 			Books->CreateBook( fileName, tSock->CurrcharObj(), mBook );
@@ -379,17 +330,21 @@ bool CPIBookPage::Handle( void )
 		std::fstream file( fileName.c_str(), std::ios::in | std::ios::out | std::ios::binary );
 		if( file.is_open() )
 		{
-			file.seekp(((( static_cast<size_t>( pageNum ) - 1 ) * 272 ) + 32 + 62 + 2 ), std::ios::beg );
-			if( !file.fail() )
+			unsigned char pageCount[2] = {};
+			file.seekg( 94, std::ios::beg );
+			file.read( reinterpret_cast<char *>( pageCount ), 2 );
+			const UI16 maxPages = static_cast<UI16>(( pageCount[0] << 8 ) | pageCount[1] );
+			if( !file || maxPages == 0 || maxPages > 255 ) return true;
+			for( const auto &update : updates )
+				if( update.number > maxPages ) return true;
+			for( const auto &update : updates )
 			{
-				for( UI08 j = 0; j < totalLines; ++j )
+				file.seekp( (static_cast<size_t>( update.number ) - 1) * 272 + 96, std::ios::beg );
+				if( !file.write( reinterpret_cast<const char *>( update.lines ), sizeof( update.lines )))
 				{
-					file.write(( const char * )&tempLines[j], 34 );
+					Console.Error( "Failed to write book page: " + fileName );
+					break;
 				}
-			}
-			else
-			{
-				Console.Error( oldstrutil::format( "Failed to seek to book file %s", fileName.c_str() ));
 			}
 			file.close();
 		}

@@ -3,6 +3,8 @@
 #include "cRaces.h"
 #include "cServerDefinitions.h"
 #include "ssection.h"
+#include "CJSMapping.h"
+#include "cScript.h"
 #include "cEffects.h"
 #include "CPacketSend.h"
 #include "regions.h"
@@ -169,6 +171,21 @@ void cEffects::GoldSound( CSocket *s, UI32 goldTotal, bool allHear )
 //o------------------------------------------------------------------------------------------------o
 void cEffects::PlayDeathSound( CChar *i )
 {
+	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+	if( raceScript != nullptr )
+	{
+		SI32 jsSound = raceScript->CallBodyFunc( "GetDeathSoundForBody", i->GetOrgId() );
+		if( jsSound == -1 && i->GetId() != i->GetOrgId() )
+		{
+			jsSound = raceScript->CallBodyFunc( "GetDeathSoundForBody", i->GetId() );
+		}
+		if( jsSound > 0 && jsSound <= 0xFFFF )
+		{
+			PlaySound( i, static_cast<UI16>( jsSound ));
+			return;
+		}
+	}
+
 	if( i->GetOrgId() == 0x0191 || i->GetOrgId() == 0x025E || i->GetOrgId() == 0x029B || i->GetOrgId() == 0x00B8 || i->GetOrgId() == 0x00BA || i->GetId() == 0x02EF ) // Female Death (human/elf/gargoyle/savage)
 	{
 		UI16 deathSound = 0x0150 + RandomNum( 0, 3 );

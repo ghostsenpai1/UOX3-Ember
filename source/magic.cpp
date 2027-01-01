@@ -2524,7 +2524,7 @@ void CMagic::CastSpell( CSocket *s, CChar *caster )
 	}
 
 	// Let human NPC casters say the magic words as they cast spells
-	if( caster->IsNpc() && cwmWorldState->creatures[caster->GetId()].IsHuman() )
+	if( caster->IsNpc() && caster->IsHumanoid() )
 	{
 		std::string temp;
 		if( spells[curSpell].FieldSpell() )

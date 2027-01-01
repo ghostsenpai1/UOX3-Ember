@@ -1367,6 +1367,14 @@ function AddHairHueCategoryPage( socket, myGump, pageNumber, title, hueList, but
 }
 
 /** @param {Character} pUser @param {Character} vendor */
+function GetVendorAppearanceStyles( vendor, beard )
+{
+	const allowed = TriggerEvent( 8038, beard ? "GetBeardStyles" : "GetHairStyles", vendor.id );
+	const known = beard ? humanBeardStyles : [...humanHairStyles, ...maleElfHairStyles, ...femaleElfHairStyles];
+	if( !Array.isArray( allowed )) return [];
+	// Preserve the established labels; custom item graphics can use their IDs.
+	return allowed.map( id => known.find( entry => entry.itemID === id ) || { itemID: id, name: "0x" + id.toString( 16 ).toUpperCase(), dictID: null } );
+}
 function ShowVendorCustomizeGump( pUser, vendor )
 {
 	if( vendor.aitype != 17 || !pUser.socket )
@@ -1376,12 +1384,11 @@ function ShowVendorCustomizeGump( pUser, vendor )
 		return;
 
 	var socket = pUser.socket;
-	var isElf = ( vendor.id == 0x025D || vendor.id == 0x025E );
-	var isFemale = ( vendor.id == 0x0191 || vendor.id == 0x025E );
-	var hairStyles = humanHairStyles;
-
-	if( isElf )
-		hairStyles = isFemale ? femaleElfHairStyles : maleElfHairStyles;
+	var isElf = TriggerEvent( 8039, "GetBodyType", vendor.id ) === 1;
+	var isFemale = TriggerEvent( 8039, "IsFemaleBody", vendor.id ) === true;
+	var canHaveBeard = TriggerEvent( 8039, "CanBodyHaveCreationBeard", vendor.id ) === true;
+	var hairStyles = GetVendorAppearanceStyles( vendor, false );
+	var beardStyles = canHaveBeard ? GetVendorAppearanceStyles( vendor, true ) : [];
 
 	StoreVendorForGump( pUser, vendor );
 
@@ -1406,21 +1413,21 @@ function ShowVendorCustomizeGump( pUser, vendor )
 	myGump.AddButton( 10, 70 + (( hairStyles.length + 1 ) * 20 ), 0xFA5, 0xFA7, 0, 2, 0 );
 	myGump.AddHTMLGump( 45, 72 + (( hairStyles.length + 1 ) * 20 ), 110, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 40072, socket.language ) + "</basefont>" );
 
-	if( !isElf && !isFemale )
+	if( canHaveBeard )
 	{
 		myGump.AddHTMLGump( 160, 42, 190, 18, false, false, "<basefont color=#ffffff><CENTER>" + GetDictionaryEntry( 40073, socket.language ) + "</CENTER></basefont>" );
 
-		for( i = 0; i < humanBeardStyles.length; ++i )
+		for( i = 0; i < beardStyles.length; ++i )
 		{
 			myGump.AddButton( 160, 70 + ( i * 20 ), 0xFA5, 0xFA7, 1, 1, 0x2000 + i );
-			myGump.AddHTMLGump( 195, 72 + ( i * 20 ), 160, 18, false, false, "<basefont color=#ffffff>" + GetHairOrBeardName( humanBeardStyles[i], socket ) + "</basefont>" );
+			myGump.AddHTMLGump( 195, 72 + ( i * 20 ), 160, 18, false, false, "<basefont color=#ffffff>" + GetHairOrBeardName( beardStyles[i], socket ) + "</basefont>" );
 		}
 
-		myGump.AddButton( 160, 70 + ( humanBeardStyles.length * 20 ), 0xFB1, 0xFB3, 1, 1, 5004 );
-		myGump.AddHTMLGump( 195, 72 + ( humanBeardStyles.length * 20 ), 160, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 40074, socket.language ) + "</basefont>" );
+		myGump.AddButton( 160, 70 + ( beardStyles.length * 20 ), 0xFB1, 0xFB3, 1, 1, 5004 );
+		myGump.AddHTMLGump( 195, 72 + ( beardStyles.length * 20 ), 160, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 40074, socket.language ) + "</basefont>" );
 
-		myGump.AddButton( 160, 70 + (( humanBeardStyles.length + 1 ) * 20 ), 0xFA5, 0xFA7, 0, 100, 0 );
-		myGump.AddHTMLGump( 195, 72 + (( humanBeardStyles.length + 1 ) * 20 ), 160, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 40075, socket.language ) + "</basefont>" );
+		myGump.AddButton( 160, 70 + (( beardStyles.length + 1 ) * 20 ), 0xFA5, 0xFA7, 0, 100, 0 );
+		myGump.AddHTMLGump( 195, 72 + (( beardStyles.length + 1 ) * 20 ), 160, 18, false, false, "<basefont color=#ffffff>" + GetDictionaryEntry( 40075, socket.language ) + "</basefont>" );
 	}
 
 	myGump.AddButton( 160, 290, 0xFA5, 0xFA7, 1, 1, 5001 );
@@ -1460,12 +1467,11 @@ function HandleVendorCustomizeButton( pUser, vendor, pButton )
 	if( !ValidateObject( vendor.owner ) || vendor.owner.serial != pUser.serial )
 		return;
 
-	var isElf = ( vendor.id == 0x025D || vendor.id == 0x025E );
-	var isFemale = ( vendor.id == 0x0191 || vendor.id == 0x025E );
-	var hairStyles = humanHairStyles;
-
-	if( isElf )
-		hairStyles = isFemale ? femaleElfHairStyles : maleElfHairStyles;
+	var isElf = TriggerEvent( 8039, "GetBodyType", vendor.id ) === 1;
+	var isFemale = TriggerEvent( 8039, "IsFemaleBody", vendor.id ) === true;
+	var canHaveBeard = TriggerEvent( 8039, "CanBodyHaveCreationBeard", vendor.id ) === true;
+	var hairStyles = GetVendorAppearanceStyles( vendor, false );
+	var beardStyles = canHaveBeard ? GetVendorAppearanceStyles( vendor, true ) : [];
 
 	// Return to vendor owner menu
 	if( pButton == 5000 )
@@ -1497,12 +1503,7 @@ function HandleVendorCustomizeButton( pUser, vendor, pButton )
 		RemoveVendorLayerItem( vendor, VendorEquipmentLayer.Beard );
 		SetVendorRaceGenderBody( vendor, !isElf, isFemale );
 
-		var newHairStyles = humanHairStyles;
-		var newIsElf = ( vendor.id == 0x025D || vendor.id == 0x025E );
-		var newIsFemale = ( vendor.id == 0x0191 || vendor.id == 0x025E );
-
-		if( newIsElf )
-			newHairStyles = newIsFemale ? femaleElfHairStyles : maleElfHairStyles;
+		var newHairStyles = GetVendorAppearanceStyles( vendor, false );
 
 		if( newHairStyles.length > 0 )
 			SetVendorLayerItem( vendor, VendorEquipmentLayer.Hair, newHairStyles[0].itemID, 0, "vendor hair" );
@@ -1546,11 +1547,11 @@ function HandleVendorCustomizeButton( pUser, vendor, pButton )
 	if( pButton >= 0x2000 && pButton < ( 0x2000 + 256 ) )
 	{
 		var beardIndex = pButton - 0x2000;
-		if( !isElf && !isFemale && beardIndex >= 0 && beardIndex < humanBeardStyles.length )
+		if( canHaveBeard && beardIndex >= 0 && beardIndex < beardStyles.length )
 		{
 			var oldBeardItem = vendor.FindItemLayer( VendorEquipmentLayer.Beard );
 			var oldBeardHue = ValidateObject( oldBeardItem ) ? oldBeardItem.colour : 0;
-			SetVendorLayerItem( vendor, VendorEquipmentLayer.Beard, humanBeardStyles[beardIndex].itemID, oldBeardHue, "vendor beard" );
+			SetVendorLayerItem( vendor, VendorEquipmentLayer.Beard, beardStyles[beardIndex].itemID, oldBeardHue, "vendor beard" );
 		}
 
 		ShowVendorCustomizeGump( pUser, vendor );
@@ -1568,7 +1569,7 @@ function HandleVendorCustomizeButton( pUser, vendor, pButton )
 	// Set vendor beard color
 	if( pButton >= 0x4000 && pButton < 0x5000 )
 	{
-		if( !isElf && !isFemale )
+		if( canHaveBeard )
 			SetVendorLayerHue( vendor, VendorEquipmentLayer.Beard, pButton - 0x4000 );
 
 		ShowVendorCustomizeGump( pUser, vendor );

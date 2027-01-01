@@ -532,7 +532,7 @@ function IsTargetHealable( ourObj, useVetSkill )
 	}
 	else
 	{
-		return ( validHealTargets.indexOf( id ) != -1 );
+		return ( validHealTargets.indexOf( id ) != -1 || TriggerEvent( 8039, "IsPlayableOrGhostBody", id ) == true );
 	}
 }
 

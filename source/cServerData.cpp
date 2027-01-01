@@ -487,6 +487,8 @@ const std::map<std::string, SI32> CServerData::uox3IniCaseValue
 	{"DOOMAUTOPLACE", 464},
 	{"STORECURRENCYMODE", 465},
 	{"STOREALLOWALLERAS", 466},
+	{"MAXBODYID", 467},
+	{"DEBUGAPPEARANCE", 468},
 };
 constexpr auto MAX_TRACKINGTARGETS = 128;
 constexpr auto SKILLTOTALCAP = 7000;
@@ -829,6 +831,8 @@ auto CServerData::ResetDefaults() -> void
 	powerHourAllowAos = false;
 	aosCorpseLootRightsSeconds = 120;
 	aosPartyReputationRange = 18;
+	maxBodyId = 0x0999;
+	debugAppearance = false;
 	polymorphMenuMode = 0;
 	ServerSkillCap( 1000 );
 	ServerStatCap( 225 );
@@ -6414,6 +6418,8 @@ auto CServerData::SaveIni( const std::string &filename ) -> bool
 		ofsOutput << "MAXPLAYERPACKWEIGHT=" << MaxPlayerPackWeight() << '\n';
 		ofsOutput << "MAXPLAYERBANKWEIGHT=" << MaxPlayerBankWeight() << '\n';
 		ofsOutput << "FORCENEWANIMATIONPACKET=" << ForceNewAnimationPacket() << '\n';
+		ofsOutput << "MAXBODYID=" << MaxBodyId() << '\n';
+		ofsOutput << "DEBUGAPPEARANCE=" << DebugAppearance() << '\n';
 		ofsOutput << "MAPDIFFSENABLED=" << MapDiffsEnabled() << '\n';
 		ofsOutput << "TOOLUSELIMIT=" << ToolUseLimit() << '\n';
 		ofsOutput << "TOOLUSEBREAK=" << ToolUseBreak() << '\n';
@@ -8406,6 +8412,8 @@ auto CServerData::HandleLine( const std::string& tag, const std::string& value )
 		case 447: powerHourAllowAos = ( std::stoi( value, nullptr, 0 ) != 0 ); break;
 		case 448: aosCorpseLootRightsSeconds = static_cast<UI32>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 0, 86400 )); break;
 		case 449: aosPartyReputationRange = static_cast<UI16>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 1, 64 )); break;
+		case 467: MaxBodyId( static_cast<UI16>( std::clamp<SI64>( std::stoll( value, nullptr, 0 ), 0x0190, 0xFFFF ))); break;
+		case 468: DebugAppearance( std::stoi( value, nullptr, 0 ) != 0 ); break;
         case 430: // LOCALADMINIPS
 			if( !LocalAdminIPs( value ))
 			{

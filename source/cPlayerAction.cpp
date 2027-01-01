@@ -1155,7 +1155,7 @@ bool DropOnNPC( CSocket *mSock, CChar *mChar, CChar *targNPC, CItem *i )
 			dropResult = 2;
 		}
 	}
-	else if( cwmWorldState->creatures[targNPC->GetId()].IsHuman() )
+	else if( targNPC->IsHumanoid() )
 	{
 		if( static_cast<CChar *>( mSock->TempObj() ) != targNPC )
 		{
@@ -2698,9 +2698,12 @@ void GetFameTitle( CChar *p, std::string& fameTitle )
 
 		if( f >= 10000 ) // bugfix for repsys
 		{
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsFemale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsFemaleBody", p->GetId() ) : -1;
+			const bool isFemaleTitleBody = jsFemale >= 0 ? jsFemale == 1 : p->GetId( 2 ) == 0x91;
 			if( p->GetKills() > cwmWorldState->ServerData()->RepMaxKills() )
 			{
-				if( p->GetId( 2 ) == 0x91 )
+				if( isFemaleTitleBody )
 				{
 					fameTitle = oldstrutil::format( Dictionary->GetEntry( 1177 ), Races->Name( p->GetRace() ).c_str() ) + std::string( " " );
 				}
@@ -2709,7 +2712,7 @@ void GetFameTitle( CChar *p, std::string& fameTitle )
 					fameTitle = oldstrutil::format( Dictionary->GetEntry( 1178 ), Races->Name( p->GetRace() ).c_str() ) + std::string( " " );
 				}
 			}
-			else if( p->GetId( 2 ) == 0x91 )
+			else if( isFemaleTitleBody )
 			{
 				fameTitle = oldstrutil::format( Dictionary->GetEntry( 1179 ), theTitle.c_str() ) + std::string( " " );
 			}
@@ -2986,7 +2989,7 @@ void handleCharDoubleClick( CSocket *mSock, SERIAL serial, bool keyboard )
 			}
 			return;
 		}
-		else if( !cwmWorldState->creatures[c->GetId()].IsHuman() && !c->IsDead() )
+		else if( !c->IsHumanoid() && !c->IsDead() )
 		{
 			if( cwmWorldState->creatures[c->GetId()].IsPackAnimal() )	// Is a pack animal
 			{

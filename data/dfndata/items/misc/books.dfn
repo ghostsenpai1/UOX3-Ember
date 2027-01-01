@@ -711,3 +711,12 @@ get=base_khaldun_book
 name=The Daily Journal Of Grimmoch Drummel
 more=0x00000041
 }
+[bulletin_board_book]
+{
+get=base_item
+name=Bulletin Board
+id=0x0fef
+weight=100
+type=11
+more=0x00000042
+}

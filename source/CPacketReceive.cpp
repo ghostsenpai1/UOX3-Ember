@@ -1072,11 +1072,11 @@ bool CPINewClientVersion::Handle( void )
 //|						BYTE cmd
 //|						BYTE[2] len
 //|						If (client-version of packet)
-//|							BYTE[len-3] string stating the client version (0 terminated)  (like: “1.26.4”)
+//|							BYTE[len-3] string stating the client version (0 terminated)  (like: ï¿½1.26.4ï¿½)
 //|
 //|					Notes
 //|						Client + Server packet
-//|						Client version: client sends its version string (e.g “3.0.8j”)
+//|						Client version: client sends its version string (e.g ï¿½3.0.8jï¿½)
 //|						Server version: 0xbd 0x0 0x3 (client replies with client version of this packet)
 //|						Clients sends a client version of this packet ONCE at login (without server request.)
 //o------------------------------------------------------------------------------------------------o
@@ -1958,12 +1958,12 @@ void CPISingleClick::Log( std::ostream &outStream, bool fullHeader )
 //|					Fastwalk prevention notes: each 0x02 pops the top element from fastwalk key stack.
 //|						(0xbf sub1 init. fastwalk stack, 0xbf sub2 pushes an element to stack)
 //|						If stack is empty key value is 0 (never set keys to 0 in 0xbf sub 1/2)
-//|						Because client sometimes sends bursts of 0x02’s DON’T check for a certain top stack value.
+//|						Because client sometimes sends bursts of 0x02ï¿½s DONï¿½T check for a certain top stack value.
 //|						The only safe way to detect fastwalk:
 //|							push a key after EACH x021, 0x22, (=send 0xbf sub 2) check in 0x02 for stack emptyness.
 //|							If empty -> fastwalk alert.
-//|					Note that actual key values are irrelevant. (just don’t use 0)
-//|					Of course without perfect 0x02/0x21/0x22 synch (serverside) it’s useless to use fastwalk detection.
+//|					Note that actual key values are irrelevant. (just donï¿½t use 0)
+//|					Of course without perfect 0x02/0x21/0x22 synch (serverside) itï¿½s useless to use fastwalk detection.
 //|					Last but not least: fastwalk detection adds 9 bytes per step and player!
 //o------------------------------------------------------------------------------------------------o
 CPIMoveRequest::CPIMoveRequest()
@@ -2126,7 +2126,7 @@ bool CPIAttack::Handle( void )
 //|						BYTE click zLoc
 //|						BYTE[2] model # (if a static tile, 0 if a map/landscape tile)
 //|
-//|					NOTE: The model # shouldn’t be trusted.
+//|					NOTE: The model # shouldnï¿½t be trusted.
 //|					NOTE: bool CPITargetCursor::Handle() in targeting.cpp
 //o------------------------------------------------------------------------------------------------o
 CPITargetCursor::CPITargetCursor()
@@ -2236,8 +2236,8 @@ void CPIGetItem::Receive( void )
 //|
 //|					NOTE: Client Message
 //|					NOTE: 3D clients sometimes sends 2 of them (bursts) for ONE drop action.
-//|						The last one having –1’s in X/Y locs. Be very careful how to handle this
-//|						odd “bursts” server side, neither always process, nor always skipping is correct.
+//|						The last one having ï¿½1ï¿½s in X/Y locs. Be very careful how to handle this
+//|						odd ï¿½burstsï¿½ server side, neither always process, nor always skipping is correct.
 //|
 //|					NOTE: bool CPIDropItem::Handle() implemented in cplayeraction.cpp
 //o------------------------------------------------------------------------------------------------o
@@ -2801,25 +2801,25 @@ UnicodeTypes FindLanguage( CSocket *s, UI16 offset );
 //|						BYTE[2] Color										4
 //|						BYTE[2] Font										6
 //|						BYTE[4] Language (Null Terminated)					8
-//|							“enu“ - United States English
-//|							“des” - German Swiss
-//|							“dea” - German Austria
-//|							“deu” - German Germany
+//|							ï¿½enuï¿½ - United States English
+//|							ï¿½desï¿½ - German Swiss
+//|							ï¿½deaï¿½ - German Austria
+//|							ï¿½deuï¿½ - German Germany
 //|							... for a complete list see langcode.iff
 //|						if (Type & 0xc0)
 //|							BYTE[1,5] Number of distinct Trigger words (NUMWORDS).
-//|								12 Bit number, Byte #13  = Bit 11…4 of NUMWORDS, Hi-Nibble of Byte #14 (Bit 7…4)  = Bit  0…3 of NUMWORDS
+//|								12 Bit number, Byte #13  = Bit 11ï¿½4 of NUMWORDS, Hi-Nibble of Byte #14 (Bit 7ï¿½4)  = Bit  0ï¿½3 of NUMWORDS
 //|							BYTE[1,5] Index to speech.mul
-//|								12 Bit number, Low Nibble of Byte #14 (Bits 3…0) = Bits 11..8 of Index, Byte #15  = Bits 7…0 of Index
-//|							UNKNOWNS = ( (NUMWORDS div 2) *3 ) + (NUMWORDS % 2)  – 1
+//|								12 Bit number, Low Nibble of Byte #14 (Bits 3ï¿½0) = Bits 11..8 of Index, Byte #15  = Bits 7ï¿½0 of Index
+//|							UNKNOWNS = ( (NUMWORDS div 2) *3 ) + (NUMWORDS % 2)  ï¿½ 1
 //|								div = Integeger division, % = modulo operation, NUMWORDS >= 1
 //|								examples: UNKNOWNS(1)=0, UNKNOWNS(2)=2, UNKNOWNS(3)=3, UNKNOWNS(4)=5, UNKNOWNS(5)=6,
 //|								UNKNOWNS(6)=8, UNKNOWNS(7)=9, UNKNOWNS(8)=11, UNKNOWNS(9)=12
 //|							BYTE[UNKNOWNS]
 //|								Idea behind this is getting speech parsing load client side.
 //|								Thus this contains data OSI server use for easier parsing.
-//|								It’s client side hardcoded and exact details are unkown.
-//|							BYTE[?] Ascii Msg – Null Terminated (blockSize – (15+UNKNOWNS) )
+//|								Itï¿½s client side hardcoded and exact details are unkown.
+//|							BYTE[?] Ascii Msg ï¿½ Null Terminated (blockSize ï¿½ (15+UNKNOWNS) )
 //|						else
 //|							BYTE[?][2] Unicode Msg - Null Terminated (blockSize - 12)
 //|
@@ -3774,8 +3774,8 @@ void CPICreateCharacter::Log( std::ostream &outStream, bool fullHeader )
 //|						BYTE cmd
 //|						BYTE[4] pattern1 (0xedededed)
 //|						BYTE[30] char name (0 terminated)
-//|						BYTE[33] unknown, mostly 0’s  (Byte# 0x27, 0x28, 0x30  seem to be the only
-//|							non 0’s of these 33 bytes. Perhaps password data that’s not send anymore)
+//|						BYTE[33] unknown, mostly 0ï¿½s  (Byte# 0x27, 0x28, 0x30  seem to be the only
+//|							non 0ï¿½s of these 33 bytes. Perhaps password data thatï¿½s not send anymore)
 //|						BYTE slot choosen (0-based)
 //|						BYTE[4] clientIP
 //|
@@ -4043,12 +4043,12 @@ bool CPIDyeWindow::Handle( void )
 			UI16 body = c->GetId();
 			SI32 b = newValue&0x4000;
 
-			if((( newValue >> 8 ) < 0x80 ) && (( body >= 0x0190 && body <= 0x0193 ) || ( body >= 0x025D && body <= 0x0260 ) ||
-											   ( body >= 0x00B7 && body <= 0x00BA ) || (body == 0x02EE || body == 0x02EF )))
+			const auto bodyType = c->GetBodyType();
+			if((( newValue >> 8 ) < 0x80 ) && ( bodyType == BT_HUMAN || bodyType == BT_ELF ))
 			{
 				newValue += 0x8000;
 			}
-			if( b == 16384 && ( body >= 0x0190 && body <= 0x03e1 ))
+			if( b == 16384 && ( body >= 0x0190 && body <= cwmWorldState->ServerData()->MaxBodyId() ))
 			{
 				newValue = 0xF000; // but assigning the only "transparent" value that works, namly semi-trasnparency.
 			}
@@ -4381,11 +4381,11 @@ CPISubcommands::CPISubcommands( CSocket *s ) : CPInputBuffer( s )
 //	BYTE[4] Serial
 //	BYTE Number of entries in the popup
 //	For each Entry
-//	· BYTE[2] Entry Tag (this will be returned by the client on selection)
-//	· BYTE[2] Text ID ID is the file number for intloc#.language e.g intloc6.enu and the index into that
-//	· BYTE[2] Flags 0x01 = locked, 0x02 = arrow, 0x20 = color
-//	· If (Flags &0x20)
-//	· BYTE[2] color; // rgb 1555 color (ex, 0 = transparent, 0x8000 = solid black, 0x1F = blue, 0x3E0 = green, 0x7C00 = red)
+//	ï¿½ BYTE[2] Entry Tag (this will be returned by the client on selection)
+//	ï¿½ BYTE[2] Text ID ID is the file number for intloc#.language e.g intloc6.enu and the index into that
+//	ï¿½ BYTE[2] Flags 0x01 = locked, 0x02 = arrow, 0x20 = color
+//	ï¿½ If (Flags &0x20)
+//	ï¿½ BYTE[2] color; // rgb 1555 color (ex, 0 = transparent, 0x8000 = solid black, 0x1F = blue, 0x3E0 = green, 0x7C00 = red)
 
 //	Subcommand 0x15: Popup Entry Selection
 //	BYTE[4] Character ID
@@ -4394,13 +4394,13 @@ CPISubcommands::CPISubcommands( CSocket *s ) : CPInputBuffer( s )
 //	Subcommand 0x17: Codex of wisdom
 //	BYTE unknown, always 1. if not 1, packet seems to have no effect
 //	BYTE[4] msg number
-//	BYTE presentation (0: “?” flashing, 1: directly opening)
+//	BYTE presentation (0: ï¿½?ï¿½ flashing, 1: directly opening)
 
 //	Subcommand 0x18: Enable map-diff (files)
 //	BYTE[4] Number of maps
 //	For each map
-//	· BYTE[4] Number of map patches in this map
-//	· BYTE[4] Number of static patches in this map
+//	ï¿½ BYTE[4] Number of map patches in this map
+//	ï¿½ BYTE[4] Number of static patches in this map
 
 //	Subcommand: 0x19: Extended stats
 //	BYTE type // always 2 ? never seen other value
@@ -5253,14 +5253,14 @@ bool CPIPopupMenuSelect::Handle( void )
 	switch( popupEntry )
 	{
 		case 0x000A:	// Open Paperdoll
-			if( cwmWorldState->creatures[targChar->GetId()].IsHuman() )
+			if( targChar->IsHumanoid())
 			{
 				PaperDoll( tSock, targChar );
 			}
 			break;
 		case 0x000B:	// Open Backpack
 			if( targChar->GetNpcAiType() == AI_PLAYERBARKEEPER || ( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS && targChar->GetNpcAiType() == AI_PLAYERVENDOR && targChar->GetTag( "AosRelocationHouse" ).m_IntValue != 0 )) break;
-			if( mChar->GetCommandLevel() >= CL_CNS || cwmWorldState->creatures[targChar->GetId()].IsHuman() 
+			if( mChar->GetCommandLevel() >= CL_CNS || targChar->IsHumanoid()
 				|| cwmWorldState->creatures[targChar->GetId()].IsPackAnimal() )	// Only Humans and Pack Animals have Packs
 			{
 				if( mChar->IsDead() )
@@ -5653,7 +5653,7 @@ bool CPIPopupMenuSelect::Handle( void )
 			}
 			break;
 		case 0x010A:	// Quest Toggle
-			if( mChar->GetCommandLevel() >= CL_ADMIN || cwmWorldState->creatures[targChar->GetId()].IsHuman())	// Only Humans
+			if( mChar->GetCommandLevel() >= CL_ADMIN || targChar->IsHumanoid())	// Only Humans
 			{
 				if( mChar->IsDead() )
 				{

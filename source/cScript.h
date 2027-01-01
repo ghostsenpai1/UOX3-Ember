@@ -338,6 +338,10 @@ public:
 	bool		CompleteMultiHitMove( CChar *attacker, UI08 abilityId );
 	SI08		OnFacetChange( CChar *mChar, const UI08 oldFacet, const UI08 newFacet );
 	SI08		OnFieldEffect( CChar *mChar, CItem *fieldItem, UI16 id );
+	SI32		CallAppearanceFunc( const char *funcName, UI16 id, UI16 bodyId );
+	SI32		CallBodyFunc( const char *funcName, UI16 bodyId );
+	bool		CallStringBodyFunc( const char *funcName, UI16 bodyId, std::string &out );
+	bool		CallResolveCreateBody( UI08 clientMode, UI08 sex, UI08 raceByte, bool elfCreation, bool gargCreation, UI16 &outBodyId, UI16 &outRaceId, bool &outCanFly );
 
 	bool		AreaObjFunc( const char *funcName, CBaseObject *srcObject, CBaseObject *tmpObject, CSocket *s );
 	bool		CallParticularEvent( const char *eventToCall, const JS::Value *params, SI32 numParams, JS::Value *eventRetVal );

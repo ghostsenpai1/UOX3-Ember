@@ -1950,7 +1950,8 @@ bool CMovement::IsGMBody( CChar *c )
 	   c->GetId() == 0x02B6 || c->GetId() == 0x02B7 || c->IsDead() )
 		return true;
 
-	return false;
+	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+	return raceScript != nullptr && raceScript->CallBodyFunc( "IsGhostBody", c->GetId() ) == 1;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -3125,7 +3126,7 @@ void CMovement::NpcMovement( CChar& mChar )
 				}
 				else
 				{
-					if( cwmWorldState->creatures[mChar.GetId()].IsHuman() )
+					if( mChar.IsHumanoid() )
 					{
 						Effects->PlayCharacterAnimation( &mChar, RandomNum( static_cast<UI16>( ACT_IDLE_LOOK ), static_cast<UI16>( ACT_IDLE_YAWN )), 0, 5 );
 					}

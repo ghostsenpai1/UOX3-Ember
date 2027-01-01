@@ -397,6 +397,8 @@ private:
 	bool		powerHourAllowAos = false;
 	UI32		aosCorpseLootRightsSeconds = 120;
 	UI16		aosPartyReputationRange = 18;
+	UI16		maxBodyId = 0x0999;
+	bool		debugAppearance = false;
 	UI08		polymorphMenuMode = 0; // 0 = era default, 1 = classic, 2 = graphical
 	UI16 honestyMaxGeneration = 1000;
 	bool honestyFeluccaGeneration = true, honestyTrammelGeneration = true, honestyAutoPlaceBoxes = true;
@@ -1563,6 +1565,10 @@ public:
 	bool PowerHourAllowAos() const { return powerHourAllowAos; }
 	UI32 AosCorpseLootRightsSeconds() const { return aosCorpseLootRightsSeconds; }
 	UI16 AosPartyReputationRange() const { return aosPartyReputationRange; }
+	UI16 MaxBodyId() const { return maxBodyId; }
+	void MaxBodyId( UI16 newVal ) { maxBodyId = newVal; }
+	bool DebugAppearance() const { return debugAppearance; }
+	void DebugAppearance( bool newVal ) { debugAppearance = newVal; }
 	UI08 PolymorphMenuMode() const { return polymorphMenuMode; }
     UI32 ItemInsuranceCost() const { return itemInsuranceCost; }
     UI32 ItemInsurancePvpCost() const { return itemInsurancePvpCost; }

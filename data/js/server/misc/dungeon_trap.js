@@ -322,11 +322,11 @@ function ApplyTrapDamage( iTrap, trgChar )
 			trgChar.Damage( RandomNumber( iTrap.lodamage, iTrap.hidamage ) * parseInt( trapDamageMultiplier )); // Deal 6 to 36 damage
 
 			// Make character react to damage
-			if( trgChar.gender == 0 )
+			if( TriggerEvent( 8039, "IsMaleBody", trgChar.id ) === true )
 			{
 				trgChar.SoundEffect( 343, false );
 			}
-			else if( trgChar.gender == 1 )
+			else if( TriggerEvent( 8039, "IsFemaleBody", trgChar.id ) === true )
 			{
 				trgChar.SoundEffect( 806, false );
 			}

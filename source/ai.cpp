@@ -95,7 +95,7 @@ bool IsValidAttackTarget( CChar& mChar, CChar *cTarget )
 				}
 
 				// Not a valid target if both are human and both have same NPC Flag (evil, innocent, neutral)
-				if( cwmWorldState->creatures[mChar.GetId()].IsHuman() && cwmWorldState->creatures[cTarget->GetId()].IsHuman() )
+				if( mChar.IsHumanoid() && cTarget->IsHumanoid() )
 				{
 					if( mChar.GetNPCFlag() == cTarget->GetNPCFlag() )
 					{
@@ -606,7 +606,7 @@ auto HandleAnimalAI( CChar& mChar ) -> void
 
 				auto raceComp = Races->Compare( tempChar, &mChar );
 				if( raceComp <= RACE_ENEMY || ( cwmWorldState->creatures[tempChar->GetId()].IsAnimal() && tempChar->GetNpcAiType() == AI_NONE )
-					|| ( hunger <= 1 && ( tempChar->GetNpcAiType() == AI_ANIMAL || cwmWorldState->creatures[tempChar->GetId()].IsHuman() )))
+					|| ( hunger <= 1 && ( tempChar->GetNpcAiType() == AI_ANIMAL || tempChar->IsHumanoid() )))
 				{
 					if( RandomNum( 1, 100 ) > 95 ) // 5% chance (per AI cycle to attack tempChar)
 					{

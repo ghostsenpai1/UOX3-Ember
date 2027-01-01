@@ -6157,6 +6157,8 @@ bool SE_GetServerSetting( JSContext *cx, unsigned int argc, JS::Value *vp )
 			case 447: args.rval().setBoolean( cwmWorldState->ServerData()->PowerHourAllowAos() ); break;
 			case 448: args.rval().setInt32( cwmWorldState->ServerData()->AosCorpseLootRightsSeconds() ); break;
 			case 449: args.rval().setInt32( cwmWorldState->ServerData()->AosPartyReputationRange() ); break;
+			case 467: args.rval().setInt32( cwmWorldState->ServerData()->MaxBodyId() ); break;
+			case 468: args.rval().setBoolean( cwmWorldState->ServerData()->DebugAppearance() ); break;
 			default:
 				ScriptError( cx, "GetServerSetting: Invalid server setting name provided" );
 				return false;

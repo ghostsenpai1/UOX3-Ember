@@ -1,0 +1,27 @@
+{
+  "id": 66,
+  "title": "Bulletin Board",
+  "author": "Shard Operator",
+  "pages": [
+    [
+      "To write a msg",
+      "here,You need to go",
+      "edit Bulletin Board.json",
+      "in js/jsdata/books/",
+      "and replace this msg :)."
+    ],
+    [
+      "More News...."
+    ],
+    [
+      "More News...."
+    ],
+    [
+      "More News...."
+    ],
+    [
+      "Well 5 Pages Should",
+      "Be Enough :)"
+    ]
+  ]
+}

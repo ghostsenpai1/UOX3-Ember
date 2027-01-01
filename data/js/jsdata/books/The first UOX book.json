@@ -1,0 +1,39 @@
+{
+  "id": 1,
+  "title": "The first UOX book",
+  "author": "Cironian & Lord Binary",
+  "pages": [
+    [
+      "Greetings, Traveller!",
+      "I welcome thee to the",
+      "world of UOX and",
+      "hope your will enjoy",
+      "your stay here.",
+      "This is the first",
+      "page of this",
+      "experimental book."
+    ],
+    [
+      "Feel free to change",
+      "the contents of this",
+      "book or to add others",
+      "",
+      "Edit the JSON files in",
+      "js/jsdata/books/ and",
+      "the book_index.json."
+    ],
+    [
+      "The item TYPE for",
+      "books is 11 decimal",
+      "and you will have to",
+      "set the MORE of the",
+      "book item to the",
+      "number of",
+      "the book."
+    ],
+    [
+      "This is page four.",
+      "(End of this book)"
+    ]
+  ]
+}

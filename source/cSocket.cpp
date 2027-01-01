@@ -1,5 +1,7 @@
 #include <algorithm>
 #include "uox3.h"
+#include "CJSMapping.h"
+#include "cScript.h"
 #include "skills.h"
 #include "CPacketSend.h"
 #include "speech.h"
@@ -2376,11 +2378,14 @@ void CSocket::ShowCharName( CChar *i, bool showSer )
 		}
 		if( i->GetCommandLevel() < CL_CNS && i->GetFame() >= 10000 )	//  only normal players have titles now
 		{
-			if( i->GetId( 2 ) == 0x91 )
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsFemale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsFemaleBody", i->GetId() ) : -1;
+			const SI32 jsMale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsMaleBody", i->GetId() ) : -1;
+			if( jsFemale >= 0 ? jsFemale == 1 : i->GetId( 2 ) == 0x91 )
 			{
 				charName = oldstrutil::format( Dictionary->GetEntry( 1740, Language() ).c_str(), charName.c_str() );	// Morrolan, added Lord/Lady to title overhead
 			}
-			else if( i->GetId( 1 ) == 0x90 )
+			else if( jsMale >= 0 ? jsMale == 1 : i->GetId( 2 ) == 0x90 )
 			{
 				charName = oldstrutil::format( Dictionary->GetEntry( 1739, Language() ).c_str(), charName.c_str() );
 			}
@@ -2402,7 +2407,7 @@ void CSocket::ShowCharName( CChar *i, bool showSer )
 	}
 	else
 	{
-		if( i->IsTamed() && ValidateObject( i->GetOwnerObj() ) && !cwmWorldState->creatures[i->GetId()].IsHuman() )
+		if( i->IsTamed() && ValidateObject( i->GetOwnerObj() ) && !i->IsHumanoid() )
 		{
 			TAGMAPOBJECT petBond = i->GetTag( "isBondedPet" );
 			if( petBond.m_IntValue == 1  )

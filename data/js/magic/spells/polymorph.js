@@ -105,7 +105,8 @@ function PolymorphMenuActive( caster )
 
 function PolymorphFormAvailable( form )
 {
-	return EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( form[4] );
+	return Number.isInteger( form[1] ) && form[1] >= 0 && form[1] <= Number( GetServerSetting( "MAXBODYID" )) &&
+		EraStringToNum( GetServerSetting( "CoreShardEra" )) >= EraStringToNum( form[4] );
 }
 
 // Send the genuine legacy horizontal 0x7C menu through Ember's JS packet API.

@@ -18,6 +18,8 @@
 #include "CJSMapping.h"
 #include "PartySystem.h"
 #include <algorithm>
+#include <map>
+#include <sstream>
 
 #undef DBGFILE
 #define DBGFILE "combat.cpp"
@@ -261,7 +263,7 @@ bool CHandleCombat::StartAttack( CChar *cAttack, CChar *cTarget )
 	if( cAttack->IsNpc() && cTarget->IsNpc() && ( cAttack->GetOwner() == INVALIDSERIAL && cTarget->GetOwner() == INVALIDSERIAL ))
 	{
 		// Are both the NPCs non-human?
-		if( !cwmWorldState->creatures[cAttack->GetId()].IsHuman() && !cwmWorldState->creatures[cTarget->GetId()].IsHuman() )
+		if( !cAttack->IsHumanoid() && !cTarget->IsHumanoid() )
 		{
 			if( cAttack->GetNpcAiType() == AI_ANIMAL && cTarget->GetNpcAiType() == AI_ANIMAL )
 			{
@@ -357,7 +359,7 @@ bool CHandleCombat::StartAttack( CChar *cAttack, CChar *cTarget )
 	{
 		MakeCriminal( cAttack );
 		bool regionGuarded = ( cTarget->GetRegion()->IsGuarded() );
-		if( cwmWorldState->ServerData()->GuardsStatus() && regionGuarded && cTarget->IsNpc() && cTarget->GetNpcAiType() != AI_GUARD && cwmWorldState->creatures[cTarget->GetId()].IsHuman() )
+		if( cwmWorldState->ServerData()->GuardsStatus() && regionGuarded && cTarget->IsNpc() && cTarget->GetNpcAiType() != AI_GUARD && cTarget->IsHumanoid() )
 		{
 			cTarget->TextMessage( nullptr, 335, TALK, true ); // Help! Guards! I've been attacked!
 			CallGuards( cTarget, cAttack );
@@ -670,7 +672,7 @@ void CHandleCombat::PlayerAttack( CSocket *s )
 		{
 			MakeCriminal( ourChar );
 			bool regionGuarded = ( i->GetRegion()->IsGuarded() );
-			if( cwmWorldState->ServerData()->GuardsStatus() && regionGuarded && i->IsNpc() && i->GetNpcAiType() != AI_GUARD && cwmWorldState->creatures[i->GetId()].IsHuman() )
+			if( cwmWorldState->ServerData()->GuardsStatus() && regionGuarded && i->IsNpc() && i->GetNpcAiType() != AI_GUARD && i->IsHumanoid() )
 			{
 				i->TextMessage( nullptr, 335, TALK, true ); // Help! Guards! I've been attacked!
 				CallGuards( i, ourChar );
@@ -866,369 +868,88 @@ UI08 CHandleCombat::GetWeaponType( CItem *i )
 	if( !ValidateObject( i ))
 		return WRESTLING;
 
-	switch( i->GetId() )
+	// The JS registry generation changes on individual, section or full reloads.
+	// Import the art table only when that happens, not on each attack.
+	static auto weaponTypes = []()
 	{
-		// Slashing Swords
-		case 0x0EC4: //skinning knife
-		case 0x0EC5: //skinning knife
-		case 0x0F60: //longsword
-		case 0x0F61: //longsword
-		case 0x13B7: //long sword
-		case 0x13B8: //long sword
-		case 0x1440: //cutlass
-		case 0x1441: //cutlass
-		case 0x26BB: //bone harvester - AoS
-		case 0x26C5: //bone harvester - AoS
-		case 0x2573: //magic sword - LBR
-		case 0x2574: //magic sword - LBR
-		case 0x2575: //magic sword - LBR
-		case 0x2576: //magic sword - LBR
-		case 0x257E: //short sword - LBR
-		case 0x27A4: //wakizashi - SE
-		case 0x27EF: //wakizashi - SE
-		case 0x0907: //gargish shortblade - SA
-		case 0x4076: //gargish shortblade - SA
-		case 0x48C6: //gargish bone harvester - SA
-		case 0x48C7: //gargish bone harvester - SA
-			return DEF_SWORDS;
-		// Default Swords
-		case 0x13F6: //butcher knife
-		case 0x13F7: //butcher knife
-		case 0x13FE: //katana
-		case 0x13FF: //katana
-		case 0x13B5: //scimitar
-		case 0x13B6: //scimitar
-		case 0x13B9: //viking sword
-		case 0x13BA: //viking sword
-		case 0x255E: //ratman sword - LBR
-		case 0x2560: //skeleton scimitar - LBR
-		case 0x090C: //gargish glass sword - SA
-		case 0x4073: //gargish glass sword - SA
-		case 0x0900: //gargish stone war sword - SA
-		case 0x4071: //gargish stone war sword - SA
-		case 0x48B6: //gargish butcherknife - SA
-		case 0x48B7: //gargish butcherknife - SA
-		case 0x48BA: //gargish katana - SA
-		case 0x48BB: //gargish katana - SA
-		case 0xA28B: //bladed whip - ToL
-		case 0xA293: //bladed whip - ToL
-		case 0xB4CD: //Gargish Bokuto Publish 123
-		case 0xB4CE: //Gargish Bokuto Publish 123
-			return SLASH_SWORDS;
-		// One-Handed Lg. Swords
-		case 0x0F5E: //broadsword
-		case 0x0F5F: //broadsword
-		case 0x257D: //longsword - LBR
-		case 0x26CE: //paladin sword - AoS
-		case 0x26CF: //paladin sword - AoS
-		case 0x2554: //daemon sword - LBR
-		case 0x2D27: //radiant scimitar - ML
-		case 0x2D33: //radiant scimitar - ML
-		case 0x2D29: //elven machete - ML
-		case 0x2D35: //elven machete - ML
-		case 0x090B: //gargish dread sword - SA
-		case 0x4074: //gargish dread sword - SA
-		case 0xA33B: //antique sword 1 south
-		case 0xA33C: //antique sword 1 east
-		case 0xA33D: //antique sword 2 south
-		case 0xA33E: //antique sword 2 east
-		case 0xA33F: //antique sword 3 south
-		case 0xA340: //antique sword 3 east
-		case 0xA341: //skull sword south
-		case 0xA342: //skull sword east
-		case 0xA345: //gargoyle skull sword south
-		case 0xA346: //gargoyle skull sword east
-			return ONEHND_LG_SWORDS;
-		// Two-Handed Lg. Swords
-		case 0x143E: //halberd
-		case 0x143F: //halberd
-		case 0x26BD: //bladed staff - AoS
-		case 0x26C7: //bladed staff - AoS
-		case 0x26C1: //crescent blade - AoS
-		case 0x26CB: //crescent blade - AoS
-		case 0x2578: //no-dachi - LBR
-		case 0x27A2: //no-dachi - SE
-		case 0x27ED: //no-dachi - SE
-		case 0x27A8: //bokuto - SE
-		case 0x27F3: //bokuto - SE
-		case 0x2D26: //rune blade - ML
-		case 0x2D32: //rune blade - ML
-		case 0x0908: //gargish talwar - SA
-		case 0x4075: //gargish talwar - SA
-		case 0xB4BF: //Tachi Publish 123
-		case 0xB4C0: //Tachi Publish 123
-			return TWOHND_LG_SWORDS;
-		// Bardiche
-		case 0x0F4D: //bardiche
-		case 0x0F4E: //bardiche
-		case 0x26BA: //scythe - AoS
-		case 0x26C4: //scythe - AoS
-		case 0x255B: //ophidian bardiche - LBR
-		case 0x2577: //naginata - LBR
-		case 0x48B4: //gargish bardiche - SA
-		case 0x48B5: //gargish bardiche - SA
-		case 0x48C4: //gargish scythe - SA
-		case 0x48C5: //gargish scythe - SA
-			return BARDICHE;
-		// One-Handed Axes
-		case 0x0EC2: //cleaver
-		case 0x0EC3: //cleaver
-		case 0x0E85: //pickaxe
-		case 0x0E86: //pickaxe
-		case 0x2567: //orc lord battleaxe - LBR
-		case 0x2579: //pick - LBR
-		case 0x48AE: //gargish cleaver
-		case 0x48AF: //gargish cleaver
-			return ONEHND_AXES;
-		// Two-Handed Axes
-		case 0x13FA: //large battle axe
-		case 0x13FB: //large battle axe
-		case 0x1442: //two handed axe
-		case 0x1443: //two handed axe
-		case 0x0F43: //hatchet
-		case 0x0F44: //hatchet
-		case 0x0F45: //executioner's axe
-		case 0x0F46: //executioner's axe
-		case 0x0F47: //battle axe
-		case 0x0F48: //battle axe
-		case 0x0F49: //axe
-		case 0x0F4A: //axe
-		case 0x0F4B: //double axe
-		case 0x0F4C: //double axe
-		case 0x255F: //skeleton axe - LBR
-		case 0x255D: //ratman axe - LBR
-		case 0x2564: //troll axe - LBR
-		case 0x2570: //hatchet - LBR
-		case 0x2D28: //ornate axe - ML
-		case 0x2D34: //ornate axe - ML
-		case 0x48B0: //gargish battleaxe - SA
-		case 0x48B1: //gargish battleaxe - SA
-		case 0x48B2: //gargish axe - SA
-		case 0x48B3: //gargish axe - SA
-		case 0xB4DE: //Skull_Axe Publish 123
-		case 0xB4DF: //Skull_Axe Publish 123
-			return TWOHND_AXES;
-		// Default Maces
-		case 0x0DF2: // Wand
-		case 0x0DF3: // Wand
-		case 0x0DF4: // Wand
-		case 0x0DF5: // Wand
-		case 0xA767: // Wand - ToL
-		case 0xA768: // Wand - ToL
-		case 0x13E3: //smith's hammer
-		case 0x13E4: //smith's hammer
-		case 0x13B3: //club
-		case 0x13B4: //club
-		case 0x0FB4: //sledge hammer
-		case 0x0FB5: //sledge hammer
-		case 0x0F5C: //mace
-		case 0x0F5D: //mace
-		case 0x1406: //war mace
-		case 0x1407: //war mace
-		case 0x143C: //hammer pick
-		case 0x143D: //hammer pick
-		case 0x13AF: //war axe
-		case 0x13B0: //war axe
-		case 0x143A: //maul
-		case 0x143B: //maul
-		case 0x26BC: //scepter - AoS
-		case 0x26C6: //scepter - AoS
-		case 0x2557: //lizardman's mace - LBR
-		case 0x255C: //orc club - LBR
-		case 0x256F: //smyth's hammer - LBR
-		case 0x257F: //war mace - LBR
-		case 0x2D24: //diamond mace - ML
-		case 0x2D30: //diamond mace - ML
-		case 0x2D25: //wild staff - ML
-		case 0x2D31: //wild staff - ML
-		case 0x0903: //gargish disc mace - SA
-		case 0x406E: //gargish disc mace - SA
-		case 0x48C2: //gargish maul - SA
-		case 0x48C3: //gargish maul - SA
-		case 0xA289: //barbed whip - ToL
-		case 0xA291: //barbed whip - ToL
-		case 0xAF2D: //Bottle - ToL
-		case 0xAEA4: //Air Paladin Hammer - ToL
-		case 0xAEB3: //Water Paladin Hammer - ToL
-		case 0xAEC2: //Earth Paladin Hammer - ToL
-		case 0xAED1: //Fire Paladin Hammer - ToL
-		case 0xB4C1: //Escrima Publish 123
-		case 0xB4C2: //Escrima Publish 123
-		case 0xB4CB: //Gargish Otsuchi Publish 123
-		case 0xB4CC: //Gargish Otsuchi Publish 123
-		case 0xB4DA: //Skull_Mace Publish 123
-		case 0xB4DB: //Skull_Mace Publish 123
-			return DEF_MACES;
-		// Large Maces
-		case 0x13F4: //crook
-		case 0x13F5: //crook
-		case 0x13F8: //gnarled staff
-		case 0x13F9: //gnarled staff
-		case 0x0DF0: //black staff
-		case 0x0DF1: //black staff
-		case 0x0E81: //shepherd's crook
-		case 0x0E82: //shepherd's crook
-		case 0x0E89: //quarter staff
-		case 0x0E8A: //quarter staff
-		case 0x1438: //war hammer
-		case 0x1439: //war hammer
-		case 0x2555: //ettin hammer - LBR
-		case 0x2556: //liche's staff - LBR
-		case 0x2559: //ogre's club - LBR
-		case 0x255A: //ophidian staff - LBR
-		case 0x2561: //terathan staff - LBR
-		case 0x2565: //troll maul - LBR
-		case 0x2566: //frost troll club - LBR
-		case 0x2568: //orc mage staff - LBR
-		case 0x2569: //bone mage staff - LBR
-		case 0x256B: //magic staff - LBR
-		case 0x256C: //magic staff - LBR
-		case 0x256D: //magic staff - LBR
-		case 0x256E: //magic staff - LBR
-		case 0x27A3: //tessen - SE
-		case 0x27EE: //tessen - SE
-		case 0x27A6: //tetsubo - SE
-		case 0x27F1: //tetsubo - SE
-		case 0x27AE: //nunchako - SE
-		case 0x27F9: //nunchako - SE
-		case 0x48C0: //gargish war hammer - SA
-		case 0x48C1: //gargish war hammer - SA
-		case 0x48CC: //gargish tessen - SA
-		case 0x48CD: //gargish tessen - SA
-		case 0x0905: //gargish glass staff - SA
-		case 0x4070: //gargish glass staff - SA
-		case 0x0906: //gargish serpentstone staff - SA
-		case 0x406F: //gargish serpentstone staff - SA
-		case 0xA343: //skull staff south
-		case 0xA344: //skull staff east
-		case 0xA347: //gargoyle skull staff south
-		case 0xA348: //gargoyle skull staff east
-		case 0xA7C3: //candycane staff
-		case 0xA7C4: //candycane staff
-		case 0xB4C3: //Bo Staff Publish 123
-		case 0xB4C4: //Bo Staff Publish 123
-			return LG_MACES;
-		// Bows
-		case 0x13B1: //bow
-		case 0x13B2: //bow
-		case 0x26C2: //composite bow - AoS
-		case 0x26CC: //composite bow - AoS
-		case 0x2571: //horseman's bow - LBR
-		case 0x27A5: //yumi - SE
-		case 0x27F0: //yumi - SE
-		case 0x2D1E: //elven composite longbow - ML
-		case 0x2D2A: //elven composite longbow - ML
-		case 0x2D1F: //magical shortbow - ML
-		case 0x2D2B: //magical shortbow - ML
-			return BOWS;
-		// Crossbows
-		case 0x0F4F: //crossbow
-		case 0x0F50: //crossbow
-		case 0x13FC: //heavy crossbow
-		case 0x13FD: //heavy crossbow
-		case 0x26C3: //repeating crossbow - AoS
-		case 0x26CD: //repeating crossbow - AoS
-		case 0xB4DC: //Skull_Crossbow Publish 123
-		case 0xB4DD: //Skull_Crossbow Publish 123
-			return XBOWS;
-		case 0x27AA: //fukiya - SE - Blowgun, uses Dart ammo (0x2806 or 0x2804)
-		case 0x27F5: //fukiya - SE - Blowgun, uses Dart ammo (0x2806 or 0x2804)
-			return BLOWGUNS;
-		// Normal Fencing Weapons
-		case 0x0F51: //dagger
-		case 0x0F52: //dagger
-		case 0x1400: //kryss
-		case 0x1401: //kryss
-		case 0x1402: //short spear
-		case 0x1403: //short spear
-		case 0x1404: //war fork
-		case 0x1405: //war fork
-		case 0x257C: //sword(rapier) - LBR
-		case 0x2D20: //elven spellblade - ML
-		case 0x2D2C: //elven spellblade - ML
-		case 0x2D21: //assassin spike - ML
-		case 0x2D2D: //assassin spike - ML
-		case 0x2D22: //leafblade - ML
-		case 0x2D2E: //leafblade - ML
-		case 0x2D23: //war cleaver - ML
-		case 0x2D2F: //war cleaver - ML
-		case 0x0902: //gargish dagger - SA
-		case 0x406A: //gargish dagger
-		case 0x08FE: //gargish bloodblade - SA
-		case 0x4072: //gargish bloodblade - SA
-		case 0x48BC: //gargish kryss - SA
-		case 0x48BD: //gargish kryss - SA
-		case 0xA28A: //spiked whip - ToL
-		case 0xA292: //spiked whip - ToL
-		case 0xAEA5: //Air Paladin fork - ToL
-		case 0xAEB4: //Water Paladin fork - ToL
-		case 0xAEC3: //Earth Paladin fork - ToL
-		case 0xAED2: //Fire Paladin fork - ToL
-		case 0xB4C7: //Tanto Publish 123
-		case 0xB4C8: //Tanto Publish 123
-		case 0xB4C9: //Gargish Tanto Publish 123
-		case 0xB4CA: //Gargish Tanto Publish 123
-		case 0xB4D4: //Skull_Blade Publish 123
-		case 0xB4D5: //Skull_Blade Publish 123
-			return DEF_FENCING;
-		// Stabbing Fencing Weapons
-		case 0x0E87: //pitchfork
-		case 0x0E88: //pitchfork
-		case 0x0F62: //spear
-		case 0x0F63: //spear
-		case 0x26BE: //pike - AoS
-		case 0x26C8: //pike - AoS
-		case 0x26BF: //double bladed staff - AoS
-		case 0x26C9: //double bladed staff - AoS
-		case 0x26C0: //lance - AoS
-		case 0x26CA: //lance - AoS
-		case 0x2558: //lizardman's spear - LBR
-		case 0x2562: //terathan spear - LBR
-		case 0x2572: //horseman's javelin - LBR
-		case 0x257A: //spear - LBR
-		case 0x257B: //spear - LBR
-		case 0x27A7: //lajatang - SE
-		case 0x27F2: //lajatang - SE
-		case 0x0904: //gargish dual pointed spear - SA
-		case 0x406D: //gargish dual pointed spear - SA
-		case 0x48C8: //gargish pike - SA
-		case 0x48C9: //gargish pike - SA
-		case 0x48CA: //gargish lance - SA
-		case 0x48CB: //gargish lance - SA
-		case 0xB4C5: //Yari Publish 123
-		case 0xB4C6: //Yari Publish 123
-		case 0xB4D6: //Skull_Spear Publish 123
-		case 0xB4D7: //Skull_Spear Publish 123
-			return TWOHND_FENCING;
-		case 0x27AF: //sai - SE
-		case 0x27FA: //sai - SE
-			return DUAL_FENCING_STAB;
-		case 0x27AB: //tekagi - SE
-		case 0x27F6: //tekagi - SE
-		case 0x27AD: //kama - SE
-		case 0x27F8: //kama - SE
-		case 0x48CE: //gargish tekagi - SA
-		case 0x48CF: //gargish tekagi - SA
-			return DUAL_FENCING_SLASH;
-		case 0x27A9: //daisho - SE
-		case 0x27F4: //daisho - SE
-		case 0x08FD: //gargish dual short axes - SA
-		case 0x4068: //gargish dual short axes - SA
-		case 0x48D0: //gargish daisho - SA
-		case 0x48D1: //gargish daisho - SA
-			return DUAL_SWORD;
-		case 0x08FF: //gargish boomerang - SA
-		case 0x4067: //gargish boomerang - SA
-		case 0x0901: //gargish cyclone - SA
-		case 0x406C: //gargish cyclone - SA
-		case 0x090A: //gargish soul glaive - SA
-		case 0x406B: //gargish soul glaive - SA
-		case 0xB4E0: //Skull_Glaive_G Publish 123
-		case 0xB4E1: //Skull_Glaive_G Publish 123
-			return THROWN;
-		default: // Wrestling
-			return WRESTLING;
+		std::array<UI08, 0x10000> types{};
+		types.fill( WRESTLING );
+		return types;
+	}();
+	static UI64 loadedGeneration = 0;
+	static bool attemptedLoad = false;
+	static bool hasValidTable = false;
+
+	if( JSMapping != nullptr )
+	{
+		const UI64 generation = JSMapping->ScriptGeneration();
+		if( !attemptedLoad || generation != loadedGeneration )
+		{
+			attemptedLoad = true;
+			loadedGeneration = generation;
+
+			// Only the category-to-enum translation remains native. Item art
+			// IDs are defined exclusively in server/data/weapontypes.js.
+			static const std::map<std::string, UI08> categories = {
+				{ "DEF_SWORDS", DEF_SWORDS }, { "SLASH_SWORDS", SLASH_SWORDS },
+				{ "ONEHND_LG_SWORDS", ONEHND_LG_SWORDS }, { "TWOHND_LG_SWORDS", TWOHND_LG_SWORDS },
+				{ "BARDICHE", BARDICHE }, { "ONEHND_AXES", ONEHND_AXES },
+				{ "TWOHND_AXES", TWOHND_AXES }, { "DEF_MACES", DEF_MACES },
+				{ "LG_MACES", LG_MACES }, { "TWOHND_STAFFS", LG_MACES },
+				{ "BOWS", BOWS }, { "XBOWS", XBOWS },
+				{ "DEF_FENCING", DEF_FENCING }, { "TWOHND_FENCING", TWOHND_FENCING },
+				{ "DUAL_SWORD", DUAL_SWORD }, { "DUAL_FENCING_STAB", DUAL_FENCING_STAB },
+				{ "DUAL_FENCING_SLASH", DUAL_FENCING_SLASH }, { "BLOWGUNS", BLOWGUNS },
+				{ "THROWN", THROWN }
+			};
+
+			auto *script = JSMapping->GetScript( 2500 );
+			std::string serialized;
+			bool valid = script != nullptr && script->CallStringBodyFunc( "ExportWeaponTypes", 0, serialized );
+			std::array<UI08, 0x10000> candidate{};
+			candidate.fill( WRESTLING );
+			std::size_t count = 0;
+
+			if( valid )
+			{
+				std::istringstream input( serialized );
+				UI32 id = 0;
+				std::string category;
+				while( input >> std::ws && !input.eof() )
+				{
+					if( !( input >> id >> category ) || id == 0 || id >= candidate.size() ||
+						candidate[id] != WRESTLING )
+					{
+						valid = false;
+						break;
+					}
+					const auto found = categories.find( category );
+					if( found == categories.end() )
+					{
+						valid = false;
+						break;
+					}
+					candidate[id] = found->second;
+					++count;
+				}
+			}
+
+			if( valid && count != 0 )
+			{
+				weaponTypes = candidate;
+				hasValidTable = true;
+				Console.Print( oldstrutil::format( "Weapon types: loaded %u art IDs from JS script 2500.\n", static_cast<unsigned int>( count )));
+			}
+			else
+			{
+				// A broken reload must not replace a previously valid table.
+				// If the first load fails, unknown art falls back to wrestling.
+				Console.Warning( hasValidTable ? "Weapon types: could not load JS script 2500; keeping the last valid weapon table."
+					: "Weapon types: could not load JS script 2500; weapon art is falling back to wrestling." );
+			}
+		}
 	}
+	return weaponTypes[i->GetId()];
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1759,7 +1480,7 @@ UI16 CHandleCombat::CalcDef( CChar *mChar, UI08 hitLoc, bool doDamage, WeatherTy
 	SI32 total = mChar->GetResist( resistType );
 	const bool aosResistance = UsesAosResistance( resistType ) && !excludeMedableArmor;
 
-	if( !mChar->IsNpc() || cwmWorldState->creatures[mChar->GetId()].IsHuman() ) // Polymorphed Characters and GM's can still wear armor
+	if( !mChar->IsNpc() || mChar->IsHumanoid() ) // Polymorphed Characters and GM's can still wear armor
 	{
 		CItem *defendItem = nullptr;
 		if( aosResistance )
@@ -2029,7 +1750,7 @@ void CHandleCombat::CombatOnFoot( CChar *i )
 void CHandleCombat::PlaySwingAnimations( CChar *mChar )
 {
 	UI16 charId = mChar->GetId();
-	if( !cwmWorldState->creatures[charId].IsHuman() )
+	if( !mChar->IsHumanoid() )
 	{
 		UI08 attackAnim = 0;
 		UI08 attackAnimLength = 0;
@@ -2145,7 +1866,7 @@ void CHandleCombat::PlayHitAnimations( CChar *mChar )
 		return;
 	}
 
-	if( !cwmWorldState->creatures[charId].IsHuman() )
+	if( !mChar->IsHumanoid() )
 	{
 		// Sea Creatures/Animals - always use old animation packet
 		if( cwmWorldState->creatures[charId].IsAmphibian() || cwmWorldState->creatures[charId].IsAnimal())
@@ -2730,7 +2451,7 @@ SI16 CHandleCombat::ApplyDamageBonuses( WeatherType damageType, CChar *mChar, CC
 			damage = static_cast<R32>( baseDamage );
 
 			// If the attack is magic and the target a NPC but not a human, double the damage
-			if( getFightSkill == MAGERY && ourTarg->IsNpc() && !cwmWorldState->creatures[ourTarg->GetId()].IsHuman() )
+			if( getFightSkill == MAGERY && ourTarg->IsNpc() && !ourTarg->IsHumanoid() )
 			{
 				damage *= 2;
 			}
@@ -3066,7 +2787,7 @@ SI16 CHandleCombat::ApplyDefenseModifiers( WeatherType damageType, CChar *mChar,
 						}
 					}
 				}
-				else if( serverData->ExpansionWrestlingParry() >= ER_TOL && !cwmWorldState->creatures[ourTarg->GetId()].IsHuman() )
+				else if( serverData->ExpansionWrestlingParry() >= ER_TOL && !ourTarg->IsHumanoid() )
 				{
 					// In Publish 97, all NPC creatures with Wrestling skill of 100.0 or higher were given a chance to parry attacks
 					// https://www.uoguide.com/Publish_97
@@ -3818,22 +3539,31 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, 
 			{
 				PlayHitAnimations( ourTarg );
 
-				switch( ourTarg->GetId() )
+				cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+				const SI32 jsHitSound = raceScript != nullptr ? raceScript->CallBodyFunc( "GetHitSoundForBody", ourTarg->GetId() ) : -1;
+				if( jsHitSound > 0 && jsHitSound <= 0xFFFF )
 				{
-					case 0x025E:	// elf/human/garg female
-					case 0x0191:
-					case 0x029B:	Effects->PlaySound( ourTarg, RandomNum( 0x014B, 0x014F ));				break;
-					case 0x025D:	// elf/human/garg male
-					case 0x0190:
-					case 0x029A:	Effects->PlaySound( ourTarg, RandomNum( 0x0155, 0x0158 ));				break;
-					default:
+					Effects->PlaySound( ourTarg, static_cast<UI16>( jsHitSound ));
+				}
+				else
+				{
+					switch( ourTarg->GetId() )
 					{
-						UI16 toPlay = cwmWorldState->creatures[ourTarg->GetId()].GetSound( SND_DEFEND );
-						if( toPlay != 0x00 )
+						case 0x025E:	// elf/human/garg female
+						case 0x0191:
+						case 0x029B:	Effects->PlaySound( ourTarg, RandomNum( 0x014B, 0x014F ));				break;
+						case 0x025D:	// elf/human/garg male
+						case 0x0190:
+						case 0x029A:	Effects->PlaySound( ourTarg, RandomNum( 0x0155, 0x0158 ));				break;
+						default:
 						{
-							Effects->PlaySound( ourTarg, toPlay );
+							UI16 toPlay = cwmWorldState->creatures[ourTarg->GetId()].GetSound( SND_DEFEND );
+							if( toPlay != 0x00 )
+							{
+								Effects->PlaySound( ourTarg, toPlay );
+							}
+							break;
 						}
-						break;
 					}
 				}
 			}
@@ -4062,7 +3792,7 @@ bool CHandleCombat::HandleCombat( CSocket *mSock, CChar& mChar, CChar *ourTarg, 
 			// A lethal reflected hit can end the attack before follow-up effects.
 			if( !ValidateObject( &mChar ) || mChar.IsDead() || mChar.GetHP() <= 0 )
 				return true;
-			if( cwmWorldState->creatures[mChar.GetId()].IsHuman() || ValidateObject( mWeapon ))
+			if( mChar.IsHumanoid() || ValidateObject( mWeapon ))
 			{
 				PlayHitSoundEffect( &mChar, mWeapon );
 			}

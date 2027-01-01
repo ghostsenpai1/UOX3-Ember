@@ -4284,6 +4284,74 @@ function ShowInputGump( pUser, targetObj, propertyName, propertyType, maxLength,
 
 // Handle button-presses in gumps
 /** @type { ( myObj: Socket, pressed: number, gump: GumpData ) => void } */
+// Keep Tweak appearance edits on the shared race/appearance script path.
+// Body ID (current), orgID (permanent), and race remain separate GM controls.
+function HandleTweakAppearance( socket, target, property, text )
+{
+	if( !ValidateObject( target ) || !target.isChar || !["id", "orgID", "colour", "orgSkin", "hairStyle", "hairColour", "beardStyle", "beardColour"].includes( property )) return false;
+	const input = String( text ).trim();
+	const value = Number( input );
+	if( !input || !Number.isInteger( value ) || value < 0 || value > 0xFFFF )
+	{
+		socket.SysMessage( "Invalid appearance ID or colour." );
+		return true;
+	}
+	if( property === "id" || property === "orgID" )
+	{
+		if( value > Number( GetServerSetting( "MAXBODYID" )))
+			socket.SysMessage( "Body ID exceeds MAXBODYID." );
+		else
+		{
+			target[property] = value;
+			if( property === "id" ) target.Refresh();
+			if( GetServerSetting( "DEBUGAPPEARANCE" )) Console.Print( "[Tweak Body JS] " + property + " -> 0x" + value.toString( 16 ) + "\n" );
+		}
+		return true;
+	}
+	if( !DoesEventExist( 8038, "ApplyTweakAppearance" ) || !DoesEventExist( 8039, "IsPlayableOrGhostBody" ))
+	{
+		socket.SysMessage( "The JavaScript appearance or race script is unavailable; no change made." );
+		if( GetServerSetting( "DEBUGAPPEARANCE" )) Console.Warning( "[Tweak Appearance] JavaScript validation unavailable." );
+		return true;
+	}
+	// Use the visible body for normal editing; permanent features use the original body during transformations.
+	const useOriginalBody = property === "orgSkin" || ( property !== "colour" && ( target.dead || target.isPolymorphed || target.isIncognito ));
+	const bodyId = useOriginalBody ? ( target.orgID || target.id ) : target.id;
+	const useRaceRules = TriggerEvent( 8039, "IsPlayableOrGhostBody", bodyId ) === true;
+	const canHaveBeard = !useRaceRules || TriggerEvent( 8039, "CanBodyHaveCreationBeard", bodyId ) === true;
+	const result = TriggerEvent( 8038, "ApplyTweakAppearance", target, property, value, bodyId, useRaceRules, canHaveBeard );
+	if( result !== "OK" )
+	{
+		socket.SysMessage( typeof result === "string" ? result : "Appearance validation failed; no change made." );
+		if( GetServerSetting( "DEBUGAPPEARANCE" )) Console.Warning( "[Tweak Appearance JS 8038] " + property + " rejected: " + result );
+	}
+	else
+	{
+		target.Refresh();
+		if( target[property] !== value ) socket.SysMessage( "Appearance adjusted to the configured race colour: 0x" + target[property].toString( 16 ));
+	}
+	return true;
+}
+
+function HandleTweakGender( socket, target, value )
+{
+	const eventName = target.dead ? "GetGhostBodyByGender" : "GetLivingBodyByGender";
+	if( !Number.isInteger( value ) || value < 0 || value > 0xFFFF || !DoesEventExist( 8039, eventName ))
+	{
+		socket.SysMessage( "Invalid or unavailable JavaScript gender/body mapping." );
+		return;
+	}
+	const bodyId = TriggerEvent( 8039, eventName, value );
+	if( !Number.isInteger( bodyId ) || bodyId < 0 || bodyId > Number( GetServerSetting( "MAXBODYID" )))
+	{
+		socket.SysMessage( "That gender/body is not defined or exceeds MAXBODYID." );
+		return;
+	}
+	target.id = bodyId;
+	target.Refresh();
+	if( GetServerSetting( "DEBUGAPPEARANCE" )) Console.Print( "[Tweak Race JS 8039] gender=" + value + " -> body=0x" + bodyId.toString( 16 ) + "\n" );
+}
+
 function onGumpPress( pSocket, pButton, gumpData )
 {
 	var targetObj = pSocket.tempObj2;
@@ -4385,7 +4453,7 @@ function onGumpPress( pSocket, pButton, gumpData )
 			propertyType = "Hexadecimal";
 			propertyHint = GetDictionaryEntry( 8806, pSocket.language ); // ID of object
 			maxLength = 6;
-			maxVal = 0xffff;
+			maxVal = ValidateObject( targetObj ) && targetObj.isChar ? Number( GetServerSetting( "MAXBODYID" )) : 0xffff;
 			break;
 		case itemProp.ammoFX:
 			propertyName = "ammoFX";
@@ -4526,7 +4594,7 @@ function onGumpPress( pSocket, pButton, gumpData )
 			propertyType = "Hexadecimal";
 			propertyHint = GetDictionaryEntry( 8376, pSocket.language ); // Character's original body ID
 			maxLength = 6;
-			maxVal = 0xffff;
+			maxVal = Number( GetServerSetting( "MAXBODYID" ));
 			break;
 		case charProp.orgSkin:
 			propertyName = "orgSkin";
@@ -5069,9 +5137,10 @@ function onGumpPress( pSocket, pButton, gumpData )
 		case charProp.gender:
 			propertyName = "gender";
 			propertyType = "Integer";
-			propertyHint = GetDictionaryEntry( 8327, pSocket.language ); // Gender of character (male/female)
-			maxLength = 1;
-			maxVal = 1;
+			propertyHint = "Gender/body mappings from race_definitions.js";
+			maxLength = 5;
+			maxVal = DoesEventExist( 8039, "GetMaxGenderIndex" ) ? TriggerEvent( 8039, "GetMaxGenderIndex" ) : 0xffff;
+			if( DoesEventExist( 8039, "GetTweakGenderChoices" )) propertyHint += ": " + TriggerEvent( 8039, "GetTweakGenderChoices" );
 			break;
 		case charProp.health:
 			propertyName = "health";
@@ -5217,6 +5286,7 @@ function onGumpPress( pSocket, pButton, gumpData )
 			propertyName = "race";
 			propertyType = "Integer";
 			propertyHint = GetDictionaryEntry( 8386, pSocket.language ); // Race character belongs to
+			maxVal = Math.max( 0, GetRaceCount() - 1 );
 			break;
 		case charProp.raceGate:
 			propertyName = "raceGate";
@@ -6547,7 +6617,8 @@ function onGumpPress( pSocket, pButton, gumpData )
 			}
 			else
 			{
-				targetObj[propertyName] = parseInt( gumpData.getEdit( 0 ));
+				if( !HandleTweakAppearance( pSocket, targetObj, propertyName, gumpData.getEdit( 0 )))
+					targetObj[propertyName] = parseInt( gumpData.getEdit( 0 ));
 				if( ValidateObject( targetObj ))
 				{
 					if( targetObj.isItem && targetObj.IsMulti() )
@@ -6611,7 +6682,12 @@ function onGumpPress( pSocket, pButton, gumpData )
 					else
 					{
 						var oldValue = parseInt( targetObj[propertyName] );
-						targetObj[propertyName] = targetValue;
+						if( pButton == charProp.gender )
+							HandleTweakGender( pSocket, targetObj, targetValue );
+						else if( pButton == charProp.race && ( targetValue < 0 || targetValue >= GetRaceCount() ))
+							pSocket.SysMessage( "That race ID is not configured." );
+						else
+							targetObj[propertyName] = targetValue;
 
 						if( propertyName == "isBanned" )
 						{

@@ -865,7 +865,7 @@ auto cEffects::CheckTempeffects() -> void
 						i->SetId( s->GetHairStyle() );
 					}
 					i = s->GetItemAtLayer( IL_FACIALHAIR );
-					if( ValidateObject( i ) && s->GetId( 2 ) == 0x90 )
+					if( ValidateObject( i ) )
 					{
 						i->SetVisible( VT_VISIBLE );
 						i->SetColour( s->GetBeardColour() );
@@ -1116,8 +1116,9 @@ void ReverseEffect( CTEffect *Effect )
 					j->SetId( s->GetHairStyle() );
 				}
 				j = s->GetItemAtLayer( IL_FACIALHAIR );
-				if( ValidateObject( j ) && s->GetId( 2 ) == 0x90 )
+				if( ValidateObject( j ) )
 				{
+					j->SetVisible( VT_VISIBLE );
 					j->SetColour( s->GetBeardColour() );
 					j->SetId( s->GetBeardStyle() );
 				}
@@ -1619,7 +1620,7 @@ void cEffects::TempEffect( CChar *source, CChar *dest, UI08 num, UI16 more1, UI1
 			}
 			k = ( more1<<8 ) + more2;
 
-			if( k <= 0x03e2 ) // body-values >0x3e1 crash the client
+			if( k <= cwmWorldState->ServerData()->MaxBodyId() ) // configured via MAXBODYID in uox.ini
 			{
 				dest->SetId( k );
 			}

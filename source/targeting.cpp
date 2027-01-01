@@ -278,7 +278,7 @@ void DyeTarget( CSocket *s )
 			UI16 body = c->GetId();
 			UI16 k = static_cast<UI16>((( s->AddId1() ) << 8 ) + s->AddId2() );
 
-			if(( k & 0x4000 ) == 0x4000 && ( body >= 0x0190 && body <= 0x03E1 ))
+			if(( k & 0x4000 ) == 0x4000 && ( body >= 0x0190 && body <= cwmWorldState->ServerData()->MaxBodyId() ))
 			{
 				k = 0xF000; // but assigning the only "transparent" value that works, namly semi-trasnparency.
 			}

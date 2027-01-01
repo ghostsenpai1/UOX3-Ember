@@ -251,7 +251,7 @@ function onDecay( iDecaying )
 	if( !iDecaying.corpse || !ValidateObject( iDecaying.owner ))
 		return true;
 
-	if( iDecaying.id == 0x2006 && playerCorpseIDs.indexOf( iDecaying.amount ) > -1 ) // character IDs are stored on corpses in amount property!
+	if( iDecaying.id == 0x2006 && ( playerCorpseIDs.indexOf( iDecaying.amount ) > -1 || TriggerEvent( 8039, "IsPlayableBody", iDecaying.amount ) == true )) // character IDs are stored on corpses in amount property!
 	{
 		// We have a player corpse on our hands! Turn it into bones, and reset decay timer
 		iDecaying.decaytime = corpseDecayTimer;

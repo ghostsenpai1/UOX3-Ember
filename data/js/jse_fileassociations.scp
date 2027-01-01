@@ -42,6 +42,7 @@
 3=server/timer/long_term_timers.js
 4=server/misc/motdtips.js
 5=server/event_manager.js
+6=server/misc/books.js
 
 // turn furniture start[50-54]
 50=server/misc/furniture_smartturn.js
@@ -568,6 +569,8 @@
 8035=server/misc/messageboard.js
 8036=server/misc/town_crier.js
 8037=server/misc/html_pages.js
+8038=player/appearance_validation.js
+8039=player/race_definitions.js
 
 // House Scripts [15000-15500]
 15000=server/house/house.js

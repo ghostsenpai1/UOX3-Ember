@@ -2,6 +2,8 @@
 #include "cRaces.h"
 #include "cServerDefinitions.h"
 #include "ssection.h"
+#include "CJSMapping.h"
+#include "cScript.h"
 #include "cEffects.h"
 #include "classes.h"
 #include "CJSEngine.h"
@@ -240,7 +242,15 @@ void cRaces::ApplyRace( CChar *s, RACEID x, bool always )
 		hairobject	= s->GetItemAtLayer( IL_HAIR );
 		if( pRace->GenderRestriction() != 0 )
 		{
-			if( pRace->GenderRestriction() != FEMALE && ( s->GetId() == 0x0191 || s->GetId() == 0x025E || s->GetId() == 0x029B || s->GetId() == 0x02EF || s->GetId() == 0x00B8 || s->GetId() == 0x00BA ))
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsFemale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsFemaleBody", s->GetId() ) : -1;
+			const SI32 jsMale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsMaleBody", s->GetId() ) : -1;
+			const bool isFemale = jsFemale != -1 ? ( jsFemale != 0 )
+				: ( s->GetId() == 0x0191 || s->GetId() == 0x025E || s->GetId() == 0x029B || s->GetId() == 0x02EF || s->GetId() == 0x00B8 || s->GetId() == 0x00BA );
+			const bool isMale = jsMale != -1 ? ( jsMale != 0 )
+				: ( s->GetId() == 0x0190 || s->GetId() == 0x025D || s->GetId() == 0x029A || s->GetId() == 0x02EE || s->GetId() == 0x00B7 || s->GetId() == 0x00B9 );
+
+			if( pRace->GenderRestriction() != FEMALE && isFemale )
 			{
 				if( mSock )
 				{
@@ -248,7 +258,7 @@ void cRaces::ApplyRace( CChar *s, RACEID x, bool always )
 				}
 				return;
 			}
-			if( pRace->GenderRestriction() != MALE && ( s->GetId() == 0x0190 || s->GetId() == 0x025D || s->GetId() == 0x029A || s->GetId() == 0x02EE || s->GetId() == 0x00B7 || s->GetId() == 0x00B9 ))
+			if( pRace->GenderRestriction() != MALE && isMale )
 			{
 				if( mSock )
 				{
@@ -310,7 +320,11 @@ void cRaces::ApplyRace( CChar *s, RACEID x, bool always )
 				hairobject = nullptr;
 			}
 		}
-		if( pRace->RequiresBeard() && ( s->GetId() == 0x0190 || s->GetId() == 0x025D ) && !ValidateObject( beardobject ))
+		cScript *beardRaceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+		const SI32 jsGateBeard = beardRaceScript != nullptr ? beardRaceScript->CallBodyFunc( "CanBodyReceiveGateBeard", s->GetId() ) : -1;
+		const bool canReceiveGateBeard = jsGateBeard != -1 ? ( jsGateBeard != 0 )
+			: ( s->GetId() == 0x0190 || s->GetId() == 0x025D );
+		if( pRace->RequiresBeard() && canReceiveGateBeard && !ValidateObject( beardobject ))
 		{
 			if( pRace->IsBeardRestricted() )
 			{
@@ -320,7 +334,9 @@ void cRaces::ApplyRace( CChar *s, RACEID x, bool always )
 			{
 				hairColor = 0x0480;
 			}
-			CItem *n = Items->CreateItem( nullptr, s, 0x204C, 1, hairColor, OT_ITEM );
+			const SI32 jsBeardId = beardRaceScript != nullptr ? beardRaceScript->CallBodyFunc( "GetDefaultBeardId", s->GetId() ) : -1;
+			const UI16 beardId = ( jsBeardId > 0 && jsBeardId <= 0xFFFF ) ? static_cast<UI16>( jsBeardId ) : 0x204C;
+			CItem *n = Items->CreateItem( nullptr, s, beardId, 1, hairColor, OT_ITEM );
 			if( n != nullptr )
 			{
 				n->SetDecayable( false );

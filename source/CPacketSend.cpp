@@ -505,7 +505,13 @@ void CPExtMove::SetFlags( CChar &toCopy )
 		const UI08 BIT__IGNOREMOBILES = 4;	// 0x10, ignore other mobiles?
 
 		flag.set( BIT__FROZEN, toCopy.IsFrozen() );
-		flag.set( BIT__FEMALE, ( toCopy.GetId() == 0x0191 || toCopy.GetId() == 0x025E || toCopy.GetId() == 0x029B || toCopy.GetId() == 0xb8 || toCopy.GetId() == 0xba ));
+		{
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsFemale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsFemaleBody", toCopy.GetId() ) : -1;
+			const bool isFemale = jsFemale != -1 ? ( jsFemale != 0 )
+				: ( toCopy.GetId() == 0x0191 || toCopy.GetId() == 0x025E || toCopy.GetId() == 0x029B || toCopy.GetId() == 0xb8 || toCopy.GetId() == 0xba );
+			flag.set( BIT__FEMALE, isFemale );
+		}
 		flag.set( BIT__FLYING, ( toCopy.IsFlying() ));
 		flag.set( BIT__GOLDEN, ( toCopy.IsInvulnerable() ));
 		flag.set( BIT__IGNOREMOBILES, toCopy.NoCharCollide() || ( !toCopy.IsNpc() && !IsOnline( toCopy )));
@@ -1214,7 +1220,13 @@ void CPDrawGamePlayer::CopyData( CChar &toCopy )
 		const UI08 BIT__IGNOREMOBILES = 5;	// 0x10, ignore other mobiles?
 
 		flag.set( BIT__FROZEN, toCopy.IsFrozen() );
-		flag.set( BIT__FEMALE, ( toCopy.GetId() == 0x0191 || toCopy.GetId() == 0x025E || toCopy.GetId() == 0x029B || toCopy.GetId() == 0xb8 || toCopy.GetId() == 0xba ));
+		{
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsFemale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsFemaleBody", toCopy.GetId() ) : -1;
+			const bool isFemale = jsFemale != -1 ? ( jsFemale != 0 )
+				: ( toCopy.GetId() == 0x0191 || toCopy.GetId() == 0x025E || toCopy.GetId() == 0x029B || toCopy.GetId() == 0xb8 || toCopy.GetId() == 0xba );
+			flag.set( BIT__FEMALE, isFemale );
+		}
 		flag.set( BIT__FLYING, toCopy.IsFlying() );
 		flag.set( BIT__GOLDEN, toCopy.IsInvulnerable() );
 		flag.set( BIT__IGNOREMOBILES, toCopy.NoCharCollide() || ( !toCopy.IsNpc() && !IsOnline( toCopy )));
@@ -2311,29 +2323,41 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		}
 
 		NameChange( false );
-		if( toCopy.GetId() == 0x0190 || toCopy.GetOrgId() == 0x0190 ) // Male huamn
 		{
-			Sex( 0 );
-		}
-		else if( toCopy.GetId() == 0x0191 || toCopy.GetOrgId() == 0x0191 ) // Female human
-		{
-			Sex( 1 );
-		}
-		else if( toCopy.GetId() == 0x025D || toCopy.GetOrgId() == 0x025D ) // Male elf
-		{
-			Sex( 2 );
-		}
-		else if( toCopy.GetId() == 0x025E || toCopy.GetOrgId() == 0x025E ) // Female elf
-		{
-			Sex( 3 );
-		}
-		else if( toCopy.GetId() == 0x029A || toCopy.GetOrgId() == 0x029A ) // Male Garg
-		{
-			Sex( 4 );
-		}
-		else if( toCopy.GetId() == 0x029B || toCopy.GetOrgId() == 0x029B ) // Female Garg
-		{
-			Sex( 5 );
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			SI32 jsSex = raceScript != nullptr ? raceScript->CallBodyFunc( "GetPacketSex", toCopy.GetId() ) : -1;
+			if( jsSex < 0 && raceScript != nullptr && toCopy.GetOrgId() != toCopy.GetId() )
+			{
+				jsSex = raceScript->CallBodyFunc( "GetPacketSex", toCopy.GetOrgId() );
+			}
+			if( jsSex >= 0 && jsSex <= 0xFF )
+			{
+				Sex( static_cast<UI08>( jsSex ));
+			}
+			else if( toCopy.GetId() == 0x0190 || toCopy.GetOrgId() == 0x0190 ) // Male human
+			{
+				Sex( 0 );
+			}
+			else if( toCopy.GetId() == 0x0191 || toCopy.GetOrgId() == 0x0191 ) // Female human
+			{
+				Sex( 1 );
+			}
+			else if( toCopy.GetId() == 0x025D || toCopy.GetOrgId() == 0x025D ) // Male elf
+			{
+				Sex( 2 );
+			}
+			else if( toCopy.GetId() == 0x025E || toCopy.GetOrgId() == 0x025E ) // Female elf
+			{
+				Sex( 3 );
+			}
+			else if( toCopy.GetId() == 0x029A || toCopy.GetOrgId() == 0x029A ) // Male Garg
+			{
+				Sex( 4 );
+			}
+			else if( toCopy.GetId() == 0x029B || toCopy.GetOrgId() == 0x029B ) // Female Garg
+			{
+				Sex( 5 );
+			}
 		}
 
 		if( isDead )
@@ -2362,25 +2386,34 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 		{
 			MaxWeight( toCopy.GetWeightMax() );
 			UI16 bodyId = toCopy.GetId();
-			switch( bodyId )
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsRace = raceScript != nullptr ? raceScript->CallBodyFunc( "GetPacketRace", bodyId ) : -1;
+			if( jsRace >= 0 && jsRace <= 0xFF )
 			{
-				case 0x0190:
-				case 0x0191:
-				case 0x0192:
-				case 0x0193:
-					Race( 0x01 ); break; //human
-				case 0x025D:
-				case 0x025E:
-				case 0x025F:
-				case 0x0260:
-					Race( 0x02 ); break; //elf
-				case 0x029A:
-				case 0x029B:
-				case 0x02B6:
-				case 0x02B7:
-					Race( 0x03 ); break; //gargoyle
-				default:
-					Race( 0x01 ); break;
+				Race( static_cast<UI08>( jsRace ));
+			}
+			else
+			{
+				switch( bodyId )
+				{
+					case 0x0190:
+					case 0x0191:
+					case 0x0192:
+					case 0x0193:
+						Race( 0x01 ); break; //human
+					case 0x025D:
+					case 0x025E:
+					case 0x025F:
+					case 0x0260:
+						Race( 0x02 ); break; //elf
+					case 0x029A:
+					case 0x029B:
+					case 0x02B6:
+					case 0x02B7:
+						Race( 0x03 ); break; //gargoyle
+					default:
+						Race( 0x01 ); break;
+				}
 			}
 		}
 		if( extended3 )
@@ -5934,7 +5967,13 @@ void CPDrawObject::CopyData( CChar& mChar )
 		const UI08 BIT__IGNOREMOBILES = 4;	// 0x10, ignore other mobiles?
 
 		flag.set( BIT__FROZEN, mChar.IsFrozen() );
-		flag.set( BIT__FEMALE, ( mChar.GetId() == 0x0191 || mChar.GetId() == 0x025E ));
+		{
+			cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+			const SI32 jsFemale = raceScript != nullptr ? raceScript->CallBodyFunc( "IsFemaleBody", mChar.GetId() ) : -1;
+			const bool isFemale = jsFemale != -1 ? ( jsFemale != 0 )
+				: ( mChar.GetId() == 0x0191 || mChar.GetId() == 0x025E || mChar.GetId() == 0x029B || mChar.GetId() == 0xB8 || mChar.GetId() == 0xBA );
+			flag.set( BIT__FEMALE, isFemale );
+		}
 		flag.set( BIT__FLYING, mChar.IsFlying() );
 		flag.set( BIT__GOLDEN, mChar.IsInvulnerable() );
 		flag.set( BIT__IGNOREMOBILES, mChar.NoCharCollide() || ( !mChar.IsNpc() && !IsOnline( mChar )));
@@ -8835,7 +8874,7 @@ void CPToolTip::CopyCharData( CChar& mChar, size_t &totalStringLen )
 	std::string fameTitle = "";
 	if( cwmWorldState->ServerData()->ShowReputationTitleInTooltip() )
 	{
-		if( cwmWorldState->creatures[mChar.GetId()].IsHuman() && !mChar.IsIncognito() && !mChar.IsDisguised() && !mChar.HideFameKarmaTitle() )
+		if( mChar.IsHumanoid() && !mChar.IsIncognito() && !mChar.IsDisguised() && !mChar.HideFameKarmaTitle() )
 		{
 			GetFameTitle( &mChar, fameTitle );
 			fameTitle = oldstrutil::trim( fameTitle );
@@ -8904,7 +8943,7 @@ void CPToolTip::CopyCharData( CChar& mChar, size_t &totalStringLen )
 	// Show Race in character tooltip?
 	if( cwmWorldState->ServerData()->ShowRaceWithName() )
 	{
-		if( mChar.GetRace() != 0 && mChar.GetRace() != 65535 && cwmWorldState->creatures[mChar.GetId()].IsHuman() ) // need to check for placeholder race
+		if( mChar.GetRace() != 0 && mChar.GetRace() != 65535 && mChar.IsHumanoid() ) // need to check for placeholder race
 		{
 			tempEntry.stringNum = 1042971; // ~1_NOTHING~
 			auto raceName = Races->Name( mChar.GetRace() );
@@ -8915,7 +8954,7 @@ void CPToolTip::CopyCharData( CChar& mChar, size_t &totalStringLen )
 	}
 
 	// Is character tame/bonded?
-	if( mChar.IsNpc() && mChar.IsTamed() && !cwmWorldState->creatures[mChar.GetId()].IsHuman() )
+	if( mChar.IsNpc() && mChar.IsTamed() && !mChar.IsHumanoid() )
 	{
 		TAGMAPOBJECT petBond = mChar.GetTag( "isBondedPet" );
 		if( petBond.m_IntValue == 1 )
@@ -9941,7 +9980,7 @@ void CPPopupMenu::CopyData( CBaseObject& toCopy, CSocket &tSock )
 	}
 
 	// Open Paperdoll
-	if( cwmWorldState->creatures[toCopy.GetId()].IsHuman() )
+	if( toCopyChar->IsHumanoid() )
 	{
 		numEntries++;
 		pStream.WriteShort( offset, 0x000A );	// Unique ID
@@ -10421,7 +10460,7 @@ void CPPopupMenu::CopyData( CBaseObject& toCopy, CSocket &tSock )
 	}
 
 	// Skill training - IDs 0x006D to 0x009C
-	if( toCopyChar->IsNpc() && !toCopyChar->IsTamed() && !cwmWorldState->creatures[toCopy.GetId()].IsAnimal() && toCopyChar->CanTrain() && cwmWorldState->creatures[toCopy.GetId()].IsHuman() )
+	if( toCopyChar->IsNpc() && !toCopyChar->IsTamed() && !cwmWorldState->creatures[toCopy.GetId()].IsAnimal() && toCopyChar->CanTrain() && toCopyChar->IsHumanoid() )
 	{
 		auto idTracker = 0x0071;
 		auto clilocTracker = 6000;

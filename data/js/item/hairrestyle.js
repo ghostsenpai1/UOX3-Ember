@@ -1,406 +1,77 @@
 /// <reference path="../definitions.d.ts" />
 // @ts-check
-const enableTooltips = true;
-const tooltipClilocID = 1042971; // Cliloc ID to use for tooltips. 1042971 should work with clients from ~v3.0.x to modern day
 
-/** @type { ( user: Character, iUsing: Item ) => boolean } */
 function onUseChecked( pUser, iUsed )
 {
-	var pSocket = pUser.socket;
-	if( !pSocket )
+	const socket = pUser.socket;
+	if( !socket ) return false;
+	if( GetPackOwner( iUsed, 0 ) != pUser )
 	{
+		socket.SysMessage( GetDictionaryEntry( 1763, socket.language ));
 		return false;
 	}
-
-	pSocket.tempObj = iUsed;
-
-	if( iUsed.container != null )
+	if( pUser.dead || pUser.isPolymorphed || pUser.isIncognito || pUser.isDisguised ) return false;
+	if( !pUser.isGM && !TriggerEvent( 8039, "IsPlayableBody", pUser.id )) return false;
+	const styles = TriggerEvent( 8038, "GetHairStyles", pUser.id );
+	if( !Array.isArray( styles )) return false;
+	socket.tempObj = iUsed;
+	const gump = new Gump;
+	gump.AddPage( 0 );
+	gump.AddBackground( 100, 10, 400, 385, 0xA28 );
+	gump.AddHTMLGump( 100, 25, 400, 35, false, false, "<CENTER>" + GetDictionaryEntry( 2075, socket.language ) + "</CENTER>" );
+	gump.AddButton( 130, 340, 0xfa5, 0xfa7, 1, 0, 0 );
+	gump.AddHTMLGump( 165, 342, 90, 35, false, false, GetDictionaryEntry( 2090, socket.language ));
+	gump.AddButton( 265, 340, 0xfa5, 0xfa7, 1, 0, 1 );
+	gump.AddHTMLGump( 300, 342, 90, 35, false, false, "Bald" );
+	const pages = Math.max( 1, Math.ceil( styles.length / 10 ));
+	for( let page = 0; page < pages; ++page )
 	{
-		if( pUser.id == 0x191 || pUser.isGM )
+		gump.AddPage( page + 1 );
+		for( let i = 0; i < 10 && page * 10 + i < styles.length; ++i )
 		{
-			var hsGump = new Gump;
-			hsGump.AddPage( 0 );
-			hsGump.AddBackground( 100, 10, 400, 385, 0xA28 );
-			hsGump.AddButton( 175, 340, 0xfa5, 1, 0, 0 );
-			hsGump.AddHTMLGump( 100, 25, 400, 35, false, false, "<CENTER>" + GetDictionaryEntry( 2075, pSocket.language ) + "</CENTER>" ); // HAIRSTYLE SELECTION MENU
-			hsGump.AddHTMLGump( 210, 342, 90, 35, false, false, GetDictionaryEntry( 2090, pSocket.language )); // CANCEL
-			hsGump.AddBackground( 175, 50, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2084, pSocket.language )); // Short
-			hsGump.AddGump( 110, 10, 0xed1c ); // Short
-			hsGump.AddButton( 140, 60, 0xfa5, 1, 0, 1 );
-			hsGump.AddBackground( 175, 120, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2085, pSocket.language )); // Long
-			hsGump.AddGump( 110, 80, 0xed1d ); // Long
-			hsGump.AddButton( 140, 130, 0xfa5, 1, 0, 2 );
-			hsGump.AddBackground( 175, 190, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2086, pSocket.language )); // Ponytail
-			hsGump.AddGump( 110, 150, 0xed1e ); // Ponytail
-			hsGump.AddButton( 140, 200, 0xfa5, 1, 0, 3 );
-			hsGump.AddBackground( 175, 260, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2087, pSocket.language )); // Mohawk
-			hsGump.AddGump( 110, 220, 0xed27 ); // Mohawk
-			hsGump.AddButton( 140, 270, 0xfa5, 1, 0, 4 );
-			hsGump.AddBackground( 275, 50, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2080, pSocket.language )); // Pageboy
-			hsGump.AddGump( 210, 10, 0xED26 ); // Pageboy
-			hsGump.AddButton( 240, 60, 0xfa5, 1, 0, 5 );
-			hsGump.AddBackground( 275, 120, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2089, pSocket.language )); // Buns
-			hsGump.AddGump( 210, 80, 0xed28 ); // Buns
-			hsGump.AddButton( 240, 130, 0xfa5, 1, 0, 6 );
-			hsGump.AddBackground( 275, 190, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2082, pSocket.language )); // Pigtails
-			hsGump.AddGump( 210, 150, 0xede6 ); // Pigtails
-			hsGump.AddButton( 240, 200, 0xfa5, 1, 0, 7 );
-			hsGump.AddBackground( 275, 260, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2083, pSocket.language )); // Topknot
-			hsGump.AddGump( 210, 220, 0xED29 ); // Topknot
-			hsGump.AddButton( 240, 270, 0xfa5, 1, 0, 8 );
-			hsGump.AddBackground( 375, 50, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2088, pSocket.language )); // Curly
-			hsGump.AddGump( 310, 10, 0xed25 ); // Curly
-			hsGump.AddButton( 340, 60, 0xfa5, 1, 0, 9 );
-			hsGump.AddButton( 275, 340, 0xfa5, 1, 0, 11 );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2079, pSocket.language )); // Bald (If you choose to go bald, you will lose your hair color)
-			hsGump.AddHTMLGump( 310, 342, 90, 35, 0, 0, "Bald" );
-			hsGump.Send( pSocket ); // send this gump to client now
-			hsGump.Free(); // clear this gump from uox-memory
-			return false;
+			const style = styles[page * 10 + i];
+			const x = 125 + ( i % 2 ) * 185;
+			const y = 60 + Math.floor( i / 2 ) * 50;
+			gump.AddButton( x, y + 10, 0xfa5, 0xfa7, 1, 0, style + 2 );
+			gump.AddPicture( x + 40, y, style );
+			gump.AddHTMLGump( x + 90, y + 10, 85, 25, false, false, "0x" + style.toString( 16 ).toUpperCase() );
 		}
-		else if( pUser.id == 0x190 || pUser.isGM )
-		{
-			var hsGump = new Gump;
-			hsGump.AddPage( 0 );
-			hsGump.AddBackground( 100, 10, 400, 385, 0xA28 );
-			hsGump.AddButton( 175, 340, 0xfa5, 1, 0, 0 );
-			hsGump.AddHTMLGump( 100, 25, 400, 35, false, false, "<CENTER>" + GetDictionaryEntry( 2075, pSocket.language ) + "</CENTER>" ); // HAIRSTYLE SELECTION MENU
-			hsGump.AddHTMLGump( 210, 342, 90, 35, false, false,  GetDictionaryEntry( 2090, pSocket.language )); // CANCEL
-			hsGump.AddBackground( 175, 50, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2084, pSocket.language )); // Short
-			hsGump.AddGump( 110, 10, 0xC60C ); // Short
-			hsGump.AddButton( 140, 60, 0xfa5, 1, 0, 1 );
-			hsGump.AddBackground( 175, 120, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2085, pSocket.language )); // Long
-			hsGump.AddGump( 110, 80, 0xc60d ); // Long
-			hsGump.AddButton( 140, 130, 0xfa5, 1, 0, 2 );
-			hsGump.AddBackground( 175, 190, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2086, pSocket.language )); // Ponytail
-			hsGump.AddGump( 110, 150, 0xc60e ); // Ponytail
-			hsGump.AddButton( 140, 200, 0xfa5, 1, 0, 3 );
-			hsGump.AddBackground( 175, 260, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2087, pSocket.language )); // Mohawk
-			hsGump.AddGump( 110, 220, 0xC60F ); // Mohawk
-			hsGump.AddButton( 140, 270, 0xfa5, 1, 0, 4 );
-			hsGump.AddBackground( 275, 50, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2080, pSocket.language )); // Pageboy
-			hsGump.AddGump( 210, 10, 0xED26 ); // Pageboy
-			hsGump.AddButton( 240, 60, 0xfa5, 1, 0, 5 );
-			hsGump.AddBackground( 275, 120, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2081, pSocket.language )); // Receding
-			hsGump.AddGump( 210, 80, 0xEDE5 ); // Receding
-			hsGump.AddButton( 240, 130, 0xfa5, 1, 0, 10 );
-			hsGump.AddBackground( 275, 190, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2082, pSocket.language )); // Pigtails
-			hsGump.AddGump( 210, 150, 0xede6 ); // Pigtails
-			hsGump.AddButton( 240, 200, 0xfa5, 1, 0, 7 );
-			hsGump.AddBackground( 275, 260, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2083, pSocket.language )); // Topknot
-			hsGump.AddGump( 210, 220, 0xED29 ); // Topknot
-			hsGump.AddButton( 240, 270, 0xfa5, 1, 0, 8 );
-			hsGump.AddBackground( 375, 50, 50, 50, 0xA3C );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2088, pSocket.language )); // Curly
-			hsGump.AddGump( 310, 10, 0xed25 ); // Curly
-			hsGump.AddButton( 340, 60, 0xfa5, 1, 0, 9 );
-			hsGump.AddButton( 275, 340, 0xfa5, 1, 0, 11 );
-			hsGump.AddHTMLGump( 310, 342, 90, 35, false, false, "Bald" );
-			hsGump.AddToolTip( tooltipClilocID, pSocket, GetDictionaryEntry( 2079, pSocket.language )); // Bald (If you choose to go bald, you will lose your hair color)
-			hsGump.Send( pSocket ); // send this gump to client now
-			hsGump.Free(); // clear this gump from uox-memory
-			return false;
-		}
+		if( page > 0 ) gump.AddButton( 130, 310, 0xfae, 0xfb0, 0, page, 0 );
+		if( page + 1 < pages ) gump.AddButton( 440, 310, 0xfa5, 0xfa7, 0, page + 2, 0 );
 	}
-	else
-	{
-		pSocket.SysMessage( GetDictionaryEntry( 1763, pSocket.language )); // That item must be in your backpack before it can be used.
-	}
+	gump.Send( socket );
+	gump.Free();
 	return false;
 }
 
-/** @type { ( myObj: Socket, pressed: number, gump: GumpData ) => void } */
-function onGumpPress( pSock, myButtonID )
+function onGumpPress( socket, buttonID )
 {
-	var pUser = pSock.currentChar;
-	var iUsed = pSock.tempObj;
-	if( !ValidateObject( pUser ))
+	if( !socket || buttonID === 0 ) return;
+	const player = socket.currentChar;
+	const deed = socket.tempObj;
+	if( !ValidateObject( player ) || !ValidateObject( deed ) || GetPackOwner( deed, 0 ) != player ) return;
+	if( player.dead || player.isPolymorphed || player.isIncognito || player.isDisguised ) return;
+	if( !player.isGM && !TriggerEvent( 8039, "IsPlayableBody", player.id )) return;
+	const hair = player.FindItemLayer( 0x0B );
+	const style = buttonID === 1 ? 0 : buttonID - 2;
+	if( style !== 0 && !TriggerEvent( 8038, "ValidHairStyle", style, player.id )) return;
+	if( style === 0 && !ValidateObject( hair ))
 	{
+		socket.SysMessage( GetDictionaryEntry( 2078, socket.language ));
 		return;
 	}
-
-	switch( myButtonID )
+	if( style !== 0 && ValidateObject( hair ))
 	{
-		case 0: // Refuse
-			break;
-		case 1: // short
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x203b", 1, "ITEM", true );
-				if( itemMade )
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 2: // Long
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x203c", 1, "ITEM", true );
-				if( itemMade )
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 3: // Ponytail
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x203d", 1, "ITEM", true );
-				if( itemMade )
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 4: // Mohawk
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x2044", 1, "ITEM", true );
-				if( itemMade)
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-
-		case 5: // Pageboy
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x2045", 1, "ITEM", true );
-				if( itemMade)
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 6: // Buns
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x2046", 1, "ITEM", true );
-				if( itemMade)
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 7: // 2-tails
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x2049", 1, "ITEM", true );
-				if( itemMade)
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 8: // Topknot
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x204A", 1, "ITEM", true );
-				if( itemMade)
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 9: // Curly
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x2047", 1, "ITEM", true );
-				if( itemMade )
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 10: // Receding
-			// Check if player currently has item equipped in layer 2
-			var tempObj = pUser.FindItemLayer( 0x0B );
-
-			// If he has, unequip it
-			if( tempObj != null )
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2076, pSock.language )); // You need to be bald to change your hair.
-			}
-			else
-			{
-				// If there is no item equipped in layer B, create one and equip it on character
-				var itemMade = CreateDFNItem( pSock, pUser, "0x2048", 1, "ITEM", true );
-				if( itemMade )
-				{
-					itemMade.container = pUser;
-					itemMade.layer = 0x0B;
-					iUsed.Delete();
-				}
-				else
-				{
-					pSock.SysMessage( GetDictionaryEntry( 2077, pSock.language )); // Failed to change hairstyle.
-				}
-			}
-			break;
-		case 11: // bald
-			var tempObj = pUser.FindItemLayer( 0x0B );
-			if( tempObj != null )
-			{
-				tempObj.Delete();
-			}
-			else
-			{
-				pSock.SysMessage( GetDictionaryEntry( 2078, pSock.language )); // You are already bald - hairstyle change aborted.
-			}
-			break;
+		socket.SysMessage( GetDictionaryEntry( 2076, socket.language ));
+		return;
 	}
+	const result = TriggerEvent( 8038, "ApplyTweakAppearance", player, "hairStyle", style, player.id, true, false );
+	if( result !== "OK" )
+	{
+		socket.SysMessage( GetDictionaryEntry( 2077, socket.language ));
+		return;
+	}
+	// Going bald does not consume the restyle deed, matching the original behavior.
+	if( style !== 0 ) deed.Delete();
+	player.Refresh();
 }

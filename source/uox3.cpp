@@ -1246,8 +1246,11 @@ auto MountCreature( CSocket *sockPtr, CChar *s, CChar *x ) -> void
 	if( s->IsOnHorse() )
 		return;
 
-	//No mounting horses for gargoyles!
-	if( s->GetId() == 0x029A || s->GetId() == 0x029B )
+	// Check if body is allowed to mount (script 8039; gargoyles cannot mount by default).
+	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+	const SI32 jsCanMount = raceScript != nullptr ? raceScript->CallBodyFunc( "CanBodyMount", s->GetId() ) : -1;
+	const bool canMount = jsCanMount != -1 ? ( jsCanMount != 0 ) : !( s->GetId() == 0x029A || s->GetId() == 0x029B );
+	if( !canMount )
 	{
 		sockPtr->SysMessage( 1798 ); // You cannot mount.
 		return;

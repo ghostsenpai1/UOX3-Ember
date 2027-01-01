@@ -15,12 +15,13 @@ function command_POLY( socket, cmdString )
 		var pUser = socket.currentChar;
 		var newBody = parseInt( cmdString );
 		var skinVal = pUser.colour;
+		const maxBodyId = Number( GetServerSetting( "MAXBODYID" ));
 	
-		if( newBody <= 0x7CF && newBody != 0x20 )
+		if( Number.isInteger( newBody ) && newBody >= 0 && newBody <= maxBodyId && newBody != 0x20 )
 		{
 			pUser.id = newBody;
 			pUser.orgID = newBody;
-			if((( skinVal & 0x4000 ) == 0x4000 ) && ( newBody >= 0x0190 && newBody <= 0x03E1 ))
+			if((( skinVal & 0x4000 ) == 0x4000 ) && ( newBody >= 0x0190 && newBody <= maxBodyId ))
 			{
 				if( skinVal != 0x8000 )
 				{

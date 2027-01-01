@@ -15,8 +15,9 @@ function command_SKIN( socket, cmdString )
 		var pUser = socket.currentChar;
 		var value = parseInt( cmdString );
 		var body = pUser.id;
+		const maxBodyId = Number( GetServerSetting( "MAXBODYID" ));
 
-		if((( value & 0x4000 ) == 0x4000 ) && ( body >= 0x0190 && body <= 0x03E1 ))
+		if((( value & 0x4000 ) == 0x4000 ) && ( body >= 0x0190 && body <= maxBodyId ))
 		{
 			value = 0xF000;
 		}

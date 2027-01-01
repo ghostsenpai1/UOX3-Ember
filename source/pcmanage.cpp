@@ -26,6 +26,32 @@
 
 using namespace std::string_literals;
 
+constexpr UI16 APPEARANCE_VALIDATION_SCRIPT = 8038;
+constexpr UI16 RACE_DEFINITIONS_SCRIPT = 8039;
+// Log only appearance validation, not the high-frequency race queries used by movement/combat.
+static SI32 ValidateAppearanceWithScript( const char *functionName, UI16 id, UI16 bodyId, bool isStyle )
+{
+	cScript *appearanceScript = JSMapping != nullptr ? JSMapping->GetScript( APPEARANCE_VALIDATION_SCRIPT ) : nullptr;
+	const SI32 result = appearanceScript != nullptr ? appearanceScript->CallAppearanceFunc( functionName, id, bodyId ) : -1;
+	const bool validResult = isStyle ? result != -1 : result >= 0 && result <= 0xFFFF;
+	if( cwmWorldState->ServerData()->DebugAppearance() )
+	{
+		if( !validResult )
+		{
+			Console.Warning( oldstrutil::format( "[Appearance C++ fallback] %s: body=0x%04X input=0x%04X (%s)", functionName, static_cast<unsigned>( bodyId ), static_cast<unsigned>( id ), appearanceScript == nullptr ? "script 8038 unavailable" : "missing or invalid JS result" ));
+		}
+		else if( isStyle )
+		{
+			Console.Print( oldstrutil::format( "[Appearance JS 8038] %s: body=0x%04X input=0x%04X -> %s\n", functionName, static_cast<unsigned>( bodyId ), static_cast<unsigned>( id ), result != 0 ? "accepted" : "rejected" ));
+		}
+		else
+		{
+			Console.Print( oldstrutil::format( "[Appearance JS 8038] %s: body=0x%04X input=0x%04X -> 0x%04X\n", functionName, static_cast<unsigned>( bodyId ), static_cast<unsigned>( id ), static_cast<unsigned>( result ) ));
+		}
+	}
+	return validResult ? result : -1;
+}
+
 template< class T >
 T Capped( const T value, const T minimum, const T maximum )
 {
@@ -35,10 +61,14 @@ T Capped( const T value, const T minimum, const T maximum )
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	ValidHairStyle()
 //o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Checks if selected hair is a valid hair type
+//|	Purpose		-	Checks if selected hair is a valid hair type (delegates to JS script 8038)
 //o------------------------------------------------------------------------------------------------o
 bool ValidHairStyle( UI16 id, UI16 bodyId )
 {
+	const SI32 jsResult = ValidateAppearanceWithScript( "ValidHairStyle", id, bodyId, true );
+	if( jsResult != -1 )
+		return jsResult != 0;
+
 	bool rValue = false;
 	switch( bodyId )
 	{
@@ -136,11 +166,15 @@ bool ValidHairStyle( UI16 id, UI16 bodyId )
 //o------------------------------------------------------------------------------------------------o
 //|	Function	-	ValidBeard()
 //o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Check if selected beard is a valid beard type
+//|	Purpose		-	Check if selected beard is a valid beard type (delegates to JS script 8038)
 //|					 in his pack, on his paperdoll or in his hands
 //o------------------------------------------------------------------------------------------------o
 bool ValidBeard( UI16 id, UI16 bodyId )
 {
+	const SI32 jsResult = ValidateAppearanceWithScript( "ValidBeard", id, bodyId, true );
+	if( jsResult != -1 )
+		return jsResult != 0;
+
 	bool rValue = false;
 	switch( bodyId )
 	{
@@ -177,11 +211,15 @@ bool ValidBeard( UI16 id, UI16 bodyId )
 //|	Date		-	22nd January, 2006
 //|	Return		-	A validated skin colour (capped into range)
 //o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Check if selected skin colour is a valid colour, based on
-//|					 the body types involved (elves and humans not the same)
+//|	Purpose		-	Check if selected skin colour is a valid colour (delegates to JS script 8038)
+//|					 based on the body types involved (elves and humans not the same)
 //o------------------------------------------------------------------------------------------------o
 COLOUR ValidSkinColour( UI16 id, UI16 bodyId )
 {
+	const SI32 jsResult = ValidateAppearanceWithScript( "ValidSkinColour", id, bodyId, false );
+	if( jsResult != -1 )
+		return static_cast<COLOUR>( jsResult );
+
 	COLOUR rValue;
 	switch( bodyId )
 	{
@@ -240,11 +278,15 @@ COLOUR ValidSkinColour( UI16 id, UI16 bodyId )
 //|	Date		-	22nd January, 2006
 //|	Return		-	A validated hair colour (capped into range)
 //o------------------------------------------------------------------------------------------------o
-//|	Purpose		-	Check if selected hair colour is a valid colour, based on
-//|					 the body types involved (elves and humans not the same)
+//|	Purpose		-	Check if selected hair colour is a valid colour (delegates to JS script 8038)
+//|					 based on the body types involved (elves and humans not the same)
 //o------------------------------------------------------------------------------------------------o
 COLOUR ValidHairColour( UI16 id, UI16 bodyId )
 {
+	const SI32 jsResult = ValidateAppearanceWithScript( "ValidHairColour", id, bodyId, false );
+	if( jsResult != -1 )
+		return static_cast<COLOUR>( jsResult );
+
 	COLOUR rValue;
 	switch( bodyId )
 	{
@@ -316,6 +358,23 @@ COLOUR ValidHairColour( UI16 id, UI16 bodyId )
 			break;
 	}
 	return rValue;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	ValidBeardColour()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Check if selected beard colour is a valid colour (delegates to JS script 8038)
+//o------------------------------------------------------------------------------------------------o
+COLOUR ValidBeardColour( UI16 id, UI16 bodyId )
+{
+	const SI32 jsResult = ValidateAppearanceWithScript( "ValidBeardColour", id, bodyId, false );
+	if( jsResult != -1 )
+		return static_cast<COLOUR>( jsResult );
+
+	if( bodyId == 0x029A ) // gargoyle male
+		return Capped( id, static_cast<UI16>( 0x06E0 ), static_cast<UI16>( 0x076B ));
+
+	return Capped( id, static_cast<UI16>( 0x044E ), static_cast<UI16>( 0x04AD ));
 }
 
 void StartChar( CSocket *mSock, bool onCreate = false );
@@ -681,17 +740,20 @@ void CPICreateCharacter::NewbieItems( CChar *mChar )
 			mChar->SetHairColour( ItemColour );
 		}
 	}
-	if( ValidBeard( facialHair, mChar->GetId() ) && ( mChar->GetId() == 0x0190 || mChar->GetId() == 0x029A )) //Male human or male gargoyle
+	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( RACE_DEFINITIONS_SCRIPT ) : nullptr );
+	const SI32 jsCreationBeard = raceScript != nullptr ? raceScript->CallBodyFunc( "CanBodyHaveCreationBeard", mChar->GetId() ) : -1;
+	const bool canHaveCreationBeard = jsCreationBeard != -1 ? ( jsCreationBeard != 0 )
+		: ( mChar->GetId() == 0x0190 || mChar->GetId() == 0x029A );
+	if( cwmWorldState->ServerData()->DebugAppearance() )
+	{
+		const auto message = oldstrutil::format( "[%s] CanBodyHaveCreationBeard: body=0x%04X -> %s", jsCreationBeard != -1 ? "Race JS 8039" : "Race C++ fallback", static_cast<unsigned>( mChar->GetId() ), canHaveCreationBeard ? "accepted" : "rejected" );
+		if( jsCreationBeard != -1 ) Console.Print( message + "\n" );
+		else Console.Warning( message );
+	}
+	if( ValidBeard( facialHair, mChar->GetId() ) && canHaveCreationBeard ) //Male human, male gargoyle, or JS-defined race
 	{
 		ItemId				= facialHair;
-		if( mChar->GetId() == 0x029A ) // gargoyle male
-		{
-			ItemColour			= Capped( facialHairColour, static_cast<UI16>( 0x06E0 ), static_cast<UI16>( 0x076B ));
-		}
-		else // human male
-		{
-			ItemColour			= Capped( facialHairColour, static_cast<UI16>( 0x044E ), static_cast<UI16>( 0x04AD ));
-		}
+		ItemColour			= ValidBeardColour( facialHairColour, mChar->GetId() );
 		CreatedItems[BEARD] = Items->CreateItem( tSock, mChar, ItemId, 1, ItemColour, OT_ITEM );
 		if( CreatedItems[BEARD] != nullptr )
 		{
@@ -730,16 +792,32 @@ void CPICreateCharacter::NewbieItems( CChar *mChar )
 
 	const bool modern = cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS;
 	std::string raceSuffix;
-	const char *defaultSection = nullptr;
-	switch( mChar->GetId() )
+	std::string defaultSectionStr;
+	bool skipDefaultOnProfession = ( mChar->GetId() == 0x029A || mChar->GetId() == 0x029B );
+	const bool gotDefaultFromJS = raceScript != nullptr
+		&& raceScript->CallStringBodyFunc( "GetDefaultNewbieSection", mChar->GetId(), defaultSectionStr );
+	if( gotDefaultFromJS )
 	{
-		case 0x0190: defaultSection = "DEFAULT MALE"; break;
-		case 0x0191: defaultSection = "DEFAULT FEMALE"; break;
-		case 0x025D: defaultSection = "DEFAULT ELF MALE"; raceSuffix = " ELF"; break;
-		case 0x025E: defaultSection = "DEFAULT ELF FEMALE"; raceSuffix = " ELF"; break;
-		case 0x029A: defaultSection = "DEFAULT GARG MALE"; raceSuffix = " GARG MALE"; break;
-		case 0x029B: defaultSection = "DEFAULT GARG FEMALE"; raceSuffix = " GARG FEMALE"; break;
+		raceScript->CallStringBodyFunc( "GetProfessionRaceSuffix", mChar->GetId(), raceSuffix );
+		const SI32 jsSkip = raceScript->CallBodyFunc( "SkipDefaultOnProfession", mChar->GetId() );
+		if( jsSkip != -1 )
+		{
+			skipDefaultOnProfession = ( jsSkip != 0 );
+		}
 	}
+	else
+	{
+		switch( mChar->GetId() )
+		{
+			case 0x0190: defaultSectionStr = "DEFAULT MALE"; break;
+			case 0x0191: defaultSectionStr = "DEFAULT FEMALE"; break;
+			case 0x025D: defaultSectionStr = "DEFAULT ELF MALE"; raceSuffix = " ELF"; break;
+			case 0x025E: defaultSectionStr = "DEFAULT ELF FEMALE"; raceSuffix = " ELF"; break;
+			case 0x029A: defaultSectionStr = "DEFAULT GARG MALE"; raceSuffix = " GARG MALE"; break;
+			case 0x029B: defaultSectionStr = "DEFAULT GARG FEMALE"; raceSuffix = " GARG FEMALE"; break;
+		}
+	}
+	const char *defaultSection = defaultSectionStr.empty() ? nullptr : defaultSectionStr.c_str();
 	bool usedProfession = false;
 	if( modern && profession != 0 )
 	{
@@ -783,8 +861,8 @@ void CPICreateCharacter::NewbieItems( CChar *mChar )
 	}
 
 	AddNewbieItem( tSock, mChar, "DEFAULT ALL", pantsColour, shirtColour, modern );
-	// Gargoyle profession kits already contain body-compatible clothing/armor.
-	if( defaultSection != nullptr && !( usedProfession && ( mChar->GetId() == 0x029A || mChar->GetId() == 0x029B )))
+	// Skip default clothing when the race's profession kit already includes body-compatible gear.
+	if( defaultSection != nullptr && !( usedProfession && skipDefaultOnProfession ))
 		AddNewbieItem( tSock, mChar, defaultSection, pantsColour, shirtColour, modern, modern );
 
 	// Give the character some gold
@@ -1263,6 +1341,8 @@ void CPICreateCharacter::SetNewCharSkillsStats( CChar *mChar )
 void CPICreateCharacter::SetNewCharGenderAndRace( CChar *mChar )
 {
 	UI16 pGenderId = 0x0190;
+	UI16 resolvedRace = 0;
+	bool canFly = false;
 	const auto era = cwmWorldState->ServerData()->ExpansionCoreShardEra();
 	bool gargCreation = false;
 	bool elfCreation = false;
@@ -1275,94 +1355,93 @@ void CPICreateCharacter::SetNewCharGenderAndRace( CChar *mChar )
 		elfCreation = true;
 	}
 
-	if( tSock->ClientType() == CV_SA3D || tSock->ClientType() == CV_HS3D )
+	const UI08 clientMode = ( tSock->ClientType() == CV_SA3D || tSock->ClientType() == CV_HS3D )
+		? 2 : ( tSock->ClientType() >= CV_SA2D ? 1 : 0 );
+	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( RACE_DEFINITIONS_SCRIPT ) : nullptr );
+	const bool resolvedByJS = raceScript != nullptr
+		&& raceScript->CallResolveCreateBody( clientMode, sex, race, elfCreation, gargCreation, pGenderId, resolvedRace, canFly )
+		&& Races != nullptr && static_cast<size_t>( resolvedRace ) < Races->Count();
+
+	if( !resolvedByJS )
 	{
-		switch( sex )
+		pGenderId = 0x0190;
+		if( clientMode == 2 )
 		{
-			case 0:
-				switch( race )
-				{
-					case 0: pGenderId = 0x0190; break;	// human male
-					case 1:	pGenderId = ( elfCreation ? 0x025D : 0x0190 ); break; // elf male
-					case 2: pGenderId = ( gargCreation ? 0x029A : 0x0190 );	break;	// Gargoyle male
-				}
-				break;
-			case 1:
-				switch( race )
-				{
-					case 0: pGenderId = 0x0191;	break;	// human female
-					case 1: pGenderId = ( elfCreation ? 0x025E : 0x0191 ); break; // elf female
-					case 2: pGenderId = ( gargCreation ? 0x029B : 0x0191 );	break;	// Gargoyle female
-				}
-				break;
-			default:
-				break;
+			switch( sex )
+			{
+				case 0:
+					switch( race )
+					{
+						case 0: pGenderId = 0x0190; break;	// human male
+						case 1:	pGenderId = ( elfCreation ? 0x025D : 0x0190 ); break; // elf male
+						case 2: pGenderId = ( gargCreation ? 0x029A : 0x0190 );	break;	// Gargoyle male
+					}
+					break;
+				case 1:
+					switch( race )
+					{
+						case 0: pGenderId = 0x0191;	break;	// human female
+						case 1: pGenderId = ( elfCreation ? 0x025E : 0x0191 ); break; // elf female
+						case 2: pGenderId = ( gargCreation ? 0x029B : 0x0191 );	break;	// Gargoyle female
+					}
+					break;
+				default:
+					break;
+			}
+		}
+		else if( clientMode == 1 )
+		{
+			switch( sex )
+			{
+				case 0:
+				case 2: pGenderId = 0x0190; break;
+				case 1:
+				case 3: pGenderId = 0x0191; break;
+				case 4: pGenderId = ( elfCreation ? 0x025D : 0x0190 ); break;
+				case 5: pGenderId = ( elfCreation ? 0x025E : 0x0191 ); break;
+				case 6: pGenderId = ( gargCreation ? 0x029A : 0x0190 ); break;
+				case 7: pGenderId = ( gargCreation ? 0x029B : 0x0191 ); break;
+				default:
+					break;
+			}
+		}
+		else
+		{
+			switch( sex )
+			{
+				case 0: pGenderId = 0x0190; break;
+				case 1: pGenderId = 0x0191; break;
+				case 2: pGenderId = ( elfCreation ? 0x025D : 0x0190 ); break;
+				case 3: pGenderId = ( elfCreation ? 0x025E : 0x0191 ); break;
+				default:
+					break;
+			}
 		}
 
-		// Set race to match data sent from client. This should correspond with race setup in races.dfn
-		// 0 = human, 1 = elf, 2 = gargoyle
-		mChar->SetRace( race );
-	}
-	else if( tSock->ClientType() >= CV_SA2D )
-	{
-		switch( sex )
-		{
-			case 0:
-				// human male
-				pGenderId = 0x0190;
-				mChar->SetRace( 0 ); // Human
-				break;
-			case 1:	// human female
-				pGenderId = 0x0191;
-				mChar->SetRace( 0 ); // Human
-				break;
-			case 2:	// human male
-				pGenderId = 0x0190;
-				mChar->SetRace( 0 ); // Human
-				break;
-			case 3:	// human female
-				pGenderId = 0x0191;
-				mChar->SetRace( 0 ); // Human
-				break;
-			case 4: // elf male
-				pGenderId = ( elfCreation ? 0x025D : 0x0190 );
-				mChar->SetRace( 1 ); // Elf
-				break;
-			case 5: // elf female
-				pGenderId = ( elfCreation ? 0x025E : 0x0191 );
-				mChar->SetRace( 1 ); // Elf
-				break;
-			case 6: // Gargoyle male
-				pGenderId = ( gargCreation ? 0x029A : 0x0190 );
-				mChar->SetLevitate( true ); // Enable potential for flying
-				mChar->SetRace( 2 ); // Gargoyle
-				break;
-			case 7: // Gargoyle female
-				pGenderId = ( gargCreation ? 0x029B : 0x0191 );
-				mChar->SetLevitate( true ); // Enable potential for flying
-				mChar->SetRace( 2 ); // Gargoyle
-				break;
-			default:
-				break;
-		}
-	}
-	else
-	{
-		switch( sex )
-		{
-			case 0:		pGenderId = 0x0190; break;	// human male
-			case 1:		pGenderId = 0x0191;	break;	// human female
-			case 2:		pGenderId = ( elfCreation ? 0x025D : 0x0190 ); break; // elf male (human if server doesn't allow elf but client tried anyway)
-			case 3:		pGenderId = ( elfCreation ? 0x025E : 0x0191 ); break; // elf female (human if server doesn't allow elf but client tried anyway)
-			default:						break;
-		}
+		// Use the accepted body, not the untrusted race byte, for race-dependent systems.
+		const bool isGargoyle = pGenderId == 0x029A || pGenderId == 0x029B;
+		const bool isElf = pGenderId == 0x025D || pGenderId == 0x025E;
+		resolvedRace = isGargoyle ? 2 : ( isElf ? 1 : 0 );
+		canFly = isGargoyle;
 	}
 
-	// Use the accepted body, not the untrusted race byte, for race-dependent systems.
-	const bool isGargoyle = pGenderId == 0x029A || pGenderId == 0x029B;
-	const bool isElf = pGenderId == 0x025D || pGenderId == 0x025E;
-	mChar->SetRace( isGargoyle ? 2 : ( isElf ? 1 : 0 ));
-	mChar->SetLevitate( isGargoyle );
+	// Also enforce the configured cap for the built-in fallback mapping.
+	if( pGenderId > cwmWorldState->ServerData()->MaxBodyId() )
+	{
+		pGenderId = 0x0190;
+		resolvedRace = 0;
+		canFly = false;
+	}
+	if( cwmWorldState->ServerData()->DebugAppearance() )
+	{
+		const auto message = oldstrutil::format( "[%s] ResolveCreateBody: client=%u sex=%u raceByte=%u -> body=0x%04X race=%u flying=%s", resolvedByJS ? "Race JS 8039" : "Race C++ fallback", static_cast<unsigned>( clientMode ), static_cast<unsigned>( sex ), static_cast<unsigned>( race ), static_cast<unsigned>( pGenderId ), static_cast<unsigned>( resolvedRace ), canFly ? "yes" : "no" );
+		if( resolvedByJS )
+			Console.Print( message + "\n" );
+		else
+			Console.Warning( message + ( raceScript == nullptr ? " (script 8039 unavailable)" : " (missing or invalid JS result/race)" ));
+	}
+	mChar->SetRace( resolvedRace );
+	mChar->SetLevitate( canFly );
 	mChar->SetId( pGenderId );
 	mChar->SetOrgId( pGenderId );
 
@@ -1619,7 +1698,7 @@ void WriteAosCorpseData( CChar &victim, CItem *corpse )
 	AosCorpseData data;
 	auto master = victim.GetOwnerObj();
 	const bool protectedNpc = victim.IsNpc() && victim.IsInnocent() &&
-		cwmWorldState->creatures[victim.GetId()].IsHuman();
+		victim.IsHumanoid();
 	const bool owned = ValidateObject( master ) && !master->IsNpc();
 	data.kind = !victim.IsNpc() || owned || protectedNpc ? 2 : 1;
 	if( !victim.IsNpc() ) data.owner = victim.GetSerial();
@@ -1732,7 +1811,7 @@ CItem *CreateCorpseItem( CChar& mChar, CChar *killer, UI08 fallDirection )
 	iCorpse->SetName2( corpseName );
 	iCorpse->SetType( IT_CONTAINER );
 	iCorpse->SetTempVar( CITV_MOREY, 1, canCarve );
-	iCorpse->SetTempVar( CITV_MOREY, 2, cwmWorldState->creatures[mChar.GetId()].IsHuman() );
+	iCorpse->SetTempVar( CITV_MOREY, 2, mChar.IsHumanoid() );
 	iCorpse->SetTempVar( CITV_MOREZ, mChar.GetFlag() );
 	iCorpse->SetTempTimer( cwmWorldState->GetUICurrentTime() );
 	if( cwmWorldState->ServerData()->ExpansionCoreShardEra() >= ER_AOS )
@@ -2230,21 +2309,30 @@ void HandleDeath( CChar *mChar, CChar *attacker )
 
 	if( !mChar->IsNpc() )
 	{
-		switch( mChar->GetOrgId() )
+		cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( RACE_DEFINITIONS_SCRIPT ) : nullptr );
+		const SI32 jsGhostId = raceScript != nullptr ? raceScript->CallBodyFunc( "GetGhostBodyId", mChar->GetOrgId() ) : -1;
+		if( jsGhostId >= 0 && jsGhostId <= cwmWorldState->ServerData()->MaxBodyId() )
 		{
-			case 0x0190:	mChar->SetId( 0x0192 );	break;	// human male
-			default:
-			case 0x0191:	mChar->SetId( 0x0193 );	break;	// human female, or others
-			case 0x025D:	mChar->SetId( 0x025F );	break;	// elf male
-			case 0x025E:	mChar->SetId( 0x0260 );	break;	// elf female
-			case 0x029A:	mChar->SetId( 0x02B6 ); break;	// gargoyle male
-			case 0x029B:	mChar->SetId( 0x02B7 ); break;	// gargoyle female
-			case 0x00B7:
-			case 0x00B9:
-			case 0x02EE:	mChar->SetId( 0x0192 );	break;	// savage male
-			case 0x00B8:
-			case 0x00BA:
-			case 0x02EF:	mChar->SetId( 0x0192 );	break;	// savage female
+			mChar->SetId( static_cast<UI16>( jsGhostId ));
+		}
+		else
+		{
+			switch( mChar->GetOrgId() )
+			{
+				case 0x0190:	mChar->SetId( 0x0192 );	break;	// human male
+				default:
+				case 0x0191:	mChar->SetId( 0x0193 );	break;	// human female, or others
+				case 0x025D:	mChar->SetId( 0x025F );	break;	// elf male
+				case 0x025E:	mChar->SetId( 0x0260 );	break;	// elf female
+				case 0x029A:	mChar->SetId( 0x02B6 ); break;	// gargoyle male
+				case 0x029B:	mChar->SetId( 0x02B7 ); break;	// gargoyle female
+				case 0x00B7:
+				case 0x00B9:
+				case 0x02EE:	mChar->SetId( 0x0192 );	break;	// savage male
+				case 0x00B8:
+				case 0x00BA:
+				case 0x02EF:	mChar->SetId( 0x0192 );	break;	// savage female
+			}
 		}
 
 		CItem *c = Items->CreateItem( nullptr, mChar, 0x204E, 1, 0, OT_ITEM );

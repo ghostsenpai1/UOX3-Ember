@@ -416,7 +416,7 @@ void CTrainingResponse::Handle( CSocket *mSock, CChar *mChar )
 			{
 				nearbyNpc = trigChar;
 			}
-			if( cwmWorldState->creatures[nearbyNpc->GetId()].IsHuman() )
+			if( nearbyNpc->IsHumanoid() )
 			{
 				// Stop the NPC from moving for a minute while talking with the player
 				nearbyNpc->SetTimer( tNPC_MOVETIME, BuildTimeValue( 60.0 ));

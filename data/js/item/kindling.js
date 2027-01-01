@@ -97,11 +97,11 @@ function onCollide( pSock, pUser, iUsed )
 {
 	if( iUsed.id == 0x0de3 )
 	{
-		if( pUser.gender == 0 )
+		if( TriggerEvent( 8039, "IsMaleBody", pUser.id ) === true )
 		{
 			pUser.SoundEffect( 343, false );
 		}
-		else if( pUser.gender == 1 )
+		else if( TriggerEvent( 8039, "IsFemaleBody", pUser.id ) === true )
 		{
 			pUser.SoundEffect( 806, false );
 		}

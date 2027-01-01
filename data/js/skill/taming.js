@@ -409,21 +409,21 @@ function CheckTamingRestrictions( toTame, pUser )
 	switch( toTame.id )
 	{
 		case 0x007a: // Unicorn
-			if( pUser.gender != 1 && pUser.gender != 3 && pUser.gender != 5 ) // Only females can tame Unicorns
+			if( TriggerEvent( 8039, "IsFemaleBody", pUser.id ) !== true ) // Only females can tame Unicorns
 			{
 				pUser.socket.SysMessage( GetDictionaryEntry( 2433, pUser.socket.language )); // That creature can only be tamed by females.
 				return true;
 			}
 			break;
 		case 0x0084: // Ki-rin
-			if( pUser.gender != 0 && pUser.gender != 2 && pUser.gender != 4 ) // Only males can tame Ki-rins
+			if( TriggerEvent( 8039, "IsMaleBody", pUser.id ) !== true ) // Only males can tame Ki-rins
 			{
 				pUser.socket.SysMessage( GetDictionaryEntry( 2434, pUser.socket.language )); // That creature can only be tamed by males.
 				return true;
 			}
 			break;
 		case 0x0115: // Cu Sidhe
-			if( pUser.gender != 2 && pUser.gender != 3 ) // Only Elves can tame Cu Sidhes
+			if( TriggerEvent( 8039, "GetBodyType", pUser.id ) !== 1 ) // Only Elves can tame Cu Sidhes
 			{
 				pUser.socket.SysMessage( GetDictionaryEntry( 2435, pUser.socket.language )); // Only Elves may use this.
 				return true;

@@ -346,7 +346,7 @@ function GraveDigging( socket, mChar, targX, targY )
 		mChar.visible = 0;
 	}
 
-	if( mChar.id == 0x029A || mChar.id == 0x029B ) // Gargoyle
+	if( TriggerEvent( 8039, "GetBodyType", mChar.id ) == 2 ) // Gargoyle
 	{
 		mChar.DoAction( 0x0, 0x3 );
 	}
@@ -554,7 +554,7 @@ function onTimer( mChar, timerID )
 				mChar.visible = 0;
 			}
 
-			if( mChar.id == 0x029A || mChar.id == 0x029B ) // Gargoyle
+			if( TriggerEvent( 8039, "GetBodyType", mChar.id ) == 2 ) // Gargoyle
 			{
 				mChar.DoAction( 0x0, 0x3 );
 			}

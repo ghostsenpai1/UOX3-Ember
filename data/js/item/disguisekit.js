@@ -143,24 +143,50 @@ function onUseChecked( pUser, iUsed )
 	return true;
 }
 
+function GetDisguiseEntries( player )
+{
+	const body = player.id;
+	const bodyType = TriggerEvent( 8039, "GetBodyType", body );
+	const female = TriggerEvent( 8039, "IsFemaleBody", body );
+	const canHaveBeard = TriggerEvent( 8039, "CanBodyHaveCreationBeard", body );
+	const hairPreviews = bodyType === 1 ? ( female ? elfFemaleHair : elfMaleHair )
+		: bodyType === 2 ? ( female ? gargoyleFemaleHorns : gargoyleMaleHorns )
+		: ( female ? humanFemaleHair : humanMaleHair );
+	const beardPreviews = bodyType === 2 ? gargoyleMaleFacialHorns : humanMaleBeard;
+	const hair = TriggerEvent( 8038, "GetHairStyles", body );
+	const beard = canHaveBeard ? TriggerEvent( 8038, "GetBeardStyles", body ) : [];
+	function withPreviews( styles, previews )
+	{
+		if( !Array.isArray( styles )) return [];
+		return [...styles, 0].map( id => previews.find( entry => entry[0] === id ) || [id, 0, 0, 0, 0] );
+	}
+	return { hairEntries: withPreviews( hair, hairPreviews ), beardEntries: canHaveBeard ? withPreviews( beard, beardPreviews ) : [], canHaveBeard, bodyType };
+}
+
+function DisguiseStyleLabel( entry, language )
+{
+	return entry[4] ? GetDictionaryEntry( entry[4], language ) : "0x" + entry[0].toString( 16 ).toUpperCase();
+}
 function ShowDisguiseKitMenu( socket, pUser )
 {
+	const { hairEntries, beardEntries, canHaveBeard, bodyType } = GetDisguiseEntries( pUser );
+	const extraHeight = Math.max( 0, Math.ceil( Math.max( hairEntries.length, beardEntries.length ) / 2 ) - 5 ) * 55;
 	var dGump = new Gump;
 	dGump.AddPage( 0 );
-	dGump.AddBackground( 100, 10, 400, 430, 2600 );
+	dGump.AddBackground( 100, 10, 400, 430 + extraHeight, 2600 );
 	dGump.AddHTMLGump( 100, 25, 400, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18012, socket.language ) + "</CENTER>" ); // THIEF DISGUISE KIT
-	dGump.AddButton( 140, 393, 0x0fa5, 0x0fa7, 1, 0, 0 ); // Okay (done applying changes)
-	dGump.AddHTMLGump( 172, 395, 90, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18013, socket.language ) + "</CENTER>" ); // OKAY
-	dGump.AddButton( 257, 393, 0x0fa5, 0x0fa7, 1, 0, 1 ); // Apply (apply selected options)
-	dGump.AddHTMLGump( 289, 395, 90, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18014, socket.language ) + "</CENTER>" ); // APPLY
+	dGump.AddButton( 140, 393 + extraHeight, 0x0fa5, 0x0fa7, 1, 0, 0 ); // Okay (done applying changes)
+	dGump.AddHTMLGump( 172, 395 + extraHeight, 90, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18013, socket.language ) + "</CENTER>" ); // OKAY
+	dGump.AddButton( 257, 393 + extraHeight, 0x0fa5, 0x0fa7, 1, 0, 1 ); // Apply (apply selected options)
+	dGump.AddHTMLGump( 289, 395 + extraHeight, 90, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18014, socket.language ) + "</CENTER>" ); // APPLY
 
 	// Hairs/Horns
 	dGump.AddPage( 1 );
-	if( pUser.gender == 0 || pUser.gender == 4 ) // Male Human/Gargoyle, show button to display facial hairs
+	if( canHaveBeard ) // Male Human/Gargoyle, show button to display facial hairs
 	{
-		dGump.AddButton( 155, 350, 0x0fa5, 0x0fa7, 0, 2, 0 ); // Facial Hair Selections
+		dGump.AddButton( 155, 350 + extraHeight, 0x0fa5, 0x0fa7, 0, 2, 0 ); // Facial Hair Selections
 		var facialHairHeaderDict = "";
-		if( pUser.gender == 0 )
+		if( bodyType !== 2 )
 		{
 			facialHairHeaderDict = 18015;
 		}
@@ -169,40 +195,15 @@ function ShowDisguiseKitMenu( socket, pUser )
 			facialHairHeaderDict = 18017;
 		}
 
-		dGump.AddHTMLGump( 180, 350, 150, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( facialHairHeaderDict, socket.language ) + "</CENTER>" ); // Facial Hair/Horn Selections
+		dGump.AddHTMLGump( 180, 350 + extraHeight, 150, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( facialHairHeaderDict, socket.language ) + "</CENTER>" ); // Facial Hair/Horn Selections
 	}
 
-	var hairEntries;
-	var beardEntries;
-	switch( pUser.gender )
-	{
-		case 0: // Male
-		default:
-			hairEntries = humanMaleHair;
-			beardEntries = humanMaleBeard;
-			break;
-		case 1: // Female
-			hairEntries = humanFemaleHair;
-			break;
-		case 2: // Male Elf
-			hairEntries = elfMaleHair;
-			break;
-		case 3: // Female Elf
-			hairEntries = elfFemaleHair;
-			break;
-		case 4: // Male Gargoyle
-			hairEntries = gargoyleMaleHorns;
-			beardEntries = gargoyleMaleFacialHorns;
-			break;
-		case 5: // Female Gargoyle
-			hairEntries = gargoyleFemaleHorns;
-			break;
-	}
+
 
 	for( var i = 0; i < hairEntries.length; i++ )
 	{
 		var x = Math.round(( i % 2 ) * 205 );
-		var y = Math.round(( i / 2 ) * 55 );
+		var y = Math.floor( i / 2 ) * 55;
 
 		if( hairEntries[i][1] != 0 )
 		{
@@ -210,21 +211,22 @@ function ShowDisguiseKitMenu( socket, pUser )
 			dGump.AddGump( 153 + x + hairEntries[i][2], 15 + y + hairEntries[i][3], parseInt( hairEntries[i][1] ));
 		}
 
-		dGump.AddHTMLGump( 140 + x, 72 + y, 80, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( hairEntries[i][4], socket.language ) + "</CENTER>" ); // Hair name
-		dGump.AddRadio( 118 + x, 73 + y, 208, 0, ( i * 2 )  );
+		if( hairEntries[i][1] === 0 && hairEntries[i][0] ) dGump.AddPicture( 220 + x, 60 + y, hairEntries[i][0] );
+		dGump.AddHTMLGump( 140 + x, 72 + y, 80, 35, 0, 0, "<CENTER>" + DisguiseStyleLabel( hairEntries[i], socket.language ) + "</CENTER>" ); // Hair name
+		dGump.AddRadio( 118 + x, 73 + y, 208, 0, ( hairEntries[i][0] * 2 ) + 2 );
 	}
 
 	// Beards/Facial Horns
-	if( pUser.gender == 0 || pUser.gender == 4 ) // Male Human/Gargoyle, show facial hair entries in another page
+	if( canHaveBeard ) // Male Human/Gargoyle, show facial hair entries in another page
 	{
 		dGump.AddPage( 2 );
-		dGump.AddButton( 155, 320, 0x0fae, 0x0fb0, 0, 1, 0 ); // Hair Selections
-		dGump.AddHTMLGump( 180, 320, 150, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18016, socket.language ) + "</CENTER>" ); // Hair Selections
+		dGump.AddButton( 155, 350 + extraHeight, 0x0fae, 0x0fb0, 0, 1, 0 ); // Hair Selections
+		dGump.AddHTMLGump( 180, 350 + extraHeight, 150, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( 18016, socket.language ) + "</CENTER>" ); // Hair Selections
 
 		for( var i = 0; i < beardEntries.length; i++ )
 		{
 			var x = Math.round(( i % 2 ) * 205 );
-			var y = Math.round(( i / 2 ) * 55 );
+			var y = Math.floor( i / 2 ) * 55;
 
 			if( beardEntries[i][1] != 0 )
 			{
@@ -232,8 +234,9 @@ function ShowDisguiseKitMenu( socket, pUser )
 				dGump.AddGump( 153 + x + beardEntries[i][2], 15 + y + beardEntries[i][3], beardEntries[i][1] );
 			}
 
-			dGump.AddHTMLGump( 140 + x, 72 + y, 80, 35, 0, 0, "<CENTER>" + GetDictionaryEntry( beardEntries[i][4], socket.language ) + "</CENTER>" ); // Hair name
-			dGump.AddRadio( 118 + x, 73 + y, 208, 0, ( i * 2 ) + 1 );
+			if( beardEntries[i][1] === 0 && beardEntries[i][0] ) dGump.AddPicture( 220 + x, 60 + y, beardEntries[i][0] );
+			dGump.AddHTMLGump( 140 + x, 72 + y, 80, 35, 0, 0, "<CENTER>" + DisguiseStyleLabel( beardEntries[i], socket.language ) + "</CENTER>" ); // Hair name
+			dGump.AddRadio( 118 + x, 73 + y, 208, 0, ( beardEntries[i][0] * 2 ) + 3 );
 		}
 	}
 
@@ -252,35 +255,10 @@ function onGumpPress( pSock, buttonID, gumpData )
 		return;
 
 	var disguiseKit = pUser.disguiseKit;
-	if( !ValidateObject( disguiseKit ))
+	if( !ValidateObject( disguiseKit ) || GetPackOwner( disguiseKit, 0 ) != pUser || pUser.npcGuild != 3 || pUser.murdercount > 0 || pUser.dead || pUser.isIncognito || pUser.isPolymorphed )
 		return;
 
-	var hairEntries;
-	var beardEntries;
-	switch( pUser.gender )
-	{
-		case 0: // Male
-		default:
-			hairEntries = humanMaleHair;
-			beardEntries = humanMaleBeard;
-			break;
-		case 1: // Female
-			hairEntries = humanFemaleHair;
-			break;
-		case 2: // Male Elf
-			hairEntries = elfMaleHair;
-			break;
-		case 3: // Female Elf
-			hairEntries = elfFemaleHair;
-			break;
-		case 4: // Male Gargoyle
-			hairEntries = gargoyleMaleHorns;
-			beardEntries = gargoyleMaleFacialHorns;
-			break;
-		case 5: // Female Gargoyle
-			hairEntries = gargoyleFemaleHorns;
-			break;
-	}
+	const { hairEntries, beardEntries, canHaveBeard, bodyType } = GetDisguiseEntries( pUser );
 
 	switch( buttonID )
 	{
@@ -288,7 +266,20 @@ function onGumpPress( pSock, buttonID, gumpData )
 			break;
 		case 1: // Apply changes
 			var radioBtnID = gumpData.getButton( 0 );
-			var index = Math.floor( radioBtnID / 2 );
+			if( !Number.isInteger( radioBtnID ) || radioBtnID < 2 ) return;
+			const selectedStyle = Math.floor(( radioBtnID - 2 ) / 2 );
+			const beardSelected = ( radioBtnID % 2 ) === 1;
+			const selectedEntries = beardSelected ? beardEntries : hairEntries;
+			if( !selectedEntries.some( entry => entry[0] === selectedStyle )) return;
+			const selectedItem = pUser.FindItemLayer( beardSelected ? 0x10 : 0x0B );
+			if( !ValidateObject( selectedItem )) return;
+			if( !pUser.isDisguised )
+			{
+				const hair = pUser.FindItemLayer( 0x0B );
+				const beard = pUser.FindItemLayer( 0x10 );
+				if( ValidateObject( hair )) { pUser.hairStyle = hair.id; pUser.hairColour = hair.colour; }
+				if( ValidateObject( beard )) { pUser.beardStyle = beard.id; pUser.beardColour = beard.colour; }
+			}
 
 			// Randomize player's name, after storing the original name for later
 			if( pUser.origName == "" )
@@ -296,7 +287,7 @@ function onGumpPress( pSock, buttonID, gumpData )
 				// Only store name if not already storing name! Or could be storing a fake name
 				pUser.origName = pUser.name;
 			}
-			if( pUser.gender == 0 )
+			if( TriggerEvent( 8039, "IsMaleBody", pUser.id ))
 			{
 				pUser.SetRandomName( "1" ); // Random human male names from dfndata/npc/namelists.dfn
 			}
@@ -307,13 +298,13 @@ function onGumpPress( pSock, buttonID, gumpData )
 
 			if( parseInt( radioBtnID % 2 ))
 			{
-				if( pUser.gender == 0 || pUser.gender == 4 )
+				if( canHaveBeard )
 				{
 					// Apply beard style/color modifications
 					var playerBeard = pUser.FindItemLayer( 0x10 );
 					if( ValidateObject( playerBeard ))
 					{
-						playerBeard.id = beardEntries[index][0];
+						if( selectedStyle ) { playerBeard.id = selectedStyle; playerBeard.visible = 0; } else playerBeard.visible = 3;
 						playerBeard.color = 0x0;
 					}
 					else
@@ -328,7 +319,7 @@ function onGumpPress( pSock, buttonID, gumpData )
 				var playerHair = pUser.FindItemLayer( 0x0b );
 				if( ValidateObject( playerHair ))
 				{
-					playerHair.id = hairEntries[index][0];
+					if( selectedStyle ) { playerHair.id = selectedStyle; playerHair.visible = 0; } else playerHair.visible = 3;
 					playerHair.color = 0x0;
 				}
 			}
@@ -373,15 +364,16 @@ function onTimer( pUser, timerID )
 		var playerHair = pUser.FindItemLayer( 0x0b );
 		if( ValidateObject( playerHair ))
 		{
+			playerHair.visible = 0;
 			playerHair.id = pUser.hairStyle;
 			playerHair.color = pUser.hairColor;
 		}
 
-		if( pUser.gender == 0 )
 		{
 			var playerBeard = pUser.FindItemLayer( 0x10 );
 			if( ValidateObject( playerBeard ))
 			{
+				playerBeard.visible = 0;
 				playerBeard.id = pUser.beardStyle;
 				playerBeard.color = pUser.beardColor;
 			}

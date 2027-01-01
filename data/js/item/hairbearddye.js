@@ -1004,11 +1004,15 @@ function onGumpPress( pSock, pButton, gumpData )
 		if( ValidateObject( itemToDye ))
 		{
 			itemToDye.colour = colour;
+			if( itemToDye.layer == 0x0B ) pUser.hairColour = colour;
+			else if( itemToDye.layer == 0x10 ) pUser.beardColour = colour;
 		}
 
 		if( ValidateObject( itemToDye2 ))
 		{
 			itemToDye2.colour = colour;
+			if( itemToDye2.layer == 0x0B ) pUser.hairColour = colour;
+			else if( itemToDye2.layer == 0x10 ) pUser.beardColour = colour;
 		}
 
 		iUsed.Delete();

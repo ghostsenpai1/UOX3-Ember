@@ -13,7 +13,7 @@ function onSpellTarget( pTarget, pCaster, spellID )
 function ReflectSpellToCaster( pCaster, pTarget, spellID )
 {
 	// Only reflect for male characters not polymorphed into female or wraith form or gm
-	if( pCaster.gender == 1 ||  pCaster.gender == 255 )
+	if( TriggerEvent( 8039, "IsFemaleBody", pCaster.id ) === true ||  pCaster.gender == 255 )
 		return 0;
 
 	// Don't reflect if casting on self (e.g., NPC casts a spell on itself)
@@ -70,7 +70,7 @@ function onDamage( damaged, attacker, damageValue, damageType )
 		if( damageValue <= 0 )
 			return true;
 
-		if( attacker.gender == 1 || attacker.gender == 255 )
+		if( TriggerEvent( 8039, "IsFemaleBody", attacker.id ) === true || attacker.gender == 255 )
 			return false;
 
 		var body = attacker.id;

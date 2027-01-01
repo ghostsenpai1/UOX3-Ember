@@ -909,8 +909,18 @@ void CChar::SetTown( UI16 newValue )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Get the body type (human, elf, gargoyle, other) of a character
 //o------------------------------------------------------------------------------------------------o
-BodyType CChar::GetBodyType( void )
+BodyType CChar::GetBodyType( void ) const
 {
+	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+	if( raceScript != nullptr )
+	{
+		const SI32 jsBodyType = raceScript->CallBodyFunc( "GetBodyType", GetId() );
+		if( jsBodyType >= BT_HUMAN && jsBodyType <= BT_OTHER )
+		{
+			return static_cast<BodyType>( jsBodyType );
+		}
+	}
+
 	BodyType retVal = BT_OTHER;
 	switch( GetId() )
 	{
@@ -943,6 +953,13 @@ BodyType CChar::GetBodyType( void )
 			break;
 	}
 	return retVal;
+}
+
+// A known humanoid creature keeps its DFN classification; new JS-defined
+// human/elf/gargoyle-style bodies also use humanoid gameplay and animations.
+bool CChar::IsHumanoid( void ) const
+{
+	return cwmWorldState->creatures[GetId()].IsHuman() || GetBodyType() != BT_OTHER;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -5601,9 +5618,9 @@ bool CChar::LoadRemnants( void )
 
 	const UI16 acct = GetAccount().wAccountIndex;
 
-	// Max body/anim ID supported in default client is 2048 (or 0x800),
-	// though custom clients like CUO can be modified to bypass this limit
-	if( GetId() > 0x999 )
+	// Max body/anim ID is configured via MAXBODYID in uox.ini (default 0x999 / 2457).
+	// Default clients typically cap around 0x800 (2048); custom clients can support higher IDs.
+	if( GetId() > cwmWorldState->ServerData()->MaxBodyId() )
 	{
 		if( acct == AB_INVALID_ID )
 		{
@@ -5615,6 +5632,10 @@ bool CChar::LoadRemnants( void )
 		{
 			SetId( 0x0190 );
 		}
+	}
+	if( acct != AB_INVALID_ID && GetOrgId() > cwmWorldState->ServerData()->MaxBodyId() )
+	{
+		SetOrgId( 0x0190 );
 	}
 	if( rValue )
 	{
@@ -6947,14 +6968,20 @@ bool CChar::ToggleFlying( void )
 			}
 		}
 	}
-	else if( GetId() == 0x029A || GetId() == 0x029B )
-	{
-		// Enable flying mode for older gargoyle characters that were created before this property was added to character creation
-		SetLevitate( true );
-	}
 	else
 	{
-		tSock->SysMessage( 9001 ); // This character is not allowed to fly!
+		cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( 8039 ) : nullptr );
+		const SI32 jsCanFly = raceScript != nullptr ? raceScript->CallBodyFunc( "CanBodyFly", GetId() ) : -1;
+		const bool canFlyBody = jsCanFly != -1 ? ( jsCanFly != 0 ) : ( GetId() == 0x029A || GetId() == 0x029B );
+		if( canFlyBody )
+		{
+			// Enable flying mode for older characters created before this property was added to character creation
+			SetLevitate( true );
+		}
+		else
+		{
+			tSock->SysMessage( 9001 ); // This character is not allowed to fly!
+		}
 	}
 	return true;
 }
@@ -9890,7 +9917,7 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 				// Flag attacker as criminal
 				MakeCriminal( attacker );
 				bool regionGuarded = ( GetRegion()->IsGuarded() );
-				if( cwmWorldState->ServerData()->GuardsStatus() && regionGuarded && IsNpc() && GetNpcAiType() != AI_GUARD && cwmWorldState->creatures[this->GetId()].IsHuman() )
+				if( cwmWorldState->ServerData()->GuardsStatus() && regionGuarded && IsNpc() && GetNpcAiType() != AI_GUARD && this->IsHumanoid() )
 				{
 					TextMessage( nullptr, 335, TALK, true ); // Help! Guards! I've been attacked!
 					CallGuards( this, attacker );
@@ -9929,7 +9956,7 @@ bool CChar::Damage( SI16 damageValue, WeatherType damageType, CChar *attacker, b
 	{
 		auto principal = attacker->IsNpc() ? attacker->GetOwnerObj() : attacker;
 		if( ValidateObject( principal ) && !principal->IsNpc() && principal != this &&
-			( !IsNpc() || ValidateObject( GetOwnerObj() ) || ( IsInnocent() && cwmWorldState->creatures[GetId()].IsHuman() )))
+			( !IsNpc() || ValidateObject( GetOwnerObj() ) || ( IsInnocent() && IsHumanoid() )))
 		{
 			auto protectedOwner = IsNpc() ? GetOwnerObj() : nullptr;
 			auto victimPrincipal = ValidateObject( protectedOwner ) ? protectedOwner : this;

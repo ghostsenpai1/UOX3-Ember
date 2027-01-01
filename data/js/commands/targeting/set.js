@@ -868,7 +868,7 @@ function HandleSetChar( socket, ourChar, uKey, splitString )
 		okMsg( socket );
 		break;
 	case "ID":
-		if( nVal <= 0x7CF )
+		if( Number.isInteger( nVal ) && nVal >= 0 && nVal <= Number( GetServerSetting( "MAXBODYID" )))
 		{
 			ourChar.id = nVal;
 			ourChar.orgID = nVal;

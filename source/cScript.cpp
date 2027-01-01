@@ -3799,6 +3799,140 @@ SI08 cScript::OnFieldEffect( CChar *mChar, CItem *fieldItem, UI16 id )
 }
 
 //o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::CallAppearanceFunc()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Calls a JS appearance validation function( id, bodyId ) and returns -1 on miss
+//o------------------------------------------------------------------------------------------------o
+SI32 cScript::CallAppearanceFunc( const char *funcName, UI16 id, UI16 bodyId )
+{
+	if( funcName == nullptr )
+		return RV_NOFUNC;
+
+	JS::RootedObject rootedObj( targContext, targObject );
+	if( !IsOwnScriptFunction( targContext, rootedObj, funcName ))
+		return RV_NOFUNC;
+
+	JS::RootedValueArray<2> params( targContext );
+	JS::RootedValue rval( targContext );
+	params[0].set( JS::Int32Value( id ));
+	params[1].set( JS::Int32Value( bodyId ));
+
+	if( !InvokeEvent( funcName, 2, params.begin(), rval.address() ))
+		return RV_NOFUNC;
+
+	if( rval.isBoolean() )
+		return rval.toBoolean() ? 1 : 0;
+
+	if( rval.isInt32() )
+		return rval.toInt32();
+
+
+	return RV_NOFUNC;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::CallBodyFunc()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Calls a JS body/race lookup function( bodyId ) and returns -1 on miss
+//o------------------------------------------------------------------------------------------------o
+SI32 cScript::CallBodyFunc( const char *funcName, UI16 bodyId )
+{
+	if( funcName == nullptr )
+		return RV_NOFUNC;
+
+	JS::RootedObject rootedObj( targContext, targObject );
+	if( !IsOwnScriptFunction( targContext, rootedObj, funcName ))
+		return RV_NOFUNC;
+
+	JS::RootedValueArray<1> params( targContext );
+	JS::RootedValue rval( targContext );
+	params[0].set( JS::Int32Value( bodyId ));
+
+	if( !InvokeEvent( funcName, 1, params.begin(), rval.address() ))
+		return RV_NOFUNC;
+
+	if( rval.isBoolean() )
+		return rval.toBoolean() ? 1 : 0;
+
+	if( rval.isInt32() )
+		return rval.toInt32();
+
+
+	return RV_NOFUNC;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::CallStringBodyFunc()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Calls a JS body/race lookup function( bodyId ) returning a string
+//o------------------------------------------------------------------------------------------------o
+bool cScript::CallStringBodyFunc( const char *funcName, UI16 bodyId, std::string &out )
+{
+	if( funcName == nullptr )
+		return false;
+
+	JS::RootedObject rootedObj( targContext, targObject );
+	if( !IsOwnScriptFunction( targContext, rootedObj, funcName ))
+		return false;
+
+	JS::RootedValueArray<1> params( targContext );
+	JS::RootedValue rval( targContext );
+	params[0].set( JS::Int32Value( bodyId ));
+
+	if( !InvokeEvent( funcName, 1, params.begin(), rval.address() ) || !rval.isString() )
+		return false;
+
+	out = JS_GetStringBytes( targContext, rval );
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
+//|	Function	-	cScript::CallResolveCreateBody()
+//o------------------------------------------------------------------------------------------------o
+//|	Purpose		-	Calls JS ResolveCreateBody() to map client creation packet bytes to body/race
+//o------------------------------------------------------------------------------------------------o
+bool cScript::CallResolveCreateBody( UI08 clientMode, UI08 sex, UI08 raceByte, bool elfCreation, bool gargCreation, UI16 &outBodyId, UI16 &outRaceId, bool &outCanFly )
+{
+	JS::RootedObject rootedObj( targContext, targObject );
+	if( !IsOwnScriptFunction( targContext, rootedObj, "ResolveCreateBody" ))
+		return false;
+
+	JS::RootedValueArray<5> params( targContext );
+	JS::RootedValue rval( targContext );
+	params[0].set( JS::Int32Value( clientMode ));
+	params[1].set( JS::Int32Value( sex ));
+	params[2].set( JS::Int32Value( raceByte ));
+	params[3].set( JS::BooleanValue( elfCreation ));
+	params[4].set( JS::BooleanValue( gargCreation ));
+
+	if( !InvokeEvent( "ResolveCreateBody", 5, params.begin(), rval.address() ) || !rval.isObject() )
+		return false;
+
+	JS::RootedObject resultObj( targContext, &rval.toObject() );
+	JS::RootedValue bodyVal( targContext );
+	JS::RootedValue raceVal( targContext );
+	JS::RootedValue flyVal( targContext );
+	if( !JS_GetProperty( targContext, resultObj, "bodyId", &bodyVal )
+		|| !JS_GetProperty( targContext, resultObj, "raceId", &raceVal )
+		|| !JS_GetProperty( targContext, resultObj, "canFly", &flyVal ))
+	{
+		return false;
+	}
+	if( !bodyVal.isInt32() || !raceVal.isInt32() || !flyVal.isBoolean() )
+		return false;
+
+	const SI32 bodyNum = bodyVal.toInt32();
+	const SI32 raceNum = raceVal.toInt32();
+	if( bodyNum <= 0 || bodyNum > cwmWorldState->ServerData()->MaxBodyId() || raceNum < 0 || raceNum > 0xFFFF )
+		return false;
+
+	outBodyId = static_cast<UI16>( bodyNum );
+	outRaceId = static_cast<UI16>( raceNum );
+	outCanFly = flyVal.toBoolean();
+	return true;
+}
+
+//o------------------------------------------------------------------------------------------------o
 //|	Function	-	cScript::CallParticularEvent()
 //|	Date		-	20th December, 2001
 //o------------------------------------------------------------------------------------------------o

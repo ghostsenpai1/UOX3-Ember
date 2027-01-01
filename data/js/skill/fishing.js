@@ -426,7 +426,7 @@ function onTimer( fishingTool, timerID )
 					mChar.TurnToward( targX, targY );
 
 					// Play cast animation in reverse to catch fish (for non-gargoyle characters only)
-					if( mChar.gender != 4 && mChar.gender != 5 )
+					if( TriggerEvent( 8039, "GetBodyType", mChar.id ) !== 2 )
 					{
 						mChar.DoAction( 0x0b, null, 7, 0, true );
 					}
@@ -772,7 +772,7 @@ function ShipwreckFishing( mChar, mItem, targX, targY, targZ )
 	mChar.TurnToward( targX, targY );
 
 	// Play cast animation in reverse to catch fish (for non-gargoyle characters only)
-	if( mChar.gender != 4 && mChar.gender != 5 )
+	if( TriggerEvent( 8039, "GetBodyType", mChar.id ) !== 2 )
 	{
 		mChar.DoAction( 0x0b, null, 7, 0, true );
 	}

@@ -14,6 +14,7 @@ function GetFootCombatAnim( pUser, weaponType )
 			combatAnim = 0x12;
 			break;
 		case "XBOWS":
+		case "BLOWGUNS":
 			combatAnim = 0x13;
 			break;
 		case "DEF_SWORDS":
@@ -98,6 +99,7 @@ function GetHorseCombatAnim( pUser, weaponType )
 			combatAnim = 0x1B;
 			break;
 		case "XBOWS":
+		case "BLOWGUNS":
 			combatAnim = 0x1C;
 			break;
 		case "TWOHND_FENCING":
