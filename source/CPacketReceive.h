@@ -569,8 +569,8 @@ class CPICreateCharacter : public CPInputBuffer
 protected:
 	UI32	pattern1;
 	UI32	pattern2;
-	UI08	pattern3;
-	char	charName[30];
+	UI08	pattern3 = 0;
+	char	charName[31] = {};
 	char	password[30];
 	UI08	sex;
 	UI08	str;
@@ -594,7 +594,7 @@ protected:
 	UI08	packetSize;
 	UI08	profession;
 	UI08	clientFlags;
-	UI08	race;
+	UI08	race = 0;
 	UI16	unknown1;
 	UI16	unknown2;
 	char	unknown3[25];
@@ -605,8 +605,9 @@ protected:
 	UI08	unknown8;
 	UI08	unknown9;
 	UI16	shirtId;
-	COLOUR	faceColour;
-	UI16	faceId;
+	COLOUR	faceColour = 0;
+	UI16	faceId = 0;
+	bool	create3D = false;
 
 	void	NewbieItems( CChar *mChar );
 public:

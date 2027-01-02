@@ -1347,7 +1347,7 @@ protected:
 	UI08			pageCount;
 	virtual void	InternalReset( void ) override;
 	virtual void	CopyData( CItem& obj );
-	void			IncLength( UI08 amount );
+	void			IncLength( UI16 amount );
 public:
 	virtual			~CPBookPage()
 	{
@@ -1592,18 +1592,50 @@ public:
 	virtual void	SetHBStatusData( CChar& mChar, CSocket &target, UI08 healthBarColor );
 };
 
+enum class ECWaypointType : UI16
+{
+	Corpse = 0x01,
+	PartyMember = 0x02,
+	QuestGiver = 0x04,
+	Resurrection = 0x06,
+	PointOfInterest = 0x07,
+	Player = 0x0D
+};
+
+class CPMapWaypoint : public CPUOXBuffer
+{
+public:
+	CPMapWaypoint( CBaseObject &object, ECWaypointType type, const std::string &name );
+	bool ClientCanReceive( CSocket *socket ) override;
+};
+
+class CPRemoveMapWaypoint : public CPUOXBuffer
+{
+public:
+	explicit CPRemoveMapWaypoint( SERIAL serial );
+	bool ClientCanReceive( CSocket *socket ) override;
+};
+
 class CPExtendedStats : public CPUOXBuffer
 {
 protected:
 	virtual void	InternalReset( void ) override;
 public:
 	CPExtendedStats();
-	CPExtendedStats( CChar& mChar );
+	CPExtendedStats( CChar& mChar, bool enhancedClient = false );
 	virtual			~CPExtendedStats()
 	{
 	}
 
 	virtual void	CopyData( CChar& mChar );
+};
+
+// Enhanced Client native pet roster (0x31).
+class CPPetWindow : public CPUOXBuffer
+{
+public:
+	CPPetWindow( SERIAL owner, const std::vector<SERIAL> &followers );
+	bool ClientCanReceive( CSocket *socket ) override;
 };
 
 class CPEnableMapDiffs : public CPUOXBuffer

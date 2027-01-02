@@ -6776,10 +6776,15 @@ SkillLock CChar::GetSkillLock( UI08 skillToGet ) const
 }
 void CChar::SetSkillLock( SkillLock newValue, UI08 skillToSet )
 {
-	if( IsValidPlayer() && skillToSet <= INTELLECT )
+	if( IsValidPlayer() && skillToSet <= INTELLECT && newValue >= SKILL_INCREASE && newValue <= SKILL_LOCKED )
 	{
 		mPlayer->lockState[skillToSet] = newValue;
 		UpdateRegion();
+		if( skillToSet >= STRENGTH )
+		{
+			auto socket = GetSocket();
+			if( socket != nullptr && socket->LoginComplete() && socket->CurrcharObj() == this ) socket->SendStatLocks();
+		}
 	}
 }
 

@@ -1413,6 +1413,10 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 		}
 
 		auto packetId = mSock->Buffer()[0];
+		if( count == 4 && packetId != 0xEF )
+		{
+			mSock->SetEncryptionSeed( mSock->GetDWord( 0 ));
+		}
 
 		if( cwmWorldState->ServerData()->GetServerRole() != ServerRole::Login && cwmWorldState->ServerData()->ServerOverloadPackets() )
 		{
@@ -1430,14 +1434,15 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 
 		if( packetId == 0xEF || packetId == 0xC0 || packetId == 0xFF )
 		{
-			WhichLoginPacket( packetId, mSock );
-			//mSock->Receive( 21, false );
+			// The seed handler reads the rest of the 0xEF packet and records the client version.
+			std::unique_ptr<CPInputBuffer> seedPacket( WhichLoginPacket( packetId, mSock ));
 		}
 
 		mSock->NewClient( false );
 		if( mSock->GetDWord( 0 ) == 0x12345678 )
 		{
 			LoginDisconnect( s );
+			return;
 		}
 		mSock->FirstPacket( true );
 	}
@@ -1447,6 +1452,13 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 		UI08 *buffer = mSock->Buffer();
 		if( mSock->Receive( 1, false ) > 0 )
 		{
+			const UI08 wirePacketId = buffer[0];
+			if( mSock->FirstPacket() && !mSock->DetectClientEncryption() )
+			{
+				messageLoop << oldstrutil::format( "Unsupported or invalid encrypted login packet 0x%02X. [%i.%i.%i.%i]", wirePacketId, mSock->ClientIP4(), mSock->ClientIP3(), mSock->ClientIP2(), mSock->ClientIP1() );
+				LoginDisconnect( s );
+				return;
+			}
 			UI08 packetId = buffer[0];
 			// LOGIN processes have no world or script objects. Do not dispatch game packets.
 			if( cwmWorldState->ServerData()->GetServerRole() == ServerRole::Login )
@@ -1454,23 +1466,28 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 				switch( packetId )
 				{
 					case 0x01: case 0x73: case 0x80: case 0x91: case 0xA0:
-					case 0xA4: case 0xBD: case 0xC0: case 0xD9: case 0xEF:
+					case 0xA4: case 0xBD: case 0xC0: case 0xCF: case 0xD9: case 0xEF:
 						break;
 					default:
 						LoginDisconnect( s );
 						return;
 				}
 			}
-			if( mSock->FirstPacket() && packetId != 0x80 && packetId != 0x91 && packetId != 0xE4 && packetId != 0xF1 )
+			if( packetId == 0xCF && !mSock->FirstPacket() )
+			{
+				LoginDisconnect( s );
+				return;
+			}
+			if( mSock->FirstPacket() && packetId != 0x80 && packetId != 0xCF && packetId != 0x91 && packetId != 0xE4 && packetId != 0xF1 )
 			{
 				// April 5, 2004 - Hmmm there are two of these ?
 				if( cwmWorldState->ServerData()->ServerUOGEnabled() )
 				{
-					messageLoop << oldstrutil::format( "UOG Stats Sent or Encrypted client detected. [%i.%i.%i.%i]", mSock->ClientIP4(), mSock->ClientIP3(), mSock->ClientIP2(), mSock->ClientIP1() );
+					messageLoop << oldstrutil::format( "UOG stats or unexpected login packet 0x%02X (possibly encrypted). [%i.%i.%i.%i]", packetId, mSock->ClientIP4(), mSock->ClientIP3(), mSock->ClientIP2(), mSock->ClientIP1() );
 				}
 				else
 				{
-					messageLoop << oldstrutil::format( "Encrypted client detected. [%i.%i.%i.%i]", mSock->ClientIP4(), mSock->ClientIP3(), mSock->ClientIP2(), mSock->ClientIP1() );
+					messageLoop << oldstrutil::format( "Unexpected login packet 0x%02X (possibly encrypted). [%i.%i.%i.%i]", packetId, mSock->ClientIP4(), mSock->ClientIP3(), mSock->ClientIP2(), mSock->ClientIP1() );
 				}
 				LoginDisconnect( s );
 				return;
@@ -1504,6 +1521,11 @@ void CNetworkStuff::GetLoginMsg( UOXSOCKET s )
 				catch( socket_error& )
 				{
 					Console.Warning( oldstrutil::format( "Bad packet request thrown! [packet ID: 0x%x]", packetId ));
+					if( packetId == 0x80 || packetId == 0xCF || packetId == 0x91 )
+					{
+						LoginDisconnect( s );
+						return;
+					}
 					mSock->FlushIncoming();
 					return;
 				}

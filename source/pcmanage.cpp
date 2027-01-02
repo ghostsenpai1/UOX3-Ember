@@ -718,13 +718,14 @@ void CPICreateCharacter::NewbieItems( CChar *mChar )
 	{
 		HAIR = 0,
 		BEARD,
+		FACE,
 		PACK,
 		BANK,
 		GOLD,
 		ITOTAL
 	};
 
-	CItem *CreatedItems[ITOTAL] = { nullptr, nullptr, nullptr, nullptr, nullptr };
+	CItem *CreatedItems[ITOTAL] = {};
 	UI16 ItemId, ItemColour;
 	if( ValidHairStyle( hairStyle, mChar->GetId() ))
 	{
@@ -762,6 +763,27 @@ void CPICreateCharacter::NewbieItems( CChar *mChar )
 			CreatedItems[BEARD]->SetCont( mChar );
 			mChar->SetBeardStyle( ItemId );
 			mChar->SetBeardColour( ItemColour );
+		}
+	}
+	if( create3D && faceId != 0 )
+	{
+		const UI16 bodyId = mChar->GetId();
+		const SI32 jsFace = ValidateAppearanceWithScript( "ValidFaceStyle", faceId, bodyId, true );
+		const bool gargoyle = bodyId == 0x029A || bodyId == 0x029B;
+		const bool validFace = jsFace != -1 ? jsFace != 0 :
+			( gargoyle ? ( faceId >= 0x5679 && faceId <= 0x567E ) : ( faceId >= 0x3B44 && faceId <= 0x3B4D ));
+		if( validFace )
+		{
+			CreatedItems[FACE] = Items->CreateItem( tSock, mChar, faceId, 1, faceColour, OT_ITEM );
+			if( CreatedItems[FACE] != nullptr )
+			{
+				CreatedItems[FACE]->SetDecayable( false );
+				CreatedItems[FACE]->SetMovable( 2 );
+				CreatedItems[FACE]->SetNewbie( true );
+				CreatedItems[FACE]->SetLayer( IL_FACE );
+				if( !CreatedItems[FACE]->SetCont( mChar ))
+					CreatedItems[FACE]->Delete();
+			}
 		}
 	}
 	CreatedItems[PACK] = Items->CreateItem( tSock, mChar, 0x0E75, 1, 0, OT_ITEM );
@@ -920,7 +942,7 @@ bool CPICreateCharacter::Handle( void )
 
 			mChar->SetPriv( cwmWorldState->ServerData()->ServerStartPrivs() );
 
-			if( tSock->ClientType() == CV_SA3D || tSock->ClientType() == CV_HS3D )
+			if( create3D )
 			{
 				locationNumber = clientFlags;
 			}
@@ -1355,7 +1377,7 @@ void CPICreateCharacter::SetNewCharGenderAndRace( CChar *mChar )
 		elfCreation = true;
 	}
 
-	const UI08 clientMode = ( tSock->ClientType() == CV_SA3D || tSock->ClientType() == CV_HS3D )
+	const UI08 clientMode = create3D
 		? 2 : ( tSock->ClientType() >= CV_SA2D ? 1 : 0 );
 	cScript *raceScript = ( JSMapping != nullptr ? JSMapping->GetScript( RACE_DEFINITIONS_SCRIPT ) : nullptr );
 	const bool resolvedByJS = raceScript != nullptr
@@ -2107,6 +2129,7 @@ auto MoveItemsToCorpse( CChar &mChar, CItem *iCorpse, CChar *killer ) -> void
 			case IL_BOUGHTCONTAINER:
 			case IL_BUYCONTAINER:
 			case IL_BANKBOX:
+			case IL_FACE: // Permanent facial appearance stays equipped after death.
 				continue;
 			case IL_HAIR:
 			case IL_FACIALHAIR:

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <memory>
 #include "uox3.h"
 #include "CJSMapping.h"
 #include "cScript.h"
@@ -15,6 +16,7 @@
 #include "CJSEngine.h"
 #include "StringUtility.hpp"
 #include "typedefs.h"
+#include "ObjectFactory.h"
 
 #include <limits>
 
@@ -789,6 +791,11 @@ CSocket::~CSocket()
 //o------------------------------------------------------------------------------------------------o
 void CSocket::InternalReset( void )
 {
+	enhancedWaypoints.clear();
+	nextWaypointUpdate = 0;
+	enhancedPetSerials.clear();
+	enhancedPetWindowSent = false;
+	textPromptSerial = INVALIDSERIAL;
 	memset( buffer, 0, MAXBUFFER );
 	memset( outbuffer, 0, MAXBUFFER );
 	xtext.reserve( MAXBUFFER );
@@ -835,7 +842,21 @@ bool CSocket::LoginComplete( void ) const
 }
 void CSocket::LoginComplete( bool newVal )
 {
+	const bool wasComplete = loginComplete;
+	if( !newVal )
+	{
+		enhancedWaypoints.clear();
+		nextWaypointUpdate = 0;
+		enhancedPetSerials.clear();
+		enhancedPetWindowSent = false;
+		textPromptSerial = INVALIDSERIAL;
+	}
 	loginComplete = newVal;
+	if( newVal && !wasComplete && IsEnhancedClient() )
+	{
+		SendStatLocks();
+		RefreshEnhancedPetWindow();
+	}
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -871,7 +892,18 @@ void CSocket::QueueOutput( const UI08 *data, size_t length )
 	{
 		throw socket_error( "Socket output queue exceeded its 1 MiB safety limit" );
 	}
-	pendingOutput.Append( data, length );
+	if( gameCipher && relayLoginBytes == 0 )
+	{
+		// Packet buffers may be shared by multiple sockets. Encrypt a private copy
+		// exactly once, after compression and before queuing for partial sends.
+		std::vector<UI08> encrypted( data, data + length );
+		gameCipher->Encrypt( encrypted.data(), encrypted.size() );
+		pendingOutput.Append( encrypted.data(), encrypted.size() );
+	}
+	else
+	{
+		pendingOutput.Append( data, length );
+	}
 }
 
 bool CSocket::DrainOutput( void )
@@ -1177,7 +1209,172 @@ void CSocket::FlushIncoming( void )
 	do
 	{
 		count = static_cast<int>( recv( static_cast<UOXSOCKET>( cliSocket ), &discardedByte, 1, 0 ));
+		if( count > 0 )
+		{
+			DecryptIncoming( reinterpret_cast<UI08 *>( &discardedByte ), 1 );
+		}
 	} while( count > 0 );
+}
+
+void CSocket::SetEncryptionSeed( UI32 seed )
+{
+	if( hasEncryptionSeed ) return;
+	encryptionSeed = seed;
+	hasEncryptionSeed = true;
+}
+
+void CSocket::BeginEncryptedRelay()
+{
+	if( loginCipher && !gameCipher )
+	{
+		// Some clients stay on the same socket after 0x8C. The first 0x91 is
+		// double-encrypted with the old login stream and the derived game stream.
+		gameCipher.emplace( loginCipher->RelaySeed( encryptionSeed ));
+		relayLoginBytes = 65;
+		FirstPacket( true );
+	}
+}
+
+void CSocket::DecryptIncoming( UI08 *data, size_t length )
+{
+	if( gameCipher ) gameCipher->Decrypt( data, length );
+	if( loginCipher )
+	{
+		if( relayLoginBytes != 0 )
+		{
+			const auto doubleEncrypted = std::min( length, relayLoginBytes );
+			loginCipher->Decrypt( data, doubleEncrypted );
+			relayLoginBytes -= doubleEncrypted;
+			if( relayLoginBytes == 0 ) loginCipher.reset();
+		}
+		else loginCipher->Decrypt( data, length );
+	}
+}
+
+bool CSocket::DetectClientEncryption()
+{
+	if( loginCipher || gameCipher ) return relayLoginBytes == 0 || buffer[0] == 0x91;
+	if( !hasEncryptionSeed || inlength != 1 ) return true;
+
+	const UI08 rawId = buffer[0];
+	const UI08 loginId = rawId ^ static_cast<UI08>( encryptionSeed ^ 0xAAu );
+	// Keep the normal unencrypted login and status paths intact. A versioned
+	// connection uses the login cipher; a fresh game connection uses Twofish.
+	if( rawId == 0x80 )
+	{
+		// A ciphered packet can occasionally have the same first byte as plaintext.
+		Receive( 62, false );
+		if( inlength != 62 ) return false;
+		if( buffer[30] == 0 && buffer[60] == 0 ) return true;
+		if( loginId != 0x80 && loginId != 0xCF ) return true;
+	}
+	if( rawId == 0xCF )
+	{
+		if( loginId != 0x80 && loginId != 0xCF ) return true;
+		Receive( 3, false );
+		if( inlength != 3 ) return false;
+		const auto plainLength = GetWord( 1 );
+		if( plainLength >= 63 && plainLength <= MAXBUFFER )
+		{
+			// Inspect the common credential prefix before trusting a length
+			// which may actually be encrypted.
+			Receive( 62, false );
+			if( inlength != 62 ) return false;
+			if( buffer[3] != 0 && buffer[32] == 0 ) return true;
+		}
+	}
+	if( rawId == 0x91 && !ReceivedVersion() )
+	{
+		Receive( 65, false );
+		if( inlength != 65 ) return false;
+		if( GetDWord( 1 ) == encryptionSeed ) return true;
+	}
+	if(( rawId == 0xE4 || rawId == 0xF1 ) && !ReceivedVersion() ) return true;
+
+	if(( loginId == 0x80 || loginId == 0xCF ) && inlength <= 62 )
+	{
+		struct Version { UI32 major, minor, revision; };
+		std::vector<Version> versions;
+		if( ReceivedVersion() )
+		{
+			versions.push_back({ ClientVersionMajor(), ClientVersionMinor(), ClientVersionSub() });
+			if( ClientVersionMajor() >= 67 )
+			{
+				// Enhanced builds may use their product or Classic-equivalent version for key derivation.
+				versions.push_back({ 4, ClientVersionMinor(), ClientVersionSub() });
+				versions.push_back({ ClientVersionMajor() - 60u, ClientVersionMinor(), ClientVersionSub() });
+			}
+		}
+		else
+		{
+			versions.push_back({ 4, 0, 11 });
+			for( UI32 revision = 0; revision <= 9; ++revision ) versions.push_back({ 5, 0, revision });
+			for( UI32 revision = 0; revision <= 4; ++revision ) versions.push_back({ 6, 0, revision });
+		}
+
+		SI32 packetLength = 62;
+		const SI32 offset = loginId == 0xCF ? 3 : 1;
+		if( loginId == 0xCF )
+		{
+			if( inlength < 3 ) Receive( 3, false );
+			if( inlength < 3 ) return false;
+			// Prefer the standard two-field length (with or without its optional
+			// trailer), otherwise use the first plausible advertised-key length.
+			packetLength = 0;
+			for( const auto &version : versions )
+			{
+				ClientEncryption::LoginCipher headerCipher( encryptionSeed, version.major, version.minor, version.revision );
+				UI08 header[3] = { buffer[0], buffer[1], buffer[2] };
+				headerCipher.Decrypt( header, sizeof( header ));
+				const SI32 length = ( static_cast<SI32>( header[1] ) << 8 ) | header[2];
+				if( length < 63 || length >= MAXBUFFER || length < inlength ) continue;
+				if( packetLength == 0 ) packetLength = length;
+				if( length == 63 || length == 64 ) { packetLength = length; break; }
+			}
+			if( packetLength == 0 ) return false;
+		}
+		Receive( packetLength, false );
+		if( inlength != packetLength ) return false;
+		for( const auto &version : versions )
+		{
+			ClientEncryption::LoginCipher candidate( encryptionSeed, version.major, version.minor, version.revision );
+			std::vector<UI08> plain( buffer, buffer + inlength );
+			candidate.Decrypt( plain.data(), plain.size() );
+			if( plain[0] != loginId || plain[offset] == 0 || plain[offset + 29] != 0 || plain[offset + 59] != 0 ) continue;
+			if( loginId == 0xCF && (( static_cast<SI32>( plain[1] ) << 8 ) | plain[2] ) != packetLength ) continue;
+			std::copy( plain.begin(), plain.end(), buffer );
+			loginCipher = candidate;
+			Console.Print( "Encrypted account login detected.\n" );
+			return true;
+		}
+		if( rawId == 0x80 && packetLength == 62 ) return true;
+		if( loginId == 0xCF ) return false;
+	}
+
+	if( inlength <= 65 )
+	{
+		ClientEncryption::GameCipher candidate( encryptionSeed );
+		UI08 first = rawId;
+		candidate.Decrypt( &first, 1 );
+		if( first == 0x91 )
+		{
+			Receive( 65, false );
+			if( inlength != 65 ) return false;
+			candidate = ClientEncryption::GameCipher( encryptionSeed );
+			std::array<UI08, 65> plain{};
+			std::copy_n( buffer, plain.size(), plain.begin() );
+			candidate.Decrypt( plain.data(), plain.size() );
+			const UI32 authId = ( UI32( plain[1] ) << 24 ) | ( UI32( plain[2] ) << 16 ) | ( UI32( plain[3] ) << 8 ) | plain[4];
+			if( plain[0] != 0x91 || authId != encryptionSeed || plain[5] == 0 || plain[34] != 0 || plain[64] != 0 ) return false;
+			std::copy( plain.begin(), plain.end(), buffer );
+			gameCipher = candidate;
+			Console.Print( "Encrypted game login detected.\n" );
+			return true;
+		}
+	}
+	// Preserve the existing plaintext handlers for legacy clients whose fields
+	// use the full fixed width rather than a trailing NUL.
+	return rawId == 0x80 || rawId == 0x91 || rawId == 0xE4 || rawId == 0xF1;
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -1275,6 +1472,7 @@ SI32 CSocket::Receive( SI32 x, bool doLog )
 		count = static_cast<int>( recv( static_cast<UOXSOCKET>( cliSocket ), ( char * )&buffer[inlength], x - inlength, 0 ));
 		if( count > 0 )
 		{
+			DecryptIncoming( &buffer[inlength], static_cast<size_t>( count ));
 			inlength += count;
 			totalReceived += count;
 		}
@@ -1751,6 +1949,159 @@ void CSocket::PostAcked( SERIAL newValue )
 //o------------------------------------------------------------------------------------------------o
 //|	Purpose		-	Sends buffer to network socket
 //o------------------------------------------------------------------------------------------------o
+bool CSocket::IsEnhancedClient() const
+{
+	return ClientVersionMajor() >= 67 || ClientType() == CV_SA3D || ClientType() == CV_HS3D || ClientType() == CV_TOL3D;
+}
+
+void CSocket::SendTextPrompt( SERIAL serial, UI08 type, UI08 index, UI16 maxlength )
+{
+	if( !IsEnhancedClient() || !ValidateObject( CurrcharObj() )) return;
+	if( ++textPromptToken == 0 ) ++textPromptToken;
+	textPromptSerial = serial;
+	textPromptType = type;
+	textPromptIndex = index;
+	textPromptMax = maxlength;
+	CPUOXBuffer packet;
+	auto &stream = packet.GetPacketStream();
+	stream.ReserveSize( 21 );
+	stream.WriteByte( 0, 0xC2 );
+	stream.WriteShort( 1, 21 );
+	stream.WriteLong( 3, serial );
+	stream.WriteLong( 7, textPromptToken );
+	stream.WriteLong( 11, 0 );
+	stream.WriteLong( 15, 0 );
+	stream.WriteShort( 19, 0 );
+	Send( &packet );
+}
+
+bool CSocket::ConsumeTextPrompt( SERIAL serial, UI32 token, UI08 &type, UI08 &index, UI16 &maxlength )
+{
+	if( textPromptSerial == INVALIDSERIAL || serial != textPromptSerial || token != textPromptToken ) return false;
+	type = textPromptType;
+	index = textPromptIndex;
+	maxlength = textPromptMax;
+	textPromptSerial = INVALIDSERIAL;
+	return true;
+}
+
+void CSocket::SendStatLocks()
+{
+	auto player = CurrcharObj();
+	if( !ValidateObject( player ) || player->IsNpc() ) return;
+	CPExtendedStats locks( *player, IsEnhancedClient() );
+	Send( &locks );
+}
+
+void CSocket::RefreshEnhancedPetWindow()
+{
+	auto player = CurrcharObj();
+	if( !IsEnhancedClient() || !LoginComplete() || !ValidateObject( player ) || player->IsNpc() ) return;
+	std::vector<SERIAL> followers;
+	for( auto follower : player->GetFollowerList()->collection() )
+	{
+		if( !ValidateObject( follower ) || !follower->IsNpc() || follower->GetOwnerObj() != player || follower->GetStabled() ) continue;
+		if( follower->GetNpcAiType() == AI_PLAYERVENDOR || follower->GetNpcAiType() == AI_PLAYERBARKEEPER ) continue;
+		const auto serial = follower->GetSerial();
+		if( std::find( followers.begin(), followers.end(), serial ) == followers.end() ) followers.push_back( serial );
+		if( followers.size() == 0xFF ) break;
+	}
+	if( enhancedPetWindowSent && followers == enhancedPetSerials ) return;
+	CPPetWindow roster( player->GetSerial(), followers );
+	Send( &roster );
+	enhancedPetSerials = std::move( followers );
+	enhancedPetWindowSent = true;
+}
+
+void CSocket::RefreshEnhancedWaypoints()
+{
+	if( !IsEnhancedClient() || !LoginComplete() || !ValidateObject( CurrcharObj() ))
+		return;
+	const auto now = cwmWorldState->GetUICurrentTime();
+	if( nextWaypointUpdate > now ) return;
+	nextWaypointUpdate = BuildTimeValue( 1.0 );
+	RefreshEnhancedPetWindow();
+	auto player = CurrcharObj();
+
+	// Shared index of public NPCs: refresh infrequently, not once per player.
+	static TIMERVAL nextNpcRefresh = 0;
+	static std::vector<std::pair<SERIAL, ECWaypointType>> publicNpcs;
+	if( nextNpcRefresh <= now )
+	{
+		nextNpcRefresh = BuildTimeValue( 10.0 );
+		publicNpcs.clear();
+		UI32 count = 0;
+		ObjectFactory::GetSingleton().IterateOver( OT_CHAR, count, nullptr, []( CBaseObject *object, UI32 &, void * ) -> bool
+		{
+			if( !ValidateObject( object )) return true;
+			auto npc = static_cast<CChar *>( object );
+			if( !npc->IsNpc() || npc->IsDead() || npc->GetVisible() != VT_VISIBLE ) return true;
+			const auto ai = npc->GetNpcAiType();
+			if( ai == AI_HEALER_G || ai == AI_HEALER_E )
+				publicNpcs.emplace_back( npc->GetSerial(), ECWaypointType::Resurrection );
+			const auto hasQuestTag = [npc]( const char *key )
+			{
+				const auto tag = npc->GetTag( key );
+				return tag.m_ObjectType == TAGMAP_TYPE_STRING ? !tag.m_StringValue.empty() : tag.m_IntValue > 0;
+			};
+			if( hasQuestTag( "QuestID" ) || hasQuestTag( "QuestRootID" ) || hasQuestTag( "MLQuestIDs" ))
+				publicNpcs.emplace_back( npc->GetSerial(), ECWaypointType::QuestGiver );
+			else if( hasQuestTag( "QuestTurnInOnly" ))
+				publicNpcs.emplace_back( npc->GetSerial(), ECWaypointType::PointOfInterest );
+			return true;
+		});
+	}
+
+	std::map<SERIAL, std::vector<UI08>> current;
+	const auto add = [&]( CBaseObject *object, ECWaypointType type, const std::string &name )
+	{
+		if( !ValidateObject( object ) || object->WorldNumber() != player->WorldNumber() || object->GetInstanceId() != player->GetInstanceId() ) return;
+		if( current.find( object->GetSerial() ) != current.end() ) return;
+		CPMapWaypoint packet( *object, type, name );
+		auto &stream = packet.GetPacketStream();
+		const auto *bytes = stream.GetBuffer();
+		auto &encoded = current[object->GetSerial()];
+		encoded.assign( bytes, bytes + stream.GetSize() );
+		const auto previous = enhancedWaypoints.find( object->GetSerial() );
+		if( previous == enhancedWaypoints.end() || previous->second != encoded ) Send( &packet );
+	};
+
+	// Owned corpses remain visible until they decay, including after resurrection.
+	for( auto corpse : player->GetOwnedCorpses()->collection() )
+		if( ValidateObject( corpse ) && corpse->IsCorpse() && corpse->GetCont() == nullptr && corpse->GetOwnerObj() == player ) add( corpse, ECWaypointType::Corpse, player->GetName() );
+	// The general owned-items list also covers corpses restored from world saves.
+	for( auto item : *player->GetOwnedItems() )
+		if( ValidateObject( item ) && item->IsCorpse() && item->GetCont() == nullptr && item->GetOwnerObj() == player ) add( item, ECWaypointType::Corpse, player->GetName() );
+
+	for( auto follower : player->GetFollowerList()->collection() )
+		if( ValidateObject( follower ) && follower->GetOwnerObj() == player && !follower->GetStabled() && !follower->IsDead() )
+			add( follower, ECWaypointType::Player, follower->GetName() );
+
+	if( auto party = PartyFactory::GetSingleton().Get( player ))
+	{
+		for( auto entry : *party->MemberList() )
+		{
+			auto member = entry != nullptr ? entry->Member() : nullptr;
+			if( ValidateObject( member ) && member != player && IsOnline( *member )) add( member, ECWaypointType::PartyMember, member->GetName() );
+		}
+	}
+	for( const auto &entry : publicNpcs )
+	{
+		if( player->IsDead() != ( entry.second == ECWaypointType::Resurrection )) continue;
+		auto npc = CalcCharObjFromSer( entry.first );
+		if( ValidateObject( npc ) && !npc->IsDead() && npc->GetVisible() == VT_VISIBLE ) add( npc, entry.second, npc->GetName() );
+	}
+	for( const auto &previous : enhancedWaypoints )
+	{
+		if( current.find( previous.first ) == current.end() )
+		{
+			CPRemoveMapWaypoint packet( previous.first );
+			Send( &packet );
+		}
+	}
+	enhancedWaypoints.swap( current );
+}
+
 void CSocket::Send( CPUOXBuffer *toSend )
 {
 	if( toSend == nullptr )
@@ -1759,6 +2110,61 @@ void CSocket::Send( CPUOXBuffer *toSend )
 	// If the client cannot receive it validly, abort, abort!
 	if( !toSend->ClientCanReceive( this ))
 		return;
+
+	// Enhanced clients need full cliloc IDs in context menus (0xBF/0x14).
+	// Convert the legacy format here so both core and scripted menus work,
+	// without modifying packets that may also be sent to Classic clients.
+	std::unique_ptr<CPUOXBuffer> enhancedMenu;
+	const auto clientType = ClientType();
+	if( clientType == CV_KR3D || clientType == CV_SA3D || clientType == CV_HS3D || clientType == CV_TOL3D )
+	{
+		auto &stream = toSend->GetPacketStream();
+		const auto size = stream.GetSize();
+		const auto *data = stream.GetBuffer();
+		if( size >= 12 && data[0] == 0xBF && data[3] == 0 && data[4] == 0x14 && data[5] == 0 && data[6] == 1 )
+		{
+			const auto readShort = [data]( size_t offset ) -> UI16
+			{
+				return static_cast<UI16>(( static_cast<UI16>( data[offset] ) << 8 ) | data[offset + 1] );
+			};
+			if( readShort( 1 ) != size )
+				return;
+
+			const UI08 count = data[11];
+			const UI16 newLength = static_cast<UI16>( 12 + count * 8 );
+			enhancedMenu = std::make_unique<CPUOXBuffer>();
+			auto &menu = enhancedMenu->GetPacketStream();
+			menu.ReserveSize( newLength );
+			for( size_t i = 0; i < 12; ++i )
+				menu.WriteByte( i, data[i] );
+			menu.WriteShort( 1, newLength );
+			menu.WriteShort( 5, 2 );
+
+			size_t offset = 12;
+			for( size_t i = 0; i < count; ++i )
+			{
+				if( offset + 6 > size )
+					return;
+				const UI16 tag = readShort( offset );
+				const UI32 cliloc = 3000000u + readShort( offset + 2 );
+				const UI16 flags = readShort( offset + 4 );
+				offset += 6;
+				if( flags & 0x0020 ) // Legacy optional text hue is not part of format 2.
+				{
+					if( offset + 2 > size )
+						return;
+					offset += 2;
+				}
+				const size_t entry = 12 + i * 8;
+				menu.WriteLong( entry, cliloc );
+				menu.WriteShort( entry + 4, tag );
+				menu.WriteShort( entry + 6, static_cast<UI16>( flags & ~0x0020 ));
+			}
+			if( offset != size )
+				return;
+			toSend = enhancedMenu.get();
+		}
+	}
 
 	UI32 len = 0;
 	if( cryptclient )
@@ -2741,8 +3147,7 @@ void CSocket::StatWindow( CBaseObject *targObj, bool updateParty )
 
 		if( !targChar->IsNpc() && mChar == targChar )
 		{
-			CPExtendedStats exStats(( *targChar ));
-			Send( &exStats );
+			SendStatLocks();
 		}
 
 		if( !updateParty )

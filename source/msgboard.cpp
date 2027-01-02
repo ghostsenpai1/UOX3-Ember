@@ -227,7 +227,7 @@ void MsgBoardOpen( CSocket *mSock )
 			list.CopyData( mSock, post.serial, post.toggle, board ); mSock->PostAcked( post.serial );
 		}
 	}
-	if( mSock->PostCount() ) { list.Finalize(); mSock->Send( &list ); }
+	if( mSock->PostCount() || mSock->IsEnhancedClient() ) { list.Finalize(); mSock->Send( &list ); }
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -240,6 +240,24 @@ void MsgBoardList( CSocket *mSock )
 {
 	const SERIAL board = mSock->GetDWord( 4 );
 	if( !BoardAccess( mSock, board, "read" ) || mSock->MessageBoardSerial() != board ) return;
+	if( mSock->IsEnhancedClient() )
+	{
+		const auto serial = mSock->GetDWord( 8 ) & ~BASEITEMSERIAL;
+		const auto scope = static_cast<UI08>( serial >> 24 );
+		const auto name = GetMsgBoardFile( board, scope );
+		if( name.empty() ) return;
+		std::ifstream file( BoardPath( name ), std::ios::binary );
+		while( file && file.peek() != std::char_traits<char>::eof() )
+		{
+			MsgBoardPost_st post;
+			if( !ReadBoardRecord( file, post )) break;
+			if( post.serial != serial || !post.toggle ) continue;
+			if( post.toggle != 0x05 ) post.parentSerial = 0;
+			CPOpenMsgBoardPost packet( mSock, post, false ); mSock->Send( &packet );
+			return;
+		}
+		return;
+	}
 	for( UI08 scope = PT_GLOBAL; scope <= PT_LOCAL && mSock->PostCount(); ++scope )
 	{
 		const auto name = GetMsgBoardFile( board, scope );
@@ -452,8 +470,8 @@ void MsgBoardPost( CSocket *sock )
 	if( id != INVALIDSERIAL )
 	{
 		CPAddItemToCont packet;
-		if( sock->ClientVerShort() >= CVS_6017 ) packet.UOKRFlag( true );
-		packet.Serial( id | BASEITEMSERIAL ); packet.Container( board ); sock->Send( &packet );
+		if( sock->ClientVerShort() >= CVS_6017 || sock->IsEnhancedClient() ) packet.UOKRFlag( true );
+		packet.Serial( id | BASEITEMSERIAL ); packet.Model( 0x0EB0 ); packet.NumItems( 1 ); packet.Container( board ); sock->Send( &packet );
 		sock->PostClear(); sock->PostAckCount( 0 ); sock->PostAcked( id );
 	}
 }
@@ -556,6 +574,7 @@ bool CPIMsgBoardEvent::Handle( void )
 	{
 		case 3: MsgBoardOpenPost( tSock ); break;
 		case 4:
+			if( tSock->IsEnhancedClient() ) { MsgBoardList( tSock ); break; }
 			if( !tSock->PostCount() || tSock->MessageBoardSerial() != tSock->GetDWord( 4 ) ||
 				!BoardAccess( tSock, tSock->GetDWord( 4 ), "read" )) break;
 			tSock->PostAckCount( tSock->PostAckCount()+1 );

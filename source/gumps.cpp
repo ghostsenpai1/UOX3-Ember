@@ -45,6 +45,12 @@ void TextEntryGump( CSocket *s, SERIAL ser, UI08 type, UI08 index, SI16 maxlengt
 	}
 
 	auto temp = oldstrutil::format( "(%i chars max)", maxlength );
+	if( s->IsEnhancedClient() )
+	{
+		s->SysMessage( ( txt + " " + temp ).c_str() );
+		s->SendTextPrompt( ser, type, index, static_cast<UI16>( maxlength ));
+		return;
+	}
 	CPGumpTextEntry toSend( txt, temp );
 	toSend.Serial( ser );
 	toSend.ParentId( type );
@@ -610,7 +616,8 @@ void BuildAddMenuGump( CSocket *s, UI16 m )
 				else
 				{
 					toSend.addCommand( oldstrutil::format( "checkertrans %u %u %u %u", xOffset + 7, yOffset + 9, 110, 110 ));
-					toSend.addCommand( oldstrutil::format( "buttontileart %u %u 0x0a9f 0x0aa1 %u %u %u %u %u %u %u", xOffset, yOffset, 1, 0, buttonnum, std::stoi( tag, nullptr, 0 ), 0, 25, 25 ));
+					// Send decimal IDs: the Enhanced Client gump parser does not reliably accept hexadecimal literals.
+					toSend.addCommand( oldstrutil::format( "buttontileart %u %u %u %u %u %u %u %u %u %u %u", xOffset, yOffset, 0x0A9F, 0x0AA1, 1, 0, buttonnum, std::stoi( tag, nullptr, 0 ), 0, 25, 25 ));
 					toSend.addCommand( oldstrutil::format( "tooltip 1042971 @%s@", data.c_str() ));
 					toSend.addCommand( oldstrutil::format( "croppedtext %u %u %u %u %u %u", xOffset + 15, yOffset + 85, 100, 20, 50, linenum++ ));
 				}
@@ -1885,13 +1892,25 @@ void CPIGumpInput::HandleTownstoneText( UI08 index )
 //o------------------------------------------------------------------------------------------------o
 bool CPIGumpInput::Handle( void )
 {
+	if( id == INVALIDSERIAL || !ValidateObject( tSock->CurrcharObj() )) return true;
+	if( type == 21 && tSock->GetByte( 0 ) == 0xC2 )
+	{
+		auto player = tSock->CurrcharObj();
+		if( player->GetSerial() != id || player->GetSpeechMode() != 9 || player->GetSpeechId() != index ) return true;
+		auto script = player->GetSpeechCallback();
+		auto item = player->GetSpeechItem();
+		player->SetSpeechMode( 0 );
+		if( unk[0] && script != nullptr ) script->OnSpeechInput( player, ValidateObject( item ) ? item : nullptr, reply.c_str() );
+		return true;
+	}
+	if( !unk[0] ) return true;
 	switch( type )
 	{
 		case 3:		HandleTownstoneText( index );	break;
 		case 20:
 		{
 			CChar *mChar = CalcCharObjFromSer( id );
-			if( ValidateObject( mChar ))
+			if( ValidateObject( mChar ) && mChar == tSock->CurrcharObj() )
 			{
 				CSocket *mSock = mChar->GetSocket();
 				if( mSock != nullptr )

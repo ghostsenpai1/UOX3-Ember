@@ -3586,8 +3586,8 @@ bool HandleDoubleClickTypes( CSocket *mSock, CChar *mChar, CItem *iUsed, ItemTyp
 		case IT_MESSAGEBOARD:	// Message board opening
 			if( ObjInRange( mChar, iUsed, DIST_NEARBY ))
 			{
-				CPIMsgBoardEvent *mbEvent = new CPIMsgBoardEvent( mSock, false );
-				mbEvent->Handle();
+				CPIMsgBoardEvent mbEvent( mSock, false );
+				mbEvent.Handle();
 			}
 			else
 			{

@@ -55,6 +55,20 @@ const BEARD_STYLES = {
 	]
 };
 
+// Enhanced Client facial appearance item ranges.
+const GARGOYLE_FACE_STYLES = { min: 0x5679, max: 0x567E };
+const FACE_STYLES = {
+	[BODY_GARGOYLE_MALE]: GARGOYLE_FACE_STYLES,
+	[BODY_GARGOYLE_FEMALE]: GARGOYLE_FACE_STYLES,
+	default: { min: 0x3B44, max: 0x3B4D }
+};
+
+function ValidFaceStyle( id, bodyId )
+{
+	const rule = FACE_STYLES[bodyId] || FACE_STYLES.default;
+	return id >= rule.min && id <= rule.max;
+}
+
 const ELF_SKIN_COLOURS = {
 	allowed: [
 		191, 589, 590, 591, 851, 865, 871, 884, 885, 886,

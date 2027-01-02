@@ -77,6 +77,7 @@ CPInputBuffer *WhichLoginPacket( UI08 packetId, CSocket *s )
 		case 0xBD:	return ( new CPIClientVersion( s ));
 		case 0xBF:	return ( new CPISubcommands( s ));		// general overall packet
 		case 0xC0:	return ( new CPINewClientVersion( s ));	// LoginSeed/New client-version clients before 6.0.x
+		case 0xCF:	return ( new CPIFirstLogin( s ));	// Variable-length account login
 		case 0xD9:	return ( new CPIMetrics( s ));			// Client Hardware / Metrics
 		case 0xEF:	return ( new CPINewClientVersion( s ));	// LoginSeed/New client-version clients after 6.0.x
 		//case 0xE4:	return ( new CPIKREncryptionVerification( s )); // KR Encryption Response verification
@@ -146,6 +147,7 @@ CPInputBuffer *WhichPacket( UI08 packetId, CSocket *s )
 		case 0xBD:	return ( new CPIClientVersion( s ));
 		case 0xBF:	return ( new CPISubcommands( s ));			// Assorted commands
 		case 0xC8:	return ( new CPIUpdateRangeChange( s ));
+		case 0xC2:	return ( new CPIGumpInput( s ));
 		case 0xC0:	return ( new CPINewClientVersion( s ));		// LoginSeed/New client-version clients before 6.0.x
 		case 0xD0:	return nullptr;								// Configuration File
 		case 0xD1:	return ( new CPILogoutStatus( s ));			// Logout Status
@@ -220,6 +222,7 @@ namespace
 //o------------------------------------------------------------------------------------------------o
 //|	Notes		-	Packet: 0x80 (Login Request)
 //|					Size: 62 bytes
+//|					0xCF uses a variable-length header and the same credential fields.
 //|
 //|					Packet Build
 //|						BYTE cmd
@@ -231,7 +234,8 @@ void CPIFirstLogin::Log( std::ostream &outStream, bool fullHeader )
 {
 	if( fullHeader )
 	{
-		outStream << "[RECV]Packet   : CPIFirstLogin 0x80 --> Length: 62" << TimeStamp() << std::endl;
+		outStream << "[RECV]Packet   : CPIFirstLogin " << ( tSock->GetByte( 0 ) == 0xCF ? "0xCF" : "0x80" )
+			<< " --> Length: " << std::dec << tSock->InLength() << TimeStamp() << std::endl;
 	}
 	outStream << "UserId         : " << Name() << std::endl;
 	outStream << "Password       : [REDACTED]" << std::endl;
@@ -474,22 +478,44 @@ CPIFirstLogin::CPIFirstLogin( CSocket *s ) : CPInputBuffer( s )
 }
 void CPIFirstLogin::Receive( void )
 {
+	const bool variableLength = tSock->GetByte( 0 ) == 0xCF;
+	SI32 packetLength = 62;
+	SI32 credentialOffset = 1;
+	if( variableLength )
+	{
+		// 0xCF has a three-byte header followed by the same two 30-byte fields as 0x80.
+		if( tSock->InLength() < 3 ) tSock->Receive( 3, false );
+		if( tSock->InLength() < 3 )
+		{
+			throw socket_error( "Incomplete account login header" );
+		}
+		packetLength = tSock->GetWord( 1 );
+		credentialOffset = 3;
+		if( packetLength < 63 || packetLength > MAXBUFFER )
+		{
+			throw socket_error( "Invalid account login packet length" );
+		}
+	}
+	tSock->Receive( packetLength, false );
+	if( tSock->InLength() != packetLength )
+	{
+		throw socket_error( "Incomplete account login packet" );
+	}
 	tSock->FirstPacket( false );
-	tSock->Receive( 62, false );
 
 	// Copy data over into internal variables
 	char temp[31]{};
 	// Grab our username
-	memcpy( temp, &tSock->Buffer()[1], 30 );
+	memcpy( temp, &tSock->Buffer()[credentialOffset], 30 );
 	temp[30] = '\0'; // Ensure the fixed-width packet field is null-terminated.
 	userId = oldstrutil::trim( temp );
 
 	// Grab our password
-	memcpy( temp, &tSock->Buffer()[31], 30 );
+	memcpy( temp, &tSock->Buffer()[credentialOffset + 30], 30 );
 	temp[30] = '\0'; // Ensure the fixed-width packet field is null-terminated.
 	password = temp;
 
-	unknown = tSock->GetByte( 61 );
+	unknown = packetLength > credentialOffset + 60 ? tSock->GetByte( credentialOffset + 60 ) : 0;
 	// Done with our buffer, we can clear it out now
 }
 void CPIFirstLogin::InternalReset( void )
@@ -667,6 +693,7 @@ bool CPIServerSelect::Handle( void )
 		auto ip = serverData->matchIP( tSock->ipaddress );
 		CPRelay toSend( ip.ipaddr( false ), serverData->ServerPort() );
 		tSock->Send( &toSend );
+		tSock->BeginEncryptedRelay();
 	}
 	return true;
 }
@@ -714,8 +741,12 @@ CPISecondLogin::CPISecondLogin( CSocket *s ) : CPInputBuffer( s )
 }
 void CPISecondLogin::Receive( void )
 {
-	tSock->FirstPacket( false );
 	tSock->Receive( 65, false );
+	if( tSock->InLength() != 65 )
+	{
+		throw socket_error( "Incomplete game login packet" );
+	}
+	tSock->FirstPacket( false );
 	tSock->CryptClient( true );
 
 	// Copy data over into internal variables
@@ -945,6 +976,34 @@ CPINewClientVersion::CPINewClientVersion( CSocket *s ) : CPInputBuffer( s )
 	Receive();
 	//	Handle();
 }
+// Keep the Enhanced Client type used by Ember's existing 3D packet handlers,
+// while selecting the corresponding packet-version tier for newer EC builds.
+static void SetEnhancedClientVersion( CSocket *sock )
+{
+	sock->ClientType( CV_HS3D );
+	const auto revision = sock->ClientVersionSub();
+	if( revision < 13 )
+		sock->ClientVerShort( CVS_7090 );
+	else if( revision < 15 )
+		sock->ClientVerShort( CVS_70130 );
+	else if( revision < 16 )
+		sock->ClientVerShort( sock->ClientVersionLetter() == 0 ? CVS_70130 : CVS_70151 );
+	else if( revision < 24 )
+		sock->ClientVerShort( CVS_70160 );
+	else if( revision < 30 )
+		sock->ClientVerShort( CVS_70240 );
+	else if( revision < 33 )
+		sock->ClientVerShort( CVS_70300 );
+	else if( revision < 45 || ( revision == 45 && sock->ClientVersionLetter() < 65 ))
+		sock->ClientVerShort( CVS_70331 );
+	else if( revision < 55 || ( revision == 55 && sock->ClientVersionLetter() < 27 ))
+		sock->ClientVerShort( CVS_704565 );
+	else if( revision < 61 )
+		sock->ClientVerShort( CVS_705527 );
+	else
+		sock->ClientVerShort( CVS_70610 );
+}
+
 void CPINewClientVersion::Receive( void )
 {
 	if( tSock->GetByte( 0 ) == 0xC0 )
@@ -954,7 +1013,12 @@ void CPINewClientVersion::Receive( void )
 	else if( tSock->GetByte( 0 ) == 0xEF )
 	{
 		tSock->Receive( 21, false );
+		if( tSock->InLength() != 21 )
+		{
+			throw socket_error( "Incomplete client version seed packet" );
+		}
 		seed		= tSock->GetDWord( 1 );
+		tSock->SetEncryptionSeed( seed );
 		majorVersion = tSock->GetDWord( 5 );
 		minorVersion = tSock->GetDWord( 9 );
 		clientRevision = tSock->GetDWord( 13 );
@@ -968,7 +1032,11 @@ void CPINewClientVersion::Receive( void )
 
 		// Set client-version based on information received so far. We need this to be able to send the correct info during login
 		// Needs to be refined in second client-version pass (CPIClientVersion)
-		if( tSock->ClientVersion() <= 100666881 ) // If under or equal to 6.0.14.1, which in reality means between 6.0.5.0 and 6.0.14.1
+		if( majorVersion >= 67 ) // Enhanced clients advertise 67.x rather than 7.x on the wire.
+		{
+			SetEnhancedClientVersion( tSock );
+		}
+		else if( tSock->ClientVersion() <= 100666881 ) // If under or equal to 6.0.14.1, which in reality means between 6.0.5.0 and 6.0.14.1
 		{
 			tSock->ClientType( CV_KR2D );
 		}
@@ -984,21 +1052,8 @@ void CPINewClientVersion::Receive( void )
 				}
 				else
 				{
-					//UO Enhanced client 4.0.23.1 and above
-					//should use same version numbering scheme as classic client internally
-					tSock->ClientType( CV_HS3D );
-					if( clientRevision <= 15 )
-					{
-						tSock->ClientVerShort( CVS_70151 );
-					}
-					else if( clientRevision < 24 )
-					{
-						tSock->ClientVerShort( CVS_70160 );
-					}
-					else
-					{
-						tSock->ClientVerShort( CVS_70240 );
-					}
+					// Preserve the existing classification of older 3D protocol versions.
+					SetEnhancedClientVersion( tSock );
 				}
 			}
 			else if( tSock->ClientVersion() == 100666882 ) // 6.0.14.2, but technically first SA2D client
@@ -1365,29 +1420,7 @@ void CPIClientVersion::SetClientVersionShortAndType( CSocket *tSock, char *verSt
 		}
 		else if( CliVer >= 1000000000 && tSock->ClientType() == CV_HS3D ) // 1124079360 is 4.0.23.1?
 		{
-			//UO Enhanced client 4.0.23.1 and above
-			//should use same version numbering scheme as classic client internally
-			tSock->ClientType( CV_HS3D );
-			if( CliVerSub < 13 )
-			{
-				tSock->ClientVerShort( CVS_7090 );
-			}
-			else if( CliVerSub <= 15 && CliVerLetter == 0 )
-			{
-				tSock->ClientVerShort( CVS_70130 );
-			}
-			else if( CliVerSub == 15 && CliVerLetter == 1 )
-			{
-				tSock->ClientVerShort( CVS_70151 );
-			}
-			else if( CliVerSub >= 16 && CliVerSub < 24 )
-			{
-				tSock->ClientVerShort( CVS_70160 );
-			}
-			else if( CliVerSub >= 24 )
-			{
-				tSock->ClientVerShort( CVS_70240 );
-			}
+			SetEnhancedClientVersion( tSock );
 		}
 	}
 }
@@ -2251,6 +2284,7 @@ CPIDropItem::CPIDropItem( CSocket *s ) : CPInputBuffer( s )
 void CPIDropItem::Receive( void )
 {
 	uokrFlag = false;
+	gridLoc = 0; // Older clients do not send a grid location.
 	if( tSock->ClientVerShort() >= CVS_6017 )
 	{
 		uokrFlag = true;
@@ -3451,7 +3485,8 @@ CPICreateCharacter::CPICreateCharacter( CSocket *s ) : CPInputBuffer( s )
 }
 void CPICreateCharacter::Receive( void )
 {
-	if( tSock->ClientType() == CV_SA3D || tSock->ClientType() == CV_HS3D )
+	create3D = tSock->GetByte( 0 ) == 0x8D;
+	if( create3D )
 	{
 		Create3DCharacter();
 	}
@@ -3532,6 +3567,13 @@ void CPICreateCharacter::Create3DCharacter( void )
 	clientFlags		= tSock->GetByte( 72 ); // Byte[1]
 	sex				= tSock->GetByte( 73 ); // Byte[1]
 	race			= tSock->GetByte( 74 ); // Byte[1]
+	if( tSock->ClientVersionMajor() >= 67 )
+	{
+		// Current EC uses race IDs 1=human, 2=elf, 3=gargoyle.
+		// The existing race definitions expect zero-based IDs.
+		race = race >= 1 && race <= 3 ? static_cast<UI08>( race - 1 ) : 0;
+		sex = sex != 0 ? 1 : 0;
+	}
 	str				= tSock->GetByte( 75 ); // Byte[1]
 	dex				= tSock->GetByte( 76 ); // Byte[1]
 	intel			= tSock->GetByte( 77 ); // Byte[1]
@@ -3545,7 +3587,7 @@ void CPICreateCharacter::Create3DCharacter( void )
 	skill[2]		= tSock->GetByte( 92 ); // Byte[1]
 	skillValue[2]	= tSock->GetByte( 93 ); // Byte[1]
 	UI08 byteNum = 94;
-	if( tSock->ClientType() >= CV_HS2D && tSock->ClientVersionSub() >= 16 )
+	if( tSock->ClientVersionMajor() >= 67 || ( tSock->ClientType() >= CV_HS2D && tSock->ClientVersionSub() >= 16 ))
 	{
 		skill[3]		= tSock->GetByte( 94 ); // Byte[1]
 		skillValue[3]	= tSock->GetByte( 95 ); // Byte[1]
@@ -3558,6 +3600,7 @@ void CPICreateCharacter::Create3DCharacter( void )
 	unknown6		= tSock->GetDWord( static_cast<size_t>( byteNum ) +31 ); // Byte[4]
 	unknown7		= tSock->GetByte( static_cast<size_t>( byteNum ) +35 ); // Byte[1]
 	shirtColour		= tSock->GetWord( static_cast<size_t>( byteNum ) +36 ); // Byte[2]
+	pantsColour		= shirtColour; // EC has no separate pants hue.
 	shirtId			= tSock->GetWord( static_cast<size_t>( byteNum ) +38 ); // Byte[2]
 	unknown8		= tSock->GetByte( static_cast<size_t>( byteNum ) +40 ); // Byte[1]
 	faceColour		= tSock->GetWord( static_cast<size_t>( byteNum ) +41 ); // Byte[2]
@@ -3568,7 +3611,7 @@ void CPICreateCharacter::Create3DCharacter( void )
 
 	memcpy( charName, &tSock->Buffer()[11], 30 ); // Byte[30]
 	memcpy( password, &tSock->Buffer()[41], 30 ); // Byte[30]
-	memcpy( unknown3, &tSock->Buffer()[96], 25 ); // Byte[25]
+	memcpy( unknown3, &tSock->Buffer()[byteNum], 25 ); // Byte[25]
 }
 
 //o------------------------------------------------------------------------------------------------o
@@ -3678,7 +3721,7 @@ void CPICreateCharacter::Create2DCharacter( void )
 
 void CPICreateCharacter::Log( std::ostream &outStream, bool fullHeader )
 {
-	if( tSock->ClientType() == CV_SA3D || tSock->ClientType() == CV_HS3D )
+	if( create3D )
 	{
 		if( fullHeader )
 		{
@@ -3854,9 +3897,35 @@ CPIGumpInput::CPIGumpInput( CSocket *s ) : CPInputBuffer( s )
 }
 void CPIGumpInput::Receive( void )
 {
+	id = INVALIDSERIAL;
+	type = index = 0;
+	unk[0] = unk[1] = unk[2] = 0;
+	reply.clear();
 	tSock->Receive( 3, false );
 	UI16 length = tSock->GetWord( 1 );
 	tSock->Receive( length, false );
+	if( tSock->GetByte( 0 ) == 0xC2 )
+	{
+		if( length < 19 || length > tSock->InLength() || ( length - 19 ) % 2 != 0 || !tSock->IsEnhancedClient() ) return;
+		UI16 maxLength = 0;
+		const auto serial = tSock->GetDWord( 3 );
+		if( !tSock->ConsumeTextPrompt( serial, tSock->GetDWord( 7 ), type, index, maxLength )) return;
+		id = serial;
+		if( tSock->GetDWord( 11 ) == 0 ) return;
+		std::u16string text;
+		for( size_t offset = 19; offset + 1 < length; offset += 2 )
+		{
+			const auto ch = static_cast<char16_t>( tSock->GetByte( offset ) | ( tSock->GetByte( offset + 1 ) << 8 ));
+			if( ch == 0 ) break;
+			text.push_back( ch );
+		}
+		if( text.empty() || text.size() > maxLength ) return;
+		try { utf8::utf16to8( text.begin(), text.end(), std::back_inserter( reply )); }
+		catch( const utf8::exception & ) { reply.clear(); return; }
+		unk[0] = 1;
+		return;
+	}
+	if( length < 12 || length > tSock->InLength() ) return;
 
 	id		= tSock->GetDWord( 3 );
 	type	= tSock->GetByte( 7 );
@@ -3864,7 +3933,9 @@ void CPIGumpInput::Receive( void )
 	unk[0]	= tSock->GetByte( 9 ); // 1 == ok, 0 == cancel
 	unk[1]	= tSock->GetByte( 10 );
 	unk[2]	= tSock->GetByte( 11 ); // Length of reply
-	reply	= ( char * ) & ( tSock->Buffer()[12] );
+	const size_t replyLength = std::min<size_t>( tSock->GetWord( 10 ), length - 12 );
+	reply.assign( reinterpret_cast<const char *>( &tSock->Buffer()[12] ), replyLength );
+	if( const auto end = reply.find( '\0' ); end != std::string::npos ) reply.resize( end );
 
 	// If no value was actually returned, treat it as a cancel!
 	if( unk[0] == 1 && reply == "" )
@@ -5744,12 +5815,22 @@ CPIExtendedStats::CPIExtendedStats( CSocket *s ) : CPInputBuffer( s )
 
 void CPIExtendedStats::Receive( void )
 {
-	statToSet	= tSock->GetByte( 5 ) + ( ALLSKILLS + 1 );
-	value		= tSock->GetByte( 6 );
+	statToSet = 0xFF;
+	value = 0xFF;
+	if( tSock->InLength() < 7 || tSock->GetWord( 1 ) != 7 ) return;
+	switch( tSock->GetByte( 5 ))
+	{
+		case 0: statToSet = STRENGTH; break;
+		case 1: statToSet = DEXTERITY; break;
+		case 2: statToSet = INTELLECT; break;
+		default: return;
+	}
+	value = tSock->GetByte( 6 );
 }
 bool CPIExtendedStats::Handle( void )
 {
 	CChar *ourChar	= tSock->CurrcharObj();
+	if( !ValidateObject( ourChar ) || ourChar->IsNpc() || statToSet < STRENGTH || statToSet > INTELLECT || value > SKILL_LOCKED ) return true;
 	ourChar->SetSkillLock( static_cast<SkillLock>( value ), statToSet );
 	return true;
 }

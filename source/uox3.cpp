@@ -2790,6 +2790,7 @@ auto CWorldMain::CheckAutoTimers( bool runNpcWork ) -> void
 		{
 			for( auto &tSock : Network->connClients )
 			{
+				tSock->RefreshEnhancedWaypoints();
 				if(( tSock->IdleTimeout() != -1 ) && tSock->IdleTimeout() <= GetUICurrentTime() )
 				{
 					CChar *tChar = tSock->CurrcharObj();

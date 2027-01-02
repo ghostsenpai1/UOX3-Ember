@@ -2,6 +2,9 @@
 #define __CSOCKET_H__
 #include "IP4Address.hpp"
 #include "PacketIO.h"
+#include "ClientEncryption.h"
+#include <optional>
+#include <map>
 enum ClientTypes
 {
 	CV_DEFAULT = 0,
@@ -98,6 +101,21 @@ private:
 	std::vector<UI08>	largeBuffer;
 	std::vector<UI08>	largePackBuffer;
 	PacketIO::ByteQueue	pendingOutput;
+	UI32 encryptionSeed = 0;
+	bool hasEncryptionSeed = false;
+	std::optional<ClientEncryption::LoginCipher> loginCipher;
+	std::optional<ClientEncryption::GameCipher> gameCipher;
+	size_t relayLoginBytes = 0;
+	// EC map markers are tracked per connection, never shared across players.
+	std::map<SERIAL, std::vector<UI08>> enhancedWaypoints;
+	TIMERVAL nextWaypointUpdate = 0;
+	std::vector<SERIAL> enhancedPetSerials;
+	bool enhancedPetWindowSent = false;
+	UI32 textPromptToken = 0;
+	SERIAL textPromptSerial = INVALIDSERIAL;
+	UI08 textPromptType = 0, textPromptIndex = 0;
+	UI16 textPromptMax = 0;
+	void DecryptIncoming( UI08 *data, size_t length );
 
 	std::string		xtext;
 	std::string		xtext2;
@@ -195,6 +213,12 @@ public:
 
 	ClientTypes		ClientType( void ) const;
 	void			ClientType( ClientTypes newVer );
+	bool IsEnhancedClient() const;
+	void RefreshEnhancedWaypoints();
+	void RefreshEnhancedPetWindow();
+	void SendStatLocks();
+	void SendTextPrompt( SERIAL serial, UI08 type, UI08 index, UI16 maxlength );
+	bool ConsumeTextPrompt( SERIAL serial, UI32 token, UI08 &type, UI08 &index, UI16 &maxlength );
 
 	void			ClearPage( void );
 	void			AddTrigWord( UI16 );
@@ -337,6 +361,9 @@ public:
 	void			FlushIncoming( void );
 	void			Send( const void *point, SI32 length );
 	SI32			Receive( SI32 x, bool doLog = true );
+	void			SetEncryptionSeed( UI32 seed );
+	bool			DetectClientEncryption();
+	void			BeginEncryptedRelay();
 	void			ReceiveLogging( CPInputBuffer *toLog );
 
 	UI32			GetDWord( size_t offset );

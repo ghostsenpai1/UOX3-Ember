@@ -192,9 +192,43 @@ auto CItem::GetGridLocation( void ) const -> SI08
 {
 	return gridLoc;
 }
+
+// Enhanced client container grids have 125 addressable slots (0x00-0x7C).
+// Preserve the requested slot when available; otherwise find the next free one.
+static SI08 ResolveContainerGridLocation( CItem *item, SI08 preferred )
+{
+	auto parent = item->GetCont();
+	if( !ValidateObject( parent ) || !parent->CanBeObjType( OT_ITEM ))
+		return preferred;
+
+	constexpr int slotCount = 0x7D;
+	bool occupied[slotCount] = {};
+	auto container = static_cast<CItem *>( parent );
+	for( auto other : container->GetContainsList()->collection() )
+	{
+		if( other == item || !ValidateObject( other ) )
+			continue;
+		const int slot = other->GetGridLocation();
+		if( slot >= 0 && slot < slotCount )
+			occupied[slot] = true;
+	}
+
+	const int start = preferred >= 0 && preferred < slotCount ? preferred : 0;
+	for( int i = 0; i < slotCount; ++i )
+	{
+		const int slot = ( start + i ) % slotCount;
+		if( !occupied[slot] )
+			return static_cast<SI08>( slot );
+	}
+
+	// Some server containers can exceed the client's grid capacity. Keep a
+	// valid index without preventing those items from being stored.
+	return static_cast<SI08>( start );
+}
+
 auto CItem::SetGridLocation( SI08 newLoc ) -> void
 {
-	gridLoc = newLoc;
+	gridLoc = ResolveContainerGridLocation( this, newLoc );
 	UpdateRegion();
 }
 
@@ -471,6 +505,8 @@ auto CItem::SetCont( CBaseObject *newCont, bool removeFromView ) -> bool
 						RemoveFromSight();
 					}
 
+					// Also runs when restoring saved items, repairing duplicate grid slots.
+					gridLoc = ResolveContainerGridLocation( this, gridLoc );
 					itemHolder->GetContainsList()->Add( this );
 					//itemHolder->GetContainsList()->AddInFront( this );
 
@@ -845,7 +881,7 @@ void CItem::SetLocation( SI16 newX, SI16 newY, SI08 newZ, SI08 newLoc, UI08 worl
 	x = newX;
 	y = newY;
 	z = newZ;
-	gridLoc = newLoc;
+	gridLoc = ResolveContainerGridLocation( this, newLoc );
 	worldNumber = world;
 	instanceId = instance_id;
 	if( GetCont() == nullptr )

@@ -97,7 +97,7 @@ function SendBookHeader( socket, serial, book )
 		packet.WriteByte( 0, 0xD4 );
 		packet.WriteShort( 1, size );
 		packet.WriteLong( 3, serial );
-		packet.WriteByte( 7, 0 );
+		packet.WriteByte( 7, 1 );
 		packet.WriteByte( 8, 0 );
 		packet.WriteShort( 9, book.pages.length );
 		packet.WriteShort( 11, title.length + 1 );

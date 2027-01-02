@@ -5670,6 +5670,8 @@ bool CChar_SpeechInput( JSContext *cx, unsigned argc, JS::Value* vp )
 
 	myChar->SetSpeechId( speechId );
 	myChar->SetSpeechCallback( JSMapping->currentActive() );
+	if( auto socket = myChar->GetSocket(); socket != nullptr && socket->IsEnhancedClient() )
+		socket->SendTextPrompt( myChar->GetSerial(), 21, speechId, 128 );
 
 	return true;
 }

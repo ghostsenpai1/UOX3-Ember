@@ -2196,9 +2196,9 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 	CChar *mChar = target.CurrcharObj();
 	if( toCopy.GetSerial() == mChar->GetSerial() )
 	{
-		if( target.ReceivedVersion() )
+		if( target.ReceivedVersion() || target.IsEnhancedClient() )
 		{
-			if( target.ClientVersionMajor() >= 6 )
+			if( target.IsEnhancedClient() || target.ClientVersionMajor() >= 6 )
 			{
 				extended3 = true;
 				extended4 = true;
@@ -2461,6 +2461,31 @@ void CPStatWindow::SetCharacter( CChar &toCopy, CSocket &target )
 			FasterCastRecovery( static_cast<UI16>( AosResistance::FasterCastRecovery( toCopy )));
 			FasterCasting( static_cast<UI16>( AosResistance::FasterCasting( toCopy )));
 			LowerManaCost( static_cast<UI16>( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosLowerManaCost, 40 )));
+			if( target.IsEnhancedClient() )
+			{
+				// EC extends the 15 Classic status attributes with 14 more shorts.
+				pStream.ReserveSize( 149 );
+				pStream.WriteShort( 1, 149 );
+				const auto writeAttribute = [this]( int value )
+				{
+					pStream.WriteShort( byteOffset, static_cast<UI16>( std::clamp( value, -32768, 32767 )));
+					byteOffset += 2;
+				};
+				writeAttribute( std::min( toCopy.GetHealthRegenBonus(), cwmWorldState->ServerData()->HealthRegenCap() ));
+				writeAttribute( std::min( toCopy.GetStaminaRegenBonus(), cwmWorldState->ServerData()->StaminaRegenCap() ));
+				writeAttribute( std::min( toCopy.GetManaRegenBonus(), cwmWorldState->ServerData()->ManaRegenCap() ));
+				writeAttribute( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosReflectPhysicalDamage, 105 ));
+				writeAttribute( AosResistance::EquipmentAttribute( toCopy, &CBaseObject::GetAosEnhancePotions, 50 ));
+				writeAttribute( toCopy.GetStrength2() );
+				writeAttribute( toCopy.GetDexterity2() );
+				writeAttribute( toCopy.GetIntelligence2() );
+				writeAttribute( 0 ); // Separate hit/stamina/mana reduction attributes are not implemented by Ember.
+				writeAttribute( 0 );
+				writeAttribute( 0 );
+				writeAttribute( toCopy.GetHealthBonus() );
+				writeAttribute( toCopy.GetStaminaBonus() );
+				writeAttribute( toCopy.GetManaBonus() );
+			}
 		}
 	}
 }
@@ -6998,7 +7023,7 @@ void CPAllNames3D::Object( CBaseObject& obj )
 //|						EACH page # given. If empty: # lines: 0 + terminator (=3 0’s)
 //|						client side:  # of pages always 1. if 2 pages changed, client generates 2 packets.
 //o------------------------------------------------------------------------------------------------o
-void CPBookPage::IncLength( UI08 amount )
+void CPBookPage::IncLength( UI16 amount )
 {
 	bookLength += amount;
 	pStream.ReserveSize( bookLength );
@@ -7046,8 +7071,9 @@ void CPBookPage::AddLine( const std::string& line )
 {
 	UI16 baseOffset = bookLength;
 	size_t strLen	= line.length() + 1;
-	IncLength( static_cast<UI08>( strLen ));
+	IncLength( static_cast<UI16>( strLen ));
 	pStream.WriteString( baseOffset, line, line.length() );
+	pStream.WriteByte( baseOffset + line.length(), 0 );
 }
 // Why do we use pointersfor collections. References are wonder things
 void CPBookPage::NewPage( SI16 pNum, const std::vector<std::string> *lines )
@@ -9403,7 +9429,7 @@ void CPOpenMsgBoardPost::CopyData( CSocket *mSock, const MsgBoardPost_st& mbPost
 		}
 		else
 		{
-			pSerial += 0x80000000;
+			pSerial = mSock->IsEnhancedClient() ? 0 : 0x80000000;
 		}
 
 		pStream.WriteLong( 12, pSerial );
@@ -9512,7 +9538,7 @@ void CPSendMsgBoardPosts::InternalReset( void )
 void CPSendMsgBoardPosts::CopyData( CSocket *mSock, SERIAL mSerial, [[maybe_unused]] UI08 pToggle, SERIAL oSerial )
 {
 	size_t byteOffset = pStream.GetSize();
-	if( mSock->ClientVerShort() >= CVS_6017 )
+	if( mSock->ClientVerShort() >= CVS_6017 || mSock->IsEnhancedClient() )
 	{
 		pStream.ReserveSize( byteOffset + 20 );
 	}
@@ -9527,9 +9553,9 @@ void CPSendMsgBoardPosts::CopyData( CSocket *mSock, SERIAL mSerial, [[maybe_unus
 	pStream.WriteShort( byteOffset + 7, 0x0001 ); // item amount
 	pStream.WriteShort( byteOffset + 9, 0x00 ); // xLoc
 	pStream.WriteShort( byteOffset + 11, 0x00 ); // yLoc
-	if( mSock->ClientVerShort() >= CVS_6017 )
+	if( mSock->ClientVerShort() >= CVS_6017 || mSock->IsEnhancedClient() )
 	{
-		pStream.WriteByte(	byteOffset + 13, 0 ); // grid location
+		pStream.WriteByte(	byteOffset + 13, mSock->IsEnhancedClient() ? static_cast<UI08>( postCount ) : 0 ); // grid location
 		pStream.WriteLong(  byteOffset + 14, oSerial ); // container serial
 		pStream.WriteShort( byteOffset + 18, 0x00 ); // item color
 	}
@@ -9586,15 +9612,64 @@ CPSendMsgBoardPosts::CPSendMsgBoardPosts()
 //|									BYTE[1] unknown (0x00)
 //|									BYTE[4] unknown (0x00000000)
 //o------------------------------------------------------------------------------------------------o
+CPMapWaypoint::CPMapWaypoint( CBaseObject &object, ECWaypointType type, const std::string &name )
+{
+	std::u16string label;
+	std::string validName;
+	utf8::replace_invalid( name.begin(), name.end(), std::back_inserter( validName ));
+	utf8::utf8to16( validName.begin(), validName.end(), std::back_inserter( label ));
+	// Bound the wire string and include both the Unicode terminator and the trailing short.
+	if( label.size() > 255 ) label.resize( 255 );
+	const UI16 length = static_cast<UI16>( 25 + label.size() * 2 );
+	pStream.ReserveSize( length );
+	pStream.WriteByte( 0, 0xE5 );
+	pStream.WriteShort( 1, length );
+	pStream.WriteLong( 3, object.GetSerial() );
+	pStream.WriteShort( 7, object.GetX() );
+	pStream.WriteShort( 9, object.GetY() );
+	pStream.WriteByte( 11, object.GetZ() );
+	pStream.WriteByte( 12, object.WorldNumber() );
+	pStream.WriteShort( 13, static_cast<UI16>( type ));
+	pStream.WriteShort( 15, 0 );
+	pStream.WriteLong( 17, type == ECWaypointType::Corpse ? 1046414 : 1062613 );
+	size_t offset = 21;
+	for( const auto ch : label )
+	{
+		pStream.WriteByte( offset++, static_cast<UI08>( ch & 0xFF ));
+		pStream.WriteByte( offset++, static_cast<UI08>( ch >> 8 ));
+	}
+	// TrueUO's packet writes a UTF-16 NUL plus a separate terminating short.
+	pStream.WriteShort( offset, 0 );
+	pStream.WriteShort( offset + 2, 0 );
+}
+
+bool CPMapWaypoint::ClientCanReceive( CSocket *socket )
+{
+	return socket != nullptr && socket->IsEnhancedClient();
+}
+
+CPRemoveMapWaypoint::CPRemoveMapWaypoint( SERIAL serial )
+{
+	pStream.ReserveSize( 5 );
+	pStream.WriteByte( 0, 0xE6 );
+	pStream.WriteLong( 1, serial );
+}
+
+bool CPRemoveMapWaypoint::ClientCanReceive( CSocket *socket )
+{
+	return socket != nullptr && socket->IsEnhancedClient();
+}
+
 CPExtendedStats::CPExtendedStats()
 {
 	InternalReset();
 }
 
-CPExtendedStats::CPExtendedStats( CChar& mChar )
+CPExtendedStats::CPExtendedStats( CChar& mChar, bool enhancedClient )
 {
 	InternalReset();
 	CopyData( mChar );
+	if( enhancedClient ) pStream.WriteByte( 5, 5 );
 }
 
 void CPExtendedStats::InternalReset( void )
@@ -9615,6 +9690,28 @@ void CPExtendedStats::CopyData( CChar& mChar )
 	const UI08 intelligence	= static_cast<UI08>( mChar.GetSkillLock( INTELLECT ) & 0x3 );
 
 	pStream.WriteByte( 11, ( strength | dexterity | intelligence ));
+}
+
+CPPetWindow::CPPetWindow( SERIAL owner, const std::vector<SERIAL> &followers )
+{
+	const auto count = std::min<size_t>( followers.size(), 0xFF );
+	const UI16 length = static_cast<UI16>( 8 + count * 5 );
+	pStream.ReserveSize( length );
+	pStream.WriteByte( 0, 0x31 );
+	pStream.WriteShort( 1, length );
+	pStream.WriteLong( 3, owner );
+	pStream.WriteByte( 7, static_cast<UI08>( count ));
+	for( size_t i = 0; i < count; ++i )
+	{
+		const size_t offset = 8 + i * 5;
+		pStream.WriteLong( offset, followers[i] );
+		pStream.WriteByte( offset + 4, 0x01 );
+	}
+}
+
+bool CPPetWindow::ClientCanReceive( CSocket *socket )
+{
+	return socket != nullptr && socket->IsEnhancedClient();
 }
 
 //o------------------------------------------------------------------------------------------------o

@@ -28,6 +28,7 @@
 #include "CPacketSend.h"
 #include "StringUtility.hpp"
 #include "osunique.hpp"
+#include "AtomicFile.h"
 #include <algorithm>
 #include <utility>
 
@@ -39,6 +40,57 @@ bool CheckItemRange( CChar *mChar, CItem *i );
 
 namespace
 {
+	constexpr size_t BookHeaderSize = 96;
+	constexpr size_t ClassicBookLines = 8, ClassicBookLineBytes = 34;
+	constexpr size_t EnhancedBookLines = 19, EnhancedBookLineBytes = 320;
+	struct BookLayout
+	{
+		size_t lines = ClassicBookLines, bytes = ClassicBookLineBytes;
+		size_t PageBytes() const { return lines * bytes; }
+	};
+	bool GetBookLayout( size_t size, size_t pages, BookLayout &layout )
+	{
+		if( pages == 0 || pages > 255 ) return false;
+		if( size == BookHeaderSize + pages * ClassicBookLines * ClassicBookLineBytes ) { layout = {}; return true; }
+		if( size == BookHeaderSize + pages * EnhancedBookLines * EnhancedBookLineBytes )
+		{
+			layout = { EnhancedBookLines, EnhancedBookLineBytes }; return true;
+		}
+		return false;
+	}
+	std::vector<std::string> ReadBookPage( const std::string &data, const BookLayout &layout, size_t page, bool enhanced )
+	{
+		std::vector<std::string> lines;
+		for( size_t line = 0; line < ( enhanced ? layout.lines : std::min( layout.lines, ClassicBookLines )); ++line )
+		{
+			const size_t offset = BookHeaderSize + page * layout.PageBytes() + line * layout.bytes;
+			std::string value = data.substr( offset, layout.bytes );
+			if( const auto end = value.find( '\0' ); end != std::string::npos ) value.resize( end );
+			lines.push_back( std::move( value ));
+		}
+		while( !lines.empty() && lines.back().empty() ) lines.pop_back();
+		return lines;
+	}
+	bool LoadWritableBook( const std::string &filename, std::string &data, UI16 &pages, BookLayout &layout )
+	{
+		std::ifstream file( filename, std::ios::binary | std::ios::ate );
+		if( !file ) return false;
+		const auto size = file.tellg();
+		if( size < static_cast<std::streamoff>( BookHeaderSize ) || size > static_cast<std::streamoff>( BookHeaderSize + 255 * EnhancedBookLines * EnhancedBookLineBytes )) return false;
+		data.resize( static_cast<size_t>( size ));
+		file.seekg( 0 );
+		if( !file.read( data.data(), static_cast<std::streamsize>( data.size() ))) return false;
+		pages = static_cast<UI16>(( static_cast<unsigned char>( data[94] ) << 8 ) | static_cast<unsigned char>( data[95] ));
+		return GetBookLayout( data.size(), pages, layout );
+	}
+	void SendWritablePage( CSocket *socket, CItem *book, UI16 page, const std::vector<std::string> &lines )
+	{
+		CPBookPage packet;
+		packet.Serial( book->GetSerial() );
+		packet.NewPage( page, &lines );
+		packet.Finalize();
+		socket->Send( &packet );
+	}
 	bool CanAccessBook( CSocket *socket, CItem *book )
 	{
 		if( socket == nullptr || !ValidateObject( book ) || book->GetType() != IT_BOOK ) return false;
@@ -149,77 +201,29 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 		std::vector<std::vector<std::string>> savedPages;
 		const std::string fileName = cwmWorldState->ServerData()->Directory( CSDDP_BOOKS ) + oldstrutil::number( mBook->GetSerial(), 16 ) + std::string( ".bok" );
 
-		std::ifstream file( fileName.c_str(), std::ios::in | std::ios::binary );
-
-		bool bookExists = ( file.is_open() );
-		if( bookExists )
+		if( FileExists( fileName ))
 		{
-			file.seekg( 0, std::ios::beg );
-
-			if( !file.fail() )
+			std::string data;
+			BookLayout layout;
+			if( !LoadWritableBook( fileName, data, numPages, layout ))
 			{
-				unsigned char rBuffer[2] = {};
-				char tempString[63] = {};
-
-				file.read( tempString, 62 );
-				bookTitle = tempString;
-
-				memset( tempString, 0, sizeof( tempString ));
-				file.read( tempString, 32 );
-				bookAuthor = tempString;
-
-				file.read( reinterpret_cast<char *>( rBuffer ), 2 );
-				numPages = static_cast<UI16>(( rBuffer[0] << 8 ) | rBuffer[1] );
-				if( !file || numPages == 0 || numPages > 255 )
-				{
-					Console.Error( "Invalid writable book header: " + fileName );
-					return;
-				}
-
-				savedPages.reserve( numPages );
-				for( UI16 pageNum = 0; pageNum < numPages; ++pageNum )
-				{
-					UI08 blankLineCtr = 0;
-					std::vector<std::string> tempLines;
-					tempLines.resize( 0 );
-					for( UI08 lineNum = 0; lineNum < 8; ++lineNum )
-					{
-						memset( tempString, 0, sizeof( tempString ));
-						if( !file.read( tempString, 34 ))
-						{
-							Console.Error( "Truncated writable book: " + fileName );
-							return;
-						}
-						tempLines.push_back( tempString );
-						if( tempString[0] == 0x00 )
-						{
-							++blankLineCtr;
-						}
-					}
-					if( blankLineCtr == 8 )
-					{
-						tempLines.clear();
-					}
-					savedPages.push_back( std::move( tempLines ));
-				}
-			}
-			else
-			{
-				Console.Error( oldstrutil::format( "Failed to seek to book file %s", fileName.c_str() ));
+				Console.Error( "Invalid writable book: " + fileName );
 				return;
 			}
-
-			file.close();
+			bookTitle = data.substr( 0, 62 );
+			bookAuthor = data.substr( 62, 32 );
+			bookTitle.resize( std::min( bookTitle.size(), bookTitle.find( '\0' )));
+			bookAuthor.resize( std::min( bookAuthor.size(), bookAuthor.find( '\0' )));
+			savedPages.reserve( numPages );
+			for( UI16 page = 0; page < numPages; ++page )
+				savedPages.push_back( ReadBookPage( data, layout, page, mSock->IsEnhancedClient() ));
 		}
 		else
 		{
-			numPages = static_cast<UI16>( mBook->GetTempVar( CITV_MOREY ));	// if new book get number of maxpages ...
-			if( numPages < 1 || numPages > 255 )
-			{
-				numPages = 16;
-			}
+			numPages = static_cast<UI16>( mBook->GetTempVar( CITV_MOREY ));
+			if( numPages < 1 || numPages > 255 ) numPages = 16;
+			savedPages.resize( numPages );
 		}
-
 		if( bookAuthor.empty() )
 		{
 			CChar *mChar = mSock->CurrcharObj();
@@ -242,7 +246,7 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 		}
 		else
 		{
-			bInfo.Flag1( 0 );
+			bInfo.Flag1( 1 );
 			bInfo.Flag2( 0 );
 		}
 
@@ -252,15 +256,16 @@ void CBooks::OpenBook( CSocket *mSock, CItem *mBook, bool isWriteable )
 		bInfo.Finalize();
 		mSock->Send( &bInfo );
 
-		// Batch data to stay within the 16-bit packet length even for 255-page books.
-		for( size_t first = 0; first < savedPages.size(); first += 32 )
+		// Send all pages, including blank ones. EC pages can be considerably larger.
+		const size_t batchSize = mSock->IsEnhancedClient() ? 8 : 16;
+		for( size_t first = 0; first < savedPages.size(); first += batchSize )
 		{
-			CPBookPage cpbpToSend;
-			cpbpToSend.Serial( mBook->GetSerial() );
-			for( size_t page = first; page < std::min( first + 32, savedPages.size() ); ++page )
-				cpbpToSend.NewPage( static_cast<SI16>( page + 1 ), &savedPages[page] );
-			cpbpToSend.Finalize();
-			mSock->Send( &cpbpToSend );
+			CPBookPage packet;
+			packet.Serial( mBook->GetSerial() );
+			for( size_t page = first; page < std::min( first + batchSize, savedPages.size() ); ++page )
+				packet.NewPage( static_cast<SI16>( page + 1 ), &savedPages[page] );
+			packet.Finalize();
+			mSock->Send( &packet );
 		}
 	}
 }
@@ -280,7 +285,8 @@ bool CPIBookPage::Handle( void )
 			tSock->InLength() < 13 || tSock->GetWord( 1 ) < 13 || tSock->GetWord( 1 ) > tSock->InLength() )
 			return true;
 
-		if( mBook->GetTempVar( CITV_MOREX ) != 666 )
+		const bool writable = mBook->GetTempVar( CITV_MOREX ) == 666;
+		if( !writable && mBook->GetTempVar( CITV_MOREX ) != 999 )
 		{
 			if( mBook->GetTempVar( CITV_MOREX ) != 999 && JSMapping )
 			{
@@ -294,10 +300,12 @@ bool CPIBookPage::Handle( void )
 		const UI16 pageCount = tSock->GetWord( 7 );
 		if( pageCount == 0 || pageCount > 255 ) return true;
 		const size_t packetLength = tSock->GetWord( 1 );
+		const bool enhanced = tSock->IsEnhancedClient();
 		struct BookPageUpdate
 		{
 			UI16 number;
-			char lines[8][34] = {};
+			bool request = false;
+			std::vector<std::string> lines;
 		};
 		std::vector<BookPageUpdate> updates;
 		updates.reserve( pageCount );
@@ -309,14 +317,22 @@ bool CPIBookPage::Handle( void )
 			update.number = tSock->GetWord( offset );
 			const UI16 totalLines = tSock->GetWord( offset + 2 );
 			offset += 4;
-			if( update.number == 0 || update.number > 255 || totalLines > 8 ) return true;
+			if( update.number == 0 || update.number > 255 ) return true;
+			if( totalLines == 0xFFFF )
+			{
+				update.request = true;
+				updates.push_back( std::move( update ));
+				continue;
+			}
+			if( !writable || totalLines > ( enhanced ? EnhancedBookLines : ClassicBookLines )) return true;
 			for( UI16 line = 0; line < totalLines; ++line )
 			{
 				const size_t start = offset;
 				while( offset < packetLength && tSock->GetByte( offset ) != 0 ) ++offset;
 				if( offset == packetLength ) return true;
-				const size_t length = std::min<size_t>( offset - start, 33 );
-				memcpy( update.lines[line], &tSock->Buffer()[start], length );
+				const size_t length = offset - start;
+				if( length >= EnhancedBookLineBytes ) return true;
+				update.lines.emplace_back( reinterpret_cast<const char *>( &tSock->Buffer()[start] ), length );
 				++offset;
 			}
 			updates.push_back( update );
@@ -327,31 +343,51 @@ bool CPIBookPage::Handle( void )
 			Books->CreateBook( fileName, tSock->CurrcharObj(), mBook );
 		}
 
-		std::fstream file( fileName.c_str(), std::ios::in | std::ios::out | std::ios::binary );
-		if( file.is_open() )
+		std::string data;
+		UI16 maxPages = 0;
+		BookLayout layout;
+		if( !LoadWritableBook( fileName, data, maxPages, layout )) return true;
+		bool changed = false;
+		bool expand = false;
+		for( const auto &update : updates )
 		{
-			unsigned char pageCount[2] = {};
-			file.seekg( 94, std::ios::beg );
-			file.read( reinterpret_cast<char *>( pageCount ), 2 );
-			const UI16 maxPages = static_cast<UI16>(( pageCount[0] << 8 ) | pageCount[1] );
-			if( !file || maxPages == 0 || maxPages > 255 ) return true;
-			for( const auto &update : updates )
-				if( update.number > maxPages ) return true;
-			for( const auto &update : updates )
+			if( update.number > maxPages ) return true;
+			if( update.request ) continue;
+			changed = true;
+			if( enhanced || update.lines.size() > layout.lines ) expand = true;
+			for( const auto &line : update.lines ) if( line.size() >= layout.bytes ) expand = true;
+		}
+		if( expand && layout.lines == ClassicBookLines )
+		{
+			const BookLayout expanded{ EnhancedBookLines, EnhancedBookLineBytes };
+			std::string newData = data.substr( 0, BookHeaderSize );
+			newData.resize( BookHeaderSize + maxPages * expanded.PageBytes(), '\0' );
+			for( size_t page = 0; page < maxPages; ++page )
 			{
-				file.seekp( (static_cast<size_t>( update.number ) - 1) * 272 + 96, std::ios::beg );
-				if( !file.write( reinterpret_cast<const char *>( update.lines ), sizeof( update.lines )))
-				{
-					Console.Error( "Failed to write book page: " + fileName );
-					break;
-				}
+				for( size_t line = 0; line < layout.lines; ++line )
+					newData.replace( BookHeaderSize + page * expanded.PageBytes() + line * expanded.bytes, layout.bytes,
+						data, BookHeaderSize + page * layout.PageBytes() + line * layout.bytes, layout.bytes );
 			}
-			file.close();
+			data = std::move( newData );
+			layout = expanded;
 		}
-		else
+		for( const auto &update : updates )
 		{
-			Console.Error( oldstrutil::format( "Couldn't write to book file %s", fileName.c_str() ));
+			if( update.request ) continue;
+			const size_t first = BookHeaderSize + ( update.number - 1 ) * layout.PageBytes();
+			const size_t lineLimit = enhanced ? layout.lines : std::min( layout.lines, ClassicBookLines );
+			// Classic edits cannot erase the additional EC-only lines.
+			std::fill_n( data.begin() + first, lineLimit * layout.bytes, '\0' );
+			for( size_t line = 0; line < update.lines.size(); ++line )
+				data.replace( first + line * layout.bytes, update.lines[line].size(), update.lines[line] );
 		}
+		if( changed && !AtomicFile::CommitBatch({ { fileName, data } }).success )
+		{
+			Console.Error( "Failed to write book page: " + fileName );
+			return true;
+		}
+		for( const auto &update : updates )
+			if( update.request ) SendWritablePage( tSock, mBook, update.number, ReadBookPage( data, layout, update.number - 1, enhanced ));
 	}
 	return true;
 }
